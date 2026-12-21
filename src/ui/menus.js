@@ -1,0 +1,379 @@
+// Modal UI: GTA-style list menus (shops), phone, pause, settings, big map,
+// generic info panels. Keyboard / mouse / touch / gamepad friendly.
+import { G } from '../core/game.js';
+import { el, fmtMoney, fmtTime } from '../core/util.js';
+import { DAYS, TIMETABLE, SCHEDULE, SUBJECT_ROOM } from '../game/clock.js';
+import { saveGame, saveSettings } from '../game/state.js';
+
+export class UI {
+  constructor(root) {
+    this.root = root;
+    this.modal = null;     // name of the open modal
+    this.layer = el('div', 'modal-layer');
+    root.appendChild(this.layer);
+    this.onKey = null;
+  }
+
+  open(name, node, onKey, { pause = false, lock = false } = {}) {
+    this.close(true);
+    this.modal = name;
+    this.node = node;
+    this.onKey = onKey;
+    this.layer.appendChild(node);
+    this.pausedByModal = pause;
+    if (pause) G.paused = true;
+    if (!lock) G.input.releaseLock();
+  }
+  close(silent = false) {
+    if (!this.modal) return;
+    const cb = this.onClose; this.onClose = null;
+    this.layer.innerHTML = '';
+    if (this.pausedByModal) G.paused = false;
+    this.modal = null; this.node = null; this.onKey = null;
+    if (!silent && cb) cb();
+    if (!silent && !G.touch && G.running) G.input.requestLock();
+  }
+
+  update(dt) {
+    const inp = G.input;
+    if (this.modal && this.onKey) {
+      for (const a of ['up', 'down', 'confirm', 'cancel', 'pause', 'phone', 'map', 'interact', 'left', 'right']) {
+        if (inp.menuPressed(a)) { inp.consume(a); this.onKey(a); break; }
+      }
+      if (this.modal === 'map') this.drawMap();
+      return;
+    }
+    if (!G.running || G.ui.blockHotkeys) return;
+    if (inp.menuPressed('pause')) { inp.consume('pause'); this.openPause(); }
+    else if (inp.menuPressed('phone')) { inp.consume('phone'); this.openPhone(); }
+    else if (inp.menuPressed('map')) { inp.consume('map'); this.openMap(); }
+  }
+
+  // ------------------------------------------------------- list menu --
+  menu({ title, sub = '', items, onClose, footer = '', name = 'menu' }) {
+    const node = el('div', 'menu');
+    node.appendChild(el('div', 'mhead', title));
+    if (sub) node.appendChild(el('div', 'msub', sub));
+    const list = el('div', 'mlist');
+    const desc = el('div', 'mdesc');
+    node.append(list, desc);
+    node.appendChild(el('div', 'mfoot', footer || (G.touch ? 'แตะเพื่อเลือก · แตะซ้ำเพื่อยืนยัน' : '<kbd>↑</kbd><kbd>↓</kbd> เลือก · <kbd>Enter</kbd> ยืนยัน · <kbd>Backspace</kbd> ออก')));
+    const closeBtn = el('button', 'btn small', 'ปิด');
+    closeBtn.style.margin = '6px 16px 12px';
+    closeBtn.onclick = () => { G.audio.back(); this.close(); };
+    node.appendChild(closeBtn);
+    let sel = 0;
+    const rows = items.map((it, i) => {
+      const r = el('div', 'mitem' + (it.disabled ? ' dis' : ''), `<span>${it.label}</span>${it.price != null ? `<span class="price">${it.price === 0 ? 'ฟรี' : fmtMoney(it.price)}</span>` : it.right ? `<span class="price">${it.right}</span>` : ''}`);
+      r.onclick = () => { if (sel === i) activate(); else { sel = i; render(); G.audio.click(); } };
+      list.appendChild(r);
+      return r;
+    });
+    const render = () => {
+      rows.forEach((r, i) => r.classList.toggle('sel', i === sel));
+      desc.innerHTML = items[sel] ? (items[sel].desc || '') : '';
+      rows[sel] && rows[sel].scrollIntoView({ block: 'nearest' });
+    };
+    const activate = () => {
+      const it = items[sel];
+      if (!it || it.disabled) { G.audio.back(); return; }
+      G.audio.select();
+      const keep = it.onSelect && it.onSelect(it);
+      if (keep === 'refresh') render();
+      else if (!keep) this.close();
+    };
+    this.onClose = onClose;
+    this.open(name, node, (a) => {
+      if (a === 'up') { sel = (sel - 1 + items.length) % items.length; render(); G.audio.click(); }
+      else if (a === 'down') { sel = (sel + 1) % items.length; render(); G.audio.click(); }
+      else if (a === 'confirm' || a === 'interact') activate();
+      else if (a === 'cancel' || a === 'pause') { G.audio.back(); this.close(); }
+    });
+    this.onClose = onClose;
+    render();
+    return { refresh: render, items, rows };
+  }
+
+  // ------------------------------------------------------------ panel --
+  panel(html, { title = '', buttons = [{ label: 'ตกลง' }], name = 'panel', pause = true, onClose } = {}) {
+    const wrap = el('div', 'screen');
+    wrap.style.background = 'rgba(0,0,0,.45)';
+    const p = el('div', 'panel', (title ? `<h2>${title}</h2>` : '') + html);
+    const row = el('div', 'row');
+    row.style.marginTop = '14px';
+    let focus = 0;
+    const btns = buttons.map((b, i) => {
+      const e = el('button', 'btn' + (i === 0 ? ' primary' : ''), b.label);
+      e.onclick = () => { G.audio.select(); const keep = b.onClick && b.onClick(); if (!keep) this.close(); };
+      row.appendChild(e);
+      return e;
+    });
+    p.appendChild(row);
+    wrap.appendChild(p);
+    this.onClose = onClose;
+    this.open(name, wrap, (a) => {
+      if (a === 'confirm' || a === 'interact') btns[focus] && btns[focus].click();
+      else if (a === 'cancel' || a === 'pause') { this.close(); }
+      else if (a === 'right' || a === 'down') { focus = (focus + 1) % btns.length; btns[focus].focus(); }
+      else if (a === 'left' || a === 'up') { focus = (focus - 1 + btns.length) % btns.length; btns[focus].focus(); }
+    }, { pause });
+    this.onClose = onClose;
+    return p;
+  }
+
+  // ------------------------------------------------------------- pause --
+  openPause() {
+    const wrap = el('div', 'screen');
+    wrap.style.background = 'rgba(3,8,24,.78)';
+    const p = el('div', 'panel');
+    p.innerHTML = `<h2>หยุดเกมชั่วคราว</h2><p style="opacity:.8">${G.state.name} · ${DAYS[G.clock.dow]} ${G.clock.hhmm} · ${fmtMoney(G.state.money)}</p>`;
+    const grid = el('div', 'pause-grid');
+    const items = [
+      ['▶ เล่นต่อ', () => this.close()],
+      ['⚙ ตั้งค่า', () => this.openSettings(() => this.openPause())],
+      ['🎮 วิธีเล่น', () => this.openHelp(() => this.openPause())],
+      ['💾 เซฟเกม', () => { this.doSave(); }],
+      ['🏫 เกี่ยวกับโรงเรียน', () => this.openAbout(() => this.openPause())],
+      ['🏠 กลับหน้าหลัก', () => { this.doSave(); location.reload(); }]
+    ];
+    const btns = items.map(([label, fn], i) => {
+      const b = el('button', 'btn' + (i === 0 ? ' primary' : ''), label);
+      b.onclick = () => { G.audio.select(); fn(); };
+      grid.appendChild(b);
+      return b;
+    });
+    p.appendChild(grid);
+    wrap.appendChild(p);
+    let f = 0;
+    this.open('pause', wrap, (a) => {
+      if (a === 'pause' || a === 'cancel') this.close();
+      else if (a === 'down' || a === 'right') { f = (f + 1) % btns.length; btns[f].focus(); }
+      else if (a === 'up' || a === 'left') { f = (f - 1 + btns.length) % btns.length; btns[f].focus(); }
+      else if (a === 'confirm') btns[f].click();
+    }, { pause: true });
+    setTimeout(() => btns[0].focus(), 30);
+  }
+
+  doSave() {
+    const p = G.player;
+    if (!p.vehicle && p.onGround && !G.missions.active) G.state.pos = [p.pos.x, p.pos.y, p.pos.z, p.yaw];
+    G.state.minute = G.clock.minute; G.state.day = G.clock.day; G.state.health = p.health; G.state.hunger = p.hunger;
+    const ok = saveGame(G.state);
+    G.hud.notify(ok ? '💾 เซฟเกมแล้ว' : 'เซฟไม่สำเร็จ (พื้นที่เบราว์เซอร์เต็ม?)', ok ? 'money' : 'bad');
+  }
+
+  // ---------------------------------------------------------- settings --
+  openSettings(back) {
+    const s = G.settings;
+    const html = `
+      <div class="slider-row">ความไวเมาส์/การหมุน <input type="range" min="0.3" max="2.5" step="0.05" id="st-sens" value="${s.sensitivity}"></div>
+      <div class="slider-row">ระยะมองเห็น (FOV) <input type="range" min="60" max="95" step="1" id="st-fov" value="${s.fov}"></div>
+      <div class="slider-row">เสียงรวม <input type="range" min="0" max="1" step="0.05" id="st-vol" value="${s.volume}"></div>
+      <div class="slider-row">เพลง <input type="range" min="0" max="1" step="0.05" id="st-mus" value="${s.music}"></div>
+      <div class="slider-row">ความเร็วเวลา <input type="range" min="0.25" max="2" step="0.25" id="st-time" value="${s.timeScale}"> <span id="st-time-l"></span></div>
+      <div class="field"><label>คุณภาพกราฟิก</label><div class="choices" id="st-q">
+        ${['auto', 'low', 'medium', 'high'].map((q) => `<button class="choice${s.quality === q ? ' on' : ''}" data-q="${q}">${{ auto: 'อัตโนมัติ', low: 'ต่ำ (ลื่น)', medium: 'กลาง', high: 'สูง' }[q]}</button>`).join('')}
+      </div></div>
+      <div class="row"><label><input type="checkbox" id="st-inv" ${s.invertY ? 'checked' : ''}> กลับแกน Y</label>
+      <label><input type="checkbox" id="st-bob" ${s.headBob ? 'checked' : ''}> กล้องโยกตอนเดิน</label></div>`;
+    const p = this.panel(html, { title: 'ตั้งค่า', name: 'settings', buttons: [{ label: 'บันทึก', onClick: () => { apply(); saveSettings(s); if (back) { back(); return true; } } }] });
+    const $ = (id) => p.querySelector('#' + id);
+    const tl = $('st-time-l');
+    const upd = () => { tl.textContent = `1 นาทีในเกม = ${(1 / parseFloat($('st-time').value)).toFixed(1)} วินาที`; };
+    $('st-time').oninput = upd; upd();
+    p.querySelectorAll('#st-q .choice').forEach((b) => { b.onclick = () => { p.querySelectorAll('#st-q .choice').forEach((x) => x.classList.remove('on')); b.classList.add('on'); }; });
+    const apply = () => {
+      s.sensitivity = parseFloat($('st-sens').value); s.fov = parseFloat($('st-fov').value);
+      s.volume = parseFloat($('st-vol').value); s.music = parseFloat($('st-mus').value);
+      s.timeScale = parseFloat($('st-time').value);
+      s.invertY = $('st-inv').checked; s.headBob = $('st-bob').checked;
+      const q = p.querySelector('#st-q .choice.on'); if (q) s.quality = q.dataset.q;
+      G.applySettings();
+    };
+  }
+
+  openHelp(back) {
+    const touch = G.touch;
+    const html = touch ? `
+      <div class="keys-table">
+      🕹️ <b>จอยซ้าย</b> เดิน (ดันสุดเพื่อวิ่ง) · <b>ลากจอขวา</b> หันกล้อง<br>
+      <b>วิ่ง</b> วิ่งเร็ว (ใช้แรง) · <b>กระโดด</b> · <b>ย่อ</b><br>
+      <b>E</b> ปุ่มกลางขวา = คุย/ซื้อ/นั่ง/ใช้ของ (ขึ้นตามสถานการณ์)<br>
+      <b>รถ</b> ขึ้น/ลงรถ · <b>ผลัก/เตะ</b> · <b>👁</b> สลับมุมกล้อง<br>
+      <b>📱</b> โทรศัพท์ · <b>🗺</b> แผนที่ · <b>⏸</b> หยุดเกม</div>` : `
+      <div class="keys-table">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่งเร็ว · <kbd>Space</kbd> กระโดด / เบรกมือ · <kbd>C</kbd> ย่อตัว<br>
+      <kbd>เมาส์</kbd> หันกล้อง · <kbd>คลิกซ้าย</kbd> ผลัก/เตะบอล · <kbd>E</kbd> คุย/ซื้อ/นั่ง/ใช้ของ<br>
+      <kbd>F</kbd> ขึ้น/ลงรถ · <kbd>H</kbd> บีบแตร · <kbd>V</kbd> สลับบุคคลที่ 1/3 · <kbd>ล้อเมาส์</kbd> ระยะกล้อง<br>
+      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด<br>
+      รองรับจอยเกม (Gamepad) ด้วย</div>`;
+    this.panel(html + `
+      <h3>เป้าหมาย</h3>
+      <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>
+      <p>⭐ <b>ระดับความผิด</b>: ถ้าครูเห็นคุณทำผิด (ผลักเพื่อน โดดเรียน ขับรถเร็ว ฯลฯ) จะได้ดาว และครูฝ่ายปกครองจะตามจับ — หลบให้พ้นสายตาจนดาวหาย</p>
+      <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>`,
+    { title: 'วิธีเล่น', name: 'help', buttons: [{ label: 'เข้าใจแล้ว', onClick: () => { if (back) { back(); return true; } } }] });
+  }
+
+  openAbout(back) {
+    this.panel(`
+      <div class="info-card"><b>โรงเรียนไม้เรียงประชาสรรค์</b> (ม.ป.) ต.ไม้เรียง อ.ฉวาง จ.นครศรีธรรมราช<br>
+      สังกัดองค์การบริหารส่วนจังหวัดนครศรีธรรมราช · ก่อตั้ง พ.ศ. 2537 (สาขา ร.ร.ฉวางรัชดาภิเษก) ตั้งเป็นโรงเรียน 14 ม.ค. 2542<br>
+      สีประจำโรงเรียน <b style="color:#4a7bff">น้ำเงิน</b>–<b style="color:#ffd21f">เหลือง</b> · ต้นไม้ประจำโรงเรียน พญาสัตบรรณ<br>
+      คติพจน์ "รักสถาบัน ยึดมั่นคุณธรรม นำวิชาการ ประสานชุมชน"</div>
+      <p style="font-size:13px;opacity:.8">ผังโรงเรียนในเกมจำลองจากภาพถ่ายดาวเทียมและภาพกิจกรรมบนเว็บไซต์โรงเรียน บางอาคาร/ห้องเป็นการอนุมาน
+      ตัวละครทุกคนในเกมเป็นตัวละครสมมติ ไม่ได้อ้างอิงบุคคลจริง</p>
+      <p style="font-size:13px;opacity:.8">SCHOOLBOUND: MAIREANG CITY — เวอร์ชันเบต้า 0.1 · สร้างด้วย Three.js · กราฟิก เสียง และเพลงสร้างขึ้นด้วยโค้ดทั้งหมด</p>`,
+    { title: 'เกี่ยวกับ', name: 'about', buttons: [{ label: 'ปิด', onClick: () => { if (back) { back(); return true; } } }] });
+  }
+
+  // --------------------------------------------------------------- map --
+  openMap() {
+    const wrap = el('div', 'bigmap');
+    const cv = document.createElement('canvas');
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.floor(innerWidth * 0.96 * dpr); cv.height = Math.floor(innerHeight * 0.92 * dpr);
+    cv.style.width = Math.floor(innerWidth * 0.96) + 'px';
+    wrap.appendChild(cv);
+    const legend = el('div', 'legend', `<b>แผนที่ ม.ป.</b><br><span style="color:#ffd21f">●</span> เป้าหมายภารกิจ · <span style="color:#c86bff">▼</span> จุดหมาย<br>
+      <span style="color:#5a96ff">●</span> ครู · <span style="color:#ff3b3b">●</span> ครูที่ตามจับ<br>${G.touch ? 'แตะ' : 'คลิก'}บนแผนที่เพื่อปักหมุดจุดหมาย`);
+    const close = el('button', 'btn small close', 'ปิด ✕');
+    close.onclick = () => this.close();
+    wrap.append(legend, close);
+    cv.addEventListener('click', (e) => {
+      const r = cv.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height;
+      const w = G.hud.bigMapToWorld(sx, sy);
+      const wp = G.hud.waypoint;
+      if (wp && Math.hypot(wp.x - w.x, wp.z - w.z) < 12) { G.hud.waypoint = null; G.audio.back(); }
+      else { G.hud.waypoint = { x: w.x, z: w.z, y: 0 }; G.audio.select(); }
+      G.hud.routeT = 0;
+    });
+    this.mapCv = cv;
+    this.open('map', wrap, (a) => { if (a === 'map' || a === 'cancel' || a === 'pause') this.close(); });
+  }
+  drawMap() { if (this.mapCv) G.hud.drawBigMap(this.mapCv); }
+
+  // ------------------------------------------------------------- phone --
+  openPhone(app = null) {
+    const node = el('div', 'phone');
+    const screen = el('div', 'phone-screen');
+    const status = el('div', 'phone-status', `<span>${G.clock.hhmm}</span><span>ม.ป. 4G ▂▄▆█ 🔋</span>`);
+    const body = el('div', 'phone-body');
+    const nav = el('div', 'phone-nav');
+    const bBack = el('button', '', '◀ กลับ'), bHome = el('button', '', '⬤'), bClose = el('button', '', '✕ ปิด');
+    nav.append(bBack, bHome, bClose);
+    screen.append(status, body, nav);
+    node.appendChild(screen);
+    let sel = 0, cur = null, items = [];
+    const APPS = [
+      { id: 'missions', ico: '📋', name: 'ภารกิจ', bg: '#ffd21f' },
+      { id: 'map', ico: '🗺️', name: 'แผนที่', bg: '#3cba54' },
+      { id: 'timetable', ico: '🗓️', name: 'ตารางเรียน', bg: '#4aa3ff' },
+      { id: 'stats', ico: '📊', name: 'สถิติ', bg: '#e85d75' },
+      { id: 'collect', ico: '🍃', name: 'ใบยางทองคำ', bg: '#e8b630' },
+      { id: 'music', ico: '🎵', name: 'วิทยุ', bg: '#9b59b6' },
+      { id: 'camera', ico: '🤳', name: 'เซลฟี่', bg: '#16a085' },
+      { id: 'save', ico: '💾', name: 'เซฟเกม', bg: '#34495e' },
+      { id: 'settings', ico: '⚙️', name: 'ตั้งค่า', bg: '#7f8c8d' }
+    ];
+    const home = () => {
+      cur = null; sel = Math.min(sel, APPS.length - 1);
+      body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>`;
+      const grid = el('div', 'apps');
+      items = APPS.map((a, i) => {
+        const e = el('div', 'app' + (i === sel ? ' sel' : ''), `<div class="ico" style="background:${a.bg}">${a.ico}</div>${a.name}`);
+        e.onclick = () => { sel = i; openApp(a.id); };
+        grid.appendChild(e);
+        return e;
+      });
+      body.appendChild(grid);
+    };
+    const list = (title, rows) => {
+      body.innerHTML = `<div class="phone-title">${title}</div>`;
+      const l = el('div', 'plist');
+      items = rows.map((r, i) => {
+        const e = el('div', 'pitem' + (r.done ? ' done' : ''), r.html);
+        e.onclick = () => { sel = i; render(); r.onClick && r.onClick(); };
+        l.appendChild(e);
+        return e;
+      });
+      body.appendChild(l);
+      sel = 0; render();
+    };
+    const render = () => items.forEach((e, i) => e.classList.toggle('sel', i === sel));
+    const openApp = (id) => {
+      G.audio.click();
+      cur = id;
+      if (id === 'map') { this.close(true); this.openMap(); return; }
+      if (id === 'missions') {
+        list('ภารกิจ', G.missions.phoneList().map((m) => ({
+          done: m.done, html: `<b>${m.title}</b>${m.done ? ' ✔' : ''}<br>${m.desc}<br><small>📍 ${m.where} · 🕐 ${m.when}</small>`,
+          onClick: () => { if (m.pos) { G.hud.waypoint = { x: m.pos[0], z: m.pos[2], y: m.pos[1] }; G.hud.routeT = 0; G.hud.notify('ปักหมุดไปที่ ' + m.title); } }
+        })));
+      } else if (id === 'timetable') {
+        const c = G.clock, d = c.dow;
+        const rows = [];
+        if (d >= 5) rows.push({ html: 'วันนี้วันหยุด 🎉 ไปเที่ยว/ทำภารกิจได้เต็มที่' });
+        else SCHEDULE.filter((p) => p.period).forEach((p) => {
+          const subj = TIMETABLE[d][p.period - 1];
+          const room = SUBJECT_ROOM[subj] || 'm41';
+          const rn = room === 'field' ? 'สนามฟุตบอล' : room === 'recycle' ? 'ธนาคารขยะ 3R' : (G.world.rooms.get(room)?.name || 'ม.4/1');
+          const now = c.phase().id === p.id;
+          rows.push({ html: `${now ? '▶ ' : ''}<b>คาบ ${p.period}</b> ${fmtTime(p.start)}–${fmtTime(p.end)}<br>${subj} · ${rn}`, onClick: () => { const r = G.world.rooms.get(room); if (r) { G.hud.waypoint = { x: r.center[0], z: r.center[2], y: r.center[1] }; G.hud.routeT = 0; } } });
+        });
+        rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.4/1 (อาคาร 1 ชั้น 2)<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
+        list('ตารางเรียน', rows);
+      } else if (id === 'stats') {
+        const s = G.state, st = s.stats, gr = s.grades;
+        list('สถิติ', [
+          { html: `👤 <b>${s.name}</b> · ม.4/1 · สูง 171 ซม.` },
+          { html: `💰 เงิน <b>${fmtMoney(s.money)}</b> · ⭐ ความประพฤติ <b>${s.conduct}</b>/100` },
+          { html: `📚 เข้าเรียน ${gr.attended} คาบ · ตอบถูก ${gr.quizRight}/${gr.quizTotal}` },
+          { html: `🚶 เดิน ${(st.distance / 1000).toFixed(2)} กม. · 🏍️ ขี่รถ ${(st.bikeDist / 1000).toFixed(2)} กม.` },
+          { html: `🍛 กินอาหาร ${st.foodEaten} ครั้ง · ♻️ เก็บขยะ ${st.litter} ชิ้น` },
+          { html: `⚽ ยิงประตู ${st.goals} · 🏀 ชู้ตลง ${st.hoops}` },
+          { html: `🚨 โดนจับ ${st.busted} · 😵 หมดสติ ${st.fainted} · ผลักคน ${st.shoves}` },
+          { html: `✅ ภารกิจสำเร็จ ${s.missions.done.length}/${G.missions.defs.length}` }
+        ]);
+      } else if (id === 'collect') {
+        const n = G.state.collectibles.length;
+        list('ใบยางทองคำ', [{ html: `เก็บแล้ว <b>${n}/20</b> ใบ<br>ใบยางทองคำซ่อนอยู่ทั่วโรงเรียน: บนชั้นสูง ใต้บันได หลังอาคาร ข้างสนาม... ครบ 20 ใบรับรางวัลพิเศษ!` },
+          { html: `รางวัล: ใบละ ฿20 · ครบ 10 ใบ = เสื้อกิจกรรมสีเขียว · ครบ 20 ใบ = ชุดไปรเวท` }]);
+      } else if (id === 'music') {
+        G.radioOn = !G.radioOn;
+        if (G.radioOn) G.audio.startMusic(Math.floor(Math.random() * 99), 'radio'); else G.audio.stopMusic();
+        list('วิทยุ', [{ html: G.radioOn ? '📻 กำลังเล่น: <b>ไม้เรียง FM 98.5</b><br>เพลงลูกทุ่งใต้ (ดนตรีสังเคราะห์)' : '📻 ปิดวิทยุแล้ว' }]);
+      } else if (id === 'camera') {
+        this.close();
+        G.player.mode = 'tp';
+        G.player.forceShowHead = true;
+        G.hud.setVisible(false);
+        G.hud.notify('โหมดเซลฟี่ — กด V หรือเปิดโทรศัพท์เพื่อกลับ');
+        setTimeout(() => G.hud.setVisible(true), 6000);
+        return;
+      } else if (id === 'save') {
+        this.doSave();
+        list('เซฟเกม', [{ html: 'บันทึกความคืบหน้าแล้ว ✔<br><small>เกมจะเซฟอัตโนมัติเมื่อจบภารกิจและตอนกลับบ้าน</small>' }]);
+      } else if (id === 'settings') { this.close(true); this.openSettings(); }
+    };
+    bBack.onclick = () => { G.audio.back(); if (cur) home(); else this.close(); };
+    bHome.onclick = () => { G.audio.back(); home(); };
+    bClose.onclick = () => this.close();
+    home();
+    G.audio.phone();
+    this.open('phone', node, (a) => {
+      if (a === 'phone' || a === 'pause') { this.close(); return; }
+      if (a === 'cancel') { if (cur) home(); else this.close(); return; }
+      const cols = cur ? 1 : 3;
+      if (a === 'down') sel = Math.min(items.length - 1, sel + cols);
+      else if (a === 'up') sel = Math.max(0, sel - cols);
+      else if (a === 'right' && !cur) sel = Math.min(items.length - 1, sel + 1);
+      else if (a === 'left' && !cur) sel = Math.max(0, sel - 1);
+      else if (a === 'confirm' || a === 'interact') { if (!cur) openApp(APPS[sel].id); else items[sel] && items[sel].click(); return; }
+      if (!cur) items.forEach((e, i) => e.classList.toggle('sel', i === sel)); else render();
+      G.audio.click();
+    });
+    if (app) openApp(app);
+  }
+}

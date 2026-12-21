@@ -1,0 +1,419 @@
+// Everyday school life: shops + food, seats + attending class, recycling,
+// golden-leaf collectibles, outfits, nurse, going home, flag + fans.
+import * as THREE from 'three';
+import { G } from '../core/game.js';
+import { fmtMoney, rng, clamp } from '../core/util.js';
+import { runQuiz } from './quiz.js';
+import { inRoom } from './conduct.js';
+import { OUTFITS } from '../entities/humanoid.js';
+import { PLAYER_CLASS, PLAYER_SEAT } from '../entities/npc.js';
+import { T } from '../world/textures.js';
+import { saveGame } from './state.js';
+import { roadZAt } from '../world/campus.js';
+
+const ROAD_SHOP = [['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
+const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
+const OUTFIT_SHOP = [['activity', 180], ['scout', 350], ['casual', 500]];
+
+export class Activities {
+  constructor(scene) {
+    this.scene = scene;
+    this.food = null;           // carried food {name, hunger}
+    this.attended = new Set();  // "day:period"
+    this.litter = [];
+    this.leaves = [];
+    this.flag = null;
+  }
+
+  init() {
+    const I = G.interact, W = G.world;
+    // ---------- canteen stalls
+    const canteen = W.rooms.get('canteen');
+    canteen.stalls.forEach((st, i) => {
+      I.add({
+        x: st.front[0], y: st.front[1], z: st.front[2], r: 1.9, label: 'ซื้อ: ' + st.name,
+        when: () => this.vendorHere('v' + i),
+        run: () => this.foodMenu(st.name, st.items.filter((it) => it[1] > 0).map(([n, p]) => [n, p, 25 + p * 0.6]), 'ร้านในโรงอาหาร · กินที่โต๊ะ')
+      });
+    });
+    // ---------- road shop
+    const rs = W.spots.roadShop;
+    I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, label: 'ซื้อของ: ร้านป้าหนู', when: () => this.vendorHere('shopkeeper'), run: () => this.foodMenu('ร้านป้าหนูหน้าโรงเรียน', ROAD_SHOP, 'ขนม น้ำ ของกินเล่น') });
+    // ---------- coop shop
+    const coop = W.rooms.get('coop');
+    if (coop) I.add({ x: coop.center[0], y: coop.center[1], z: coop.center[2], r: 3.2, dy: 1, label: 'ซื้อของ: สหกรณ์โรงเรียน', when: () => G.clock.minute > 450 && G.clock.minute < 960 && !G.clock.weekend, run: () => this.coopMenu() });
+    // ---------- water coolers (free drink)
+    for (const [x, y, z] of [[-33.2, 0.25, -2], [-34, 0.25, -26]]) I.add({ x, y, z, r: 1.8, label: 'ดื่มน้ำเย็น (ฟรี)', run: () => {
+      G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3); G.audio.drink(); G.hud.notify('ชื่นใจ! แรงเต็ม 💧');
+    } });
+    // ---------- toilets: wash face + change outfit
+    for (const id of ['toiletM', 'wcM', 'toiletT']) {
+      const r = W.rooms.get(id);
+      if (!r) continue;
+      I.add({ x: r.center[0], y: r.center[1], z: r.center[2], r: 3.5, dy: 1, label: 'เปลี่ยนชุด / ล้างหน้า', run: () => this.wardrobe() });
+    }
+    // ---------- nurse
+    const nurse = W.rooms.get('nurse');
+    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูอนามัยทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
+      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูอนามัย', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
+    } });
+    // ---------- bulletin board
+    I.add({ x: 46.5, y: 0, z: -8, r: 2, label: 'อ่านป้ายประกาศ', run: () => G.ui.panel(`
+      <div class="info-card">📢 <b>เข้าแถวเคารพธงชาติ</b> ทุกวัน 07:45 น. ที่ลานหน้าเสาธง</div>
+      <div class="info-card">♻️ <b>ธนาคารขยะ 3R</b> นำขวด/ถุงพลาสติกมาแลกเงินได้ ชิ้นละ 2 บาท</div>
+      <div class="info-card">⚽ ชมรมฟุตบอล ซ้อมทุกเย็นหลังเลิกเรียน · 🏀 สนามบาสเปิดช่วงพัก</div>
+      <div class="info-card">🍃 <b>ตามหาใบยางทองคำ</b> 20 ใบ ซ่อนอยู่ทั่วโรงเรียน!</div>
+      <div class="info-card">🚫 ห้ามขับขี่รถจักรยานยนต์เร็วในบริเวณโรงเรียน · ห้ามออกนอกโรงเรียนในเวลาเรียน</div>`, { title: 'ป้ายประกาศ ม.ป.' }) });
+    // ---------- seats (provider: nearest free seat in the room the player is in)
+    I.provider((px, py, pz) => {
+      const p = G.player;
+      if (p.seat) return this.seatActions();
+      const room = this.roomAt(p.pos);
+      const out = [];
+      const ph = G.clock.phase(), sr = G.clock.subjectRoom();
+      if (ph.period && (sr === 'field' || sr === 'recycle') && !this.attended.has(G.clock.day + ':' + ph.id) && G.conduct.inClassPlace(p.pos)) {
+        out.push({ x: px, y: py, z: pz, r: 5, any: true, priority: 3, label: 'เรียนคาบนี้: ' + G.clock.subject(), run: () => this.attendClass() });
+      }
+      if (room && room.seats.length) {
+        let best = null, bd = 1.3;
+        for (const s of room.seats) {
+          if (s.taken) continue;
+          const d = Math.hypot(s.x - px, s.z - pz);
+          if (d < bd && Math.abs(s.y - py) < 0.6) { bd = d; best = s; }
+        }
+        if (best) out.push({ x: best.x, y: best.y, z: best.z, r: 1.3, any: true, label: room.type === 'canteen' && this.food ? 'นั่งกิน ' + this.food.name : 'นั่ง', run: () => this.sit(best, room) });
+      }
+      if (this.food && !out.length) out.push({ x: px, y: py, z: pz, r: 5, any: true, priority: -5, label: 'กิน ' + this.food.name + ' (ยืนกิน)', run: () => this.eat(false) });
+      return out;
+    });
+    // ---------- 3R recycling station
+    I.add({ x: 70, y: 0, z: 14, r: 3, label: 'ขายขยะรีไซเคิล', when: () => (G.state.inventory.litter || 0) > 0, run: () => {
+      const n = G.state.inventory.litter || 0;
+      G.state.inventory.litter = 0;
+      G.state.money += n * 2; G.state.stats.litter += n;
+      G.state.conduct = Math.min(100, G.state.conduct + Math.min(3, Math.ceil(n / 3)));
+      G.audio.cash();
+      G.hud.notify(`♻️ ขายขยะ ${n} ชิ้น ได้ ${fmtMoney(n * 2)} · ความประพฤติดีขึ้น`, 'money');
+      G.emit('recycled', n);
+    } });
+    // ---------- going home at the gate
+    I.add({ x: 66.5, y: 0, z: 80, r: 3, label: 'กลับบ้าน (เซฟ + ข้ามไปวันพรุ่งนี้)', when: () => (G.clock.minute >= 920 || G.clock.minute < 360 || G.clock.weekend) && !G.missions.active, run: () => this.goHome() });
+
+    this.spawnLitter();
+    this.spawnLeaves();
+    this.buildFlag();
+    this.buildFans();
+    G.on('newDay', () => { this.spawnLitter(); this.attended.clear(); });
+  }
+
+  vendorHere(id) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < 5; }
+  staffHere(id, d) { const n = G.npcs.get(id); return n && n.present && n.pos.distanceTo(G.player.pos) < d; }
+  roomAt(pos) {
+    for (const r of G.world.rooms.values()) if (r.bounds && inRoom(r, pos)) return r;
+    return null;
+  }
+
+  // ------------------------------------------------------------- food --
+  foodMenu(title, items, sub) {
+    G.ui.menu({
+      title, sub: `เงินของคุณ ${fmtMoney(G.state.money)} · หิว ${Math.round(G.player.hunger)}%`,
+      items: items.map(([name, price, hunger]) => ({
+        label: name, price, desc: hunger ? `อิ่มขึ้น +${Math.round(hunger)}%` : 'ของใช้',
+        disabled: G.state.money < price,
+        onSelect: () => {
+          G.state.money -= price;
+          G.audio.cash();
+          G.state.stats.foodEaten++;
+          if (hunger) { this.food = { name, hunger }; G.hud.notify(`ได้ <b>${name}</b> แล้ว — หาที่นั่งกิน หรือกด E เพื่อยืนกิน`); }
+          else G.hud.notify(`ซื้อ ${name} แล้ว`);
+          G.emit('bought', name, title);
+        }
+      }))
+    });
+  }
+  coopMenu() {
+    const owned = G.state.outfitsOwned;
+    const items = COOP.map(([n, p, h]) => [n, p, h]);
+    const m = G.ui.menu({
+      title: 'สหกรณ์โรงเรียน', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`,
+      items: [
+        ...items.map(([name, price, hunger]) => ({ label: name, price, desc: hunger ? `อิ่มขึ้น +${hunger}%` : 'เครื่องเขียน', disabled: G.state.money < price, onSelect: () => {
+          G.state.money -= price; G.audio.cash();
+          if (hunger) { G.player.hunger = Math.min(100, G.player.hunger + hunger); G.audio.drink(); G.hud.notify(`กิน${name} อิ่มขึ้น`); }
+          else { G.state.inventory[name] = (G.state.inventory[name] || 0) + 1; G.hud.notify(`ได้${name}แล้ว`); }
+        } })),
+        ...OUTFIT_SHOP.map(([id, price]) => ({ label: '👕 ' + OUTFITS[id].label, price: owned.includes(id) ? null : price, right: owned.includes(id) ? 'มีแล้ว' : null, disabled: owned.includes(id) || G.state.money < price,
+          desc: 'ปลดล็อกชุดใหม่ — เปลี่ยนชุดได้ที่ห้องน้ำ', onSelect: () => { G.state.money -= price; owned.push(id); G.audio.cash(); G.hud.notify('ปลดล็อกชุด ' + OUTFITS[id].label); } }))
+      ]
+    });
+  }
+  eat(sitting) {
+    const f = this.food;
+    if (!f) return;
+    this.food = null;
+    const p = G.player;
+    p.hunger = Math.min(100, p.hunger + f.hunger * (sitting ? 1.2 : 1));
+    p.health = Math.min(100, p.health + (sitting ? 25 : 12));
+    p.stamina = 100;
+    G.audio.eat();
+    if (sitting) p.model.set('eat', true), setTimeout(() => p.model.set('eat', false), 4000);
+    G.hud.notify(`${sitting ? 'นั่งกิน' : 'กิน'} <b>${f.name}</b> — หรอยจังหู! 😋`, 'money');
+    G.emit('ate', f.name, sitting);
+  }
+
+  // ------------------------------------------------------------ seats --
+  sit(seat, room) {
+    const p = G.player;
+    p.sitAt(seat);
+    p.room = room;
+    if (room.type === 'canteen' && this.food) setTimeout(() => this.eat(true), 400);
+    G.emit('sat', seat, room);
+  }
+  seatActions() {
+    const p = G.player, room = p.room, clock = G.clock, ph = clock.phase();
+    if (!room) return null;
+    const out = [];
+    const key = clock.day + ':' + ph.id;
+    const sr = clock.subjectRoom();
+    const isMyClass = ph.period && sr && (room.id === sr);
+    if (isMyClass && !this.attended.has(key)) {
+      out.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, r: 3, any: true, priority: 3, label: `เรียนคาบนี้: ${clock.subject()}`, run: () => this.attendClass() });
+    }
+    if (room.type === 'library') out.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, r: 3, any: true, label: 'อ่านหนังสือ (พักผ่อน 20 นาที)', run: () => this.readBook() });
+    if (room.type === 'nurse') out.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, r: 3, any: true, label: 'นอนพัก (1 ชั่วโมง)', run: () => this.rest() });
+    out.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, r: 3, any: true, priority: -2, label: 'ลุกขึ้น', run: () => p.stand() });
+    return out;
+  }
+
+  async attendClass() {
+    const clock = G.clock, ph = clock.phase();
+    const subj = clock.subject();
+    this.attended.add(clock.day + ':' + ph.id);
+    const t = G.npcs.list.find((n) => n.type === 'teacher' && n.def.subj.includes(subj));
+    G.hud.subtitle(t ? t.name : 'ครู', `เอาล่ะ เปิดหนังสือวิชา${subj}... ทำแบบฝึกหัดกันหน่อย`, 3);
+    G.player.seatLocked = true;
+    const res = await runQuiz({ subject: subj, count: 3, teacher: t ? t.name : 'ครู' });
+    G.player.seatLocked = false;
+    G.state.grades.attended++;
+    const reward = 5 + res.right * 10;
+    G.state.money += reward;
+    G.state.conduct = Math.min(100, G.state.conduct + 1);
+    G.hud.banner(res.right === res.total ? 'เยี่ยมมาก!' : res.right ? 'ผ่าน' : 'ต้องพยายามอีก', `ตอบถูก ${res.right}/${res.total} · คะแนนเก็บ +${fmtMoney(reward)}`, { time: 3 });
+    res.right === res.total ? G.audio.success() : G.audio.checkpoint();
+    // skip to near the end of the period
+    G.hud.fade(true);
+    setTimeout(() => {
+      if (G.clock.minute < ph.end - 2) G.clock.advance(ph.end - 2 - G.clock.minute);
+      G.hud.fade(false);
+    }, 900);
+    G.emit('attended', subj, res);
+  }
+  readBook() {
+    G.hud.fade(true);
+    setTimeout(() => { G.clock.advance(20); G.player.stamina = 100; G.hud.fade(false); G.hud.notify('อ่านหนังสือ "ประวัติเมืองนครศรีธรรมราช" จบไปหนึ่งบท 📖'); }, 800);
+  }
+  rest() {
+    G.hud.fade(true);
+    setTimeout(() => { G.clock.advance(60); G.player.health = 100; G.player.stamina = 100; G.hud.fade(false); }, 900);
+  }
+
+  wardrobe() {
+    const owned = G.state.outfitsOwned;
+    G.ui.menu({
+      title: 'เปลี่ยนชุด', sub: 'ล้างหน้าแล้ว สดชื่น! (แรงเต็ม)',
+      items: owned.map((id) => ({ label: OUTFITS[id].label, right: G.state.look.outfit === id ? 'ใส่อยู่' : '', onSelect: () => {
+        G.state.look.outfit = id;
+        G.player.setLook(G.state.look);
+        G.audio.select();
+        G.hud.notify('เปลี่ยนเป็น ' + OUTFITS[id].label);
+      } }))
+    });
+    G.player.stamina = 100;
+    G.audio.splash();
+  }
+
+  // ------------------------------------------------------- going home --
+  goHome() {
+    const p = G.player;
+    G.hud.fade(true);
+    p.control = false;
+    setTimeout(() => {
+      G.clock.skipTo(G.clock.weekend && G.clock.dow === 5 ? 420 : 410, true);
+      p.spawn(66.5, 0, 86, Math.PI);
+      p.health = 100; p.stamina = 100; p.hunger = 75;
+      G.conduct.clear(false);
+      G.ui.doSave();
+      G.hud.fade(false);
+      p.control = true;
+      const d = G.clock;
+      G.hud.banner(`วัน${d.dayName}`, d.weekend ? 'วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้' : 'เช้าวันใหม่ที่ ม.ป. — เข้าแถว 07:45 นะ', { time: 3.5 });
+    }, 1200);
+  }
+
+  // ----------------------------------------------------------- litter --
+  spawnLitter() {
+    for (const l of this.litter) { this.scene.remove(l.mesh); G.interact.remove(l.item); }
+    this.litter = [];
+    const R = rng(1000 + G.clock.day * 13);
+    const geoB = new THREE.CylinderGeometry(0.05, 0.05, 0.22, 8); geoB.rotateZ(Math.PI / 2);
+    const mats = [new THREE.MeshLambertMaterial({ color: 0x7fd3ff, transparent: true, opacity: 0.8 }), new THREE.MeshLambertMaterial({ color: 0xe74c3c }), new THREE.MeshLambertMaterial({ color: 0xffffff })];
+    const spots = [];
+    for (let i = 0; i < 40 && spots.length < 14; i++) {
+      const x = R.range(-75, 105), z = R.range(-95, 60);
+      if (z > roadZAt(x) - 12) continue;
+      const g = G.physics.groundAt(x, z, 0.5);
+      if (g > 0.4) continue;
+      // avoid inside building footprints
+      if (G.world.buildings.some((b) => Math.abs(x - b.x) < b.hx + Math.abs(Math.sin(b.rot)) * b.hz + 1 && Math.abs(z - b.z) < b.hz + 1 + Math.abs(Math.sin(b.rot)) * b.hx)) continue;
+      spots.push([x, g, z]);
+    }
+    spots.forEach(([x, y, z], i) => {
+      const mesh = new THREE.Mesh(geoB, mats[i % 3]);
+      mesh.position.set(x, y + 0.05, z); mesh.rotation.y = R() * 6;
+      mesh.userData.detail = true;
+      this.scene.add(mesh);
+      const l = { mesh, x, z };
+      l.item = G.interact.add({ x, y, z, r: 1.6, any: true, label: 'เก็บขยะ', run: () => {
+        this.scene.remove(mesh); G.interact.remove(l.item);
+        this.litter.splice(this.litter.indexOf(l), 1);
+        G.state.inventory.litter = (G.state.inventory.litter || 0) + 1;
+        G.audio.pickup();
+        G.hud.notify(`เก็บขยะแล้ว (${G.state.inventory.litter} ชิ้น) — นำไปขายที่ธนาคารขยะ 3R`);
+        G.emit('litter', l);
+      } });
+      this.litter.push(l);
+    });
+  }
+
+  // ------------------------------------------------- golden leaves ---
+  spawnLeaves() {
+    const W = G.world;
+    const roomPos = (id, dx = 0, dz = 0) => { const r = W.rooms.get(id); return r ? [r.center[0] + dx, r.center[1] + 0.9, r.center[2] + dz] : null; };
+    const spots = [
+      roomPos('music'), roomPos('library', 2, 1), roomPos('computer'), roomPos('lab'), roomPos('director'),
+      roomPos('guidance'), roomPos('supply'), roomPos('scout'), roomPos('home-ec'), roomPos('coop', -1),
+      [-26, 1.2, -27], [80.6, 1.3, 55.4], [76, 1.2, 64], [34, 1.0, -17.5], [-36, 1.0, -9], [-15, 2.2, -61.5],
+      [96, 1.0, 46], [56, 1.0, -88], [60, 1.0, 90], [300, 2.2, 72]
+    ].filter(Boolean);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.22); shape.quadraticCurveTo(0.2, 0, 0, 0.26); shape.quadraticCurveTo(-0.2, 0, 0, -0.22);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false });
+    const mat = new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0x8a6400, emissiveIntensity: 0.8 });
+    const glowMat = new THREE.SpriteMaterial({ map: T.glow('255,220,80'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 });
+    spots.slice(0, 20).forEach((p, i) => {
+      const id = 'leaf' + i;
+      if (G.state.collectibles.includes(id)) return;
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(p[0], p[1], p[2]);
+      const glow = new THREE.Sprite(glowMat); glow.scale.set(1.2, 1.2, 1); mesh.add(glow);
+      mesh.userData.detail = true;
+      this.scene.add(mesh);
+      this.leaves.push({ id, mesh, p });
+    });
+  }
+
+  // ------------------------------------------------------------- flag --
+  buildFlag() {
+    const sp = G.world.spots.flagpole;
+    const g = new THREE.PlaneGeometry(1.8, 1.2, 8, 1);
+    g.translate(0.95, 0, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: T.thaiFlag(), side: THREE.DoubleSide }));
+    m.position.set(sp[0] + 0.1, 12, sp[2]);
+    m.castShadow = true;
+    this.scene.add(m);
+    this.flag = m;
+    this.flagBase = g.attributes.position.array.slice();
+    this.flagY = 12;
+  }
+  flagTargetY() {
+    const m = G.clock.minute;
+    if (this.flagOverride != null) return this.flagOverride;
+    if (m >= 475 && m < 1080) return 12.2;
+    return 1.6;
+  }
+
+  buildFans() {
+    const fans = G.world.fans;
+    const blade = new THREE.BoxGeometry(1.1, 0.012, 0.11);
+    const g2 = blade.clone(); g2.rotateY(Math.PI * 2 / 3);
+    const g3 = blade.clone(); g3.rotateY(-Math.PI * 2 / 3);
+    const { mergeGeometries } = THREE_BGU;
+    const geo = mergeGeometries([blade, g2, g3]);
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xf1f1f1 }), fans.length);
+    mesh.frustumCulled = false;
+    this.fanMesh = mesh; this.fanAngle = 0;
+    this.scene.add(mesh);
+    this.updateFans(0);
+  }
+  updateFans(dt) {
+    const fans = G.world.fans, m = this.fanMesh;
+    if (!m) return;
+    this.fanAngle += dt * 9;
+    const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    const cam = G.camera.position;
+    for (let i = 0; i < fans.length; i++) {
+      const f = fans[i];
+      const near = (f[0] - cam.x) ** 2 + (f[2] - cam.z) ** 2 < 60 * 60;
+      q.setFromAxisAngle(UPV, near ? this.fanAngle + i : i);
+      pos.set(f[0], f[1], f[2]);
+      mat.compose(pos, q, s);
+      m.setMatrixAt(i, mat);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  }
+
+  update(dt) {
+    const p = G.player;
+    // leaves
+    for (let i = this.leaves.length - 1; i >= 0; i--) {
+      const l = this.leaves[i];
+      l.mesh.rotation.y += dt * 2;
+      l.mesh.position.y = l.p[1] + Math.sin(G.time * 2 + i) * 0.1;
+      const d = Math.hypot(p.pos.x - l.p[0], p.pos.z - l.p[2]);
+      if (d < 1.1 && Math.abs(p.pos.y + 1 - l.p[1]) < 1.4) {
+        this.scene.remove(l.mesh);
+        this.leaves.splice(i, 1);
+        G.state.collectibles.push(l.id);
+        const n = G.state.collectibles.length;
+        G.state.money += 20;
+        G.audio.pickup(); G.audio.cash();
+        G.hud.notify(`🍃 ใบยางทองคำ ${n}/20 · +฿20`, 'money');
+        if (n === 10) { G.state.outfitsOwned.push('activity'); G.hud.banner('ครึ่งทางแล้ว!', 'ปลดล็อกเสื้อกิจกรรมสีเขียว (เปลี่ยนชุดที่ห้องน้ำ)'); }
+        if (n === 20) { G.state.outfitsOwned.push('casual'); G.state.money += 500; G.hud.banner('นักล่าใบยางทองคำ!', 'ครบ 20 ใบ · +฿500 · ปลดล็อกชุดไปรเวท'); }
+        saveGame(G.state);
+      }
+    }
+    // flag
+    if (this.flag) {
+      const ty = this.flagTargetY();
+      this.flagY += clamp(ty - this.flagY, -dt * 1.3, dt * 1.3);
+      this.flag.position.y = this.flagY;
+      const a = this.flag.geometry.attributes.position, b = this.flagBase;
+      for (let i = 0; i < a.count; i++) {
+        const x = b[i * 3];
+        a.array[i * 3 + 2] = Math.sin(x * 3 - G.time * 5) * 0.08 * x;
+      }
+      a.needsUpdate = true;
+      this.flag.rotation.y = -0.6;
+    }
+    this.updateFans(dt);
+    // forced home late at night
+    const m = G.clock.minute;
+    if (m >= 1320 && !this.forced && !G.missions.active && !G.conduct.busy) {
+      this.forced = true;
+      G.hud.notify('ดึกแล้ว! ได้เวลากลับบ้านนอน 😴');
+      this.goHome();
+      setTimeout(() => { this.forced = false; }, 5000);
+    }
+    // in-class prompt: remind the player to sit
+    const ph = G.clock.phase();
+    if (ph.period && !p.seat && G.clock.minute < ph.start + 4 && this.lastPeriodHint !== ph.id && !G.clock.weekend) {
+      this.lastPeriodHint = ph.id;
+      G.hud.help(`🔔 ${ph.name}: วิชา<b>${G.clock.subject()}</b> ที่ <b>${G.conduct.classPlaceName()}</b> — นั่งที่แล้วกด <kbd>E</kbd> เพื่อเรียน`, 6);
+    }
+  }
+}
+
+const UPV = new THREE.Vector3(0, 1, 0);
+import * as BGU from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+const THREE_BGU = BGU;

@@ -1,0 +1,105 @@
+// Full-screen flows: loading, title, character creator.
+import { G } from '../core/game.js';
+import { el } from '../core/util.js';
+import { SKIN } from '../entities/humanoid.js';
+
+const TIPS = [
+  'โรงเรียนไม้เรียงประชาสรรค์ (ม.ป.) เปิดสอนครั้งแรกปี 2537 เป็นสาขาของโรงเรียนฉวางรัชดาภิเษก',
+  'สีประจำโรงเรียนคือ น้ำเงิน–เหลือง และต้นไม้ประจำโรงเรียนคือ พญาสัตบรรณ',
+  'รอบโรงเรียนเต็มไปด้วยสวนยางพารา — พืชเศรษฐกิจหลักของ ต.ไม้เรียง',
+  'ภาษาใต้: "หรอยจังหู" = อร่อยมาก, "แหลง" = พูด, "หลบบ้าน" = กลับบ้าน',
+  'ถ้าครูเห็นคุณทำผิด จะได้ดาวความผิด ⭐ หลบให้พ้นสายตาจนดาวหาย!',
+  'เข้าแถวเคารพธงชาติ 07:45 น. ทุกเช้า อย่ามาสายนะ',
+  'นั่งที่โต๊ะในห้องเรียนแล้วกด E ระหว่างคาบเพื่อเข้าเรียน ได้คะแนนเก็บเป็นเงิน',
+  'เก็บขยะไปขายที่ธนาคารขยะ 3R ได้ชิ้นละ 2 บาท',
+  'มีใบยางทองคำ 20 ใบ ซ่อนอยู่ทั่วโรงเรียน ลองตามหาดู!',
+  'ทางทิศตะวันตกของสนามคือหน้าผาบ่อลูกรังเก่า ที่เห็นในภาพสำรวจสนามฟุตบอลของโรงเรียน'
+];
+
+export function showLoading(root) {
+  const s = el('div', 'screen', `<div class="logo"><div class="l1">SCHOOLBOUND</div><div class="l2">MAIREANG CITY</div><span class="l3">โรงเรียนไม้เรียงประชาสรรค์ · BETA</span></div>
+    <div class="tip"></div><div class="loadbar"><i></i></div>`);
+  s.id = 'loading';
+  root.appendChild(s);
+  const bar = s.querySelector('.loadbar i'), tip = s.querySelector('.tip');
+  let ti = Math.floor(Math.random() * TIPS.length);
+  tip.textContent = '💡 ' + TIPS[ti];
+  const iv = setInterval(() => { ti = (ti + 1) % TIPS.length; tip.textContent = '💡 ' + TIPS[ti]; }, 3500);
+  return {
+    set(p, text) { bar.style.width = Math.round(p * 100) + '%'; if (text) tip.textContent = text; },
+    done() { clearInterval(iv); s.remove(); }
+  };
+}
+
+export function showTitle(root, { hasSave, onNew, onContinue }) {
+  const s = el('div', 'screen');
+  s.id = 'title';
+  s.innerHTML = `<div class="logo"><div class="l1">SCHOOLBOUND</div><div class="l2">MAIREANG CITY</div><span class="l3">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>`;
+  const btns = el('div', 'menu-buttons');
+  const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.onclick = () => { G.audio.init(); G.audio.select(); fn(); }; btns.appendChild(b); return b; };
+  if (hasSave) mk('▶ เล่นต่อ', 'primary', () => { s.remove(); onContinue(); });
+  mk(hasSave ? 'เริ่มเกมใหม่' : '▶ เริ่มเกม', hasSave ? '' : 'primary', () => {
+    if (hasSave && !confirm('เริ่มเกมใหม่จะลบเซฟเดิม ตกลงไหม?')) return;
+    s.remove(); onNew();
+  });
+  mk('ตั้งค่า', '', () => G.ui.openSettings());
+  mk('วิธีเล่น', '', () => G.ui.openHelp());
+  mk('เกี่ยวกับ', '', () => G.ui.openAbout());
+  s.appendChild(btns);
+  s.appendChild(el('div', 'title-foot', `${G.touch ? 'เล่นแนวนอน · แนะนำให้เปิดเต็มจอ' : 'แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม'} · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม`));
+  root.appendChild(s);
+  setTimeout(() => btns.firstChild && btns.firstChild.focus(), 50);
+  return s;
+}
+
+export function showCreator(root, onDone) {
+  const look = { name: '', outfit: 'lavender', pants: 'long', skin: 'tan', hair: 'spiky', glasses: false };
+  const s = el('div', 'screen');
+  s.id = 'creator';
+  const wrap = el('div', 'creator-wrap');
+  const preview = el('div', 'creator-preview', '<div class="tag">สูง 171 ซม. · ลากเพื่อหมุนตัวละคร</div>');
+  const form = el('div', 'panel creator-form');
+  form.innerHTML = `<h2>สร้างตัวละคร</h2>
+    <div class="field"><label>ชื่อเล่น (แสดงในเกม)</label><input type="text" id="cr-name" maxlength="16" placeholder="เช่น บ่าวเก่ง" autocomplete="off"></div>
+    <div class="field"><label>เสื้อนักเรียน</label><div class="choices" data-k="outfit">
+      <button class="choice" data-v="lavender">เสื้อม่วงอ่อน (แบบในรูป)</button><button class="choice" data-v="white">เสื้อขาว</button></div></div>
+    <div class="field"><label>กางเกง</label><div class="choices" data-k="pants">
+      <button class="choice" data-v="long">ขายาวสีกรม</button><button class="choice" data-v="shorts">ขาสั้นสีกรม</button></div></div>
+    <div class="field"><label>สีผิว</label><div class="choices" data-k="skin">
+      ${Object.entries(SKIN).map(([k, c]) => `<button class="choice swatch" data-v="${k}" style="background:${c}" title="${k}"></button>`).join('')}</div></div>
+    <div class="field"><label>ทรงผม</label><div class="choices" data-k="hair">
+      <button class="choice" data-v="spiky">ตั้งชี้</button><button class="choice" data-v="short">สั้นเรียบ</button><button class="choice" data-v="crew">เกรียน</button></div></div>
+    <div class="field"><label>แว่นตา</label><div class="choices" data-k="glasses">
+      <button class="choice" data-v="0">ไม่ใส่</button><button class="choice" data-v="1">ใส่แว่น</button></div></div>
+    <p style="font-size:13px;opacity:.75">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่ ชั้น ม.4/1</p>`;
+  const go = el('button', 'btn primary', 'เริ่มวันแรกที่ ม.ป. ▶');
+  form.appendChild(go);
+  wrap.append(preview, form);
+  s.appendChild(wrap);
+  root.appendChild(s);
+  const sync = () => {
+    form.querySelectorAll('.choices').forEach((c) => {
+      const k = c.dataset.k;
+      c.querySelectorAll('.choice').forEach((b) => b.classList.toggle('on', String(k === 'glasses' ? (look.glasses ? 1 : 0) : look[k]) === b.dataset.v));
+    });
+    G.player.setLook(look);
+  };
+  form.querySelectorAll('.choices').forEach((c) => c.querySelectorAll('.choice').forEach((b) => {
+    b.onclick = () => { const k = c.dataset.k; look[k] = k === 'glasses' ? b.dataset.v === '1' : b.dataset.v; G.audio.click(); sync(); };
+  }));
+  // drag to rotate
+  let drag = null;
+  preview.addEventListener('pointerdown', (e) => { drag = e.clientX; preview.setPointerCapture(e.pointerId); });
+  preview.addEventListener('pointermove', (e) => { if (drag != null) { G.player.heading += (e.clientX - drag) * 0.01; drag = e.clientX; G.creatorSpin = false; } });
+  preview.addEventListener('pointerup', () => { drag = null; });
+  const nameIn = form.querySelector('#cr-name');
+  go.onclick = () => {
+    look.name = (nameIn.value || '').trim() || 'นักเรียนใหม่';
+    G.audio.select();
+    s.remove();
+    onDone(look);
+  };
+  sync();
+  setTimeout(() => { if (!G.touch) nameIn.focus(); }, 100);
+  return s;
+}

@@ -1,0 +1,105 @@
+// Game clock + school timetable. 1 real second = `scale` game minutes.
+import { G } from '../core/game.js';
+import { fmtTime } from '../core/util.js';
+
+export const DAYS = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+export const DAY_COLORS = ['#ffd21f', '#ff7eb6', '#3cba54', '#ff8c1a', '#4aa3ff', '#9b59b6', '#e74c3c'];
+
+// The bell timetable. Times in minutes after midnight.
+export const SCHEDULE = [
+  { id: 'night', name: 'กลางคืน', start: 0, end: 360 },
+  { id: 'dawn', name: 'เช้ามืด', start: 360, end: 420 },
+  { id: 'morning', name: 'ก่อนเข้าแถว', start: 420, end: 465 },
+  { id: 'assembly', name: 'เข้าแถวเคารพธงชาติ', start: 465, end: 500 },
+  { id: 'homeroom', name: 'โฮมรูม', start: 500, end: 500 },
+  { id: 'p1', name: 'คาบ 1', start: 500, end: 550, period: 1 },
+  { id: 'p2', name: 'คาบ 2', start: 550, end: 600, period: 2 },
+  { id: 'break', name: 'พัก 10 นาที', start: 600, end: 610 },
+  { id: 'p3', name: 'คาบ 3', start: 610, end: 660, period: 3 },
+  { id: 'p4', name: 'คาบ 4', start: 660, end: 710, period: 4 },
+  { id: 'lunch', name: 'พักกลางวัน', start: 710, end: 770 },
+  { id: 'p5', name: 'คาบ 5', start: 770, end: 820, period: 5 },
+  { id: 'p6', name: 'คาบ 6', start: 820, end: 870, period: 6 },
+  { id: 'p7', name: 'คาบ 7', start: 870, end: 920, period: 7 },
+  { id: 'after', name: 'หลังเลิกเรียน', start: 920, end: 1050 },
+  { id: 'evening', name: 'ตอนเย็น', start: 1050, end: 1200 },
+  { id: 'late', name: 'กลางคืน', start: 1200, end: 1440 }
+].filter((p) => p.end > p.start);
+
+// Timetable for ม.4/1 (the player's class). Index [dow][period-1].
+export const TIMETABLE = [
+  ['คณิตศาสตร์', 'ภาษาไทย', 'วิทยาศาสตร์', 'ภาษาอังกฤษ', 'สังคมศึกษา', 'พลศึกษา', 'ชุมนุม'],
+  ['ภาษาอังกฤษ', 'คณิตศาสตร์', 'ประวัติศาสตร์', 'วิทยาศาสตร์', 'คอมพิวเตอร์', 'ศิลปะ', 'แนะแนว'],
+  ['วิทยาศาสตร์', 'วิทยาศาสตร์', 'ภาษาไทย', 'คณิตศาสตร์', 'การงานอาชีพ', 'การงานอาชีพ', 'ลูกเสือ/รด.'],
+  ['ภาษาไทย', 'ภาษาอังกฤษ', 'คณิตศาสตร์', 'สุขศึกษา', 'ดนตรี', 'สังคมศึกษา', 'กิจกรรม 3R'],
+  ['คณิตศาสตร์', 'สังคมศึกษา', 'ภาษาอังกฤษ', 'วิทยาศาสตร์', 'ภาษาไทย', 'พลศึกษา', 'พัฒนาผู้เรียน']
+];
+// Where each subject is taught (room id); default = homeroom
+export const SUBJECT_ROOM = {
+  'วิทยาศาสตร์': 'lab', 'คอมพิวเตอร์': 'computer', 'ดนตรี': 'music', 'พลศึกษา': 'field', 'ลูกเสือ/รด.': 'scout',
+  'การงานอาชีพ': 'home-ec', 'แนะแนว': 'guidance', 'กิจกรรม 3R': 'recycle'
+};
+
+export class Clock {
+  constructor(state) {
+    this.minute = state.minute ?? 435;
+    this.day = state.day ?? 0;
+    this.scale = 0.5; // game minutes per real second
+    this.frozen = false;
+    this.last = this.phase();
+    this.lastMinute = Math.floor(this.minute);
+  }
+  get dow() { return this.day % 7; }
+  get weekend() { return this.dow >= 5; }
+  get dayName() { return DAYS[this.dow]; }
+  get hhmm() { return fmtTime(this.minute); }
+
+  phase(min = this.minute) {
+    const m = ((min % 1440) + 1440) % 1440;
+    if (this.weekend && m >= 420 && m < 1050) return { id: 'weekend', name: 'วันหยุด', start: 420, end: 1050 };
+    return SCHEDULE.find((p) => m >= p.start && m < p.end) || SCHEDULE[0];
+  }
+  isSchoolTime() { const p = this.phase(); return !!p.period || p.id === 'assembly' || p.id === 'homeroom'; }
+  inClass() { return !!this.phase().period; }
+  subject(period = this.phase().period) {
+    if (!period || this.weekend) return null;
+    return TIMETABLE[this.dow][period - 1];
+  }
+  subjectRoom(period = this.phase().period) {
+    const s = this.subject(period);
+    return s ? (SUBJECT_ROOM[s] || 'm41') : null;
+  }
+
+  // jump forward to a minute (same or next day)
+  skipTo(min, nextDay = false) {
+    const before = this.minute;
+    if (nextDay || min <= this.minute) { this.day++; }
+    this.minute = min;
+    this.last = this.phase();
+    this.lastMinute = Math.floor(min);
+    G.emit('timeSkip', before, min);
+  }
+  advance(minutes) {
+    let m = this.minute + minutes;
+    while (m >= 1440) { m -= 1440; this.day++; }
+    this.minute = m;
+    this.last = this.phase();
+    this.lastMinute = Math.floor(m);
+    G.emit('timeSkip');
+  }
+
+  update(dt) {
+    if (this.frozen) return;
+    this.minute += dt * this.scale;
+    if (this.minute >= 1440) { this.minute -= 1440; this.day++; G.emit('newDay', this.day); }
+    const mi = Math.floor(this.minute);
+    if (mi !== this.lastMinute) { this.lastMinute = mi; G.emit('minute', mi); }
+    const p = this.phase();
+    if (p.id !== this.last.id) {
+      const prev = this.last;
+      this.last = p;
+      G.emit('phase', p, prev);
+      if (!this.weekend && ['assembly', 'p1', 'p2', 'break', 'p3', 'p4', 'lunch', 'p5', 'p6', 'p7', 'after'].includes(p.id)) G.emit('bell', p);
+    }
+  }
+}

@@ -1,0 +1,56 @@
+// Persistent save state (localStorage).
+const KEY = 'sbmc_save_v1';
+const SET_KEY = 'sbmc_settings_v1';
+
+export const DEFAULT_SETTINGS = {
+  sensitivity: 1, invertY: false, fov: 75, quality: 'auto', volume: 0.8, music: 0.5, sfx: 0.9, timeScale: 0.5,
+  headBob: true, showHelp: true, touchLayout: 'default'
+};
+
+export function newState(look = {}) {
+  return {
+    version: 1,
+    created: Date.now(),
+    name: look.name || 'นักเรียนใหม่',
+    look: Object.assign({ outfit: 'lavender', pants: 'long', skin: 'tan', hair: 'spiky' }, look),
+    money: 120,
+    day: 0,
+    minute: 435,
+    conduct: 100,
+    health: 100,
+    hunger: 80,
+    grades: { attended: 0, quizRight: 0, quizTotal: 0 },
+    stats: { distance: 0, sprint: 0, bikeDist: 0, shoves: 0, busted: 0, fainted: 0, foodEaten: 0, litter: 0, goals: 0, hoops: 0, playSeconds: 0 },
+    missions: { done: [], best: {} },
+    inventory: {},
+    outfitsOwned: ['lavender', 'white', 'whiteShorts', 'pe'],
+    collectibles: [],
+    tutorialDone: false,
+    pos: null
+  };
+}
+
+export function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SET_KEY) || '{}');
+    return Object.assign({}, DEFAULT_SETTINGS, s);
+  } catch (_) { return { ...DEFAULT_SETTINGS }; }
+}
+export function saveSettings(s) {
+  try { localStorage.setItem(SET_KEY, JSON.stringify(s)); } catch (_) {}
+}
+export function hasSave() {
+  try { return !!localStorage.getItem(KEY); } catch (_) { return false; }
+}
+export function loadGame() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (!s || s.version !== 1) return null;
+    const base = newState(s.look);
+    return Object.assign(base, s, { stats: Object.assign(base.stats, s.stats || {}), missions: Object.assign(base.missions, s.missions || {}) });
+  } catch (_) { return null; }
+}
+export function saveGame(state) {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch (_) { return false; }
+}
+export function deleteSave() { try { localStorage.removeItem(KEY); } catch (_) {} }

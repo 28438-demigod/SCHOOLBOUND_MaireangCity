@@ -1,0 +1,332 @@
+// SCHOOLBOUND: MAIREANG CITY — entry point. Builds the world, runs the title
+// screen, the character creator and the main game loop.
+import * as THREE from 'three';
+import { G } from './core/game.js';
+import { Physics } from './core/physics.js';
+import { Input } from './core/input.js';
+import { Audio } from './core/audio.js';
+import { isTouch, clamp, lerp } from './core/util.js';
+import { setAniso } from './world/textures.js';
+import { buildCampus, roadZAt } from './world/campus.js';
+import { Sky } from './world/sky.js';
+import { Player } from './entities/player.js';
+import { NPCs } from './entities/npc.js';
+import { Vehicles } from './entities/vehicle.js';
+import { Clock } from './game/clock.js';
+import { Conduct } from './game/conduct.js';
+import { Missions, DEFS } from './game/missions.js';
+import { Activities } from './game/activities.js';
+import { Sports } from './game/sports.js';
+import { Interactions } from './game/interact.js';
+import { newState, loadGame, hasSave, loadSettings, deleteSave, saveGame } from './game/state.js';
+import { HUD } from './ui/hud.js';
+import { UI } from './ui/menus.js';
+import { Touch } from './ui/touch.js';
+import { showLoading, showTitle, showCreator } from './ui/screens.js';
+
+const view = document.getElementById('view');
+const uiRoot = document.getElementById('ui');
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+function detectQuality() {
+  if (!G.touch) return 'high';
+  const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
+  return mem <= 3 || cores <= 4 ? 'low' : 'medium';
+}
+
+function applyQuality() {
+  const q = G.settings.quality === 'auto' ? detectQuality() : G.settings.quality;
+  G.quality = q;
+  const dpr = window.devicePixelRatio || 1;
+  G.renderer.setPixelRatio(q === 'high' ? Math.min(dpr, 2) : q === 'medium' ? Math.min(dpr, 1.5) : Math.min(dpr, 1));
+  const shadows = q !== 'low';
+  G.renderer.shadowMap.enabled = shadows;
+  G.sky.setShadows(shadows, q === 'high' ? 2048 : 1024);
+  G.camera.far = q === 'low' ? 700 : 1500;
+  G.camera.updateProjectionMatrix();
+  // material refresh so shadow uniforms recompile
+  G.scene.traverse((o) => { if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach((mm) => { mm.needsUpdate = true; }); } });
+  resize();
+}
+
+G.applySettings = () => {
+  const s = G.settings;
+  G.input.sensitivity = s.sensitivity;
+  G.input.invertY = s.invertY;
+  G.camera.fov = s.fov; G.camera.updateProjectionMatrix();
+  G.audio.setVolumes({ master: s.volume, music: s.music, sfx: s.sfx });
+  if (G.clock) G.clock.scale = s.timeScale;
+  if (G.quality !== (s.quality === 'auto' ? detectQuality() : s.quality)) applyQuality();
+};
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  G.renderer.setSize(w, h, false);
+  G.camera.aspect = w / h;
+  G.camera.updateProjectionMatrix();
+}
+
+async function boot() {
+  G.touch = isTouch();
+  document.body.classList.toggle('touch', G.touch);
+  G.settings = loadSettings();
+  const loading = showLoading(uiRoot);
+  await nextFrame();
+
+  const renderer = new THREE.WebGLRenderer({ antialias: !G.touch, powerPreference: 'high-performance' });
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  view.appendChild(renderer.domElement);
+  G.renderer = renderer;
+  setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const scene = G.scene = new THREE.Scene();
+  const camera = G.camera = new THREE.PerspectiveCamera(G.settings.fov, innerWidth / innerHeight, 0.05, 1500);
+  scene.add(camera);
+  G.physics = new Physics(8);
+  G.input = new Input(renderer.domElement);
+  G.audio = new Audio();
+  G.interact = new Interactions();
+  G.state = newState();
+  G.clock = new Clock({ minute: 990, day: 0 });
+  G.ui = new UI(uiRoot);
+  loading.set(0.08, 'กำลังสร้างโรงเรียนไม้เรียงประชาสรรค์...');
+  await nextFrame();
+
+  buildCampus(scene);
+  loading.set(0.5, 'กำลังปลูกต้นยางพารา...');
+  await nextFrame();
+  G.sky = new Sky(scene, renderer);
+  G.sky.initLamps();
+  G.player = new Player(scene, G.state.look);
+  G.player.spawn(66.5, 0, 82, Math.PI);
+  loading.set(0.62, 'นักเรียนกำลังเดินทางมาโรงเรียน...');
+  await nextFrame();
+  G.npcs = new NPCs(scene);
+  G.npcs.spawnAll();
+  G.vehicles = new Vehicles(scene);
+  G.vehicles.spawnAll();
+  G.conduct = new Conduct();
+  G.missions = new Missions(scene);
+  G.missions.init();
+  G.sports = new Sports(scene);
+  G.activities = new Activities(scene);
+  G.hud = new HUD(uiRoot);
+  G.hud.setVisible(false);
+  loading.set(0.8, 'กำลังเตรียมกราฟิก...');
+  await nextFrame();
+  applyQuality();
+  G.applySettings();
+  addEventListener('resize', resize);
+  addEventListener('orientationchange', () => setTimeout(resize, 300));
+  try { renderer.compile(scene, camera); } catch (_) {}
+  loading.set(1);
+  await nextFrame();
+  loading.done();
+
+  G.on('bell', () => {
+    const p = G.player.pos;
+    const inside = G.conduct.inCampus(p.x, p.z);
+    G.audio.bell(inside ? 1 : 0.35);
+  });
+  G.on('phase', (ph) => {
+    if (!G.running) return;
+    const subj = G.clock.subject(ph.period);
+    if (ph.id === 'assembly') G.hud.notify('🔔 07:45 เข้าแถวเคารพธงชาติที่ลานหน้าเสาธง');
+    else if (ph.id === 'lunch') G.hud.notify('🔔 พักกลางวัน — ไปกินข้าวที่โรงอาหารกัน! 🍛');
+    else if (ph.id === 'after') G.hud.notify('🔔 เลิกเรียนแล้ว! เล่นกีฬา ทำภารกิจ หรือกลับบ้านที่ประตูโรงเรียน');
+    else if (ph.period && subj) G.hud.notify(`🔔 ${ph.name}: ${subj}`);
+  });
+
+  renderer.domElement.addEventListener('click', () => {
+    G.audio.init();
+    if (G.running && !G.ui.modal && !G.touch) G.input.requestLock();
+  });
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement && G.running && !G.ui.modal && !G.touch && G.mode === 'play') setTimeout(() => { if (!G.ui.modal && !document.pointerLockElement) G.ui.openPause(); }, 50);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.running && !G.ui.modal) G.ui.openPause(); });
+
+  title();
+  requestAnimationFrame(loop);
+}
+
+// ------------------------------------------------------------- flows ---
+function title() {
+  G.mode = 'title';
+  G.clock.minute = 1000; G.clock.frozen = true;
+  G.npcs.placeAll();
+  showTitle(uiRoot, {
+    hasSave: hasSave() && !!loadGame(),
+    onNew: () => creator(),
+    onContinue: () => startGame(loadGame(), false)
+  });
+}
+
+function creator() {
+  G.mode = 'creator';
+  G.creatorSpin = true;
+  const wz = roadZAt(40) - 8.6;
+  G.player.spawn(40, 0, wz + 2.6, 0);
+  G.player.mode = 'tp';
+  G.clock.minute = 470;
+  G.npcs.placeAll();
+  showCreator(uiRoot, (look) => {
+    deleteSave();
+    const st = newState(look);
+    st.minute = 428; st.day = 0;
+    startGame(st, true);
+  });
+}
+
+function startGame(state, isNew) {
+  G.audio.init();
+  G.audio.startAmbient();
+  G.state = state;
+  G.clock.minute = state.minute; G.clock.day = state.day; G.clock.frozen = false;
+  G.clock.last = G.clock.phase();
+  G.clock.scale = G.settings.timeScale;
+  const p = G.player;
+  p.setLook(state.look);
+  p.mode = 'fp';
+  p.forceShowHead = false;
+  p.health = state.health ?? 100; p.hunger = state.hunger ?? 80;
+  if (!isNew && state.pos) p.spawn(state.pos[0], state.pos[1], state.pos[2], state.pos[3]);
+  else p.spawn(66.5, 0, 87, Math.PI);
+  G.conduct.lineChecked = G.clock.day;
+  G.activities.init();
+  G.npcs.placeAll();
+  G.hud.setVisible(true);
+  G.hud.lastMoney = null;
+  if (G.touch && !G.touchUI) { G.touchUI = new Touch(uiRoot); uiRoot.insertBefore(G.touchUI.root, G.ui.layer); }
+  G.mode = 'play';
+  G.running = true;
+  if (!G.touch) G.input.requestLock();
+  else requestFullscreenLandscape();
+  if (isNew) {
+    saveGame(G.state);
+    G.missions.start(DEFS.find((d) => d.id === 'first_day'));
+  } else {
+    G.hud.banner(`วัน${G.clock.dayName} ${G.clock.hhmm}`, `ยินดีต้อนรับกลับ ${G.state.name}`, { time: 3 });
+    if (!G.state.tutorialDone) G.missions.start(DEFS.find((d) => d.id === 'first_day'));
+  }
+}
+
+function requestFullscreenLandscape() {
+  const el = document.documentElement;
+  try {
+    const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
+    if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});
+  } catch (_) {}
+}
+
+// -------------------------------------------------------------- loop ---
+let last = performance.now();
+let orbitA = 0;
+let autoQ = { t: 0, frames: 0, slow: 0 };
+
+// hide small signs/posters far from the camera (they are unreadable anyway)
+const detail = { list: null, t: 0 };
+function cullDetail(dt, cam) {
+  detail.rebuild = (detail.rebuild || 0) - dt;
+  if (!detail.list || detail.rebuild <= 0) {
+    detail.list = [];
+    detail.rebuild = 3;
+    for (const o of G.scene.children) if (o.isMesh && o.userData.detail) detail.list.push(o);
+  }
+  detail.t -= dt;
+  if (detail.t > 0) return;
+  detail.t = 0.25;
+  const far = G.cutCam ? 140 : 70;
+  for (const m of detail.list) {
+    if (m.matrixAutoUpdate) { m.visible = cam.position.distanceTo(m.position) < far * 0.8; continue; }
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    const bs = m.geometry.boundingSphere;
+    m.visible = cam.position.distanceTo(bs.center) - bs.radius < far;
+  }
+}
+const tmpV = new THREE.Vector3();
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  G.time += dt;
+  G.input.update(dt);
+  G.ui.update(dt);
+  const cam = G.camera;
+
+  if (G.mode === 'title') {
+    orbitA += dt * 0.04;
+    cam.position.set(14 + Math.cos(orbitA) * 105, 38 + Math.sin(orbitA * 0.7) * 8, 18 + Math.sin(orbitA) * 105);
+    cam.lookAt(8, 2, 12);
+    G.dtGame = dt;
+    G.npcs.update(dt);
+    G.vehicles.update(dt);
+    G.sky.update(dt, G.clock.minute, cam.position);
+    G.renderer.render(G.scene, cam);
+    return;
+  }
+  if (G.mode === 'creator') {
+    const p = G.player;
+    if (G.creatorSpin) p.heading += dt * 0.5;
+    p.model.update(dt, 0);
+    p.model.mesh.position.copy(p.pos);
+    p.model.mesh.rotation.y = p.heading;
+    p.model.bones.head.scale.setScalar(1);
+    const wide = innerWidth / innerHeight;
+    cam.position.set(40 + (wide > 1.3 ? 0.85 : 0), 1.2, p.pos.z + 2.7);
+    cam.lookAt(40 + (wide > 1.3 ? 1.2 : 0), 0.95, p.pos.z);
+    G.sky.update(dt, G.clock.minute, cam.position);
+    G.renderer.render(G.scene, cam);
+    return;
+  }
+
+  const paused = G.paused;
+  G.dtGame = paused ? 0 : dt;
+  if (!paused) {
+    G.clock.update(dt);
+    G.player.update(dt);
+    G.vehicles.update(dt);
+    G.npcs.update(dt);
+    G.sports.update(dt);
+    G.conduct.update(dt);
+    G.interact.update(dt);
+    G.missions.update(dt);
+    G.activities.update(dt);
+    G.state.stats.playSeconds += dt;
+    const p = G.player.pos;
+    let crowd = 0;
+    for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - p.x) < 25 && Math.abs(n.pos.z - p.z) < 25) crowd++;
+    G.audio.updateAmbient(dt, { day: G.sky.dayFactor, rain: G.sky.rain, crowd: Math.min(1, crowd / 25), indoor: p.y > 0.25 && p.y < 12 ? 1 : 0 });
+  }
+  G.player.updateCamera(dt, cam);
+  cullDetail(dt, cam);
+  G.sky.update(paused ? 0 : dt, G.clock.minute, cam.position);
+  G.hud.update(dt);
+  if (G.touchUI) { G.touchUI.update(); G.touchUI.setVisible(!G.ui.modal || G.ui.modal === 'phone'); }
+  G.renderer.render(G.scene, cam);
+
+  // automatic quality: drop pixel ratio when the frame rate stays low
+  if (G.settings.quality === 'auto' && !paused) {
+    autoQ.t += dt; autoQ.frames++;
+    if (autoQ.t > 4) {
+      const fps = autoQ.frames / autoQ.t;
+      if (fps < 28 && G.renderer.getPixelRatio() > 0.75) {
+        G.renderer.setPixelRatio(Math.max(0.75, G.renderer.getPixelRatio() - 0.25));
+        resize();
+        if (fps < 22 && G.renderer.shadowMap.enabled) { G.renderer.shadowMap.enabled = false; G.sky.setShadows(false); G.scene.traverse((o) => { if (o.material && o.material.needsUpdate !== undefined) o.material.needsUpdate = true; }); }
+      }
+      autoQ.t = 0; autoQ.frames = 0;
+    }
+  }
+}
+
+boot().catch((e) => {
+  console.error(e);
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;background:#0b1d4a;color:#fff;padding:30px;font:16px sans-serif;z-index:999';
+  d.innerHTML = '<h2>เกิดข้อผิดพลาดในการโหลดเกม</h2><pre style="white-space:pre-wrap">' + (e && e.stack || e) + '</pre><p>ลองรีเฟรชหน้า หรือใช้ Chrome/Edge/Safari รุ่นใหม่</p>';
+  document.body.appendChild(d);
+});
+
+// expose for debugging in the console
+window.G = G;

@@ -1,0 +1,16 @@
+{
+  "name": "schoolbound-maireang-city",
+  "version": "0.1.0-beta",
+  "description": "SCHOOLBOUND: MAIREANG CITY — open-world first-person school game set at Mai Riang Pracha San School (beta)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "serve": "node build.mjs --serve"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.188.0"
+  }
+}

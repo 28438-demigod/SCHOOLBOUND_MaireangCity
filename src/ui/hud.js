@@ -1,0 +1,347 @@
+// HUD: radar minimap, clock/money/stars, prompts, subtitles, notifications,
+// banners, speech bubbles, speedometer and the full-screen map.
+import * as THREE from 'three';
+import { G } from '../core/game.js';
+import { el, fmtMoney, clamp } from '../core/util.js';
+import { BOUNDS } from '../world/campus.js';
+import { DAYS, DAY_COLORS } from '../game/clock.js';
+import { FONT } from '../world/textures.js';
+
+const MAP_SCALE = 2; // px per metre for the pre-rendered map
+const proj = new THREE.Vector3();
+
+export class HUD {
+  constructor(root) {
+    this.root = el('div', '', '');
+    this.root.id = 'hud';
+    root.appendChild(this.root);
+    const h = this.root;
+    this.radarWrap = el('div', 'radar-wrap');
+    this.radar = el('div', 'radar');
+    this.radarCanvas = document.createElement('canvas');
+    this.radarCanvas.width = this.radarCanvas.height = 256;
+    this.radar.appendChild(this.radarCanvas);
+    this.radarWrap.appendChild(this.radar);
+    const bars = el('div', 'radar-bars');
+    this.hpBar = el('div', 'bar hp', '<i></i>');
+    this.stBar = el('div', 'bar st', '<i></i>');
+    bars.append(this.hpBar, this.stBar);
+    this.radarWrap.appendChild(bars);
+    this.radarWrap.classList.add('interactive');
+    this.radarWrap.addEventListener('click', () => G.ui.openMap());
+    h.appendChild(this.radarWrap);
+
+    this.tr = el('div', 'topright');
+    this.clockEl = el('div', 'clock outline');
+    this.dayEl = el('div', 'dayline thin-outline');
+    this.periodEl = el('div', 'periodline thin-outline');
+    this.moneyEl = el('div', 'money outline');
+    this.starsEl = el('div', 'stars');
+    for (let i = 0; i < 5; i++) this.starsEl.appendChild(el('span', 's', '★'));
+    this.conductEl = el('div', 'conduct thin-outline');
+    this.tr.append(this.clockEl, this.dayEl, this.periodEl, this.moneyEl, this.starsEl, this.conductEl);
+    h.appendChild(this.tr);
+
+    this.helpEl = el('div', 'helpbox hidden');
+    this.objEl = el('div', 'objective outline hidden');
+    this.subEl = el('div', 'subtitle outline hidden');
+    this.promptEl = el('div', 'prompt hidden');
+    this.cross = el('div', 'crosshair');
+    this.notifyEl = el('div', 'notify-stack');
+    this.timerEl = el('div', 'timer outline hidden');
+    this.speedo = el('div', 'speedo outline hidden');
+    this.bannerEl = el('div', 'banner hidden');
+    this.bubbles = el('div', 'bubbles');
+    this.dmg = el('div', 'dmgflash');
+    this.fadeEl = el('div', 'fade');
+    h.append(this.bubbles, this.helpEl, this.objEl, this.subEl, this.promptEl, this.cross, this.notifyEl, this.timerEl, this.speedo, this.bannerEl, this.dmg);
+    root.appendChild(this.fadeEl);
+    this.bubblePool = [];
+    this.subT = 0; this.helpT = 0; this.bannerT = 0;
+    this.lastMoney = null;
+    this.mapCanvas = null;
+    this.blips = [];      // {x,z,y,color,label,icon,kind}
+    this.waypoint = null;
+    this.route = null; this.routeT = 0;
+    this.visible = true;
+  }
+
+  // -------------------------------------------------------- messaging --
+  notify(html, kind = '', time = 3.5) {
+    const n = el('div', 'notify ' + kind, html);
+    this.notifyEl.appendChild(n);
+    while (this.notifyEl.children.length > 4) this.notifyEl.removeChild(this.notifyEl.firstChild);
+    setTimeout(() => { n.style.transition = 'opacity .4s'; n.style.opacity = '0'; setTimeout(() => n.remove(), 450); }, time * 1000);
+  }
+  help(html, time = 7) {
+    this.helpEl.innerHTML = html;
+    this.helpEl.classList.remove('hidden');
+    this.helpT = time;
+    G.audio.message();
+  }
+  objective(html) {
+    if (!html) { this.objEl.classList.add('hidden'); this.objText = ''; return; }
+    this.objText = html;
+    this.objEl.innerHTML = html;
+    this.objEl.classList.remove('hidden');
+  }
+  subtitle(who, text, time = 3.5) {
+    this.subEl.innerHTML = (who ? `<span class="who">${who}:</span> ` : '') + text;
+    this.subEl.classList.remove('hidden');
+    this.subT = time;
+  }
+  banner(big, small = '', { fail = false, time = 3 } = {}) {
+    this.bannerEl.innerHTML = `<div class="big${fail ? ' fail' : ''}">${big}</div>${small ? `<div class="small outline">${small}</div>` : ''}`;
+    this.bannerEl.classList.remove('hidden');
+    this.bannerEl.style.animation = 'none'; void this.bannerEl.offsetWidth; this.bannerEl.style.animation = '';
+    this.bannerT = time;
+  }
+  timer(sec, warn = false) {
+    if (sec == null) { this.timerEl.classList.add('hidden'); return; }
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    this.timerEl.textContent = `${m}:${String(s).padStart(2, '0')}`;
+    this.timerEl.classList.toggle('warn', warn);
+    this.timerEl.classList.remove('hidden');
+  }
+  fade(on) { this.fadeEl.classList.toggle('on', on); }
+  flashDamage() { this.dmg.classList.remove('on'); void this.dmg.offsetWidth; this.dmg.classList.add('on'); }
+  flashStars() { this.starsEl.classList.remove('pop'); void this.starsEl.offsetWidth; this.starsEl.classList.add('pop'); }
+  setVisible(v) { this.visible = v; this.root.style.display = v ? '' : 'none'; }
+
+  // ------------------------------------------------------------ update --
+  update(dt) {
+    const p = G.player, st = G.state, clock = G.clock;
+    if (!p) return;
+    this.clockEl.textContent = clock.hhmm;
+    const ph = clock.phase();
+    this.dayEl.innerHTML = `<span style="color:${DAY_COLORS[clock.dow]}">●</span> วัน${DAYS[clock.dow]} · วันที่ ${clock.day + 1}`;
+    const subj = clock.subject();
+    this.periodEl.textContent = ph.name + (subj ? ' · ' + subj : '');
+    if (st.money !== this.lastMoney) {
+      if (this.lastMoney != null) {
+        const d = st.money - this.lastMoney;
+        this.notify(`${d > 0 ? '+' : '−'}${fmtMoney(Math.abs(d))}`, d > 0 ? 'money' : 'bad', 2);
+      }
+      this.lastMoney = st.money;
+      this.moneyEl.textContent = fmtMoney(st.money);
+    }
+    const c = G.conduct;
+    [...this.starsEl.children].forEach((s, i) => s.classList.toggle('on', i < c.stars));
+    this.starsEl.classList.toggle('flash', c.stars > 0 && !c.seen);
+    this.starsEl.style.visibility = c.stars > 0 ? 'visible' : 'hidden';
+    this.conductEl.textContent = `ความประพฤติ ${st.conduct}/100 · หิว ${Math.round(p.hunger)}%`;
+    this.hpBar.firstChild.style.width = p.health + '%';
+    this.hpBar.classList.toggle('low', p.health < 25);
+    this.stBar.firstChild.style.width = p.stamina + '%';
+
+    if (this.subT > 0) { this.subT -= dt; if (this.subT <= 0) this.subEl.classList.add('hidden'); }
+    if (this.helpT > 0) { this.helpT -= dt; if (this.helpT <= 0) this.helpEl.classList.add('hidden'); }
+    if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.bannerEl.classList.add('hidden'); }
+
+    // interaction prompt
+    const cur = G.interact.current;
+    if (cur && !G.touch) {
+      this.promptEl.innerHTML = `<kbd>E</kbd> ${cur.label}`;
+      this.promptEl.classList.remove('hidden');
+    } else this.promptEl.classList.add('hidden');
+    this.cross.style.display = p.mode === 'fp' && !p.vehicle && !G.cutCam ? '' : 'none';
+
+    // speedometer
+    if (p.vehicle) {
+      this.speedo.innerHTML = `${Math.round(Math.abs(p.vehicle.speed) * 3.6)}<small>กม./ชม. · ${p.vehicle.spec.name}</small>`;
+      this.speedo.classList.remove('hidden');
+    } else this.speedo.classList.add('hidden');
+
+    this.updateBubbles();
+    this.drawRadar(dt);
+  }
+
+  updateBubbles() {
+    const cam = G.camera;
+    const list = G.npcs ? G.npcs.speechList() : [];
+    const W = innerWidth, H = innerHeight;
+    let used = 0;
+    for (const n of list) {
+      if (used >= 4) break;
+      const d = n.pos.distanceTo(cam.position);
+      if (d > 20) continue;
+      proj.set(n.pos.x, n.pos.y + n.model.H + 0.35, n.pos.z).project(cam);
+      if (proj.z > 1 || Math.abs(proj.x) > 1.1 || Math.abs(proj.y) > 1.1) continue;
+      let b = this.bubblePool[used];
+      if (!b) { b = el('div', 'bubble'); this.bubbles.appendChild(b); this.bubblePool.push(b); }
+      const html = `<b>${n.name}</b>${n.speech.text}`;
+      if (b._h !== html) { b.innerHTML = html; b._h = html; }
+      b.style.display = '';
+      b.style.transform = `translate(${(proj.x * 0.5 + 0.5) * W}px, ${(-proj.y * 0.5 + 0.5) * H}px) translate(-50%, -100%) scale(${clamp(8 / d, 0.65, 1.1)})`;
+      used++;
+    }
+    for (let i = used; i < this.bubblePool.length; i++) this.bubblePool[i].style.display = 'none';
+  }
+
+  // --------------------------------------------------------------- map --
+  buildMapCanvas() {
+    const W = (BOUNDS.x1 - BOUNDS.x0) * MAP_SCALE, H = (BOUNDS.z1 - BOUNDS.z0) * MAP_SCALE;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const tx = (x) => (x - BOUNDS.x0) * MAP_SCALE, tz = (z) => (z - BOUNDS.z0) * MAP_SCALE;
+    g.fillStyle = '#4f7a3f'; g.fillRect(0, 0, W, H);
+    // plantation texture
+    g.fillStyle = 'rgba(30,70,30,.35)';
+    for (let x = 0; x < W; x += 12) for (let y = (x / 12) % 2 ? 6 : 0; y < H; y += 12) g.fillRect(x, y, 4, 4);
+    const world = G.world;
+    // campus ground (lighter)
+    const cam = world.campus;
+    g.fillStyle = '#7fa860';
+    g.beginPath(); g.moveTo(tx(cam.x0), tz(cam.z0)); g.lineTo(tx(cam.x1), tz(cam.z0));
+    for (let x = cam.x1; x >= cam.x0; x -= 4) g.lineTo(tx(x), tz(cam.zAt(x)));
+    g.closePath(); g.fill();
+    for (const p of world.map.polys) {
+      g.fillStyle = p.color;
+      g.beginPath(); p.pts.forEach(([x, z], i) => (i ? g.lineTo(tx(x), tz(z)) : g.moveTo(tx(x), tz(z)))); g.closePath(); g.fill();
+    }
+    for (const l of world.map.lines) {
+      g.strokeStyle = l.color; g.lineWidth = l.width * MAP_SCALE; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath(); l.pts.forEach(([x, z], i) => (i ? g.lineTo(tx(x), tz(z)) : g.moveTo(tx(x), tz(z)))); g.stroke();
+    }
+    for (const b of world.buildings) {
+      g.save(); g.translate(tx(b.x), tz(b.z)); g.rotate(-b.rot);
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-b.hx * MAP_SCALE + 2, -b.hz * MAP_SCALE + 2, b.hx * 2 * MAP_SCALE, b.hz * 2 * MAP_SCALE);
+      g.fillStyle = b.color; g.fillRect(-b.hx * MAP_SCALE, -b.hz * MAP_SCALE, b.hx * 2 * MAP_SCALE, b.hz * 2 * MAP_SCALE);
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1.5; g.strokeRect(-b.hx * MAP_SCALE, -b.hz * MAP_SCALE, b.hx * 2 * MAP_SCALE, b.hz * 2 * MAP_SCALE);
+      g.restore();
+    }
+    this.mapCanvas = c;
+    this.mapTx = tx; this.mapTz = tz;
+  }
+
+  drawRadar(dt) {
+    if (!this.mapCanvas) this.buildMapCanvas();
+    const cv = this.radarCanvas, g = cv.getContext('2d');
+    const S = cv.width, R = S / 2;
+    const p = G.player;
+    const pos = p.vehicle ? p.vehicle.pos : p.pos;
+    const zoom = p.vehicle ? 1.0 : 1.5;  // radar px per map px
+    const yaw = G.cutCam ? 0 : p.yaw;
+    g.fillStyle = '#3d5f33'; g.fillRect(0, 0, S, S);
+    g.save();
+    g.translate(R, R);
+    // map rotates so that the camera direction is up
+    g.rotate(Math.PI + yaw);
+    g.scale(zoom, zoom);
+    g.drawImage(this.mapCanvas, -this.mapTx(pos.x), -this.mapTz(pos.z));
+    g.restore();
+    // route line to waypoint
+    const toR = (x, z) => {
+      const dx = (x - pos.x) * MAP_SCALE * zoom, dz = (z - pos.z) * MAP_SCALE * zoom;
+      const a = Math.PI + yaw, c = Math.cos(a), s = Math.sin(a);
+      return [R + dx * c - dz * s, R + dx * s + dz * c];
+    };
+    this.routeT -= dt;
+    const target = this.waypoint || this.objTarget;
+    if (target && this.routeT <= 0) {
+      this.routeT = 1;
+      const nav = G.world.nav;
+      const a = nav.nearest(pos.x, pos.y, pos.z, 2.5), b = nav.nearest(target.x, target.y ?? 0, target.z, 3);
+      const path = nav.path(a, b);
+      this.route = path ? [...path.map((i) => [nav.nodes[i].x, nav.nodes[i].z]), [target.x, target.z]] : null;
+    }
+    if (!target) this.route = null;
+    if (this.route) {
+      g.strokeStyle = this.waypoint ? '#c86bff' : '#ffd21f'; g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(R, R);
+      for (const [x, z] of this.route) { const [rx, ry] = toR(x, z); g.lineTo(rx, ry); }
+      g.stroke();
+    }
+    // teachers (blue) + pursuers (red)
+    if (G.npcs) for (const n of G.npcs.list) {
+      if (!n.present) continue;
+      const pursuer = n.state === 'chase';
+      const staff = n.type === 'teacher' || n.type === 'discipline' || n.type === 'director';
+      if (!pursuer && !staff) continue;
+      const [rx, ry] = toR(n.pos.x, n.pos.z);
+      if ((rx - R) ** 2 + (ry - R) ** 2 > (R - 6) ** 2) continue;
+      g.fillStyle = pursuer ? (Math.floor(G.time * 4) % 2 ? '#ff3b3b' : '#3b6bff') : 'rgba(90,150,255,.9)';
+      g.beginPath(); g.arc(rx, ry, pursuer ? 6 : 4, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#000'; g.lineWidth = 1; g.stroke();
+    }
+    // blips
+    const all = [...this.blips];
+    if (this.objTarget) all.push({ ...this.objTarget, color: '#ffd21f', icon: '●', big: true });
+    if (this.waypoint) all.push({ ...this.waypoint, color: '#c86bff', icon: '▼', big: true });
+    for (const b of all) {
+      let [rx, ry] = toR(b.x, b.z);
+      const dx = rx - R, dy = ry - R, d = Math.hypot(dx, dy);
+      const edge = R - 12;
+      if (d > edge) { rx = R + dx / d * edge; ry = R + dy / d * edge; }
+      this.drawBlip(g, rx, ry, b, b.y != null && b.y - pos.y > 2 ? '▲' : b.y != null && pos.y - b.y > 2 ? '▼' : '');
+    }
+    // player arrow
+    g.save(); g.translate(R, R);
+    g.rotate(p.vehicle ? -(p.vehicle.heading - yaw) : -(p.heading - yaw));
+    g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    // north marker
+    const na = Math.PI + yaw;
+    const nx = R + Math.sin(-na) * 0 + (0 * Math.cos(na) - -1 * Math.sin(na)) * (R - 14), ny = R + (0 * Math.sin(na) + -1 * Math.cos(na)) * (R - 14);
+    g.fillStyle = '#fff'; g.font = `bold 18px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeText('N', nx, ny); g.fillText('N', nx, ny);
+    // floor indicator
+    if (pos.y > 1.5) {
+      const fl = Math.floor((pos.y + 0.5) / 3.4) + 1;
+      g.font = `bold 20px ${FONT}`; g.strokeText('ชั้น ' + fl, R, S - 26); g.fillText('ชั้น ' + fl, R, S - 26);
+    }
+  }
+
+  drawBlip(g, x, y, b, arrow = '') {
+    g.save();
+    g.translate(x, y);
+    const r = b.big ? 10 : 9;
+    g.fillStyle = b.color || '#ffd21f'; g.strokeStyle = '#000'; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#000'; g.font = `bold ${b.icon && b.icon.length > 1 ? 11 : 14}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(b.icon || '', 0, 1);
+    if (arrow) { g.fillStyle = '#fff'; g.font = `bold 12px ${FONT}`; g.fillText(arrow, r + 4, -r + 2); }
+    g.restore();
+  }
+
+  // full screen map (M)
+  drawBigMap(cv) {
+    if (!this.mapCanvas) this.buildMapCanvas();
+    const W = cv.width, H = cv.height;
+    const g = cv.getContext('2d');
+    const mc = this.mapCanvas;
+    const sc = Math.min(W / mc.width, H / mc.height);
+    const ox = (W - mc.width * sc) / 2, oy = (H - mc.height * sc) / 2;
+    g.fillStyle = '#1d2a1d'; g.fillRect(0, 0, W, H);
+    g.drawImage(mc, ox, oy, mc.width * sc, mc.height * sc);
+    const toS = (x, z) => [ox + this.mapTx(x) * sc, oy + this.mapTz(z) * sc];
+    this.bigMapXf = { ox, oy, sc };
+    // labels
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const labels = [...G.world.map.labels];
+    for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'shed', 'roadshop', 'temple'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
+    const seen = new Set();
+    for (const l of labels) {
+      if (seen.has(l.text + Math.round(l.x / 30))) continue;
+      seen.add(l.text + Math.round(l.x / 30));
+      const [x, y] = toS(l.x, l.z);
+      g.font = `bold ${Math.max(11, 7 * sc)}px ${FONT}`;
+      g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(l.text, x, y); g.fillStyle = '#fff'; g.fillText(l.text, x, y);
+    }
+    for (const b of this.blips) { const [x, y] = toS(b.x, b.z); this.drawBlip(g, x, y, b); }
+    if (this.objTarget) { const [x, y] = toS(this.objTarget.x, this.objTarget.z); this.drawBlip(g, x, y, { color: '#ffd21f', icon: '●', big: true }); }
+    if (this.waypoint) { const [x, y] = toS(this.waypoint.x, this.waypoint.z); this.drawBlip(g, x, y, { color: '#c86bff', icon: '▼', big: true }); }
+    const p = G.player, pos = p.vehicle ? p.vehicle.pos : p.pos;
+    const [px, py] = toS(pos.x, pos.z);
+    g.save(); g.translate(px, py); g.rotate(Math.PI - (p.vehicle ? p.vehicle.heading : p.heading));
+    g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+  bigMapToWorld(sx, sy) {
+    const { ox, oy, sc } = this.bigMapXf;
+    return { x: (sx - ox) / sc / MAP_SCALE + BOUNDS.x0, z: (sy - oy) / sc / MAP_SCALE + BOUNDS.z0 };
+  }
+}

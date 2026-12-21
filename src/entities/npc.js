@@ -1,0 +1,808 @@
+// NPC population: students, teachers, staff. Schedule-driven goals, nav-graph
+// walking, seats, line-up, chasing (discipline teachers), reactions + chatter.
+import * as THREE from 'three';
+import { G } from '../core/game.js';
+import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
+import { Humanoid, npcLook, SKIN } from './humanoid.js';
+
+// --------------------------------------------------------------- content --
+const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นข้าว', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
+const NAMES_F = ['ฝ้าย', 'เมย์', 'ออม', 'แพรว', 'มายด์', 'ฟ้า', 'ใบเตย', 'ข้าวหอม', 'น้ำ', 'พลอย', 'แพม', 'มุก', 'จูน', 'ปราง', 'ขิม', 'ใบบัว', 'ญา', 'แก้ม', 'เฟิร์น', 'ไอซ์', 'น้ำฝน', 'ดาว', 'มิ้นท์', 'ส้ม', 'อิงฟ้า', 'เอิง', 'ปิ่น', 'นุ่น'];
+
+export const LINES = {
+  student: [
+    'ไปไหนมาหู', 'กินข้าวแล้วม้าย?', 'วันนี้ร้อนจังหู', 'แหลงไหรหู ไม่เข้าใจ', 'ข้าวแกงป้าวันนี้หรอยจังหู',
+    'ทำไหรอยู่นิ?', 'พรือมั่งช่วงนี้?', 'ยังไม่ได้ทำการบ้านเลยหู', 'คาบหน้าสอบนะ อ่านหรือยัง?', 'เย็นนี้ไปเตะบอลกันม้าย',
+    'เย็นนี้ไปร้านป้าหนูกัน', 'ฝนตั้งเค้าแล้วหู', 'ง่วงจังหู เมื่อคืนนอนดึก', 'ครูเข้มอยู่ไหนหู?', 'เสื้อเปียกเหงื่อหมดแล้ว',
+    'แลนี่ ๆ คลิปนี้ตลกจัง', 'ไม่หอนนิ ไม่เชื่อ', 'พรุ่งนี้มีกิจกรรมที่หอประชุมนะ', 'ไปห้องสมุดกันม้าย แอร์ไม่มีแต่พัดลมเย็น', 'อย่าลืมเอาขยะไปธนาคารขยะนะ',
+    'หรอยจังหู ไก่ทอดป้า', 'จะหลบบ้านแล้ว', 'เด็กใหม่หรือ? ยินดีต้อนรับสู่ ม.ป. นะ', 'อยู่ ม.4/1 ใช่ม้าย?', 'สนามบอลใหม่สวยจังหู'
+  ],
+  angry: ['โอ๊ย! ทำไหรหู้!', 'ผลักทำไมนิ!', 'เดี๋ยวฟ้องครูเลย!', 'อย่ามาเล่นแรงนิ!', 'เจ็บนะหู!', 'บ้าหรือไง!'],
+  scared: ['ว้าย!', 'ระวังหน่อยนิ!', 'ขับรถพรือนิ!', 'ช่วยด้วย!'],
+  teacher: ['ไปเข้าห้องเรียนได้แล้วจ้ะ', 'แต่งกายให้เรียบร้อยนะ', 'อย่าวิ่งในอาคารนะ', 'ตั้งใจเรียนนะลูก', 'การบ้านส่งครบหรือยัง?', 'อย่าลืมสวัสดีครูนะ'],
+  chase: ['หยุดนะ! อย่าหนี!', 'มานี่เดี๋ยวนี้!', 'จะหนีไปไหน!', 'ครูเห็นนะ!', 'ปรี๊ดดด! หยุด!'],
+  vendor: ['เอาไหรดีหู?', 'วันนี้แกงไตปลาหรอยนะ', 'ซื้อไปกินหน่อยลูก', 'มาแล้วหู เลือกเลย'],
+  guard: ['สวัสดีลูก มาแต่เช้าเลย', 'ขับรถเข้าโรงเรียนช้า ๆ นะ', 'ประตูปิดหกโมงเย็นนะ', 'อย่าหนีเรียนนะ ลุงเห็นหมด'],
+  thanks: ['ขอบใจหู', 'ขอบคุณนะ', 'ใจดีจังหู']
+};
+
+const TEACHERS = [
+  { id: 't0', name: 'ครูจันทร์เพ็ญ', female: true, subj: ['ภาษาไทย'], home: 'teachers', title: 'ครูประจำชั้น ม.4/1' },
+  { id: 't1', name: 'ครูสมชาย', female: false, subj: ['คณิตศาสตร์'], home: 'teachers' },
+  { id: 't2', name: 'ครูวิไลวรรณ', female: true, subj: ['วิทยาศาสตร์'], home: 'teachers' },
+  { id: 't3', name: 'Teacher Sam', female: false, subj: ['ภาษาอังกฤษ'], home: 'teachers2', foreign: true },
+  { id: 't4', name: 'ครูประเสริฐ', female: false, subj: ['สังคมศึกษา', 'ประวัติศาสตร์'], home: 'teachers2' },
+  { id: 't5', name: 'ครูอนุชา', female: false, subj: ['พลศึกษา', 'สุขศึกษา', 'ลูกเสือ/รด.'], home: 'teachers2' },
+  { id: 't6', name: 'ครูนงลักษณ์', female: true, subj: ['คอมพิวเตอร์'], home: 'teachers2' },
+  { id: 't7', name: 'ครูสุดารัตน์', female: true, subj: ['ศิลปะ', 'ดนตรี'], home: 'teachers' },
+  { id: 't8', name: 'ครูบุญเลิศ', female: false, subj: ['การงานอาชีพ', 'กิจกรรม 3R'], home: 'teachers2' },
+  { id: 't9', name: 'ครูพัชรี', female: true, subj: ['แนะแนว', 'ชุมนุม', 'พัฒนาผู้เรียน'], home: 'teachers' }
+];
+export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
+export const PLAYER_CLASS = 6;
+export const PLAYER_SEAT = 7;
+
+const HANGOUTS = [
+  [-6, -20], [10, -4], [24, -24], [-18, 6], [36, -10], [-26, -24], [48, -14], [62, 40], [46, -32], [-30, -32], [16, 8], [-4, 2], [56, 4], [70, 10]
+];
+const tmp = new THREE.Vector3();
+
+// ------------------------------------------------------------------- NPC --
+class NPC {
+  constructor(mgr, def, R) {
+    this.mgr = mgr;
+    this.def = def;
+    this.id = def.id; this.name = def.name; this.type = def.type; this.title = def.title || '';
+    this.model = new Humanoid(def.look);
+    this.model.mesh.castShadow = false;
+    this.mesh = this.model.mesh;
+    this.mesh.visible = false;
+    mgr.scene.add(this.mesh);
+    this.pos = new THREE.Vector3(0, -50, 0);
+    this.heading = 0;
+    this.speed = 0;
+    this.walk = def.walk || R.range(1.2, 1.55);
+    this.present = false;
+    this.goal = null; this.goalKey = '';
+    this.path = null; this.pathI = 0; this.seg = null;
+    this.state = 'idle';
+    this.waitT = 0;
+    this.fallT = 0;
+    this.seat = null;
+    this.pose = null;
+    this.gestureT = R.range(2, 8);
+    this.r = R;
+    this.shoved = 0;
+    this.lastSay = -99;
+  }
+
+  setPose(p) {
+    const m = this.model;
+    for (const k of ['sit', 'eat', 'phone', 'cheer', 'wave', 'point', 'crouch']) m.set(k, false);
+    if (p) m.set(p, true);
+    if (p === 'eat') m.set('sit', true);
+    this.pose = p;
+  }
+
+  appear(x, y, z, h = this.heading) {
+    this.present = true;
+    this.pos.set(x, y, z);
+    this.heading = h;
+    this.mesh.visible = true;
+  }
+  hide() {
+    this.present = false;
+    this.mesh.visible = false;
+    this.releaseSeat();
+    this.path = null;
+    this.state = 'idle';
+  }
+  releaseSeat() { if (this.seat && this.seat.taken === this) this.seat.taken = null; this.seat = null; }
+
+  say(text, dur = 3.2) {
+    this.speech = { text, t: dur };
+    this.lastSay = G.time;
+  }
+  sayRandom(kind) { const arr = LINES[kind]; if (arr) this.say(arr[Math.floor(Math.random() * arr.length)]); }
+}
+
+// --------------------------------------------------------------- manager --
+export class NPCs {
+  constructor(scene) {
+    this.scene = scene;
+    this.list = [];
+    this.byId = new Map();
+    this.queue = [];
+    this.chatterT = 4;
+    this.decideT = 0;
+    this.pursuers = [];
+    this.R = rng(777);
+  }
+
+  spawnAll() {
+    const R = this.R;
+    const world = G.world;
+    // ---- students: 5 per class, 9 in the player's class
+    let mi = 0, fi = 0;
+    CLASSES.forEach((cls, ci) => {
+      const n = ci === PLAYER_CLASS ? 9 : 5;
+      const room = this.classRoom(ci);
+      for (let k = 0; k < n; k++) {
+        const female = R() < 0.5;
+        const name = female ? NAMES_F[fi++ % NAMES_F.length] : NAMES_M[mi++ % NAMES_M.length];
+        const look = npcLook({ type: 'student', female, junior: ci < 6 }, R);
+        const def = { id: `s${ci}_${k}`, type: 'student', name, cls: ci, look, k, title: cls };
+        const npc = this.add(def, R);
+        npc.seatIdx = this.seatIndexFor(room, ci, k);
+        npc.arrive = 410 + R() * 52;
+        npc.stays = R() < 0.35;
+        npc.leave = npc.stays ? 1000 + R() * 40 : 922 + R() * 25;
+        npc.hang = HANGOUTS[Math.floor(R() * HANGOUTS.length)];
+        npc.hangA = R() * Math.PI * 2;
+        npc.lineK = ci === PLAYER_CLASS ? k + 1 : k + 1 + Math.floor(R() * 2);
+        npc.lunchSeat = Math.floor(R() * 1000);
+        npc.lunchStay = R() < 0.65;
+        npc.breakOut = R() < 0.4;
+      }
+    });
+    // ---- teachers
+    for (const t of TEACHERS) {
+      const look = npcLook({ type: 'teacher', female: t.female }, R, 0);
+      if (t.foreign) { look.skin = SKIN.light; look.hair = '#7a5a30'; look.height = 1.84; }
+      const npc = this.add({ ...t, type: 'teacher', look, title: t.title || 'ครู' + t.subj[0] }, R);
+      npc.arrive = 400 + R() * 40; npc.leave = 990 + R() * 60;
+    }
+    // ---- staff
+    const staff = [
+      { id: 'd0', name: 'ครูเข้ม', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: npcLook({ type: 'discipline' }, R), walk: 1.45 },
+      { id: 'd1', name: 'ครูเดช', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: { ...npcLook({ type: 'discipline' }, R), shirt: '#5a4a3a', glasses: false, height: 1.72 }, walk: 1.4 },
+      { id: 'dir', name: 'ผอ.', type: 'director', title: 'ผู้อำนวยการโรงเรียน', look: { ...npcLook({ type: 'teacher', female: false }, R, 0), shirt: '#b9a57a', shirtStyle: 'long', pants: '#a8956a', glasses: true, hairStyle: 'short', hair: '#444', height: 1.7 }, walk: 1.2 },
+      { id: 'nurse', name: 'ครูอนามัย', type: 'nurse', title: 'ห้องพยาบาล', look: { ...npcLook({ type: 'teacher', female: true }, R, 1), shirt: '#ffffff', skirt: '#ffffff', shirtStyle: 'short' } },
+      { id: 'guard', name: 'ลุงเพียร', type: 'guard', title: 'ยามโรงเรียน', look: npcLook({ type: 'guard' }, R), walk: 1.1 },
+      { id: 'janitor', name: 'ป้าศรี', type: 'janitor', title: 'แม่บ้าน', look: { ...npcLook({ type: 'janitor' }, R), female: true, hairStyle: 'pony', skirt: null }, walk: 1.0 },
+      { id: 'shopkeeper', name: 'ป้าหนู', type: 'shopkeeper', title: 'ร้านหน้าโรงเรียน', look: npcLook({ type: 'vendor', female: true }, R), walk: 1.0 }
+    ];
+    for (const s of staff) this.add(s, R);
+    const canteen = world.rooms.get('canteen');
+    const vNames = ['ป้าแกง', 'ป้าขนมจีน', 'พี่ก๋วยเตี๋ยว', 'ป้าไก่ทอด', 'พี่น้ำปั่น'];
+    canteen.stalls.forEach((st, i) => {
+      const npc = this.add({ id: 'v' + i, name: vNames[i], type: 'vendor', title: 'ร้าน' + st.name, look: npcLook({ type: 'vendor', female: i !== 2 && i !== 4 }, R), stall: i }, R);
+      npc.stall = st;
+    });
+    // ---- villagers walking along the road
+    for (let i = 0; i < 4; i++) {
+      const npc = this.add({ id: 'vil' + i, name: R.pick(['ลุงชม', 'น้าเพ็ญ', 'ตาเหลื่อม', 'พี่ต้อม', 'ยายผิน', 'น้าแดง']), type: 'villager', title: 'ชาวบ้านไม้เรียง', look: npcLook({ type: 'villager' }, R) }, R);
+      npc.loopIdx = i;
+    }
+    // interaction provider (talk)
+    G.interact.provider((px, py, pz, fx, fz) => {
+      let best = null, bd = 2.2;
+      for (const n of this.list) {
+        if (!n.present || n.state === 'fall' || n.state === 'chase') continue;
+        const d = Math.hypot(n.pos.x - px, n.pos.z - pz);
+        if (d < bd && Math.abs(n.pos.y - py) < 1.2) { bd = d; best = n; }
+      }
+      if (!best) return null;
+      const n = best;
+      return [{ x: n.pos.x, y: n.pos.y, z: n.pos.z, r: 2.2, label: (n.def.talkLabel || 'คุยกับ') + ' ' + n.name, priority: n.questMark ? 2 : 0, run: () => this.talkTo(n) }];
+    });
+    G.on('timeSkip', () => this.placeAll());
+    this.placeAll();
+  }
+
+  add(def, R) {
+    const n = new NPC(this, def, R);
+    this.list.push(n);
+    this.byId.set(def.id, n);
+    return n;
+  }
+  get(id) { return this.byId.get(id); }
+
+  classRoom(ci) {
+    // classrooms of อาคาร 1: ground floor ม.1-3, first floor ม.4-6
+    const b = G.world.buildings.find((x) => x.id === 'b1');
+    const rooms = b.rooms.filter((r) => r.type === 'class' && /^ม\.\d\/\d$/.test(r.name));
+    return rooms.find((r) => r.name === CLASSES[ci]);
+  }
+  seatIndexFor(room, ci, k) {
+    if (!room) return 0;
+    const n = room.seats.length;
+    const order = [];
+    for (let i = 0; i < n; i++) order.push((i * 7 + ci * 3) % n);
+    const filtered = order.filter((i) => !(ci === PLAYER_CLASS && i === PLAYER_SEAT));
+    return filtered[k % filtered.length];
+  }
+  playerSeat() { const r = this.classRoom(PLAYER_CLASS); return r ? r.seats[PLAYER_SEAT] : null; }
+
+  // ---------------------------------------------------- schedule logic --
+  teacherRoomFor(t, period) {
+    // which room teacher t teaches in this period (null = free)
+    const clock = G.clock;
+    const subj = clock.subject(period);
+    const sr = clock.subjectRoom(period);
+    if (subj && t.def.subj && t.def.subj.includes(subj)) return sr === 'm41' ? this.classRoom(PLAYER_CLASS)?.id : sr;
+    // other classes: deterministic rotation
+    const idx = TEACHERS.findIndex((x) => x.id === t.id);
+    const slot = (idx * 5 + period * 3 + clock.dow * 7) % 14;
+    if (slot >= 11) return null;
+    const ci = slot >= PLAYER_CLASS ? slot + 1 : slot;
+    return this.classRoom(ci)?.id || null;
+  }
+  peClass(period) {
+    const clock = G.clock;
+    if (clock.subject(period) === 'พลศึกษา') return PLAYER_CLASS;
+    const c = (period * 5 + clock.dow * 3) % 12;
+    return c === PLAYER_CLASS ? (c + 1) % 12 : c;
+  }
+
+  decide(n) {
+    const clock = G.clock, min = clock.minute, ph = clock.phase(), id = ph.id;
+    const world = G.world, sp = world.spots;
+    const weekend = clock.weekend;
+    const room = (rid) => world.rooms.get(rid);
+    const seatGoal = (r, idx, pose = 'sit') => {
+      if (!r || !r.seats.length) return null;
+      let s = r.seats[((idx % r.seats.length) + r.seats.length) % r.seats.length];
+      if (s.taken && s.taken !== n) { s = r.seats.find((q) => !q.taken) || null; }
+      if (!s) return { key: 'in:' + r.id, type: 'spot', x: r.center[0] + this.R.range(-2, 2), y: r.center[1], z: r.center[2] + this.R.range(-1.5, 1.5), h: n.heading, node: r.nodes.center, pose: null };
+      return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: r.nodes.center, pose };
+    };
+    const spot = (key, x, y, z, h, pose = null) => ({ key, type: 'spot', x, y, z, h, pose });
+    const hideGoal = (key, node) => ({ key: 'hide:' + key, type: 'hide', node });
+    const t = n.type;
+
+    if (t === 'student') {
+      if (weekend || min < n.arrive || min >= n.leave || id === 'night' || id === 'dawn' || id === 'late' || id === 'evening') return hideGoal(n.leaveNode || 'roadW', n.leaveNode || 'roadW');
+      const ci = n.def.cls;
+      if (id === 'morning') return this.hangGoal(n);
+      if (id === 'assembly') {
+        const row = world.lineup[ci].row;
+        const p = row[Math.min(row.length - 1, n.lineK)];
+        return spot('line', p[0], 0.03, p[1], -Math.PI / 2);
+      }
+      if (ph.period) {
+        if (this.peClass(ph.period) === ci) return this.peGoal(n, ph.period);
+        let r = this.classRoom(ci);
+        if (ci === PLAYER_CLASS) {
+          const sr = clock.subjectRoom(ph.period);
+          if (sr && sr !== 'm41' && sr !== 'field' && room(sr)) r = room(sr);
+          if (sr === 'recycle') return spot('recycle', 70 + Math.cos(n.hangA) * 3, 0, 14 + Math.sin(n.hangA) * 3, 0, 'crouch');
+        }
+        return seatGoal(r, r === this.classRoom(ci) ? n.seatIdx : n.def.k);
+      }
+      if (id === 'break') return n.breakOut ? this.hangGoal(n) : seatGoal(this.classRoom(ci), n.seatIdx);
+      if (id === 'lunch') {
+        const c = room('canteen');
+        if (!n.lunchStay) return this.hangGoal(n, true);
+        if (min < 716 + (n.def.k % 5) * 2) {
+          const st = c.stalls[n.def.k % c.stalls.length];
+          const a = n.hangA;
+          return spot('stall', st.front[0] + Math.cos(a) * 0.9, st.front[1], st.front[2] + Math.sin(a) * 0.9, st.h + Math.PI);
+        }
+        return seatGoal(c, n.lunchSeat, 'eat');
+      }
+      if (id === 'after') {
+        if (n.stays) return this.footballGoal(n);
+        return hideGoal('home', n.leaveNode || 'roadW');
+      }
+      return this.hangGoal(n);
+    }
+    if (t === 'teacher') {
+      if (weekend || min < n.arrive || min >= n.leave || !['morning', 'assembly', 'break', 'lunch', 'after'].includes(id) && !ph.period) return hideGoal('home', 'houses');
+      const home = room(n.def.home);
+      const hi = TEACHERS.findIndex((x) => x.id === n.id);
+      if (id === 'assembly') return spot('line', -24, 0.03, -24 + hi * 2.4, Math.PI / 2);
+      if (ph.period) {
+        const rid = this.teacherRoomFor(n, ph.period);
+        if (rid === 'field' || (rid == null && n.id === 't5' && this.peClass(ph.period) != null)) return spot('pe', sp.fieldCenter[0], 0.05, sp.fieldCenter[2], 0);
+        if (rid === 'recycle') return spot('recycle', 72, 0, 11, Math.PI);
+        const r = rid && room(rid);
+        if (r && r.teacher) return spot('teach:' + rid, r.teacher.x, r.teacher.y, r.teacher.z, r.teacher.h);
+        if (r) return spot('teach:' + rid, r.center[0], r.center[1], r.center[2], 0);
+      }
+      if (id === 'lunch') return seatGoal(room('canteen'), 200 + hi * 4, 'eat');
+      return seatGoal(home, hi);
+    }
+    if (t === 'discipline') {
+      if (weekend || min < 410 || min > 1000) return hideGoal('home', 'houses');
+      if (id === 'assembly') return spot('line', -24 + (n.id === 'd0' ? 0 : 0.5), 0.03, n.id === 'd0' ? -27 : 3, Math.PI / 2);
+      return { key: 'patrol', type: 'patrol', route: n.id === 'd0' ? PATROL_A : this.patrolB() };
+    }
+    if (t === 'director') {
+      if (weekend || min < 420 || min > 1000) return hideGoal('home', 'houses');
+      if (id === 'assembly') return spot('flag', sp.flagpole[0] + 3.2, 0.9, sp.flagpole[2], Math.PI / 2);
+      return seatGoal(room('director'), 0);
+    }
+    if (t === 'nurse') {
+      if (weekend || min < 440 || min > 990) return hideGoal('home', 'houses');
+      const r = room('nurse');
+      return spot('nurse', r.center[0], r.center[1], r.center[2], 0);
+    }
+    if (t === 'guard') {
+      if (min > 400 && min < 1080) return spot('gate', 69.5, 0, 63.5, Math.PI);
+      return spot('booth', 76, 0.2, 64, Math.PI);
+    }
+    if (t === 'janitor') {
+      if (weekend || min < 380 || min > 1020) return hideGoal('home', 'houses');
+      return { key: 'wander', type: 'wander', area: 'plaza' };
+    }
+    if (t === 'vendor') {
+      if (weekend || min < 390 || min > 870) return hideGoal('home', 'roadE');
+      const st = n.stall;
+      return spot('stall', st.vendor[0], st.vendor[1], st.vendor[2], st.h + Math.PI, null);
+    }
+    if (t === 'shopkeeper') {
+      const rs = sp.roadShop;
+      if (min < 360 || min > 1230) return hideGoal('home', 'roadE');
+      return spot('shop', rs.keeper[0], rs.keeper[1], rs.keeper[2], rs.h + Math.PI);
+    }
+    if (t === 'villager') {
+      if (min < 360 || min > 1200) return hideGoal('home', 'roadE');
+      return { key: 'road', type: 'patrol', route: n.loopIdx % 2 ? ['roadW', 'roadMW', 'gateOut', 'roadshopFront', 'roadE'] : ['roadE', 'roadshopFront', 'gateOut', 'roadMW', 'roadW'] };
+    }
+    return null;
+  }
+
+  patrolB() {
+    if (!this._patrolB) {
+      const nav = G.world.nav;
+      const ids = nav.nodes.filter((nd) => nd.tag === 'corr' && Math.abs(nd.x + 4) < 40 && Math.abs(nd.z - 24) < 14).map((nd) => nd.id);
+      const pick = [];
+      for (let i = 0; i < ids.length; i += 5) pick.push(ids[i]);
+      this._patrolB = pick.length ? pick : PATROL_A;
+    }
+    return this._patrolB;
+  }
+
+  hangGoal(n, lunch = false) {
+    let [cx, cz] = n.hang;
+    if (lunch && n.def.k % 3 === 0) { const c = G.world.spots.hoops[0]; cx = c[0] + 3; cz = c[2] + 4; }
+    const a = n.hangA;
+    const x = cx + Math.cos(a) * 1.1, z = cz + Math.sin(a) * 1.1;
+    const pose = n.def.k % 4 === 0 ? 'phone' : null;
+    return { key: 'hang' + cx + ',' + cz, type: 'spot', x, y: 0.03, z, h: Math.atan2(cx - x, cz - z), pose };
+  }
+  peGoal(n, period) {
+    const fc = G.world.spots.fieldCenter;
+    if (n.def.k % 2 === 0) return { key: 'jog', type: 'patrol', route: TRACK_ROUTE, run: true };
+    const a = (n.def.k / 6) * Math.PI * 2;
+    const x = fc[0] + Math.cos(a) * 6, z = fc[2] + Math.sin(a) * 6;
+    return { key: 'pe', type: 'spot', x, y: 0.05, z, h: Math.atan2(fc[0] - x, fc[2] - z), pose: null };
+  }
+  footballGoal(n) {
+    const fc = G.world.spots.fieldCenter;
+    return { key: 'football', type: 'wander', area: 'field', center: fc, run: true };
+  }
+
+  // ---------------------------------------------------------- movement --
+  assign(n, goal) {
+    n.goal = goal;
+    n.goalKey = goal ? goal.key : '';
+    if (!goal) return;
+    n.releaseSeat();
+    if (n.pose === 'sit' || n.pose === 'eat') n.setPose(null);
+    n.patrolI = 0;
+    if (!n.present) {
+      if (goal.type === 'hide') return;
+      // walk in from outside
+      const startName = n.type === 'student' ? this.R.pick(['roadW', 'roadMW', 'roadE', 'gateOut']) : n.type === 'teacher' || n.type === 'discipline' || n.type === 'director' || n.type === 'nurse' ? this.R.pick(['houses', 'shed']) : 'roadE';
+      const sid = G.world.nav.id(startName);
+      const s = G.world.nav.nodes[sid];
+      n.leaveNode = n.type === 'student' ? startName : null;
+      n.appear(s.x + this.R.range(-1, 1), s.y, s.z + this.R.range(-1, 1));
+      this.requestPath(n, sid);
+      return;
+    }
+    this.requestPath(n);
+  }
+
+  requestPath(n, fromNode = null) {
+    n.state = 'wait';
+    n.path = null;
+    if (!this.queue.includes(n)) this.queue.push(n);
+    n.fromNode = fromNode;
+  }
+
+  goalTarget(n) {
+    const g = n.goal, nav = G.world.nav;
+    if (!g) return null;
+    if (g.type === 'seat') return { node: g.node, x: g.seat.x, y: g.seat.y, z: g.seat.z };
+    if (g.type === 'spot') { if (g.node == null) g.node = nav.nearest(g.x, g.y, g.z, 1.6); return { node: g.node, x: g.x, y: g.y, z: g.z }; }
+    if (g.type === 'hide') {
+      const id = typeof g.node === 'number' ? g.node : nav.id(g.node); const nd = nav.nodes[id];
+      if (!nd) { this.missingNode(g.node, n); return null; }
+      return { node: id, x: nd.x, y: nd.y, z: nd.z };
+    }
+    if (g.type === 'patrol') {
+      const route = g.route;
+      const name = route[(n.patrolI || 0) % route.length];
+      const id = typeof name === 'number' ? name : nav.id(name);
+      const nd = nav.nodes[id];
+      if (!nd) { this.missingNode(name, n); return null; }
+      return { node: id, x: nd.x, y: nd.y, z: nd.z };
+    }
+    if (g.type === 'wander') {
+      let x, z, y = 0;
+      if (g.area === 'field') { const c = g.center; x = c[0] + this.R.range(-22, 22); z = c[2] + this.R.range(-10, 10); y = 0.05; }
+      else { x = this.R.range(-28, 40); z = this.R.range(-30, 4); y = 0.03; }
+      return { node: nav.nearest(x, y, z, 1.6), x, y, z };
+    }
+    return null;
+  }
+
+  missingNode(name, n) {
+    this._missing = this._missing || new Set();
+    if (!this._missing.has(name)) { this._missing.add(name); console.warn('nav node missing:', name, 'for', n.id); }
+  }
+
+  computePath(n) {
+    const nav = G.world.nav;
+    const tgt = this.goalTarget(n);
+    n.target = tgt;
+    if (!tgt) { n.state = 'idle'; return; }
+    const from = n.fromNode != null ? n.fromNode : nav.nearest(n.pos.x, n.pos.y, n.pos.z, 1.8);
+    n.fromNode = null;
+    let p = nav.path(from, tgt.node);
+    if (!p) p = [];
+    // skip first node if we are already past it
+    n.path = p;
+    n.pathI = 0;
+    n.state = 'walk';
+    n.segFrom = n.pos.clone();
+  }
+
+  // place everyone instantly at their goals (new game / time skip)
+  placeAll() {
+    for (const n of this.list) {
+      const g = this.decide(n);
+      n.goal = g; n.goalKey = g ? g.key : '';
+      n.releaseSeat();
+      n.setPose(null);
+      n.state = 'idle'; n.path = null; n.fallT = 0;
+      if (!g || g.type === 'hide') { n.hide(); continue; }
+      const t = this.goalTarget(n);
+      if (!t) { n.hide(); continue; }
+      n.appear(t.x, t.y, t.z);
+      this.arrive(n);
+      if (g.type === 'wander' || g.type === 'patrol') n.waitT = this.R.range(0, 6);
+    }
+  }
+
+  arrive(n) {
+    const g = n.goal;
+    n.path = null;
+    n.state = 'idle';
+    if (!g) return;
+    if (g.type === 'hide') { n.hide(); return; }
+    if (g.type === 'seat') {
+      const s = g.seat;
+      if (s.taken && s.taken !== n) { n.state = 'idle'; n.heading = s.h; return; }
+      s.taken = n; n.seat = s;
+      n.pos.set(s.x, s.y, s.z); n.heading = s.h;
+      n.setPose(g.pose || 'sit');
+      n.state = 'sit';
+      return;
+    }
+    if (g.type === 'spot') {
+      n.pos.set(g.x, g.y, g.z);
+      if (g.h != null) n.targetHeading = g.h;
+      n.setPose(g.pose || null);
+      return;
+    }
+    if (g.type === 'patrol') { n.patrolI++; n.waitT = g.run ? 0 : this.R.range(1, 5); n.state = 'pause'; return; }
+    if (g.type === 'wander') { n.waitT = g.run ? this.R.range(0.5, 3) : this.R.range(3, 10); n.state = 'pause'; return; }
+  }
+
+  stepToward(n, tx, ty, tz, speed, dt) {
+    const dx = tx - n.pos.x, dz = tz - n.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-3) return 0;
+    const st = Math.min(d, speed * dt);
+    n.pos.x += dx / d * st; n.pos.z += dz / d * st;
+    n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 10, dt);
+    // vertical: interpolate along the segment
+    const sf = n.segFrom;
+    if (sf) {
+      const total = Math.hypot(tx - sf.x, tz - sf.z) || 1;
+      const left = Math.hypot(tx - n.pos.x, tz - n.pos.z);
+      n.pos.y = lerp(ty, sf.y, clamp(left / total, 0, 1));
+    } else n.pos.y = ty;
+    return d - st;
+  }
+
+  // ------------------------------------------------------------- update --
+  update(dt) {
+    const player = G.player;
+    const clock = G.clock;
+    // re-decide goals every ~0.5 s
+    this.decideT -= dt;
+    if (this.decideT <= 0) {
+      this.decideT = 0.5;
+      for (const n of this.list) {
+        if (n.state === 'chase' || n.state === 'fall' || n.scripted) continue;
+        const g = this.decide(n);
+        const key = g ? g.key : '';
+        if (key !== n.goalKey) {
+          // far from the player: teleport instead of a long walk
+          if (g && g.type !== 'hide' && n.present && n.pos.distanceTo(player.pos) > 140) {
+            const t = (n.goal = g, n.goalKey = key, n.releaseSeat(), this.goalTarget(n));
+            if (t) { n.pos.set(t.x, t.y, t.z); this.arrive(n); continue; }
+          }
+          if (g && g.type === 'hide' && n.present && n.pos.distanceTo(player.pos) > 140) { n.goal = g; n.goalKey = key; n.hide(); continue; }
+          this.assign(n, g);
+        }
+      }
+    }
+    // path budget
+    let budget = 5;
+    while (budget-- > 0 && this.queue.length) {
+      const n = this.queue.shift();
+      if (n.state === 'wait') this.computePath(n);
+    }
+    // pursuers
+    this.updatePursuit(dt);
+
+    const cam = G.camera.position;
+    for (const n of this.list) {
+      if (!n.present) continue;
+      if (n.speech) { n.speech.t -= dt; if (n.speech.t <= 0) n.speech = null; }
+      let speed = 0;
+      if (n.state === 'fall') {
+        n.fallT -= dt;
+        n.pos.x += n.knockV.x * dt; n.pos.z += n.knockV.z * dt;
+        n.knockV.multiplyScalar(Math.max(0, 1 - dt * 4));
+        if (n.fallT <= 0) { n.model.set('fall', false); n.state = 'idle'; n.goalKey = ''; n.getUpT = 0.8; }
+      } else if (n.state === 'chase') {
+        speed = this.chaseStep(n, dt);
+      } else if (n.state === 'walk' && n.path) {
+        const run = n.goal && n.goal.run;
+        const sp = run ? 3.2 : n.walk;
+        let tx, ty, tz;
+        const nav = G.world.nav;
+        if (n.pathI < n.path.length) { const nd = nav.nodes[n.path[n.pathI]]; tx = nd.x; ty = nd.y; tz = nd.z; }
+        else { tx = n.target.x; ty = n.target.y; tz = n.target.z; }
+        const left = this.stepToward(n, tx, ty, tz, sp, dt);
+        speed = sp;
+        if (left < 0.25) {
+          n.segFrom = n.pos.clone();
+          if (n.pathI < n.path.length) n.pathI++;
+          else this.arrive(n);
+        }
+      } else if (n.state === 'pause') {
+        n.waitT -= dt;
+        if (n.waitT <= 0) this.requestPath(n);
+      } else if (n.state === 'idle' || n.state === 'sit') {
+        // the gate guard alternates between watching the campus and the road
+        if (n.type === 'guard' && n.goal && n.goal.key === 'gate' && !n.scripted) {
+          const cyc = (G.time + 7) % 26;
+          n.targetHeading = cyc < 13 ? Math.PI + Math.sin(G.time * 0.6) * 0.7 : Math.sin(G.time * 0.5) * 0.8;
+          n.lookingRoad = cyc >= 13;
+        }
+        if (n.targetHeading != null) n.heading = dampAngle(n.heading, n.targetHeading, n.type === 'guard' ? 1.6 : 4, dt);
+        // ambient gestures
+        n.gestureT -= dt;
+        if (n.gestureT <= 0 && n.state === 'idle' && !n.pose) {
+          n.gestureT = this.R.range(4, 12);
+          const gst = this.R.pick(['wave', 'point', null, null]);
+          if (gst) { n.model.set(gst, true); setTimeout(() => n.model.set(gst, false), 1200); }
+        }
+      }
+      // face the player while talking
+      if (n.talkT > 0) {
+        n.talkT -= dt;
+        n.heading = dampAngle(n.heading, Math.atan2(player.pos.x - n.pos.x, player.pos.z - n.pos.z), 6, dt);
+      }
+      // separation from player (walking NPCs step around)
+      // visuals
+      const d2 = (n.pos.x - cam.x) ** 2 + (n.pos.z - cam.z) ** 2;
+      const vis = d2 < 170 * 170;
+      n.mesh.visible = vis;
+      if (vis) {
+        if (d2 < 90 * 90) n.model.update(dt, speed);
+        n.mesh.position.copy(n.pos);
+        n.mesh.rotation.y = n.heading;
+        n.mesh.castShadow = d2 < 35 * 35 && G.quality !== 'low';
+      }
+    }
+
+    // ambient chatter near the player
+    this.chatterT -= dt;
+    if (this.chatterT <= 0) {
+      this.chatterT = this.R.range(5, 11);
+      const near = this.list.filter((n) => n.present && n.state !== 'chase' && n.state !== 'fall' && n.pos.distanceTo(player.pos) < 14 && G.time - n.lastSay > 15);
+      if (near.length) {
+        const n = this.R.pick(near);
+        n.sayRandom(n.type === 'student' ? 'student' : n.type === 'vendor' || n.type === 'shopkeeper' ? 'vendor' : n.type === 'guard' ? 'guard' : n.type === 'teacher' ? 'teacher' : 'student');
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ pursuit --
+  updatePursuit(dt) {
+    const stars = G.conduct ? G.conduct.stars : 0;
+    const want = [];
+    if (stars >= 1) want.push('d0');
+    if (stars >= 2) want.push('d1');
+    if (stars >= 3) want.push('guard', 't5');
+    if (stars >= 4) want.push('t1', 't4', 'dir');
+    if (stars >= 5) for (const t of TEACHERS) want.push(t.id);
+    // release
+    for (const n of this.pursuers) {
+      if (!want.includes(n.id)) { n.state = 'idle'; n.goalKey = ''; n.scripted = false; }
+    }
+    this.pursuers = [];
+    for (const id of want) {
+      const n = this.byId.get(id);
+      if (!n) continue;
+      if (n.state !== 'chase') {
+        if (n.state === 'fall') continue;
+        n.releaseSeat(); n.setPose(null);
+        if (!n.present) {
+          // reinforcements arrive from the admin building
+          const nav = G.world.nav;
+          const s = nav.nodes[nav.nearest(32, 0, -40, 2)];
+          n.appear(s.x, s.y, s.z);
+        }
+        n.state = 'chase'; n.repath = 0; n.path = null; n.whistleT = 0;
+        n.say(LINES.chase[Math.floor(Math.random() * LINES.chase.length)]);
+      }
+      this.pursuers.push(n);
+    }
+  }
+
+  chaseStep(n, dt) {
+    const p = G.player;
+    const tgt = p.vehicle ? p.vehicle.pos : p.pos;
+    const stars = G.conduct.stars;
+    const speed = [0, 3.5, 4.1, 4.6, 5.0, 5.3][stars] * (n.type === 'director' ? 0.8 : 1);
+    const dx = tgt.x - n.pos.x, dz = tgt.z - n.pos.z, dy = tgt.y - n.pos.y;
+    const d = Math.hypot(dx, dz);
+    n.whistleT -= dt;
+    if (n.whistleT <= 0 && d < 40) { n.whistleT = 4 + Math.random() * 3; if (n.type === 'discipline' || n.type === 'teacher') { G.audio.whistle(); if (Math.random() < 0.5) n.sayRandom('chase'); } }
+    const los = d < 30 && Math.abs(dy) < 2.2 && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + 1.3, tgt.z);
+    n.canSee = los;
+    if (los) {
+      n.path = null;
+      const st = Math.min(d, speed * dt);
+      n.pos.x += dx / (d || 1) * st; n.pos.z += dz / (d || 1) * st;
+      G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
+      const gy = G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5);
+      n.pos.y = damp(n.pos.y, gy, 20, dt);
+      n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 12, dt);
+      if (d < 1.0 && Math.abs(dy) < 1.2 && !p.vehicle) G.conduct.caught(n);
+      if (d < 1.6 && p.vehicle && Math.abs(p.vehicle.speed) < 1.5) G.conduct.caught(n);
+      return speed;
+    }
+    // follow nav path towards the player
+    n.repath -= dt;
+    const nav = G.world.nav;
+    if (!n.path || n.repath <= 0) {
+      n.repath = 1.5;
+      const from = nav.nearest(n.pos.x, n.pos.y, n.pos.z, 1.8);
+      const to = nav.nearest(tgt.x, tgt.y, tgt.z, 2.5);
+      n.path = nav.path(from, to) || [];
+      n.pathI = 0; n.segFrom = n.pos.clone();
+      n.target = { x: tgt.x, y: tgt.y, z: tgt.z };
+    }
+    let tx, ty, tz;
+    if (n.pathI < n.path.length) { const nd = nav.nodes[n.path[n.pathI]]; tx = nd.x; ty = nd.y; tz = nd.z; }
+    else { tx = n.target.x; ty = n.target.y; tz = n.target.z; }
+    const left = this.stepToward(n, tx, ty, tz, speed, dt);
+    if (left < 0.3) { n.segFrom = n.pos.clone(); if (n.pathI < n.path.length) n.pathI++; else n.repath = 0; }
+    return speed;
+  }
+
+  // ----------------------------------------------------- interactions --
+  talkTo(n) {
+    n.talkT = 3;
+    if (n.onTalk && n.onTalk(n) !== false) return;
+    if (n.state === 'sit' || n.state === 'idle') n.targetHeading = null;
+    let kind = 'student';
+    if (n.type === 'teacher' || n.type === 'director' || n.type === 'nurse') kind = 'teacher';
+    else if (n.type === 'vendor' || n.type === 'shopkeeper') kind = 'vendor';
+    else if (n.type === 'guard') kind = 'guard';
+    else if (n.type === 'discipline') kind = 'teacher';
+    n.sayRandom(kind);
+    G.hud.subtitle(n.name, n.speech.text, 3);
+    G.audio.select();
+  }
+
+  tryShove(player) {
+    const fx = Math.sin(player.heading), fz = Math.cos(player.heading);
+    let best = null, bd = 1.6;
+    for (const n of this.list) {
+      if (!n.present || n.state === 'fall') continue;
+      const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > bd || Math.abs(n.pos.y - player.pos.y) > 1) continue;
+      if ((dx * fx + dz * fz) / (d || 1) < 0.5) continue;
+      bd = d; best = n;
+    }
+    G.audio.tone && G.audio.noise(0.08, { vol: 0.12, freq: 700 });
+    if (!best) return false;
+    const strong = player.sprinting || player.stamina > 30;
+    this.knock(best, fx, fz, strong ? 3.5 : 1.5, 'shove');
+    player.stamina = Math.max(0, player.stamina - 12);
+    G.state.stats.shoves++;
+    return true;
+  }
+
+  knock(n, dx, dz, force, cause) {
+    n.releaseSeat(); n.setPose(null);
+    if (n.state === 'chase' && cause === 'shove' && force < 3) { n.pos.x += dx * 0.4; n.pos.z += dz * 0.4; return; }
+    n.state = 'fall'; n.fallT = cause === 'vehicle' ? 4 : 2.4;
+    n.knockV = new THREE.Vector3(dx * force, 0, dz * force);
+    n.model.set('fall', true);
+    n.heading = Math.atan2(-dx, -dz);
+    n.path = null;
+    G.audio.thud();
+    n.sayRandom(cause === 'vehicle' ? 'scared' : 'angry');
+    n.shoved++;
+    const isStaff = n.type !== 'student' && n.type !== 'villager';
+    G.conduct && G.conduct.report(cause === 'vehicle' ? 'hit' : isStaff ? 'shoveTeacher' : 'shove', n.pos, { victim: n });
+  }
+
+  // vehicles hitting people
+  hitAt(x, z, r, vx, vz, speed, byPlayer) {
+    if (speed < 2.5) return;
+    for (const n of this.list) {
+      if (!n.present || n.state === 'fall') continue;
+      const d = Math.hypot(n.pos.x - x, n.pos.z - z);
+      if (d < r + 0.3 && Math.abs(n.pos.y - G.player.pos.y) < 2) {
+        const l = Math.hypot(vx, vz) || 1;
+        if (byPlayer) this.knock(n, vx / l, vz / l, Math.min(8, speed * 0.6), 'vehicle');
+        else { n.state = 'fall'; n.fallT = 2; n.knockV = new THREE.Vector3(vx / l * 3, 0, vz / l * 3); n.model.set('fall', true); }
+      }
+    }
+  }
+
+  pushPlayer(pos, r) {
+    for (const n of this.list) {
+      if (!n.present || n.state === 'fall') continue;
+      const dx = pos.x - n.pos.x, dz = pos.z - n.pos.z;
+      if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || Math.abs(n.pos.y - G.player.pos.y) > 1.2) continue;
+      const d = Math.hypot(dx, dz), min = r + 0.26;
+      if (d < min && d > 1e-4) {
+        const push = min - d;
+        if (n.state === 'walk' || n.state === 'idle' || n.state === 'pause') {
+          pos.x += dx / d * push * 0.6; pos.z += dz / d * push * 0.6;
+          n.pos.x -= dx / d * push * 0.4; n.pos.z -= dz / d * push * 0.4;
+        } else { pos.x += dx / d * push; pos.z += dz / d * push; }
+      }
+    }
+  }
+
+  // teachers that can see a point (for the conduct system)
+  witnesses(x, y, z, maxDist = 26) {
+    const out = [];
+    for (const n of this.list) {
+      if (!n.present || n.state === 'fall') continue;
+      if (!['teacher', 'discipline', 'director', 'guard', 'nurse'].includes(n.type)) continue;
+      const dx = x - n.pos.x, dz = z - n.pos.z, d = Math.hypot(dx, dz);
+      if (d > maxDist || Math.abs(y - n.pos.y) > 3) continue;
+      if (d > 3) {
+        // view cone: guards stare ahead (±70°), teachers glance around (±100°)
+        const fx = Math.sin(n.heading), fz = Math.cos(n.heading);
+        if ((dx * fx + dz * fz) / d < (n.type === 'guard' ? 0.34 : -0.17)) continue;
+      }
+      if (!G.physics.lineOfSight(n.pos.x, n.pos.y + 1.55, n.pos.z, x, y + 1.2, z)) continue;
+      out.push(n);
+    }
+    return out;
+  }
+
+  // ---- for missions: take control of an NPC
+  script(n, on) { n.scripted = on; if (on) { n.state = 'idle'; n.path = null; } else n.goalKey = ''; }
+  walkTo(n, x, y, z, h = null, run = false) {
+    n.scripted = true;
+    n.goal = { key: 'script' + Math.random(), type: 'spot', x, y, z, h, run };
+    n.goalKey = n.goal.key;
+    n.releaseSeat(); n.setPose(null);
+    if (!n.present) n.appear(x, y, z);
+    this.requestPath(n);
+  }
+  speechList() { return this.list.filter((n) => n.present && n.speech); }
+}
+
+const PATROL_A = ['gateIn', 'drive32', 'drive0', 'court', 'pz30,-16', 'pz2,-28', 'flag', 'pz-26,6', 'westwalk', 'pz2,6', 'pz30,6', 'drive-16', 'drive-32', 'lane1', 'drive-32', 'pz42,-28', 'pz16,-16'];
+const TRACK_ROUTE = ['track0', 'track1', 'track2', 'track3', 'track4', 'track5', 'track6', 'track7', 'track8', 'track9', 'track10', 'track11'];

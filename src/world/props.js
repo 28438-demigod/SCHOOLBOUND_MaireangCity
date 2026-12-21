@@ -1,0 +1,391 @@
+// Shared materials + static furniture / street props written into a Batcher.
+import * as THREE from 'three';
+import { M } from './builder.js';
+import { T } from './textures.js';
+import { G } from '../core/game.js';
+
+export const MT = {};
+
+export function initMaterials() {
+  const rep = (t, u, v) => t; // textures already repeat; tile sizes set per material
+  Object.assign(MT, {
+    // walls
+    limeWin: M('limeWin', { color: 0xb2dc5c, map: T.facade('window'), tile: [4, 3.2] }),
+    limePlain: M('limePlain', { color: 0xb2dc5c, map: T.plaster(), tile: [2, 2] }),
+    limeVent: M('limeVent', { color: 0xb2dc5c, map: T.facade('vent'), tile: [4, 3.2] }),
+    green: M('green', { color: 0x7cc23a, map: T.plaster(), tile: [2, 2] }),
+    creamWin: M('creamWin', { color: 0xf1e7c8, map: T.facade('window'), tile: [4, 3.2] }),
+    creamPlain: M('creamPlain', { color: 0xf1e7c8, map: T.plaster(), tile: [2, 2] }),
+    whiteWin: M('whiteWin', { color: 0xf3f3ee, map: T.facade('window'), tile: [4, 3.2] }),
+    white: M('white', { color: 0xf3f3ee, map: T.plaster(), tile: [2, 2] }),
+    blueWin: M('blueWin', { color: 0x9db8e8, map: T.facade('window'), tile: [4, 3.2] }),
+    bluePlain: M('bluePlain', { color: 0x3a62c9, map: T.plaster(), tile: [2, 2] }),
+    yellowPlain: M('yellowPlain', { color: 0xffd21f, map: T.plaster(), tile: [2, 2] }),
+    pinkPlain: M('pinkPlain', { color: 0xf2c7cf, map: T.plaster(), tile: [2, 2] }),
+    ceiling: M('ceiling', { color: 0xfafafa, map: T.plaster(), tile: [2, 2] }),
+    // floors
+    floorTile: M('floorTile', { color: 0xffffff, map: T.tiles('#e8e1cf', '#c7bea6', 4), tile: [1.2, 1.2] }),
+    corridorTile: M('corridorTile', { color: 0xffffff, map: T.tiles('#d9c3a5', '#b49c7a', 4), tile: [1.2, 1.2] }),
+    hallFloor: M('hallFloor', { color: 0xffffff, map: T.tiles('#9fb1c4', '#7f91a6', 2), tile: [2, 2] }),
+    concrete: M('concrete', { map: T.concrete(), tile: [4, 4] }),
+    concreteDark: M('concreteDark', { color: 0xb8b4aa, map: T.concrete(), tile: [3, 3] }),
+    asphalt: M('asphalt', { map: T.asphalt(), tile: [6, 6] }),
+    road: M('road', { map: T.road(), tile: [1, 12] }),
+    grass: M('grass', { map: T.grass(), tile: [6, 6] }),
+    dryGrass: M('dryGrass', { map: T.dryGrass(), tile: [6, 6] }),
+    dirt: M('dirt', { map: T.dirt(), tile: [5, 5] }),
+    laterite: M('laterite', { map: T.laterite(), tile: [10, 10] }),
+    track: M('track', { map: T.track(), tile: [3, 3] }),
+    court: M('court', { map: T.courtGreen() }),
+    // roofs
+    roofGray: M('roofGray', { color: 0xa7adb2, map: T.roof(), tile: [1.6, 1.6], side: THREE.DoubleSide }),
+    roofTeal: M('roofTeal', { color: 0x9fc2bd, map: T.roof(), tile: [1.6, 1.6], side: THREE.DoubleSide }),
+    roofMaroon: M('roofMaroon', { color: 0x8e3d2c, map: T.roof(), tile: [1.6, 1.6], side: THREE.DoubleSide }),
+    roofWhite: M('roofWhite', { color: 0xeef1f3, map: T.roof(), tile: [1.6, 1.6], side: THREE.DoubleSide }),
+    roofBlue: M('roofBlue', { color: 0x3c5fc0, map: T.roof(), tile: [1.6, 1.6], side: THREE.DoubleSide }),
+    roofOrange: M('roofOrange', { color: 0xd65a2a, map: T.tileRoof(), tile: [1.2, 1.2], side: THREE.DoubleSide }),
+    roofRed: M('roofRed', { color: 0xb8342a, map: T.tileRoof(), tile: [1.2, 1.2], side: THREE.DoubleSide }),
+    solar: M('solar', { map: T.solar(), tile: [2, 2] }),
+    // furniture
+    wood: M('wood', { map: T.wood(), tile: [1, 1] }),
+    woodDark: M('woodDark', { map: T.wood([95, 60, 35]), tile: [1, 1] }),
+    metal: M('metal', { color: 0x5b6270 }),
+    steel: M('steel', { color: 0xc5cbd2 }),
+    black: M('black', { color: 0x222428 }),
+    darkGray: M('darkGray', { color: 0x45484f }),
+    red: M('red', { color: 0xc0392b }),
+    orange: M('orange', { color: 0xe67e22 }),
+    blue: M('blue', { color: 0x1d3fa8 }),
+    yellow: M('yellow', { color: 0xffd21f }),
+    gold: M('gold', { color: 0xe8b630, emissive: 0x3a2800, emissiveIntensity: 0.4 }),
+    greenDark: M('greenDark', { color: 0x1f6d3a }),
+    teal: M('teal', { color: 0x2c8f84 }),
+    fabricBlue: M('fabricBlue', { color: 0x2747b0 }),
+    curtain: M('curtain', { color: 0x2a4fbf }),
+    board: M('board', { map: T.blackboard(['ยินดีต้อนรับสู่ ม.ป.', 'รักสถาบัน ยึดมั่นคุณธรรม', 'นำวิชาการ ประสานชุมชน']) }),
+    whiteboard: M('whiteboard', { map: T.blackboard(['คณิตศาสตร์  x² + 2x + 1 = 0', 'วิทยาศาสตร์  F = ma', 'English: Where is the canteen?'], false) }),
+    books: M('books', { map: T.books() }),
+    screen: M('screen', { color: 0x1b2b44, emissive: 0x1d4f8a, emissiveIntensity: 0.6 }),
+    glass: M('glass', { color: 0x9fc3d8, transparent: true, opacity: 0.35 }),
+    glassDoor: M('glassDoor', { color: 0xbfe6ff, emissive: 0x7fb7d6, emissiveIntensity: 0.4 }),
+    bark: M('barkProp', { map: T.bark(), tile: [1, 2] }),
+    rock: M('rock', { map: T.rock(), tile: [8, 8] }),
+    flagTex: M('flagTex', { map: T.thaiFlag(), side: THREE.DoubleSide }),
+    emblem: M('emblem', { map: T.emblem(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }),
+    lampOn: M('lampOn', { color: 0xfff3c4, emissive: 0xfff0b0, emissiveIntensity: 0.0 }),
+    paper: M('paperM', { map: T.paper() }),
+    potGreen: M('potGreen', { color: 0x3f8f3a }),
+    pink: M('pink', { color: 0xe05a9a }),
+    trashBlue: M('trashBlue', { color: 0x2f62d0 }),
+    trashGreen: M('trashGreen', { color: 0x3aa655 }),
+    trashYellow: M('trashYellow', { color: 0xf2c418 }),
+    trashRed: M('trashRed', { color: 0xd23b2f })
+  });
+  return MT;
+}
+
+const signMats = new Map();
+export function signMat(text, opts = {}) {
+  const key = 'sign:' + text + JSON.stringify(opts);
+  if (!signMats.has(key)) signMats.set(key, M(key, { map: T.sign(text, opts), side: THREE.DoubleSide }));
+  return signMats.get(key);
+}
+export function texMat(key, tex, opts = {}) {
+  return M('tex:' + key, { map: tex, side: opts.side ?? THREE.FrontSide, transparent: opts.transparent, alphaTest: opts.alphaTest });
+}
+
+// ------------------------------------------------------------- furniture --
+// All furniture helpers work in the Batcher's current local frame.
+// rot: extra yaw; positions are local; y = floor level.
+function rotXZ(x, z, rot) { const c = Math.cos(rot), s = Math.sin(rot); return [x * c + z * s, -x * s + z * c]; }
+function part(B, m, cx, cz, rot, ox, y, oz, sx, sy, sz, opt = {}) {
+  const [dx, dz] = rotXZ(ox, oz, rot);
+  B.box(m, cx + dx, y, cz + dz, sx, sy, sz, { rot, cast: opt.cast ?? false, collide: opt.collide, uv: opt.uv });
+}
+
+export function studentDesk(B, x, y, z, rot = 0) {
+  part(B, MT.wood, x, z, rot, 0, y + 0.72, 0, 0.6, 0.04, 0.45);
+  part(B, MT.metal, x, z, rot, -0.27, y + 0.36, 0, 0.04, 0.72, 0.4);
+  part(B, MT.metal, x, z, rot, 0.27, y + 0.36, 0, 0.04, 0.72, 0.4);
+  part(B, MT.wood, x, z, rot, 0, y + 0.55, 0.05, 0.52, 0.02, 0.32);
+  // chair behind (facing +z in local desk frame)
+  part(B, MT.wood, x, z, rot, 0, y + 0.44, -0.48, 0.42, 0.04, 0.4);
+  part(B, MT.wood, x, z, rot, 0, y + 0.72, -0.68, 0.42, 0.34, 0.03);
+  part(B, MT.metal, x, z, rot, -0.19, y + 0.22, -0.48, 0.03, 0.44, 0.36);
+  part(B, MT.metal, x, z, rot, 0.19, y + 0.22, -0.48, 0.03, 0.44, 0.36);
+  B.collider(x, y + 0.4, z, 0.62, 0.8, 0.5, { rot, tag: 'furn' });
+}
+
+export function teacherDesk(B, x, y, z, rot = 0) {
+  part(B, MT.woodDark, x, z, rot, 0, y + 0.75, 0, 1.4, 0.05, 0.7);
+  part(B, MT.woodDark, x, z, rot, 0, y + 0.37, 0.3, 1.36, 0.74, 0.05);
+  part(B, MT.woodDark, x, z, rot, -0.66, y + 0.37, 0, 0.05, 0.74, 0.66);
+  part(B, MT.woodDark, x, z, rot, 0.66, y + 0.37, 0, 0.05, 0.74, 0.66);
+  part(B, MT.paper, x, z, rot, 0.3, y + 0.79, 0, 0.3, 0.02, 0.22);
+  part(B, MT.blue, x, z, rot, -0.3, y + 0.8, 0, 0.25, 0.05, 0.18);
+  B.collider(x, y + 0.4, z, 1.42, 0.8, 0.72, { rot, tag: 'furn' });
+}
+
+export function officeDesk(B, x, y, z, rot = 0, withPC = true) {
+  teacherDesk(B, x, y, z, rot);
+  if (withPC) {
+    part(B, MT.black, x, z, rot, 0, y + 1.0, 0.15, 0.5, 0.32, 0.03);
+    part(B, MT.screen, x, z, rot, 0, y + 1.0, 0.13, 0.46, 0.28, 0.01);
+    part(B, MT.black, x, z, rot, 0, y + 0.8, 0.18, 0.08, 0.1, 0.08);
+  }
+  part(B, MT.black, x, z, rot, 0, y + 0.48, -0.6, 0.5, 0.06, 0.5);
+  part(B, MT.black, x, z, rot, 0, y + 0.8, -0.82, 0.5, 0.6, 0.06);
+}
+
+export function shelf(B, x, y, z, rot = 0, w = 2, h = 2, d = 0.4) {
+  part(B, MT.woodDark, x, z, rot, 0, y + h / 2, 0, w, h, d, { collide: true });
+  part(B, MT.books, x, z, rot, 0, y + h / 2, d / 2 + 0.005, w - 0.06, h - 0.06, 0.01);
+}
+
+export function cabinet(B, x, y, z, rot = 0, w = 0.9, h = 1.8) {
+  part(B, MT.steel, x, z, rot, 0, y + h / 2, 0, w, h, 0.45, { collide: true });
+  part(B, MT.darkGray, x, z, rot, 0, y + h / 2, 0.23, 0.02, h - 0.1, 0.01);
+}
+
+export function canteenTable(B, x, y, z, rot = 0) {
+  part(B, MT.steel, x, z, rot, 0, y + 0.74, 0, 1.8, 0.04, 0.8);
+  part(B, MT.metal, x, z, rot, -0.8, y + 0.37, 0, 0.06, 0.74, 0.6);
+  part(B, MT.metal, x, z, rot, 0.8, y + 0.37, 0, 0.06, 0.74, 0.6);
+  part(B, MT.steel, x, z, rot, 0, y + 0.44, -0.65, 1.8, 0.04, 0.3);
+  part(B, MT.steel, x, z, rot, 0, y + 0.44, 0.65, 1.8, 0.04, 0.3);
+  part(B, MT.metal, x, z, rot, 0, y + 0.22, -0.65, 1.6, 0.44, 0.04);
+  part(B, MT.metal, x, z, rot, 0, y + 0.22, 0.65, 1.6, 0.44, 0.04);
+  B.collider(x, y + 0.4, z, 1.8, 0.8, 0.8, { rot, tag: 'furn' });
+}
+
+export function bench(B, x, y, z, rot = 0, len = 1.8) {
+  part(B, MT.wood, x, z, rot, 0, y + 0.45, 0, len, 0.06, 0.4);
+  part(B, MT.metal, x, z, rot, -len / 2 + 0.15, y + 0.22, 0, 0.06, 0.44, 0.36);
+  part(B, MT.metal, x, z, rot, len / 2 - 0.15, y + 0.22, 0, 0.06, 0.44, 0.36);
+  B.collider(x, y + 0.24, z, len, 0.48, 0.42, { rot, tag: 'furn' });
+}
+
+export function stall(B, x, y, z, rot, name, items, color = 'red') {
+  const m = MT[color] || MT.red;
+  part(B, MT.steel, x, z, rot, 0, y + 0.45, 0, 2.6, 0.9, 0.8, { collide: true });
+  part(B, m, x, z, rot, 0, y + 0.45, 0.405, 2.6, 0.7, 0.01);
+  part(B, MT.steel, x, z, rot, 0, y + 0.93, 0, 2.7, 0.06, 0.9);
+  // pots
+  for (let i = 0; i < 3; i++) {
+    const [dx, dz] = rotXZ(-0.8 + i * 0.8, -0.1, rot);
+    B.cylinder(MT.steel, x + dx, y + 1.08, z + dz, 0.2, 0.18, 0.26, 10);
+  }
+  // back counter + sign
+  part(B, MT.steel, x, z, rot, 0, y + 0.45, -1.4, 2.6, 0.9, 0.6, { collide: true });
+  const [sx, sz] = rotXZ(0, 0.46, rot);
+  B.plane(signMat(name, { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), x + sx, y + 2.35, z + sz, 2.6, 0.62, { rot });
+  if (items) {
+    const [mx, mz] = rotXZ(0, -1.69, rot);
+    B.plane(texMat('menu' + name, T.menuBoard(name, items)), x + mx, y + 1.7, z + mz, 1.6, 1.2, { rot });
+  }
+  // posts holding the sign
+  part(B, MT.metal, x, z, rot, -1.25, y + 1.6, 0.42, 0.06, 1.4, 0.06);
+  part(B, MT.metal, x, z, rot, 1.25, y + 1.6, 0.42, 0.06, 1.4, 0.06);
+}
+
+export function bed(B, x, y, z, rot = 0) {
+  part(B, MT.steel, x, z, rot, 0, y + 0.3, 0, 0.9, 0.6, 1.9, { collide: true });
+  part(B, MT.white, x, z, rot, 0, y + 0.62, 0, 0.86, 0.08, 1.86);
+  part(B, MT.fabricBlue, x, z, rot, 0, y + 0.66, 0.4, 0.86, 0.04, 1.0);
+  part(B, MT.white, x, z, rot, 0, y + 0.7, -0.75, 0.5, 0.1, 0.3);
+}
+
+export function sink(B, x, y, z, rot = 0, n = 3) {
+  part(B, MT.white, x, z, rot, 0, y + 0.42, 0, n * 0.7, 0.84, 0.55, { collide: true });
+  for (let i = 0; i < n; i++) {
+    part(B, MT.steel, x, z, rot, (i - (n - 1) / 2) * 0.7, y + 0.85, 0, 0.45, 0.03, 0.35);
+    part(B, MT.steel, x, z, rot, (i - (n - 1) / 2) * 0.7, y + 1.0, -0.22, 0.04, 0.3, 0.04);
+  }
+  part(B, MT.glass, x, z, rot, 0, y + 1.6, -0.27, n * 0.7, 0.8, 0.02);
+}
+
+export function toiletStalls(B, x, y, z, rot = 0, n = 3, w = 1.1, d = 1.5) {
+  for (let i = 0; i <= n; i++) part(B, MT.blue, x, z, rot, -n * w / 2 + i * w, y + 1.0, 0, 0.05, 2.0, d, { collide: 'wall' });
+  for (let i = 0; i < n; i++) {
+    const cx = -n * w / 2 + (i + 0.5) * w;
+    part(B, MT.white, x, z, rot, cx, y + 0.2, -d / 2 + 0.35, 0.4, 0.4, 0.5);
+    // door half-open
+    part(B, MT.blue, x, z, rot, cx - 0.2, y + 1.0, d / 2, 0.6, 1.8, 0.04);
+  }
+}
+
+export function labBench(B, x, y, z, rot = 0, len = 3) {
+  part(B, MT.white, x, z, rot, 0, y + 0.43, 0, len, 0.86, 1.2, { collide: true });
+  part(B, MT.black, x, z, rot, 0, y + 0.88, 0, len + 0.05, 0.04, 1.25);
+  part(B, MT.steel, x, z, rot, 0, y + 0.95, 0, 0.5, 0.1, 0.4);
+  part(B, MT.steel, x, z, rot, 0, y + 1.15, 0, 0.04, 0.35, 0.04);
+  // beakers
+  B.cylinder(MT.glass, x + 0.8, y + 0.98, z, 0.05, 0.05, 0.16, 8);
+  B.cylinder(MT.glass, x - 0.8, y + 0.98, z + 0.2, 0.05, 0.05, 0.16, 8);
+}
+
+export function computerDesk(B, x, y, z, rot = 0, len = 3, n = 3) {
+  part(B, MT.white, x, z, rot, 0, y + 0.74, 0, len, 0.04, 0.7);
+  part(B, MT.metal, x, z, rot, -len / 2 + 0.05, y + 0.37, 0, 0.04, 0.74, 0.65);
+  part(B, MT.metal, x, z, rot, len / 2 - 0.05, y + 0.37, 0, 0.04, 0.74, 0.65);
+  for (let i = 0; i < n; i++) {
+    const ox = (i - (n - 1) / 2) * (len / n);
+    part(B, MT.black, x, z, rot, ox, y + 1.0, 0.15, 0.5, 0.32, 0.03);
+    part(B, MT.screen, x, z, rot, ox, y + 1.0, 0.132, 0.46, 0.28, 0.01);
+    part(B, MT.black, x, z, rot, ox, y + 0.77, -0.1, 0.42, 0.02, 0.14);
+    part(B, MT.black, x, z, rot, ox, y + 0.47, -0.55, 0.42, 0.05, 0.42);
+  }
+  B.collider(x, y + 0.4, z, len, 0.8, 0.72, { rot, tag: 'furn' });
+}
+
+export function fridge(B, x, y, z, rot = 0) {
+  part(B, MT.red, x, z, rot, 0, y + 0.95, 0, 0.75, 1.9, 0.7, { collide: true });
+  part(B, MT.glassDoor, x, z, rot, 0, y + 1.0, 0.355, 0.6, 1.5, 0.01);
+  part(B, MT.white, x, z, rot, 0, y + 1.8, 0.36, 0.7, 0.18, 0.01);
+}
+
+export function productShelf(B, x, y, z, rot = 0, w = 1.8) {
+  part(B, MT.white, x, z, rot, 0, y + 0.8, 0, w, 1.6, 0.45, { collide: true });
+  const cols = [MT.red, MT.yellow, MT.blue, MT.orange, MT.trashGreen, MT.pink];
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) {
+    part(B, cols[(r * 2 + i) % cols.length], x, z, rot, -w / 2 + 0.17 + i * (w - 0.3) / 5, y + 0.3 + r * 0.38, 0.12, 0.16, 0.24, 0.18);
+  }
+}
+
+export function sofaSet(B, x, y, z, rot = 0) {
+  part(B, MT.woodDark, x, z, rot, 0, y + 0.4, 0, 2.0, 0.4, 0.8, { collide: true });
+  part(B, MT.woodDark, x, z, rot, 0, y + 0.75, -0.35, 2.0, 0.5, 0.15);
+  part(B, MT.wood, x, z, rot, 0, y + 0.25, 1.1, 1.2, 0.5, 0.6, { collide: true });
+}
+
+export function trashBins(B, x, y, z, rot = 0) {
+  const ms = [MT.trashBlue, MT.trashGreen, MT.trashYellow, MT.trashRed];
+  ms.forEach((m, i) => {
+    const [dx, dz] = rotXZ((i - 1.5) * 0.62, 0, rot);
+    B.cylinder(m, x + dx, y + 0.42, z + dz, 0.27, 0.24, 0.84, 10, { cast: true });
+    B.cylinder(MT.darkGray, x + dx, y + 0.86, z + dz, 0.29, 0.29, 0.05, 10);
+  });
+  B.collider(x, y + 0.45, z, 2.5, 0.9, 0.6, { rot, tag: 'furn' });
+}
+
+export function ceilingFan(B, x, y, z) {
+  B.cylinder(MT.white, x, y - 0.25, z, 0.02, 0.02, 0.5, 6);
+  B.cylinder(MT.white, x, y - 0.52, z, 0.12, 0.1, 0.1, 10);
+  if (G.world) G.world.fans.push(B.toWorld(x, y - 0.56, z));
+}
+
+export function wallFan(B, x, y, z, rot) {
+  part(B, MT.white, x, z, rot, 0, y, 0, 0.35, 0.35, 0.12);
+}
+
+export function flagStand(B, x, y, z, rot = 0) {
+  B.cylinder(MT.gold, x, y + 1.0, z, 0.02, 0.02, 2.0, 6);
+  const [dx, dz] = rotXZ(0.3, 0, rot);
+  B.plane(MT.flagTex, x + dx, y + 1.7, z + dz, 0.6, 0.4, { rot });
+}
+
+export function pottedPlant(B, x, y, z) {
+  B.cylinder(MT.orange, x, y + 0.2, z, 0.25, 0.18, 0.4, 8, { collide: true });
+  const g = new THREE.IcosahedronGeometry(0.4, 0);
+  B.geo(MT.potGreen, g, { lx: x, ly: y + 0.7, lz: z });
+}
+
+export function lampPost(B, x, y, z, rot = 0, h = 6) {
+  B.cylinder(MT.metal, x, y + h / 2, z, 0.06, 0.09, h, 6, { collide: true, cast: true });
+  const [dx, dz] = rotXZ(0.7, 0, rot);
+  part(B, MT.metal, x, z, rot, 0.35, y + h - 0.05, 0, 0.8, 0.06, 0.06);
+  part(B, MT.lampOn, x, z, rot, 0.75, y + h - 0.15, 0, 0.4, 0.1, 0.2);
+  if (G.world) G.world.lamps.push([...B.toWorld(x + dx, y + h - 0.3, z + dz)]);
+}
+
+export function powerPole(B, x, y, z) {
+  B.cylinder(MT.concrete, x, y + 4.5, z, 0.1, 0.16, 9, 6, { collide: true, cast: true });
+  part(B, MT.concrete, x, z, 0, 0, y + 8.4, 0, 1.6, 0.12, 0.12);
+}
+
+export function spiritHouse(B, x, y, z, rot = 0) {
+  B.cylinder(MT.white, x, y + 0.65, z, 0.12, 0.14, 1.3, 8, { collide: true });
+  part(B, MT.gold, x, z, rot, 0, y + 1.35, 0, 0.9, 0.1, 0.9);
+  part(B, MT.white, x, z, rot, 0, y + 1.65, 0, 0.6, 0.5, 0.6);
+  part(B, MT.red, x, z, rot, 0, y + 1.65, 0.3, 0.25, 0.35, 0.01);
+  const roof = new THREE.ConeGeometry(0.55, 0.7, 4);
+  B.geo(MT.gold, roof, { lx: x, ly: y + 2.25, lz: z, rot: rot + Math.PI / 4 });
+  // garlands
+  part(B, MT.pink, x, z, rot, 0, y + 1.45, 0.42, 0.6, 0.08, 0.04);
+  part(B, MT.yellow, x, z, rot, 0.3, y + 1.43, 0.4, 0.1, 0.1, 0.1);
+}
+
+// Golden deity figure on a white pillar (seen in school activity photos)
+export function goldenStatue(B, x, y, z, rot = 0) {
+  B.box(MT.white, x, y + 1.3, z, 1.1, 2.6, 1.1, { rot, collide: 'wall', cast: true });
+  B.box(MT.white, x, y + 2.7, z, 1.3, 0.2, 1.3, { rot });
+  B.cylinder(MT.gold, x, y + 3.05, z, 0.35, 0.45, 0.5, 10);
+  B.cylinder(MT.gold, x, y + 3.75, z, 0.22, 0.32, 0.9, 10);
+  const head = new THREE.SphereGeometry(0.18, 10, 8);
+  B.geo(MT.gold, head, { lx: x, ly: y + 4.35, lz: z });
+  const crown = new THREE.ConeGeometry(0.13, 0.55, 8);
+  B.geo(MT.gold, crown, { lx: x, ly: y + 4.75, lz: z });
+  const [ax, az] = rotXZ(0, 0.22, rot);
+  B.box(MT.gold, x + ax, y + 3.7, z + az, 0.5, 0.12, 0.14, { rot });
+}
+
+export function bulletinBoard(B, x, y, z, rot, title, lines) {
+  part(B, MT.woodDark, x, z, rot, 0, y + 1.5, 0, 2.4, 1.4, 0.08, { collide: 'wall' });
+  part(B, MT.metal, x, z, rot, -1.0, y + 0.5, 0, 0.08, 1.0, 0.08);
+  part(B, MT.metal, x, z, rot, 1.0, y + 0.5, 0, 0.08, 1.0, 0.08);
+  const [dx, dz] = rotXZ(0, 0.05, rot);
+  B.plane(texMat('bb' + title, T.poster(title, '#ffd21f', lines)), x + dx - Math.cos(rot) * 0.6, y + 1.5, z + dz + Math.sin(rot) * 0.6, 0.85, 1.2, { rot });
+  B.plane(texMat('bb2' + title, T.poster('ข่าวสาร ม.ป.', '#7ed957', ['กีฬาสี', 'สอบกลางภาค', 'กิจกรรม 3R'])), x + dx + Math.cos(rot) * 0.5, y + 1.5, z + dz - Math.sin(rot) * 0.5, 0.85, 1.2, { rot });
+}
+
+export function waterCooler(B, x, y, z, rot = 0) {
+  part(B, MT.steel, x, z, rot, 0, y + 0.55, 0, 1.4, 1.1, 0.5, { collide: true });
+  for (let i = 0; i < 3; i++) part(B, MT.darkGray, x, z, rot, -0.45 + i * 0.45, y + 0.9, 0.26, 0.08, 0.08, 0.06);
+  part(B, signMat('น้ำดื่ม', { bg: '#1d3fa8', fg: '#fff', w: 256, h: 96 }), x, z, rot, 0, y + 1.25, 0.26, 0.6, 0.22, 0.01);
+}
+
+export function goal(B, x, y, z, rot = 0, w = 5, h = 2.1) {
+  part(B, MT.white, x, z, rot, -w / 2, y + h / 2, 0, 0.1, h, 0.1, { collide: 'wall', cast: true });
+  part(B, MT.white, x, z, rot, w / 2, y + h / 2, 0, 0.1, h, 0.1, { collide: 'wall', cast: true });
+  part(B, MT.white, x, z, rot, 0, y + h, 0, w + 0.1, 0.1, 0.1, { cast: true });
+  part(B, MT.glass, x, z, rot, 0, y + h / 2, -1.0, w, h, 0.02);
+  part(B, MT.glass, x, z, rot, 0, y + h, -0.5, w, 0.02, 1.0);
+}
+
+export function hoop(B, x, y, z, rot = 0) {
+  part(B, MT.metal, x, z, rot, 0, y + 1.6, -0.6, 0.12, 3.2, 0.12, { collide: 'wall', cast: true });
+  part(B, MT.metal, x, z, rot, 0, y + 3.15, -0.3, 0.08, 0.08, 0.6);
+  part(B, MT.white, x, z, rot, 0, y + 3.35, 0, 1.8, 1.05, 0.05, { cast: true });
+  part(B, MT.red, x, z, rot, 0, y + 3.2, 0.03, 0.6, 0.45, 0.01);
+  const ring = new THREE.TorusGeometry(0.23, 0.02, 6, 16);
+  ring.rotateX(Math.PI / 2);
+  const [dx, dz] = rotXZ(0, 0.3, rot);
+  B.geo(MT.orange, ring, { lx: x + dx, ly: y + 3.05, lz: z + dz });
+}
+
+export function fenceRun(B, x0, z0, x1, z1, y = 0, kind = 'wire') {
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const rot = Math.atan2(-(z1 - z0), x1 - x0);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  if (kind === 'wall') {
+    B.box(MT.white, cx, y + 0.5, cz, len, 1.0, 0.2, { rot, collide: 'wall' });
+    B.box(MT.bluePlain, cx, y + 1.25, cz, len, 0.5, 0.18, { rot });
+    B.box(MT.yellowPlain, cx, y + 1.55, cz, len, 0.1, 0.24, { rot });
+    B.collider(cx, y + 1.0, cz, len, 2.0, 0.24, { rot, walkable: false });
+    const n = Math.floor(len / 3);
+    for (let i = 0; i <= n; i++) {
+      const t = i / Math.max(1, n);
+      B.box(MT.white, x0 + (x1 - x0) * t, y + 0.85, z0 + (z1 - z0) * t, 0.3, 1.7, 0.3, { rot });
+    }
+  } else {
+    const n = Math.max(1, Math.floor(len / 2.5));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      B.box(MT.concrete, x0 + (x1 - x0) * t, y + 0.9, z0 + (z1 - z0) * t, 0.12, 1.8, 0.12, { rot });
+    }
+    B.box(MT.metal, cx, y + 1.75, cz, len, 0.04, 0.04, { rot });
+    B.box(MT.metal, cx, y + 1.1, cz, len, 0.03, 0.03, { rot });
+    B.box(MT.metal, cx, y + 0.45, cz, len, 0.03, 0.03, { rot });
+    B.collider(cx, y + 1.0, cz, len, 2.0, 0.2, { rot, walkable: false });
+  }
+}

@@ -1,0 +1,386 @@
+// Procedural canvas textures. Everything (signs with Thai text, walls,
+// roofs, the running track...) is drawn at load time.
+import * as THREE from 'three';
+import { makeNoise, rng } from '../core/util.js';
+
+export const FONT = '"Sarabun","Noto Sans Thai","Leelawadee UI","Thonburi","Loma","Tahoma",sans-serif';
+const cache = new Map();
+let maxAniso = 4;
+export function setAniso(n) { maxAniso = n; }
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+
+export function texFromCanvas(c, { repeat = true, srgb = true, mips = true } = {}) {
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  t.anisotropy = maxAniso;
+  if (!mips) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
+  return t;
+}
+
+function cached(key, make) {
+  if (!cache.has(key)) cache.set(key, make());
+  return cache.get(key);
+}
+
+const noise = makeNoise(11);
+
+function speckle(ctx, w, h, base, amount, scale = 0.05, seed = 1) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const r = rng(seed);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    const n = noise.fbm(x * scale + seed * 13, y * scale, 4) - 0.5;
+    const k = 1 + n * amount + (r() - 0.5) * amount * 0.5;
+    d[i] = Math.min(255, base[0] * k); d[i + 1] = Math.min(255, base[1] * k); d[i + 2] = Math.min(255, base[2] * k); d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export const T = {
+  grass: () => cached('grass', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [96, 140, 62], 0.55, 0.04, 3);
+    const r = rng(5);
+    for (let i = 0; i < 1400; i++) {
+      x.fillStyle = `rgba(${r.int(40, 90)},${r.int(100, 150)},${r.int(30, 60)},${r.range(0.3, 0.7)})`;
+      x.fillRect(r() * 256, r() * 256, 1, r.int(2, 4));
+    }
+    return texFromCanvas(c);
+  }),
+  dryGrass: () => cached('dryGrass', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [140, 150, 80], 0.6, 0.05, 8);
+    return texFromCanvas(c);
+  }),
+  dirt: () => cached('dirt', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [170, 140, 100], 0.5, 0.06, 4);
+    return texFromCanvas(c);
+  }),
+  laterite: () => cached('laterite', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [222, 205, 170], 0.35, 0.03, 9);
+    const r = rng(2);
+    for (let i = 0; i < 60; i++) {
+      x.strokeStyle = `rgba(150,120,90,${r.range(0.1, 0.3)})`;
+      x.beginPath(); const y = r() * 256; x.moveTo(0, y); x.bezierCurveTo(80, y + r.range(-8, 8), 160, y + r.range(-8, 8), 256, y + r.range(-6, 6)); x.stroke();
+    }
+    return texFromCanvas(c);
+  }),
+  concrete: () => cached('concrete', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [196, 194, 186], 0.18, 0.05, 6);
+    x.strokeStyle = 'rgba(90,90,90,0.45)'; x.lineWidth = 2;
+    x.strokeRect(0, 0, 256, 256);
+    const r = rng(12);
+    for (let i = 0; i < 6; i++) {
+      x.strokeStyle = `rgba(60,60,60,${r.range(0.08, 0.2)})`; x.lineWidth = 1;
+      x.beginPath(); let px = r() * 256, py = r() * 256; x.moveTo(px, py);
+      for (let k = 0; k < 5; k++) { px += r.range(-20, 20); py += r.range(-20, 20); x.lineTo(px, py); }
+      x.stroke();
+    }
+    for (let i = 0; i < 20; i++) { x.fillStyle = `rgba(70,70,60,${r.range(0.03, 0.08)})`; x.beginPath(); x.arc(r() * 256, r() * 256, r.range(5, 25), 0, 7); x.fill(); }
+    return texFromCanvas(c);
+  }),
+  asphalt: () => cached('asphalt', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [78, 78, 82], 0.45, 0.2, 2);
+    return texFromCanvas(c);
+  }),
+  // road strip: u across (0..1 = full width), v along (one repeat = 12 m)
+  road: () => cached('road', () => {
+    const c = canvas(256, 512), x = c.getContext('2d');
+    speckle(x, 256, 512, [82, 82, 86], 0.4, 0.15, 21);
+    x.fillStyle = '#e8e8e0';
+    x.fillRect(6, 0, 5, 512); x.fillRect(245, 0, 5, 512);
+    x.fillStyle = '#f0f0e6';
+    x.fillRect(125, 0, 6, 300);
+    return texFromCanvas(c);
+  }),
+  track: () => cached('track', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [178, 72, 58], 0.22, 0.25, 31);
+    return texFromCanvas(c);
+  }),
+  tiles: (color = '#e9e2d0', line = '#c9c0aa', n = 4) => cached('tiles' + color + n, () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    x.fillStyle = color; x.fillRect(0, 0, 256, 256);
+    const r = rng(4);
+    const s = 256 / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      x.fillStyle = `rgba(0,0,0,${r.range(0, 0.05)})`; x.fillRect(i * s, j * s, s, s);
+      x.fillStyle = `rgba(255,255,255,${r.range(0, 0.08)})`; x.fillRect(i * s + 4, j * s + 4, s * 0.4, s * 0.2);
+    }
+    x.strokeStyle = line; x.lineWidth = 2;
+    for (let i = 0; i <= n; i++) { x.beginPath(); x.moveTo(i * s, 0); x.lineTo(i * s, 256); x.stroke(); x.beginPath(); x.moveTo(0, i * s); x.lineTo(256, i * s); x.stroke(); }
+    return texFromCanvas(c);
+  }),
+  wood: (base = [150, 100, 60]) => cached('wood' + base, () => {
+    const c = canvas(128, 256), x = c.getContext('2d');
+    const img = x.createImageData(128, 256);
+    for (let yy = 0; yy < 256; yy++) for (let xx = 0; xx < 128; xx++) {
+      const n = noise.fbm(xx * 0.03, yy * 0.4, 3);
+      const k = 0.75 + 0.5 * Math.abs(Math.sin(n * 18 + xx * 0.05));
+      const i = (yy * 128 + xx) * 4;
+      img.data[i] = base[0] * k; img.data[i + 1] = base[1] * k; img.data[i + 2] = base[2] * k; img.data[i + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    return texFromCanvas(c);
+  }),
+  // corrugated metal sheet roof, tinted by material colour
+  roof: () => cached('roof', () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    for (let i = 0; i < 128; i++) {
+      const k = 200 + 55 * Math.sin((i / 128) * Math.PI * 2 * 8);
+      x.fillStyle = `rgb(${k},${k},${k})`; x.fillRect(i, 0, 1, 128);
+    }
+    const r = rng(8);
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(80,60,40,${r.range(0.03, 0.1)})`; x.fillRect(r() * 128, r() * 128, r.range(4, 30), r.range(2, 12)); }
+    return texFromCanvas(c, { srgb: false });
+  }),
+  tileRoof: () => cached('tileRoof', () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    x.fillStyle = '#ddd'; x.fillRect(0, 0, 128, 128);
+    for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+      const ox = (row % 2) * 8;
+      x.fillStyle = row % 2 ? '#f4f4f4' : '#e2e2e2';
+      x.beginPath(); x.ellipse(col * 16 + ox, row * 16 + 12, 8, 10, 0, 0, Math.PI); x.fill();
+      x.strokeStyle = '#999'; x.stroke();
+    }
+    return texFromCanvas(c, { srgb: false });
+  }),
+  plaster: () => cached('plaster', () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    speckle(x, 128, 128, [235, 235, 235], 0.08, 0.08, 15);
+    return texFromCanvas(c, { srgb: false });
+  }),
+  // Exterior facade: one bay (4 m wide x 3.4 m tall). Tinted by material colour,
+  // so the wall paint stays white in the texture and windows are drawn dark.
+  facade: (kind = 'window') => cached('facade' + kind, () => {
+    const W = 256, H = 218;
+    const c = canvas(W, H), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    // subtle dirt
+    const r = rng(kind.length);
+    for (let i = 0; i < 25; i++) { x.fillStyle = `rgba(0,0,0,${r.range(0.01, 0.04)})`; x.fillRect(r() * W, r() * H, r.range(10, 60), r.range(2, 20)); }
+    // floor band
+    x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(0, H - 14, W, 14);
+    if (kind === 'window' || kind === 'window2') {
+      const wx = 30, wy = 62, ww = W - 60, wh = 104;
+      x.fillStyle = '#5b6f7a'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
+      x.fillStyle = '#c9d6dc'; x.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
+      const g = x.createLinearGradient(0, wy, 0, wy + wh);
+      g.addColorStop(0, '#5c7f96'); g.addColorStop(0.5, '#2c4458'); g.addColorStop(1, '#3d5a70');
+      x.fillStyle = g; x.fillRect(wx, wy, ww, wh);
+      x.fillStyle = '#c9d6dc';
+      const n = 4;
+      for (let i = 1; i < n; i++) x.fillRect(wx + (ww / n) * i - 2, wy, 4, wh);
+      x.fillRect(wx, wy + wh * 0.62, ww, 4);
+      // reflections
+      x.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let i = 0; i < n; i++) { x.beginPath(); x.moveTo(wx + (ww / n) * i + 8, wy + 4); x.lineTo(wx + (ww / n) * i + 24, wy + 4); x.lineTo(wx + (ww / n) * i + 6, wy + 50); x.lineTo(wx + (ww / n) * i + 2, wy + 50); x.fill(); }
+      // louvre vents above
+      x.fillStyle = 'rgba(0,0,0,0.25)';
+      for (let i = 0; i < 4; i++) x.fillRect(wx, wy - 40 + i * 7, ww, 3);
+    } else if (kind === 'vent') {
+      // breeze-block pattern
+      x.fillStyle = 'rgba(0,0,0,0.35)';
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(30 + i * 38, 70 + j * 30, 10, 0, 7); x.fill(); }
+    }
+    return texFromCanvas(c);
+  }),
+  blackboard: (lines = [], green = true) => cached('bb' + lines.join('|') + green, () => {
+    const c = canvas(512, 160), x = c.getContext('2d');
+    x.fillStyle = green ? '#1f4d36' : '#f4f6f4'; x.fillRect(0, 0, 512, 160);
+    x.strokeStyle = '#8a6a40'; x.lineWidth = 10; x.strokeRect(0, 0, 512, 160);
+    x.fillStyle = green ? 'rgba(255,255,255,0.85)' : '#1d3e9a';
+    x.font = `bold 22px ${FONT}`;
+    lines.forEach((l, i) => x.fillText(l, 22, 40 + i * 30));
+    return texFromCanvas(c, { repeat: false });
+  }),
+  sign: (text, opts = {}) => cached('sign' + text + JSON.stringify(opts), () => {
+    const { bg = '#1338a8', fg = '#ffd21f', w = 512, h = 128, sub = '', border = '#ffd21f', font = 'bold', size = 0 } = opts;
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    if (border) { x.strokeStyle = border; x.lineWidth = Math.max(4, h * 0.05); x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, w - x.lineWidth, h - x.lineWidth); }
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let fs = size || h * (sub ? 0.38 : 0.5);
+    x.font = `${font} ${fs}px ${FONT}`;
+    while (x.measureText(text).width > w * 0.9 && fs > 8) { fs -= 2; x.font = `${font} ${fs}px ${FONT}`; }
+    x.fillText(text, w / 2, sub ? h * 0.38 : h / 2);
+    if (sub) {
+      let ss = h * 0.2; x.font = `${ss}px ${FONT}`;
+      while (x.measureText(sub).width > w * 0.92 && ss > 6) { ss -= 1; x.font = `${ss}px ${FONT}`; }
+      x.fillText(sub, w / 2, h * 0.75);
+    }
+    return texFromCanvas(c, { repeat: false });
+  }),
+  thaiFlag: () => cached('thaiFlag', () => {
+    const c = canvas(192, 128), x = c.getContext('2d');
+    const s = 128 / 6;
+    x.fillStyle = '#a51931'; x.fillRect(0, 0, 192, 128);
+    x.fillStyle = '#f4f5f8'; x.fillRect(0, s, 192, s * 4);
+    x.fillStyle = '#2d2a4a'; x.fillRect(0, s * 2, 192, s * 2);
+    return texFromCanvas(c, { repeat: false });
+  }),
+  // Placeholder school emblem in school colours (blue-yellow)
+  emblem: () => cached('emblem', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    x.fillStyle = '#ffd21f'; x.beginPath(); x.arc(128, 128, 124, 0, 7); x.fill();
+    x.fillStyle = '#1338a8'; x.beginPath(); x.arc(128, 128, 110, 0, 7); x.fill();
+    x.fillStyle = '#ffd21f'; x.beginPath(); x.arc(128, 128, 78, 0, 7); x.fill();
+    // stylised rubber leaf trio (Mai Riang = rubber country)
+    x.fillStyle = '#1b7a3a';
+    for (let i = 0; i < 3; i++) {
+      x.save(); x.translate(128, 132); x.rotate(-0.7 + i * 0.7);
+      x.beginPath(); x.ellipse(0, -34, 14, 34, 0, 0, 7); x.fill(); x.restore();
+    }
+    x.fillStyle = '#1338a8'; x.font = `bold 34px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('ม.ป.', 128, 176);
+    x.fillStyle = '#fff'; x.font = `bold 15px ${FONT}`;
+    const txt = 'โรงเรียนไม้เรียงประชาสรรค์ • ';
+    for (let i = 0; i < txt.length; i++) {
+      x.save(); x.translate(128, 128); x.rotate(-Math.PI / 2 + (i / txt.length) * Math.PI * 2);
+      x.fillText(txt[i], 0, -95); x.restore();
+    }
+    return texFromCanvas(c, { repeat: false });
+  }),
+  books: () => cached('books', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    x.fillStyle = '#5a3a22'; x.fillRect(0, 0, 256, 256);
+    const r = rng(41);
+    for (let shelf = 0; shelf < 4; shelf++) {
+      let px = 4;
+      const y0 = shelf * 64 + 6;
+      while (px < 250) {
+        const w = r.int(5, 12);
+        x.fillStyle = `hsl(${r.int(0, 360)},${r.int(30, 70)}%,${r.int(30, 60)}%)`;
+        const h = r.int(40, 54);
+        x.fillRect(px, y0 + (54 - h), w, h);
+        x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(px + 1, y0 + (54 - h) + 6, w - 2, 2);
+        px += w + 1;
+      }
+      x.fillStyle = '#3c2614'; x.fillRect(0, shelf * 64 + 60, 256, 4);
+    }
+    return texFromCanvas(c, { repeat: false });
+  }),
+  poster: (title, color = '#ffd21f', lines = []) => cached('poster' + title + lines.join(), () => {
+    const c = canvas(256, 360), x = c.getContext('2d');
+    x.fillStyle = '#fbfbf5'; x.fillRect(0, 0, 256, 360);
+    x.fillStyle = color; x.fillRect(0, 0, 256, 80);
+    x.fillStyle = '#111'; x.font = `bold 30px ${FONT}`; x.textAlign = 'center';
+    x.fillText(title, 128, 52);
+    x.font = `20px ${FONT}`;
+    lines.forEach((l, i) => x.fillText(l, 128, 130 + i * 34));
+    return texFromCanvas(c, { repeat: false });
+  }),
+  menuBoard: (title, items) => cached('menu' + title, () => {
+    const c = canvas(512, 384), x = c.getContext('2d');
+    x.fillStyle = '#fff6d8'; x.fillRect(0, 0, 512, 384);
+    x.fillStyle = '#c0392b'; x.fillRect(0, 0, 512, 86);
+    x.fillStyle = '#fff'; x.font = `bold 50px ${FONT}`; x.textAlign = 'center'; x.fillText(title, 256, 62);
+    x.textAlign = 'left'; x.font = `bold 32px ${FONT}`; x.fillStyle = '#222';
+    items.forEach((it, i) => { x.fillText(it[0], 26, 140 + i * 52); x.textAlign = 'right'; x.fillText(it[1] + ' ฿', 490, 140 + i * 52); x.textAlign = 'left'; });
+    return texFromCanvas(c, { repeat: false });
+  }),
+  cloud: () => cached('cloud', () => {
+    const c = canvas(256, 128), x = c.getContext('2d');
+    const r = rng(77);
+    for (let i = 0; i < 26; i++) {
+      const cx = r.range(40, 216), cy = r.range(50, 90), rad = r.range(18, 44);
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fill();
+    }
+    return texFromCanvas(c, { repeat: false });
+  }),
+  leaves: (h = 110) => cached('leaves' + h, () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    speckle(x, 128, 128, [70, h, 50], 0.7, 0.12, h);
+    return texFromCanvas(c);
+  }),
+  bark: () => cached('bark', () => {
+    const c = canvas(64, 128), x = c.getContext('2d');
+    speckle(x, 64, 128, [120, 105, 90], 0.5, 0.15, 51);
+    x.fillStyle = 'rgba(40,30,20,0.3)';
+    for (let i = 0; i < 12; i++) x.fillRect(Math.random() * 64, 0, 2, 128);
+    return texFromCanvas(c);
+  }),
+  rock: () => cached('rock', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    speckle(x, 256, 256, [215, 196, 160], 0.45, 0.03, 61);
+    const r = rng(3);
+    for (let i = 0; i < 40; i++) { x.strokeStyle = `rgba(120,90,60,${r.range(0.1, 0.3)})`; x.lineWidth = r.range(1, 3); x.beginPath(); const y = r() * 256; x.moveTo(0, y); x.lineTo(256, y + r.range(-20, 20)); x.stroke(); }
+    return texFromCanvas(c);
+  }),
+  solar: () => cached('solar', () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    x.fillStyle = '#c9ccd4'; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+      const g = x.createLinearGradient(0, 0, 32, 64);
+      g.addColorStop(0, '#2b3f8c'); g.addColorStop(1, '#16224f');
+      x.fillStyle = g; x.fillRect(i * 32 + 2, j * 64 + 2, 28, 60);
+      x.strokeStyle = 'rgba(200,210,255,0.35)'; x.lineWidth = 1;
+      for (let k = 1; k < 4; k++) { x.beginPath(); x.moveTo(i * 32 + 2, j * 64 + 2 + k * 15); x.lineTo(i * 32 + 30, j * 64 + 2 + k * 15); x.stroke(); }
+    }
+    return texFromCanvas(c);
+  }),
+  courtGreen: () => cached('courtGreen', () => {
+    const c = canvas(256, 384), x = c.getContext('2d');
+    speckle(x, 256, 384, [46, 128, 110], 0.15, 0.1, 71);
+    x.strokeStyle = '#f5f5f5'; x.lineWidth = 4;
+    x.strokeRect(14, 14, 228, 356);
+    x.beginPath(); x.moveTo(14, 192); x.lineTo(242, 192); x.stroke();
+    x.beginPath(); x.arc(128, 192, 34, 0, 7); x.stroke();
+    x.beginPath(); x.arc(128, 14, 90, 0, Math.PI); x.stroke();
+    x.beginPath(); x.arc(128, 370, 90, Math.PI, 0); x.stroke();
+    x.strokeRect(98, 14, 60, 80); x.strokeRect(98, 290, 60, 80);
+    return texFromCanvas(c, { repeat: false });
+  }),
+  hallFloor: () => cached('hallFloor', () => {
+    const c = canvas(512, 256), x = c.getContext('2d');
+    speckle(x, 512, 256, [80, 120, 170], 0.12, 0.1, 72);
+    x.strokeStyle = '#ffd21f'; x.lineWidth = 3;
+    x.strokeRect(20, 20, 472, 216);
+    x.beginPath(); x.moveTo(256, 20); x.lineTo(256, 236); x.stroke();
+    x.beginPath(); x.arc(256, 128, 30, 0, 7); x.stroke();
+    return texFromCanvas(c, { repeat: false });
+  }),
+  paper: () => cached('paper', () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    x.fillStyle = '#fffdf2'; x.fillRect(0, 0, 128, 128);
+    x.strokeStyle = '#9ec3e6'; x.lineWidth = 1;
+    for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(0, i * 11); x.lineTo(128, i * 11); x.stroke(); }
+    x.strokeStyle = '#e88'; x.beginPath(); x.moveTo(18, 0); x.lineTo(18, 128); x.stroke();
+    x.fillStyle = '#123'; x.font = `14px ${FONT}`; x.fillText('การบ้าน ม.4', 24, 24);
+    return texFromCanvas(c, { repeat: false });
+  }),
+  stars: () => cached('starsTex', () => {
+    const c = canvas(32, 32), x = c.getContext('2d');
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    return texFromCanvas(c, { repeat: false });
+  }),
+  glow: (col = '255,230,150') => cached('glow' + col, () => {
+    const c = canvas(64, 64), x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.4, `rgba(${col},0.35)`); g.addColorStop(1, `rgba(${col},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return texFromCanvas(c, { repeat: false });
+  }),
+  marker: () => cached('marker', () => {
+    const c = canvas(64, 128), x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 128, 0, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 128);
+    return texFromCanvas(c, { repeat: true });
+  })
+};
