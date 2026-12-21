@@ -320,13 +320,32 @@ function loop(now) {
   }
 }
 
-boot().catch((e) => {
+function bootFailed(e) {
   console.error(e);
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;background:#0b1d4a;color:#fff;padding:30px;font:16px sans-serif;z-index:999';
-  d.innerHTML = '<h2>เกิดข้อผิดพลาดในการโหลดเกม</h2><pre style="white-space:pre-wrap">' + (e && e.stack || e) + '</pre><p>ลองรีเฟรชหน้า หรือใช้ Chrome/Edge/Safari รุ่นใหม่</p>';
+  const h = document.createElement('h2'); h.textContent = 'เกิดข้อผิดพลาดในการโหลดเกม';
+  const pre = document.createElement('pre'); pre.style.whiteSpace = 'pre-wrap'; pre.textContent = String(e && e.stack || e);
+  const p = document.createElement('p'); p.textContent = 'ลองรีเฟรชหน้า หรือใช้ Chrome/Edge/Safari รุ่นใหม่';
+  d.append(h, pre, p);
   document.body.appendChild(d);
-});
+}
+
+// Keep progress when the hosting page hot-reloads to a new version:
+// the current game is snapshotted and offered again as "Continue".
+function captureSave() {
+  const p = G.player;
+  if (!p.vehicle && p.onGround && !G.missions.active) G.state.pos = [p.pos.x, p.pos.y, p.pos.z, p.yaw];
+  G.state.minute = G.clock.minute; G.state.day = G.clock.day; G.state.health = p.health; G.state.hunger = p.hunger;
+  return JSON.parse(JSON.stringify(G.state));
+}
+const hot = window.claude && window.claude.hot;
+const start = (d) => {
+  if (d && d.save) saveGame(d.save);
+  boot().catch(bootFailed);
+};
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+if (hot && hot.snapshot) hot.snapshot(() => (G.mode === 'play' && G.state ? { save: captureSave() } : {}));
 
 // expose for debugging in the console
 window.G = G;

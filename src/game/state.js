@@ -39,18 +39,24 @@ export function loadSettings() {
 export function saveSettings(s) {
   try { localStorage.setItem(SET_KEY, JSON.stringify(s)); } catch (_) {}
 }
-export function hasSave() {
-  try { return !!localStorage.getItem(KEY); } catch (_) { return false; }
+// in-memory copy for browsers/frames where localStorage is unavailable
+let memSave = null;
+function readSave() {
+  try { const v = localStorage.getItem(KEY); if (v) return v; } catch (_) {}
+  return memSave;
 }
+export function hasSave() { return !!readSave(); }
 export function loadGame() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
+    const s = JSON.parse(readSave());
     if (!s || s.version !== 1) return null;
     const base = newState(s.look);
     return Object.assign(base, s, { stats: Object.assign(base.stats, s.stats || {}), missions: Object.assign(base.missions, s.missions || {}) });
   } catch (_) { return null; }
 }
 export function saveGame(state) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch (_) { return false; }
+  const json = JSON.stringify(state);
+  memSave = json;
+  try { localStorage.setItem(KEY, json); return true; } catch (_) { return true; }
 }
-export function deleteSave() { try { localStorage.removeItem(KEY); } catch (_) {} }
+export function deleteSave() { memSave = null; try { localStorage.removeItem(KEY); } catch (_) {} }
