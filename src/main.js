@@ -173,7 +173,7 @@ async function boot() {
   document.addEventListener('fullscreenchange', refit);
   document.addEventListener('webkitfullscreenchange', refit);
   if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(resize, 50));
-  const tapBack = () => { if (G.touch && G.running && G.mode === 'play' && !isFullscreen() && G.settings.fullscreen !== false) requestFullscreenLandscape(); };
+  const tapBack = () => { if (G.touch && ((G.running && G.mode === 'play') || (G.mode === 'creator' && document.activeElement?.tagName !== 'INPUT')) && !isFullscreen() && G.settings.fullscreen !== false) requestFullscreenLandscape(); };
   document.addEventListener('touchend', tapBack, { capture: true, passive: true });
   document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') tapBack(); }, { capture: true, passive: true });
 
@@ -195,11 +195,11 @@ function title() {
 
 function creator() {
   G.mode = 'creator';
+  if (G.touch && G.settings.fullscreen !== false) requestFullscreenLandscape(); // called from the menu tap
   G.creatorSpin = true;
-  const wz = roadZAt(40) - 8.6;
-  G.player.spawn(40, 0, wz + 2.6, 0);
+  G.player.spawn(-8, 0, -18, Math.PI / 2); // on the plaza, the morning sun on the face
   G.player.mode = 'tp';
-  G.clock.minute = 470;
+  G.clock.minute = 540;
   G.npcs.placeAll();
   showCreator(uiRoot, (look) => {
     deleteSave();
@@ -229,6 +229,7 @@ function startGame(state, isNew) {
   G.hud.setVisible(true);
   G.hud.lastMoney = null;
   if (G.touch && !G.touchUI) { G.touchUI = new Touch(uiRoot); uiRoot.insertBefore(G.touchUI.root, G.ui.layer); }
+  G.camera.fov = G.settings.fov; G.camera.clearViewOffset(); G.camera.updateProjectionMatrix();
   G.mode = 'play';
   G.running = true;
   if (!G.touch) G.input.requestLock();
@@ -308,9 +309,12 @@ function loop(now) {
     p.model.mesh.position.copy(p.pos);
     p.model.mesh.rotation.y = p.heading;
     p.model.bones.head.scale.setScalar(1);
-    const wide = innerWidth / innerHeight;
-    cam.position.set(40 + (wide > 1.3 ? 0.85 : 0), 1.2, p.pos.z + 2.7);
-    cam.lookAt(40 + (wide > 1.3 ? 1.2 : 0), 0.95, p.pos.z);
+    // the whole figure, at the ground's real height, in the middle of the part the form leaves free
+    const pv = document.querySelector('.creator-preview'), r = pv && pv.getBoundingClientRect();
+    cam.fov = 28;
+    cam.position.set(p.pos.x + 4.3, p.pos.y + 1.0, p.pos.z);
+    cam.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z);
+    cam.setViewOffset(innerWidth, innerHeight, r ? innerWidth / 2 - (r.left + r.width / 2) : 0, 0, innerWidth, innerHeight);
     G.sky.update(dt, G.clock.minute, cam.position);
     G.render.render(dt, G.time);
     return;

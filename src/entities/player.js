@@ -9,8 +9,8 @@ export const PLAYER_HEIGHT = 1.71;
 export const EYE = 1.60;
 
 export function playerLookOpts(look = {}) {
-  const o = OUTFITS[look.outfit] || OUTFITS.lavender;
-  const uniform = look.outfit === 'lavender' || look.outfit === 'white';
+  const o = OUTFITS[look.outfit] || OUTFITS.white;
+  const uniform = look.outfit === 'pe' || look.outfit === 'white';
   return {
     height: PLAYER_HEIGHT, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
     ...o, pantsStyle: uniform ? (look.pants === 'shorts' ? 'shorts' : 'long') : o.pantsStyle, build: 1.0, glasses: !!look.glasses
@@ -158,12 +158,12 @@ export class Player {
     if (this.stamina <= 0) this.staminaLock = 1.5;
     this.staminaLock -= dt;
     this.sprinting = wantSprint && this.staminaLock <= 0 && this.stamina > 0;
-    if (this.sprinting) { this.stamina = Math.max(0, this.stamina - dt * 13); this.staminaRegenDelay = 1; G.state.stats.sprint += dt; }
+    if (this.sprinting) { this.stamina = Math.max(0, this.stamina - dt * 13 / (1 + 0.2 * (G.state.fitness || 0))); this.staminaRegenDelay = 1; G.state.stats.sprint += dt; }
     else {
       this.staminaRegenDelay = (this.staminaRegenDelay || 0) - dt;
       if (this.staminaRegenDelay <= 0) this.stamina = Math.min(100, this.stamina + dt * (this.hunger > 20 ? 20 : 8));
     }
-    let speed = this.crouching ? 1.5 : this.sprinting ? 6.4 : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 3.7);
+    let speed = this.crouching ? 1.5 : this.sprinting ? 6.4 + 0.25 * (G.state.fitness || 0) : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 3.7);
     if (G.input.held('walk')) speed = 1.6;
     if (this.hunger <= 0) speed *= 0.85;
     if (this.atk && this.atk.busy > 0) speed *= 0.55;
@@ -368,13 +368,14 @@ export class Player {
   strike() {
     const a = this.atk;
     if (G.time - a.last > 0.9) a.step = 0;
-    const kind = a.step === 2 ? 'kick' : 'punch', side = a.step === 1 ? -1 : 1;
-    const dur = kind === 'kick' ? 0.5 : 0.32;
+    // somebody lying at your feet and nobody standing in front: stamp on them
+    const kind = G.npcs && G.npcs.downed(this) ? 'stomp' : a.step === 2 ? 'kick' : 'punch', side = a.step === 1 ? -1 : 1;
+    const dur = kind === 'stomp' ? 0.62 : kind === 'kick' ? 0.5 : 0.32;
     this.model.punch = { kind, side, t: 0, dur };
-    a.busy = dur; a.t = 0; a.hitAt = dur * (kind === 'kick' ? 0.38 : 0.3); a.kind = kind; a.hitDone = false;
+    a.busy = dur; a.t = 0; a.hitAt = dur * (kind === 'stomp' ? 0.54 : kind === 'kick' ? 0.38 : 0.3); a.kind = kind; a.hitDone = false;
     a.step = (a.step + 1) % 3; a.last = G.time; a.guardT = 2.5;
-    this.punchCam = { t: 0, dur, side: kind === 'kick' ? 0 : side };
-    this.stamina = Math.max(0, this.stamina - (kind === 'kick' ? 6 : 3));
+    this.punchCam = { t: 0, dur, side: kind === 'punch' ? side : 0 };
+    this.stamina = Math.max(0, this.stamina - (kind === 'punch' ? 3 : 6));
     G.audio.noise(0.09, { vol: 0.09, freq: 1800, q: 0.6 });
   }
   updateAttack(dt) {

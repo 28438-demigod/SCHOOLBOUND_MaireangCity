@@ -6,16 +6,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { clamp, lerp, damp } from '../core/util.js';
 
 export const SKIN = { light: '#e9c3a0', tan: '#c99572', brown: '#b07a55', dark: '#8a5a3c' };
+const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
 export const OUTFITS = {
-  // the player's photo: lavender shirt with navy embroidery
-  lavender: { shirt: '#c9b8e8', shirtStyle: 'short', pants: '#1f2747', pantsStyle: 'long', shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', label: 'ชุดนักเรียน (เสื้อม่วงอ่อน)' },
   white: { shirt: '#f4f5f2', shirtStyle: 'short', pants: '#1f2747', pantsStyle: 'long', shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', label: 'ชุดนักเรียน (เสื้อขาว)' },
   whiteShorts: { shirt: '#f4f5f2', shirtStyle: 'short', pants: '#22305c', pantsStyle: 'shorts', shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', label: 'ชุดนักเรียน ม.ต้น (ขาสั้น)' },
-  pe: { shirt: '#ffd21f', shirtStyle: 'polo', pants: '#1338a8', pantsStyle: 'long', shoes: '#f4f4f4', socks: '#f2f2f2', emb: '#1338a8', label: 'ชุดพละ (น้ำเงิน-เหลือง)' },
+  // light blue polo, yellow collar and sleeve edges, round crest on the pocket (from the player's photo)
+  pe: { ...PE_SHIRT, pants: '#1f2f6b', pantsStyle: 'long', shoes: '#f4f4f4', socks: '#f2f2f2', emb: '#1338a8', label: 'ชุดพละ (ฟ้า-เหลือง)' },
   activity: { shirt: '#5fd06a', shirtStyle: 'polo', pants: '#1f2747', pantsStyle: 'long', shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#ffffff', label: 'เสื้อกิจกรรม (เขียว)' },
   scout: { shirt: '#8a7a4a', shirtStyle: 'short', pants: '#6d5f38', pantsStyle: 'shorts', shoes: '#3a2a1a', socks: '#6d5f38', emb: '#ffd21f', label: 'ชุดลูกเสือ' },
   casual: { shirt: '#2f2f35', shirtStyle: 'tee', pants: '#3b5f8f', pantsStyle: 'long', shoes: '#e8e8e8', socks: '#f2f2f2', emb: '#ff4d4d', label: 'ชุดไปรเวท' }
 };
+
+const MORE_HAIR = ['bowl', 'side', 'middle', 'twoblock', 'curly', 'mullet', 'mohawk', 'shaved'];
+// what the player can choose from
+export const HAIR_CHOICES = { short: 'สั้นเรียบ', crew: 'เกรียน', shaved: 'โกน', spiky: 'ตั้งชี้', up: 'เจลตั้ง', bowl: 'หน้าม้า', side: 'ปัดข้าง', middle: 'แสกกลาง', twoblock: 'ทูบล็อก', curly: 'หยิก', mullet: 'รากไทร', mohawk: 'โมฮอว์ก' };
 
 const BONES = ['root', 'hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'thighL', 'shinL', 'thighR', 'shinR'];
 const BI = Object.fromEntries(BONES.map((b, i) => [b, i]));
@@ -143,14 +147,20 @@ if (o.skirt) {
     const bf = bodyD * (o.belly ? 0.5 * (1.1 + 0.2 * o.belly) * 0.96 + 0.015 : 0.53);
     // shirt details: placket buttons, collar, pocket + embroidery
     if (o.shirtStyle !== 'tee') {
-      part(P, 'spine', shirtDark, 0.012 * H, J.shoulder - J.waist - 0.02 * H, 0.004, 0, (J.shoulder - J.waist) / 2, bf, { flat: true });
-      for (const s of [1, -1]) part(P, 'spine', o.shirt, 0.06 * H, 0.025 * H, 0.05 * H, s * 0.03 * H, J.shoulder - J.waist + 0.025 * H, bodyD * 0.38, { rz: s * 0.5, ry: s * 0.35 });
+      if (o.collar) part(P, 'spine', o.collar, 0.022 * H, 0.085 * H, 0.006, 0, J.shoulder - J.waist - 0.03 * H, bf, { flat: true }); // short placket of a polo
+      else part(P, 'spine', shirtDark, 0.012 * H, J.shoulder - J.waist - 0.02 * H, 0.004, 0, (J.shoulder - J.waist) / 2, bf, { flat: true });
+      for (const s of [1, -1]) part(P, 'spine', o.collar || o.shirt, 0.06 * H, 0.025 * H, 0.05 * H, s * 0.03 * H, J.shoulder - J.waist + 0.025 * H, bodyD * 0.38, { rz: s * 0.5, ry: s * 0.35 });
     }
     if (o.shirtStyle === 'short' || o.shirtStyle === 'polo') {
       // pocket on wearer's left (+x), initials on wearer's right (-x)
       part(P, 'spine', shirtDark, 0.055 * H, 0.06 * H, 0.004, 0.06 * H, J.chest - J.waist + 0.02 * H, bf, { flat: true });
-      part(P, 'spine', o.emb, 0.05 * H, 0.012 * H, 0.004, -0.06 * H, J.chest - J.waist + 0.05 * H, (bf + bodyD * 0.005), { flat: true });
-      part(P, 'spine', o.emb, 0.04 * H, 0.008 * H, 0.004, 0.06 * H, J.chest - J.waist + 0.065 * H, (bf + bodyD * 0.005), { flat: true });
+      if (o.crest) {
+        const y = J.chest - J.waist + 0.022 * H, z = bf + bodyD * 0.008;
+        for (const [c, q, dz] of [['#eef1f4', 0.036, 0], ['#5d7486', 0.028, 0.002], ['#dfe6ea', 0.014, 0.004]]) part(P, 'spine', c, q * H, 0.004, q * H, 0.06 * H, y, z + dz, { cyl: true, seg: 14, rx: Math.PI / 2, flat: true });
+      } else {
+        part(P, 'spine', o.emb, 0.05 * H, 0.012 * H, 0.004, -0.06 * H, J.chest - J.waist + 0.05 * H, (bf + bodyD * 0.005), { flat: true });
+        part(P, 'spine', o.emb, 0.04 * H, 0.008 * H, 0.004, 0.06 * H, J.chest - J.waist + 0.065 * H, (bf + bodyD * 0.005), { flat: true });
+      }
     }
     if (o.shirtStyle === 'tee') part(P, 'spine', o.emb, 0.09 * H, 0.06 * H, 0.004, 0, J.chest - J.waist + 0.01 * H, (bf + bodyD * 0.010), { flat: true });
     if (o.tie) part(P, 'spine', o.tie, 0.045 * H, 0.04 * H, 0.02 * H, 0, J.shoulder - J.waist - 0.01 * H, (bf + bodyD * 0.030));
@@ -233,6 +243,7 @@ if (o.skirt) {
       const longArm = o.shirtStyle === 'long' || o.longSleeve;
       const sleeve = longArm ? up + 0.01 : up * 0.55;
       part(P, a, o.shirt, armW * 1.25, sleeve + 0.02 * H, armW * 1.25, x, J.shoulder - sleeve / 2 + 0.01 * H, 0);
+      if (o.collar && !longArm) part(P, a, o.collar, armW * 1.28, 0.012 * H, armW * 1.28, x, J.shoulder - sleeve + 0.012 * H, 0);
       if (sleeve < up) part(P, a, o.skin, armW, up - sleeve, armW, x, J.elbow + (up - sleeve) / 2, 0);
       const low = J.elbow - J.wrist;
       if (longArm) {
@@ -317,6 +328,45 @@ if (o.skirt) {
       part(P, 'head', o.hair, hw * 1.06, hh * 0.42, hd * 0.45, 0, hc + hh * 0.12, -hd * 0.3);
       for (const s of [1, -1]) part(P, 'head', o.hair, 0.008 * H, hh * 0.3, hd * 0.62, s * hw * 0.51, hc + hh * 0.16, -0.012 * H);
       for (let i = 0; i < 5; i++) part(P, 'head', o.hair, 0.007 * H, 0.012 * H, hd * 0.8, (i - 2) * 0.015 * H, hairTop - 0.003 * H - Math.abs(i - 2) * 0.004 * H, -0.006 * H);
+    } else if (MORE_HAIR.includes(o.hairStyle)) {
+      const st = o.hairStyle, h = (...a) => part(P, 'head', o.hair, ...a);
+      const cap = (vol, side, back) => { // hair on top, down the sides and the back
+        h(hw * 1.07, vol + 0.03 * H, hd * 1.05, 0, hairTop - 0.01 * H + vol / 2, 0);
+        h(hw * 1.09, hh * back, hd * 0.5, 0, hc + hh * (0.36 - back / 2), -hd * 0.3);
+        for (const s of [1, -1]) h(0.012 * H, hh * side, hd * 0.72, s * hw * 0.53, hc + hh * (0.38 - side / 2), -0.008 * H);
+      };
+      const lock = (w, len, x, y, rz = 0, z = hd * 0.47, rx = -0.12) => h(w * H, len * H, 0.02 * H, x * H, y, z, { rz, rx });
+      const brow = hc + hh * 0.36;
+      if (st === 'bowl') { // straight fringe all round
+        cap(0.022 * H, 0.52, 0.62);
+        for (let i = 0; i < 5; i++) lock(0.022, 0.042, (i - 2) * 0.0185, brow - 0.004 * H);
+      } else if (st === 'side') { // parted, swept to one side
+        cap(0.026 * H, 0.34, 0.45);
+        h(hw * 1.0, 0.024 * H, hd * 0.9, 0.004 * H, hairTop + 0.026 * H, 0.004 * H, { rz: 0.13 });
+        for (let i = 0; i < 4; i++) lock(0.026, 0.034 + i * 0.004, (i - 1.2) * 0.02, brow + (0.012 - i * 0.005) * H, 0.55);
+      } else if (st === 'middle') { // parted in the middle, a curtain each side
+        cap(0.024 * H, 0.5, 0.55);
+        for (const s of [1, -1]) { lock(0.03, 0.03, s * 0.014, brow + 0.012 * H, s * 0.75); lock(0.022, 0.05, s * 0.037, brow - 0.006 * H, s * 0.25); }
+      } else if (st === 'twoblock') { // full on top with a fringe, shaved close at the sides
+        h(hw * 1.14, 0.058 * H, hd * 1.12, 0, hairTop + 0.004 * H, 0.002 * H);
+        h(hw * 1.03, hh * 0.4, hd * 0.44, 0, hc + hh * 0.12, -hd * 0.3);
+        for (const s of [1, -1]) h(0.005 * H, hh * 0.3, hd * 0.62, s * hw * 0.5, hc + hh * 0.18, -0.01 * H);
+        for (let i = 0; i < 5; i++) lock(0.024, 0.036 + (i % 2) * 0.008, (i - 2) * 0.019, brow + 0.002 * H, (i - 1) * 0.09);
+      } else if (st === 'curly') {
+        cap(0.012 * H, 0.36, 0.5);
+        for (let i = 0; i < 26; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.5) / 26); h(0.034 * H, 0.032 * H, 0.034 * H, Math.cos(a) * q * hw * 0.55, hairTop + (0.03 - q * q * 0.03) * H, Math.sin(a) * q * hd * 0.55, { sphere: true }); }
+        for (let i = 0; i < 5; i++) h(0.026 * H, 0.026 * H, 0.024 * H, (i - 2) * 0.019 * H, brow + 0.006 * H, hd * 0.45, { sphere: true });
+      } else if (st === 'mullet') { // short in front, long at the neck
+        cap(0.022 * H, 0.32, 0.6);
+        h(hw * 0.95, hh * 0.75, 0.022 * H, 0, hc - hh * 0.35, -hd * 0.5, { rx: 0.12 });
+        for (let i = 0; i < 4; i++) lock(0.022, 0.026, (i - 1.5) * 0.02, brow + 0.012 * H, (i - 1.5) * 0.15);
+      } else if (st === 'mohawk') {
+        for (const s of [1, -1]) h(0.005 * H, hh * 0.32, hd * 0.66, s * hw * 0.5, hc + hh * 0.2, -0.01 * H);
+        h(hw * 1.01, hh * 0.4, hd * 0.42, 0, hc + hh * 0.14, -hd * 0.3); h(hw * 1.0, 0.014 * H, hd * 0.96, 0, hairTop - 0.008 * H, 0);
+        for (let i = 0; i < 6; i++) h(0.024 * H, (0.056 - Math.abs(i - 2) * 0.006) * H, 0.024 * H, 0, hairTop + 0.02 * H, (0.042 - i * 0.02) * H, { rx: 0.15 - i * 0.12 });
+      } else { // shaved: a shadow of hair
+        h(hw * 1.0, hh * 0.62, hd * 0.99, 0, hc + hh * 0.215, -0.004 * H, { dome: true });
+      }
     } else if (o.hairStyle === 'bald') {
       part(P, 'head', o.hair, hw * 1.02, 0.01 * H, hd * 1.0, 0, hairTop - 0.012 * H, -0.01 * H);
     }
@@ -470,6 +520,10 @@ if (o.skirt) {
           const up = u < 0.5 ? sstep(0, 0.34, u) : 1 - sstep(0.5, 0.66, u), dn = u < 0.5 ? 0 : sstep(0.5, 0.66, u) * (1 - sstep(0.78, 1, u));
           aR = lerp(lerp(aR, -2.75, up), -1.15, dn); fR = lerp(lerp(fR, -1.15, up), -0.12, dn); zR = lerp(zR, 0.05, Math.max(up, dn));
           spX = lerp(lerp(spX, -0.16, up), 0.3, dn); spY = lerp(lerp(spY, -0.2, up), 0.22, dn);
+        } else if (pu.kind === 'stomp') { // knee up high, then the foot comes straight down
+          const up = u < 0.4 ? sstep(0, 0.34, u) : 1 - sstep(0.4, 0.56, u), dn = u < 0.4 ? 0 : sstep(0.4, 0.56, u) * (1 - sstep(0.72, 1, u));
+          thR = lerp(lerp(thR, -1.65, up), -0.62, dn); shR = lerp(lerp(shR, 1.7, up), 0.3, dn); thL = lerp(thL, -0.12, dn); shL = lerp(shL, 0.25, dn);
+          spX = lerp(lerp(spX, -0.1, up), 0.32, dn); zL = lerp(zL, 0.7, up); zR = lerp(zR, -0.7, up);
         } else if (pu.kind === 'kick') {
           thR = lerp(thR, -1.55, ext); shR = lerp(shR, 0.12, ext); thL = lerp(thL, 0.15, ext);
           spX = lerp(spX, -0.28, ext); aL = lerp(aL, -0.9, ext); aR = lerp(aR, 0.2, ext); zR = lerp(zR, -0.6, ext);
@@ -520,15 +574,15 @@ export function npcLook(kind, R, dayOfWeek = 0) {
     const pe = kind.pe;
     if (female) {
       return {
-        ...base, height: R.range(1.5, 1.66), hairStyle: R.pick(['bob', 'bob', 'pony', 'long']), shirt: pe ? '#ffd21f' : shirtWhite,
-        shirtStyle: pe ? 'polo' : 'short', skirt: pe ? null : (junior ? '#1d2c6e' : '#24346e'), pants: pe ? '#1338a8' : '#24346e', pantsStyle: 'long',
+        ...base, height: R.range(1.5, 1.66), hairStyle: R.pick(['bob', 'bob', 'pony', 'long']), ...(pe ? PE_SHIRT : {}), shirt: pe ? PE_SHIRT.shirt : shirtWhite,
+        shirtStyle: pe ? 'polo' : 'short', skirt: pe ? null : (junior ? '#1d2c6e' : '#24346e'), pants: pe ? '#1f2f6b' : '#24346e', pantsStyle: 'long',
         tie: pe ? null : '#1d2c6e', shoes: pe ? '#f4f4f4' : '#1a1a1a', socks: '#f2f2f2', belt: null, bow: R.chance(0.3) ? '#1338a8' : null, glasses: R.chance(0.15)
       };
     }
     return {
       ...base, height: R.range(1.55, 1.78), hairStyle: R.pick(['short', 'crew', 'spiky', 'short']),
-      shirt: pe ? '#ffd21f' : shirtWhite, shirtStyle: pe ? 'polo' : 'short',
-      pants: pe ? '#1338a8' : (junior ? '#22305c' : '#1f2747'), pantsStyle: pe ? 'long' : (junior ? 'shorts' : 'long'),
+      ...(pe ? PE_SHIRT : {}), shirt: pe ? PE_SHIRT.shirt : shirtWhite, shirtStyle: pe ? 'polo' : 'short',
+      pants: pe ? '#1f2f6b' : (junior ? '#22305c' : '#1f2747'), pantsStyle: pe ? 'long' : (junior ? 'shorts' : 'long'),
       shoes: pe ? '#f4f4f4' : '#1a1a1a', glasses: R.chance(0.12)
     };
   }

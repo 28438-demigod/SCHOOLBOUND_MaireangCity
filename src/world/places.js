@@ -251,3 +251,15 @@ export function oldToilet(B, spec) {
   world.map.labels.push({ x: spec.x, z: spec.z, text: 'ห้องน้ำร้าง' });
   B.chunkOverride = null;
 }
+
+// ครูด้วง's folding chair on the grass beside the track: crossed steel legs,
+// canvas seat and back. Faces local +z.
+export function foldingChair(B, x, z, rot) {
+  const y = G.terrain.h(x, z);
+  B.setFrame(x, 0, z, rot); // the frame adds the ground height itself
+  for (const s of [-1, 1]) for (const k of [-1, 1]) { const g = new THREE.BoxGeometry(0.03, 0.64, 0.03); g.rotateX(k * 0.75); B.geo(MT.steel, g, { lx: s * 0.25, ly: 0.23, lz: 0, cast: true }); }
+  for (const s of [-1, 1]) B.box(MT.steel, s * 0.25, 0.66, -0.23, 0.03, 0.5, 0.03, { cast: true });
+  B.box(MT.fabricBlue, 0, 0.45, 0, 0.5, 0.03, 0.46, { cast: true });
+  B.box(MT.fabricBlue, 0, 0.78, -0.23, 0.5, 0.26, 0.03, { cast: true });
+  G.world.spots.coachSeat = { x, y, z, h: rot, taken: null };
+}

@@ -11,7 +11,7 @@ import {
   MT, initMaterials, signMat, texMat, bench, lampPost, powerPole, spiritHouse, goldenStatue, bulletinBoard, goal, hoop,
   fenceRun, trashBins, pottedPlant, waterCooler, acUnit, picnicTable
 } from './props.js';
-import { shrineSala, petanqueGround, dirtyToilet, oldToilet } from './places.js';
+import { shrineSala, petanqueGround, dirtyToilet, oldToilet, foldingChair } from './places.js';
 import { classroomBlock, hall, shed, openSala, futsalDome, house, roadShop, waterTower, guardHouse } from './buildings.js';
 import { beamGeo } from './builder.js';
 import { Vegetation } from './trees.js';
@@ -435,6 +435,7 @@ export function buildCampus(scene) {
   shrineSala(B, { id: 'phra', name: 'ศาลาพระ', ...P.phra });
   dirtyToilet(B, { id: 'backwc', name: 'ห้องน้ำข้างโรงยิม', ...P.backWc });
   petanqueGround(B, P.petanque);
+  foldingChair(B, 26.8, 36.8, Math.PI - 0.15);
   // ศาลา: open sitting pavilion east of the plaza (what used to be drawn as toilets)
   openSala(B, { id: 'sala', name: 'ศาลา', ...P.sala, w: 12, d: 5, roofMat: MT.roofRed, table: true });
 

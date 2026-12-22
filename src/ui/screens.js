@@ -1,7 +1,7 @@
 // Full-screen flows: loading, title, character creator.
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
-import { SKIN } from '../entities/humanoid.js';
+import { SKIN, HAIR_CHOICES } from '../entities/humanoid.js';
 
 // The game's logo (artwork by the project's author), with a text fallback.
 const LOGO = `<div class="logo"><img src="assets/logo.png" alt="SCHOOLBOUND: MAIREANGCITY" draggable="false"
@@ -78,25 +78,25 @@ export function showTitle(root, { hasSave, onNew, onContinue }) {
 }
 
 export function showCreator(root, onDone) {
-  const look = { name: '', outfit: 'lavender', pants: 'long', skin: 'tan', hair: 'spiky', glasses: false };
+  const look = { name: '', outfit: 'white', pants: 'long', skin: 'tan', hair: 'spiky', glasses: false };
   const s = el('div', 'screen');
   s.id = 'creator';
   const wrap = el('div', 'creator-wrap');
   const preview = el('div', 'creator-preview', '<div class="tag">สูง 171 ซม. · ลากเพื่อหมุนตัวละคร</div>');
   const form = el('div', 'panel creator-form');
-  form.innerHTML = `<h2>สร้างตัวละคร</h2>
+  form.innerHTML = `<div class="creator-scroll"><h2>สร้างตัวละคร</h2>
     <div class="field"><label>ชื่อเล่น (แสดงในเกม)</label><input type="text" id="cr-name" maxlength="16" placeholder="เช่น บ่าวเก่ง" autocomplete="off"></div>
-    <div class="field"><label>เสื้อนักเรียน</label><div class="choices" data-k="outfit">
-      <button class="choice" data-v="lavender">เสื้อม่วงอ่อน (แบบในรูป)</button><button class="choice" data-v="white">เสื้อขาว</button></div></div>
+    <div class="field"><label>เสื้อ</label><div class="choices" data-k="outfit">
+      <button class="choice" data-v="white">เสื้อนักเรียน</button><button class="choice" data-v="pe">เสื้อพละ (ฟ้า-เหลือง)</button></div></div>
     <div class="field"><label>กางเกง</label><div class="choices" data-k="pants">
-      <button class="choice" data-v="long">ขายาวสีกรม</button><button class="choice" data-v="shorts">ขาสั้นสีกรม</button></div></div>
+      <button class="choice" data-v="long">ขายาว</button><button class="choice" data-v="shorts">ขาสั้น</button></div></div>
     <div class="field"><label>สีผิว</label><div class="choices" data-k="skin">
       ${Object.entries(SKIN).map(([k, c]) => `<button class="choice swatch" data-v="${k}" style="background:${c}" title="${k}"></button>`).join('')}</div></div>
     <div class="field"><label>ทรงผม</label><div class="choices" data-k="hair">
-      <button class="choice" data-v="spiky">ตั้งชี้</button><button class="choice" data-v="short">สั้นเรียบ</button><button class="choice" data-v="crew">เกรียน</button></div></div>
+      ${Object.entries(HAIR_CHOICES).map(([k, n]) => `<button class="choice" data-v="${k}">${n}</button>`).join('')}</div></div>
     <div class="field"><label>แว่นตา</label><div class="choices" data-k="glasses">
       <button class="choice" data-v="0">ไม่ใส่</button><button class="choice" data-v="1">ใส่แว่น</button></div></div>
-    <p style="font-size:13px;opacity:.75">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่ ชั้น ม.4/1</p>`;
+    <p style="font-size:13px;opacity:.75">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่ ชั้น ม.4/1</p></div>`;
   const go = el('button', 'btn primary', 'เริ่มวันแรกที่ ม.ป. ▶');
   form.appendChild(go);
   wrap.append(preview, form);

@@ -82,3 +82,22 @@ export const CAST = [
   { id: 'nakob', type: 'driver', name: 'น้ากบรถตู้', title: 'คนขับรถตู้', post: [51.4, -67.2, Math.PI], look: M({ shirt: '#c8202a', shirtStyle: 'tee', emb: '#c8202a', emblem: 'bull', pants: '#131316', slim: 0.8, belt: null, shoes: '#e8e8e8', skin: SKIN.brown }),
     say: ['ขึ้นรถตู้กับน้าม้าย?', 'มอไซคันแดงนั่น น้าแต่งเองกับมือ', 'คาดเข็มขัดก่อนนะหู'] }
 ];
+
+// The athletes at the track (nicknames from the council's list, looks made up).
+// Hit one and all of them come (npc.js rally). `jog`: runs laps, starting that
+// far round; otherwise warms up at `post` [x, z] beside the start.
+const RUN = (o) => M({ shirt: '#1f5fbf', shirtStyle: 'tee', emb: '#ffd21f', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', slim: 0.92, ...o });
+export const ATHLETES = [
+  { id: 'eggoat', name: 'ไข่โอ้ต', title: 'นักกีฬาวิ่ง', post: [31, 34.2], face: Math.PI, look: RUN({ shirt: '#d8262e', hairStyle: 'twoblock', skin: SKIN.brown, height: 1.73 }),
+    say: ['มาซ้อมวิ่งกันม้าย? เข้ามาในวงแดงเลย', 'วิ่งทุกวัน เดี๋ยวก็เร็วขึ้นเอง', 'หายใจให้เป็นจังหวะ อย่ากลั้น'] },
+  { id: 'pop', name: 'ป็อป', title: 'นักกีฬาวิ่ง', jog: 0, look: RUN({ hairStyle: 'crew', height: 1.7 }),
+    say: ['อีกรอบเดียว!', 'วันนี้ลมดี วิ่งสบาย', 'อย่าขวางลู่นะ'] },
+  { id: 'omsin', name: 'ออมสิน', title: 'นักกีฬาวิ่ง', jog: 6, look: RUN({ hairStyle: 'side', height: 1.66, skin: SKIN.light }),
+    say: ['เก็บแรงไว้โค้งสุดท้าย', 'หิวน้ำจังหู', 'วิ่งคู่กันม้าย?'] },
+  { id: 'tonkla', name: 'ต้นกล้า', title: 'นักกีฬาวิ่ง', post: [21.5, 41.5], look: RUN({ hairStyle: 'curly', height: 1.68, skin: SKIN.brown }),
+    say: ['ยืดเส้นก่อนวิ่งทุกครั้งนะ', 'เมื่อวานซ้อมหนัก ขายังตึงอยู่เลย'] },
+  { id: 'arm', name: 'อาร์ม', title: 'นักกีฬาวิ่ง', post: [24, 42.6], look: RUN({ hairStyle: 'short', height: 1.76, build: 1.08 }),
+    say: ['แข่งคราวหน้าต้องได้เหรียญ', 'ใครเร็วสุดในกลุ่มหรือ? ก็ไข่โอ้ตนั่นแหละ'] },
+  { id: 'dan', name: 'แดน', title: 'นักกีฬาวิ่ง', post: [22.2, 44], look: RUN({ hairStyle: 'middle', height: 1.71, skin: SKIN.dark }),
+    say: ['พักแป๊บ เดี๋ยววิ่งต่อ', 'รองเท้าคู่นี้วิ่งดีจัง'] }
+].map((o) => ({ type: 'athlete', squad: true, walk: 1.4, ...o }));

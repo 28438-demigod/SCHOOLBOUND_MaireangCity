@@ -76,6 +76,10 @@ export const DEFS = [
   }
 ];
 
+// not in the phone's list: started from the red ring beside ไข่โอ้ต, any number of times
+const TRAIN = { id: 'train', title: 'ซ้อมวิ่งกับไข่โอ้ต', training: true, pos: [31, 0, 31.2], reward: 0, run: trainRun };
+export const MAX_FITNESS = 8;
+
 // ------------------------------------------------------------ manager ---
 export class Missions {
   constructor(scene) {
@@ -99,6 +103,10 @@ export class Missions {
       const m = makeMarker(this.scene, d.pos[0], d.pos[1], d.pos[2]);
       this.starts.push({ def: d, mesh: m });
     }
+    TRAIN.pos[1] = W.spots.coachSeat.y;
+    this.trainRing = makeMarker(this.scene, ...TRAIN.pos, 0xff2a2a, 1.15);
+    this.trainRing.visible = false;
+    G.npcs.get('eggoat').onTalk = () => (this.canTrain() ? (this.askTrain(), true) : false);
   }
 
   isDone(id) { return G.state.missions.done.includes(id); }
@@ -116,6 +124,18 @@ export class Missions {
     }));
   }
 
+  canTrain() {
+    const n = G.npcs.get('eggoat');
+    return !this.active && G.state.tutorialDone && !G.conduct.stars && !G.conduct.busy && n.present && n.state === 'idle' && n.goalKey === 'warmup';
+  }
+  askTrain() {
+    this.trainAsked = true;
+    const lv = G.state.fitness || 0;
+    G.ui.panel(`<p><b>ไข่โอ้ต:</b> จะซ้อมวิ่งม้าย? วิ่งตามเรารอบสนาม 1 รอบ</p><p style="opacity:.8">${lv >= MAX_FITNESS ? 'ฝีเท้าคุณเต็มขั้นแล้ว วิ่งเล่นได้' : 'ซ้อมจบแล้วจะวิ่งได้เร็วและนานขึ้น'} · ฝีเท้าตอนนี้ ${lv}/${MAX_FITNESS}</p>`, {
+      title: 'ซ้อมวิ่ง', name: 'train', buttons: [{ label: 'วิ่ง!', onClick: () => { this.start(TRAIN); } }, { label: 'ไว้ก่อน' }]
+    });
+  }
+
   update(dt) {
     this.cooldown -= dt;
     const p = G.player;
@@ -131,6 +151,14 @@ export class Missions {
         if (p.vehicle && s.def.id !== 'race') continue;
         this.start(s.def);
       }
+    }
+    // the red ring: ไข่โอ้ต asks once, and again after the player has stepped out of it
+    const can = this.canTrain(), away = Math.hypot(p.pos.x - TRAIN.pos[0], p.pos.z - TRAIN.pos[2]);
+    this.trainRing.visible = can;
+    if (away > 2.4) this.trainAsked = false;
+    if (can) {
+      blips.push({ x: TRAIN.pos[0], y: TRAIN.pos[1], z: TRAIN.pos[2], color: '#ff4a4a', icon: '🏃' });
+      if (!this.trainAsked && this.cooldown <= 0 && away < 1.15 && Math.abs(p.pos.y - TRAIN.pos[1]) < 1.2 && p.control && !p.vehicle && !p.seat && !G.ui.modal) this.askTrain();
     }
     // shops as permanent blips
     blips.push({ x: -50, z: -9, color: '#ff8a3d', icon: '🍛' });
@@ -155,7 +183,7 @@ export class Missions {
     if (this.active) return;
     const ctx = new Ctx(this, def);
     this.active = { def, ctx };
-    G.hud.banner(def.title, def.story ? '' : 'ภารกิจ', { time: 2.4 });
+    G.hud.banner(def.title, def.story || def.training ? '' : 'ภารกิจ', { time: 2.4 });
     G.audio.checkpoint();
     def.run(ctx).then((r) => this.finish(true, r)).catch((e) => {
       if (!(e instanceof Abort)) console.error(e);
@@ -188,12 +216,12 @@ export class Missions {
       const res = r || {};
       const money = res.money ?? a.def.reward ?? 0;
       if (money) G.state.money += money;
-      if (!G.state.missions.done.includes(a.def.id)) G.state.missions.done.push(a.def.id);
-      G.hud.banner('ภารกิจสำเร็จ!', `${res.msg || a.def.title}${money ? `  +${fmtMoney(money)}` : ''}`, { time: 4 });
+      if (!a.def.training && !G.state.missions.done.includes(a.def.id)) G.state.missions.done.push(a.def.id);
+      G.hud.banner(a.def.training ? 'ซ้อมเสร็จ!' : 'ภารกิจสำเร็จ!', `${res.msg || a.def.title}${money ? `  +${fmtMoney(money)}` : ''}`, { time: 4 });
       G.audio.success();
       G.ui.doSave();
     } else {
-      G.hud.banner('ภารกิจล้มเหลว', r, { fail: true, time: 3.5 });
+      G.hud.banner(a.def.training ? 'เลิกซ้อม' : 'ภารกิจล้มเหลว', r, { fail: true, time: 3.5 });
       G.audio.fail();
     }
   }
@@ -286,6 +314,7 @@ class Ctx {
   bring(id, x, y, z, h = null, { teleport = false } = {}) {
     const n = this.npc(id);
     if (!n) return null;
+    if (n.out) G.npcs.revive(n); // a mission never waits for somebody who was beaten up
     y = G.physics.footing(x, y, z);
     G.npcs.script(n, true);
     this.scripted.add(n);
@@ -689,6 +718,37 @@ async function raceMission(c) {
   const best = G.state.missions.best.race;
   if (!best || time < best) G.state.missions.best.race = time;
   return { msg: `เวลา ${time.toFixed(1)} วินาที${best && time < best ? ' · สถิติใหม่!' : ''}` };
+}
+
+async function trainRun(c) {
+  const coach = c.npc('eggoat'), nav = G.world.nav, [sx, sy, sz] = TRAIN.pos;
+  c.excuse('skip', 'escape');
+  G.npcs.script(coach, true); c.scripted.add(coach);
+  c.control(false);
+  c.faceEachOther(coach);
+  await c.talk([['ไข่โอ้ต', 'ดีเลย! วิ่งตามเรามา อย่าใส่หมดตั้งแต่แรก เก็บแรงไว้ด้วย']]);
+  for (let i = 3; i > 0; i--) { G.hud.banner(String(i), '', { time: 0.8 }); G.audio.countdown(false); await c.wait(1); }
+  G.hud.banner('ไป!', '', { time: 0.8 }); G.audio.countdown(true);
+  c.control(true);
+  const ring = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
+  coach.goal = { key: 'train', type: 'patrol', route: ring.map((i) => 'track' + i), run: true, sp: 4.3 };
+  coach.goalKey = 'train'; coach.patrolI = 0;
+  G.npcs.requestPath(coach);
+  c.every(() => { if (G.player.vehicle) c.m.fail('ต้องวิ่งเอง ห้ามใช้รถ'); });
+  c.timer(110);
+  const t0 = G.time, way = [1, 3, 5, 6, 8, 10, 0].map((i) => { const q = nav.nodes[nav.id('track' + i)]; return [q.x, q.y, q.z]; });
+  way.push([sx, sy, sz]);
+  for (let i = 0; i < way.length; i++) {
+    c.obj(`วิ่งตามลู่ให้ครบ 1 รอบ · จุดที่ <b>${i + 1}/${way.length}</b>`);
+    await c.go(...way[i], { r: i === way.length - 1 ? 2.2 : 4.5, dy: 3 });
+    G.audio.checkpoint();
+  }
+  c.stopTimer();
+  const s = G.state, time = G.time - t0, best = s.missions.best.train, up = (s.fitness || 0) < MAX_FITNESS;
+  if (!best || time < best) s.missions.best.train = time;
+  if (up) s.fitness = (s.fitness || 0) + 1;
+  G.player.stamina = 100;
+  return { msg: `${time.toFixed(1)} วินาที · ${up ? `วิ่งเร็วและนานขึ้น! ฝีเท้า ${s.fitness}/${MAX_FITNESS}` : 'ฝีเท้าเต็มขั้นแล้ว'}` };
 }
 
 async function letterMission(c) {

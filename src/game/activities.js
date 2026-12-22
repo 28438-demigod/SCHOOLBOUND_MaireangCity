@@ -129,7 +129,7 @@ export class Activities {
 
   vendorHere(id) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < 5; }
   plumFriend() { return G.npcs.list.find((n) => n.den && n.present && n.state === 'sit' && n.pos.distanceTo(G.player.pos) < 5); }
-  staffHere(id, d) { const n = G.npcs.get(id); return n && n.present && n.pos.distanceTo(G.player.pos) < d; }
+  staffHere(id, d) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < d; }
   roomAt(pos) {
     for (const r of G.world.rooms.values()) if (r.bounds && inRoom(r, pos)) return r;
     return null;
