@@ -1,14 +1,16 @@
 // Vehicles: motorbikes (มอไซค์), bicycles and pickups (กระบะ). Arcade physics
 // for the player, simple lane-following traffic on the road (drive on the left).
 import * as THREE from 'three';
+import { litMat } from '../world/builder.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, rng, angleDiff } from '../core/util.js';
 import { roadAt, roadLength, roadNearest, roadZAt, BOUNDS } from '../world/campus.js';
 import { Humanoid, npcLook } from './humanoid.js';
 
-const vmat = new THREE.MeshLambertMaterial({ vertexColors: true });
-const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1b1b1d });
+let vmatC = null, wheelC = null;
+const vmatF = () => vmatC || (vmatC = litMat({ vertexColors: true }, { roughness: 0.38, metalness: 0.25 }));
+const wheelF = () => wheelC || (wheelC = litMat({ color: 0x1b1b1d }, { roughness: 0.85 }));
 
 function colored(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -48,7 +50,7 @@ function buildModel(kind, color) {
   const addWheel = (x, y, z, r, w) => {
     const wg = new THREE.CylinderGeometry(r, r, w, 14);
     wg.rotateZ(Math.PI / 2);
-    const m = new THREE.Mesh(wg, wheelMat);
+    const m = new THREE.Mesh(wg, wheelF());
     m.position.set(x, y, z);
     m.castShadow = true;
     g.add(m); wheels.push(m);
@@ -91,11 +93,11 @@ function buildModel(kind, color) {
     bx(P, '#aa1111', 0.2, 0.25, 0.05, -0.75, 1.0, -2.47);
     for (const s of [-1, 1]) for (const z of [1.55, -1.55]) addWheel(s * 0.82, 0.38, z, 0.38, 0.28);
   }
-  const body = new THREE.Mesh(mergeGeometries(P), vmat);
+  const body = new THREE.Mesh(mergeGeometries(P), vmatF());
   body.castShadow = true;
   g.add(body);
   // parked vehicles draw body + wheels as one mesh (fewer draw calls)
-  const full = new THREE.Mesh(mergeGeometries([...P.map((x) => x.clone()), ...W]), vmat);
+  const full = new THREE.Mesh(mergeGeometries([...P.map((x) => x.clone()), ...W]), vmatF());
   full.castShadow = true;
   full.visible = false;
   g.add(full);
@@ -108,7 +110,7 @@ export class Vehicle {
     this.spec = SPECS[kind];
     const m = buildModel(kind, color);
     this.group = m.group; this.wheels = m.wheels; this.body = m.body; this.full = m.full;
-    this.pos = new THREE.Vector3(x, opts.y || 0, z);
+    this.pos = new THREE.Vector3(x, (opts.y || 0) + (G.terrain ? G.terrain.h(x, z) : 0), z);
     this.heading = heading;
     this.speed = 0;
     this.steerAng = 0;
@@ -400,7 +402,7 @@ export class Vehicles {
     const x = p.x + lx * ai.lane, z = p.z + lz * ai.lane;
     v.pos.x = damp(v.pos.x, x, 6, dt); v.pos.z = damp(v.pos.z, z, 6, dt);
     v.heading = dampAngle(v.heading, Math.atan2(tx, tz), 5, dt);
-    v.pos.y = 0.05;
+    v.pos.y = G.terrain.h(v.pos.x, v.pos.z) + 0.05;
     v.steerAng = 0;
     if (G.npcs && v.speed > 3) G.npcs.hitAt(v.pos.x + fx * v.spec.len, v.pos.z + fz * v.spec.len, v.spec.r, fx * v.speed, fz * v.speed, v.speed, false);
     // hitting the player on foot

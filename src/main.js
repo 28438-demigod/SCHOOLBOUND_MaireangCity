@@ -7,8 +7,11 @@ import { Input } from './core/input.js';
 import { Audio } from './core/audio.js';
 import { isTouch, clamp, lerp } from './core/util.js';
 import { setAniso } from './world/textures.js';
+import { setMaterialTier } from './world/builder.js';
+import { Render } from './core/render.js';
 import { buildCampus, roadZAt } from './world/campus.js';
 import { Sky } from './world/sky.js';
+import { wind } from './world/trees.js';
 import { Player } from './entities/player.js';
 import { NPCs } from './entities/npc.js';
 import { Vehicles } from './entities/vehicle.js';
@@ -41,8 +44,10 @@ function applyQuality() {
   G.renderer.setPixelRatio(q === 'high' ? Math.min(dpr, 2) : q === 'medium' ? Math.min(dpr, 1.5) : Math.min(dpr, 1));
   const shadows = q !== 'low';
   G.renderer.shadowMap.enabled = shadows;
-  G.sky.setShadows(shadows, q === 'high' ? 2048 : 1024);
+  G.sky.setShadows(shadows, q === 'high' ? 4096 : 2048);
+  G.sky.sun.shadow.radius = q === 'high' ? 3 : 1.5;
   G.camera.far = q === 'low' ? 700 : 1500;
+  G.render.setQuality(q);
   G.camera.updateProjectionMatrix();
   // material refresh so shadow uniforms recompile
   G.scene.traverse((o) => { if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach((mm) => { mm.needsUpdate = true; }); } });
@@ -64,6 +69,7 @@ function resize() {
   G.renderer.setSize(w, h, false);
   G.camera.aspect = w / h;
   G.camera.updateProjectionMatrix();
+  if (G.render) G.render.setSize();
 }
 
 async function boot() {
@@ -73,7 +79,18 @@ async function boot() {
   const loading = showLoading(uiRoot);
   await nextFrame();
 
-  const renderer = new THREE.WebGLRenderer({ antialias: !G.touch, powerPreference: 'high-performance' });
+  // canvas signs are drawn with the web fonts, so give them a moment to arrive
+  try {
+    await Promise.race([
+      Promise.all(['800 20px Kanit', '400 20px Kanit', '700 20px Sarabun'].map((f) => document.fonts.load(f, 'กขค ABC'))),
+      new Promise((r) => setTimeout(r, 2500))
+    ]);
+  } catch (_) {}
+  // materials are created once, so their tier follows the quality chosen at start
+  const q0 = G.settings.quality === 'auto' ? detectQuality() : G.settings.quality;
+  G.materialTier = q0;
+  setMaterialTier(q0);
+  const renderer = new THREE.WebGLRenderer({ antialias: q0 === 'low' && !G.touch, powerPreference: 'high-performance' });
   renderer.shadowMap.type = THREE.PCFShadowMap;
   view.appendChild(renderer.domElement);
   G.renderer = renderer;
@@ -94,7 +111,8 @@ async function boot() {
   buildCampus(scene);
   loading.set(0.5, 'กำลังปลูกต้นยางพารา...');
   await nextFrame();
-  G.sky = new Sky(scene, renderer);
+  G.render = new Render(renderer, scene, camera);
+  G.sky = new Sky(scene, renderer, q0);
   G.sky.initLamps();
   G.player = new Player(scene, G.state.look);
   G.player.spawn(66.5, 0, 82, Math.PI);
@@ -250,6 +268,7 @@ function loop(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   G.time += dt;
+  wind.value = G.time;
   G.input.update(dt);
   G.ui.update(dt);
   const cam = G.camera;
@@ -262,7 +281,7 @@ function loop(now) {
     G.npcs.update(dt);
     G.vehicles.update(dt);
     G.sky.update(dt, G.clock.minute, cam.position);
-    G.renderer.render(G.scene, cam);
+    G.render.render(dt, G.time);
     return;
   }
   if (G.mode === 'creator') {
@@ -276,7 +295,7 @@ function loop(now) {
     cam.position.set(40 + (wide > 1.3 ? 0.85 : 0), 1.2, p.pos.z + 2.7);
     cam.lookAt(40 + (wide > 1.3 ? 1.2 : 0), 0.95, p.pos.z);
     G.sky.update(dt, G.clock.minute, cam.position);
-    G.renderer.render(G.scene, cam);
+    G.render.render(dt, G.time);
     return;
   }
 
@@ -303,7 +322,7 @@ function loop(now) {
   G.sky.update(paused ? 0 : dt, G.clock.minute, cam.position);
   G.hud.update(dt);
   if (G.touchUI) { G.touchUI.update(); G.touchUI.setVisible(!G.ui.modal || G.ui.modal === 'phone'); }
-  G.renderer.render(G.scene, cam);
+  G.render.render(dt, G.time);
 
   // automatic quality: drop pixel ratio when the frame rate stays low
   if (G.settings.quality === 'auto' && !paused) {

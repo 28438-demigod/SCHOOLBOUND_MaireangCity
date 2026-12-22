@@ -3,6 +3,7 @@
 // Rotation convention matches three.js rotation.y:
 //   world = (lx*cos + lz*sin, -lx*sin + lz*cos)
 import { clamp } from './util.js';
+import { G } from './game.js';
 
 let stampCounter = 1;
 
@@ -70,7 +71,7 @@ export class Physics {
 
   // Highest walkable surface under (x,z) that is not above `maxY`.
   groundAt(x, z, maxY, margin = 0.12) {
-    let g = 0;
+    let g = G.terrain ? G.terrain.h(x, z) : 0;
     const list = this.query(x - 0.5, z - 0.5, x + 0.5, z + 0.5);
     for (const c of list) {
       if (!c.walkable || c.maxY > maxY || c.maxY <= g) continue;

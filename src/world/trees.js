@@ -1,62 +1,165 @@
 // Instanced vegetation: rubber plantations (Mai Riang is rubber country),
 // พญาสัตบรรณ (the school tree), coconut palms, mango/rain trees, bushes.
 import * as THREE from 'three';
+import { litMat } from './builder.js';
 import { G } from '../core/game.js';
 import { rng } from '../core/util.js';
 import { T } from './textures.js';
 
 const r = rng(99);
 
-function frondGeo(n = 9, len = 3.2, droop = 1.4) {
-  const pos = [];
+// ---------------------------------------------------------------- foliage --
+// Canopies are clusters of alpha-tested leaf cards. Card normals point away
+// from the canopy centre, so a tree is shaded like one soft volume instead
+// of many flat planes, and the cards sway a little in the wind.
+export const wind = { value: 0 };
+
+function leafCanvas(kind) {
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  const rr = rng(kind === 'rubber' ? 7 : kind === 'small' ? 9 : 11);
+  const n = kind === 'small' ? 220 : 120;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const ca = Math.cos(a), sa = Math.sin(a);
-    const segs = 4;
-    for (let s = 0; s < segs; s++) {
-      const t0 = s / segs, t1 = (s + 1) / segs;
-      const w0 = 0.35 * Math.sin(Math.PI * Math.max(0.15, t0)), w1 = 0.35 * Math.sin(Math.PI * Math.max(0.15, t1));
-      const p0 = [ca * len * t0, -droop * t0 * t0, sa * len * t0];
-      const p1 = [ca * len * t1, -droop * t1 * t1, sa * len * t1];
-      const nx = -sa, nz = ca;
-      const a0 = [p0[0] + nx * w0, p0[1], p0[2] + nz * w0], b0 = [p0[0] - nx * w0, p0[1], p0[2] - nz * w0];
-      const a1 = [p1[0] + nx * w1, p1[1], p1[2] + nz * w1], b1 = [p1[0] - nx * w1, p1[1], p1[2] - nz * w1];
-      pos.push(...a0, ...b0, ...a1, ...b0, ...b1, ...a1);
+    const px = rr.range(14, S - 14), py = rr.range(14, S - 14);
+    // keep leaves inside a soft round blob so card edges never show
+    const dx = (px - S / 2) / (S / 2), dy = (py - S / 2) / (S / 2);
+    if (dx * dx + dy * dy > 0.9 * rr.range(0.7, 1.05)) continue;
+    const L = kind === 'small' ? rr.range(5, 9) : rr.range(11, 19), W = L * (kind === 'rubber' ? 0.38 : 0.5);
+    const shade = rr.range(0.42, 0.86), hue = rr.range(-0.06, 0.1);
+    x.save(); x.translate(px, py); x.rotate(rr.range(0, Math.PI * 2));
+    x.fillStyle = `rgb(${Math.round(255 * shade * (0.86 + hue))},${Math.round(255 * shade)},${Math.round(255 * shade * (0.8 - hue))})`;
+    x.beginPath(); x.moveTo(0, -L); x.quadraticCurveTo(W, -L * 0.2, 0, L); x.quadraticCurveTo(-W, -L * 0.2, 0, -L); x.fill();
+    x.strokeStyle = 'rgba(40,60,20,0.35)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(0, -L * 0.9); x.lineTo(0, L * 0.9); x.stroke();
+    x.restore();
+  }
+  return c;
+}
+
+function frondCanvas() {
+  // a pinnate palm frond: u across the frond, v from base (0) to tip (1)
+  const W = 128, H = 512, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.strokeStyle = 'rgb(205,200,150)'; x.lineWidth = 4;
+  x.beginPath(); x.moveTo(W / 2, H); x.lineTo(W / 2, 0); x.stroke();
+  const rr = rng(5);
+  for (let y = H - 20; y > 6; y -= 7) {
+    const t = 1 - y / H, len = (W / 2 - 4) * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) * rr.range(0.8, 1);
+    for (const sgn of [-1, 1]) {
+      const g = Math.round(rr.range(185, 240));
+      x.strokeStyle = `rgb(${Math.round(g * 0.85)},${g},${Math.round(g * 0.7)})`; x.lineWidth = rr.range(2.5, 4);
+      x.beginPath(); x.moveTo(W / 2, y); x.quadraticCurveTo(W / 2 + sgn * len * 0.6, y - 10, W / 2 + sgn * len, y - 4 + rr.range(-6, 10)); x.stroke();
+    }
+  }
+  return c;
+}
+
+function cardTexture(c) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+// N cards inside a unit ellipsoid; `tiers` makes flat whorls (Alstonia)
+function canopyGeo(n, { tiers = null, size = 1.0, flat = 0 } = {}) {
+  const pos = [], nor = [], uv = [];
+  const rr = rng(n * 13 + (tiers ? 3 : 0));
+  const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) {
+    let cx, cy, cz;
+    if (tiers) {
+      const tr = tiers[i % tiers.length];
+      const ang = rr() * Math.PI * 2, rad = tr[0] * Math.sqrt(rr.range(0.15, 1));
+      cx = Math.cos(ang) * rad; cz = Math.sin(ang) * rad; cy = tr[1] + rr.range(-0.12, 0.12);
+    } else {
+      v.set(rr.range(-1, 1), rr.range(-1, 1), rr.range(-1, 1));
+      if (v.lengthSq() > 1) { i--; continue; }
+      v.normalize().multiplyScalar(0.45 + 0.5 * Math.sqrt(rr()));
+      cx = v.x; cy = v.y * (1 - flat); cz = v.z;
+    }
+    // card plane: facing outward with a random twist; flat tiers face up
+    const out = new THREE.Vector3(cx, tiers ? 2.5 : cy, cz).normalize();
+    if (tiers) out.lerp(up, 0.75).normalize();
+    a.crossVectors(out, Math.abs(out.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : up).normalize();
+    b.crossVectors(a, out).normalize();
+    const tw = rr() * Math.PI * 2, ct = Math.cos(tw), st = Math.sin(tw);
+    const ax = a.clone().multiplyScalar(ct).addScaledVector(b, st), bx = b.clone().multiplyScalar(ct).addScaledVector(a, -st);
+    const s = size * rr.range(0.75, 1.2) * 0.5;
+    const corners = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]];
+    const P = corners.map(([u, w]) => [cx + ax.x * u * s + bx.x * w * s, cy + ax.y * u * s + bx.y * w * s, cz + ax.z * u * s + bx.z * w * s]);
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      const p = P[k];
+      pos.push(...p);
+      // radial normal (from slightly below the centre) for volume shading
+      const nn = new THREE.Vector3(p[0], (p[1] + 0.35) * (tiers ? 0.6 : 1) + (tiers ? 0.8 : 0), p[2]).normalize();
+      nor.push(nn.x, nn.y, nn.z);
+      uv.push(corners[k][2], corners[k][3]);
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   return g;
 }
 
-function tieredGeo() {
-  // three whorled tiers — the silhouette of an Alstonia scholaris (พญาสัตบรรณ)
-  const parts = [];
-  const tiers = [[1.0, 0], [0.78, 1.1], [0.52, 2.1], [0.28, 2.9]];
-  for (const [rad, y] of tiers) {
-    const c = new THREE.CylinderGeometry(rad * 0.7, rad, 0.7, 9, 1);
-    c.translate(0, y, 0);
-    parts.push(c.toNonIndexed());
-  }
-  const out = mergeSimple(parts);
-  return out;
-}
-
-function mergeSimple(list) {
-  let n = 0;
-  for (const g of list) n += g.attributes.position.count;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-  let o = 0;
-  for (const g of list) {
-    pos.set(g.attributes.position.array, o * 3);
-    nor.set(g.attributes.normal.array, o * 3);
-    o += g.attributes.position.count;
+// palm/banana fronds as long textured strips that arch and droop
+function frondStripGeo(n = 9, len = 3.4, droop = 1.5, width = 0.95, tilt = 0.35) {
+  const pos = [], nor = [], uv = [];
+  const segs = 6;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (i % 2) * 0.2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const lift = tilt * (i % 3 === 0 ? 1.3 : 1);
+    const pt = (t) => [ca * len * t, lift * len * t - droop * t * t * 1.4, sa * len * t];
+    for (let sI = 0; sI < segs; sI++) {
+      const t0 = sI / segs, t1 = (sI + 1) / segs;
+      const p0 = pt(t0), p1 = pt(t1);
+      const nx = -sa, nz = ca;
+      const w = width / 2;
+      const q = [[p0[0] + nx * w, p0[1], p0[2] + nz * w, 0, t0], [p0[0] - nx * w, p0[1], p0[2] - nz * w, 1, t0],
+        [p1[0] - nx * w, p1[1], p1[2] - nz * w, 1, t1], [p1[0] + nx * w, p1[1], p1[2] + nz * w, 0, t1]];
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        pos.push(q[k][0], q[k][1] - Math.abs(q[k][3] - 0.5) * 0.25, q[k][2]);
+        const nn = new THREE.Vector3(ca * 0.4, 1, sa * 0.4).normalize();
+        nor.push(nn.x, nn.y, nn.z);
+        uv.push(q[k][3], q[k][4]);
+      }
+    }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   return g;
+}
+
+function foliageMaterial(map, sway = 0.12) {
+  const m = litMat({ map, alphaTest: 0.45, side: THREE.DoubleSide }, { roughness: 0.85, envMapIntensity: 0.45 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = wind;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uWind;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec2 wPh = instanceMatrix[3].xz * 0.21;
+        #else
+          vec2 wPh = vec2(0.0);
+        #endif
+        float wAmp = ${sway.toFixed(3)} * max(0.0, position.y + 1.0);
+        transformed.x += sin(uWind * 1.7 + wPh.x + position.y * 1.3) * wAmp;
+        transformed.z += cos(uWind * 1.3 + wPh.y + position.x * 1.1) * wAmp * 0.7;`);
+    // keep the outward normals on both sides of a card (no back-face flip)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      #ifdef DOUBLE_SIDED
+        normal *= faceDirection;
+      #endif`);
+  };
+  m.customProgramCacheKey = () => 'foliage' + sway;
+  return m;
 }
 
 const TYPES = {
@@ -96,16 +199,21 @@ export class Vegetation {
   }
 
   build(scene) {
-    const leafTex = T.leaves(120);
+    const tierQ = G.materialTier || 'high';
+    const nCards = tierQ === 'high' ? 30 : tierQ === 'medium' ? 20 : 12;
     const barkTex = T.bark();
-    const trunkMat = new THREE.MeshLambertMaterial({ map: barkTex });
-    const leafMat = new THREE.MeshLambertMaterial({ map: leafTex, flatShading: true });
-    const frondMat = new THREE.MeshLambertMaterial({ map: leafTex, side: THREE.DoubleSide });
-    const trunkGeo = new THREE.CylinderGeometry(0.7, 1, 1, 6, 1, true); trunkGeo.translate(0, 0.5, 0);
-    const blobGeo = new THREE.IcosahedronGeometry(1, 1);
-    const blobLow = new THREE.IcosahedronGeometry(1, 0);
-    const tierGeo = tieredGeo();
-    const fGeo = frondGeo();
+    const trunkMat = litMat({ map: barkTex }, { roughness: 0.95 });
+    const leafMat = foliageMaterial(cardTexture(leafCanvas('round')), 0.1);
+    const rubberMat = foliageMaterial(cardTexture(leafCanvas('rubber')), 0.14);
+    const smallMat = foliageMaterial(cardTexture(leafCanvas('small')), 0.05);
+    const frondMat = foliageMaterial(cardTexture(frondCanvas()), 0.18);
+    this.mats = [leafMat, rubberMat, smallMat, frondMat];
+    const trunkGeo = new THREE.CylinderGeometry(0.7, 1, 1, 7, 1, true); trunkGeo.translate(0, 0.5, 0);
+    const blobGeo = canopyGeo(nCards, { size: 1.15 });
+    const blobLow = canopyGeo(Math.round(nCards * 0.7), { size: 1.25 });
+    const bushGeo = canopyGeo(Math.round(nCards * 0.5), { size: 1.0, flat: 0.25 });
+    const tierGeo = canopyGeo(Math.round(nCards * 1.2), { tiers: [[1.0, 0], [0.8, 1.05], [0.55, 2.0], [0.3, 2.8]], size: 0.85 });
+    const fGeo = frondStripGeo();
     const CH = 90;
     const groups = new Map();
     const push = (key, geo, mat, m, color, cast) => {
@@ -133,8 +241,10 @@ export class Vegetation {
         q.setFromEuler(e.set(0, it.rot, 0));
         p.set(topX, topY + it.ch * 0.45, topZ); sc.set(it.cr, it.ch, it.cr * 0.9);
         m.compose(p, q, sc);
-        const low = it.type === 'rubber' || it.type === 'orchard' || it.type === 'bush';
-        push((low ? 'blobL' : 'blob') + ck, low ? blobLow : blobGeo, leafMat, m, col, true);
+        const kind = it.type === 'bush' ? 'bush' : it.type === 'rubber' ? 'rub' : it.type === 'orchard' ? 'orc' : 'blob';
+        const geo = kind === 'bush' ? bushGeo : kind === 'blob' ? blobGeo : blobLow;
+        const mat = kind === 'bush' ? smallMat : kind === 'rub' ? rubberMat : leafMat;
+        push(kind + ck, geo, mat, m, col, true);
         if (it.type === 'round') {
           p.set(topX + Math.cos(it.rot) * it.cr * 0.5, topY + it.ch * 0.15, topZ + Math.sin(it.rot) * it.cr * 0.5);
           sc.set(it.cr * 0.7, it.ch * 0.7, it.cr * 0.7);
@@ -145,7 +255,7 @@ export class Vegetation {
         q.setFromEuler(e.set(0, it.rot, 0));
         p.set(topX, topY - 0.3, topZ); sc.set(it.cr, it.ch, it.cr);
         m.compose(p, q, sc);
-        push('tier' + ck, tierGeo, leafMat, m, col, true);
+        push('tier' + ck, tierGeo, smallMat, m, col, true);
       } else if (t.canopy === 'frond') {
         q.setFromEuler(e.set(0, it.rot, 0));
         p.set(topX, topY, topZ); sc.set(it.cr, it.ch, it.cr);

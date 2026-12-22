@@ -3,6 +3,11 @@ import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { SKIN } from '../entities/humanoid.js';
 
+// The game's logo (artwork by the project's author), with a text fallback.
+const LOGO = `<div class="logo"><img src="assets/logo.png" alt="SCHOOLBOUND: MAIREANGCITY" draggable="false"
+  onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'logo-text',innerHTML:'<b>SCHOOLBOUND:</b><i>MaireangCity</i>'}))">
+  <span class="l3">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>`;
+
 const TIPS = [
   'โรงเรียนไม้เรียงประชาสรรค์ (ม.ป.) เปิดสอนครั้งแรกปี 2537 เป็นสาขาของโรงเรียนฉวางรัชดาภิเษก',
   'สีประจำโรงเรียนคือ น้ำเงิน–เหลือง และต้นไม้ประจำโรงเรียนคือ พญาสัตบรรณ',
@@ -17,8 +22,8 @@ const TIPS = [
 ];
 
 export function showLoading(root) {
-  const s = el('div', 'screen', `<div class="logo"><div class="l1">SCHOOLBOUND</div><div class="l2">MAIREANG CITY</div><span class="l3">โรงเรียนไม้เรียงประชาสรรค์ · BETA</span></div>
-    <div class="tip"></div><div class="loadbar"><i></i></div>`);
+  const s = el('div', 'screen', `<div class="load-art"></div>${LOGO}
+    <div class="tip"></div><div class="loadbox"><span>กำลังโหลด</span><div class="loadbar"><i></i></div></div>`);
   s.id = 'loading';
   root.appendChild(s);
   const bar = s.querySelector('.loadbar i'), tip = s.querySelector('.tip');
@@ -34,11 +39,16 @@ export function showLoading(root) {
 export function showTitle(root, { hasSave, onNew, onContinue }) {
   const s = el('div', 'screen');
   s.id = 'title';
-  s.innerHTML = `<div class="logo"><div class="l1">SCHOOLBOUND</div><div class="l2">MAIREANG CITY</div><span class="l3">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>`;
-  const btns = el('div', 'menu-buttons');
-  const mk = (label, cls, fn) => { const b = el('button', 'btn ' + cls, label); b.onclick = () => { G.audio.init(); G.audio.select(); fn(); }; btns.appendChild(b); return b; };
-  if (hasSave) mk('▶ เล่นต่อ', 'primary', () => { s.remove(); onContinue(); });
-  mk(hasSave ? 'เริ่มเกมใหม่' : '▶ เริ่มเกม', hasSave ? '' : 'primary', () => {
+  s.innerHTML = LOGO;
+  const btns = el('div', 'title-menu');
+  const mk = (label, cls, fn) => {
+    const b = el('button', 'tm-item ' + cls, label);
+    b.onclick = () => { G.audio.init(); G.audio.select(); fn(); };
+    b.onpointerenter = () => b.focus({ preventScroll: true });
+    btns.appendChild(b); return b;
+  };
+  if (hasSave) mk('เล่นต่อ', 'primary', () => { s.remove(); onContinue(); });
+  mk(hasSave ? 'เริ่มเกมใหม่' : 'เริ่มเกม', hasSave ? '' : 'primary', () => {
     if (hasSave && !confirm('เริ่มเกมใหม่จะลบเซฟเดิม ตกลงไหม?')) return;
     s.remove(); onNew();
   });
@@ -48,6 +58,15 @@ export function showTitle(root, { hasSave, onNew, onContinue }) {
   s.appendChild(btns);
   s.appendChild(el('div', 'title-foot', `${G.touch ? 'เล่นแนวนอน · แนะนำให้เปิดเต็มจอ' : 'แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม'} · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม`));
   root.appendChild(s);
+  // arrow keys / W S move through the menu like a console title screen
+  s.addEventListener('keydown', (e) => {
+    const items = [...btns.children], i = items.indexOf(document.activeElement);
+    const d = e.key === 'ArrowDown' || e.key === 's' ? 1 : e.key === 'ArrowUp' || e.key === 'w' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    items[(i + d + items.length) % items.length].focus();
+    G.audio.click && G.audio.click();
+  });
   setTimeout(() => btns.firstChild && btns.firstChild.focus(), 50);
   return s;
 }

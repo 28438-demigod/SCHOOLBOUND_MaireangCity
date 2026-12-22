@@ -1,6 +1,7 @@
 // Procedural low-poly humans with a tiny rigid skeleton (one draw call each).
 // Used for the player (third-person / mirror views) and every NPC.
 import * as THREE from 'three';
+import { litMat } from '../world/builder.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp, lerp, damp } from '../core/util.js';
 
@@ -20,7 +21,8 @@ const BONES = ['root', 'hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR'
 const BI = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const PARENT = { hips: 'root', spine: 'hips', head: 'spine', armL: 'spine', foreL: 'armL', armR: 'spine', foreR: 'armR', thighL: 'hips', shinL: 'thighL', thighR: 'hips', shinR: 'thighR' };
 
-const sharedMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+let sharedMat = null;
+const skinMat = () => sharedMat || (sharedMat = litMat({ vertexColors: true }, { roughness: 0.72 }));
 
 function part(list, bone, color, sx, sy, sz, cx, cy, cz, opts = {}) {
   let g;
@@ -197,7 +199,7 @@ export class Humanoid {
     for (const g of P) g.dispose();
     geo.computeBoundingSphere();
     geo.boundingSphere.radius = H;
-    const mesh = new THREE.SkinnedMesh(geo, sharedMat);
+    const mesh = new THREE.SkinnedMesh(geo, skinMat());
     mesh.add(bones.root);
     bones.root.updateMatrixWorld(true);
     const skeleton = new THREE.Skeleton(BONES.map((n) => bones[n]));

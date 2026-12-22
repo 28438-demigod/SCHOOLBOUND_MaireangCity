@@ -8,6 +8,8 @@
   --ink: #0c0c10;
   --panel: rgba(8, 12, 28, 0.82);
   --font: "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Thonburi", "Loma", "Tahoma", system-ui, sans-serif;
+  --font-head: "Kanit", "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", system-ui, sans-serif;
+  --font-black: "UnifrakturCook", "Old English Text MT", "Kanit", serif;
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -49,38 +51,53 @@ html, body {
 }
 .hidden { display: none !important; }
 
-/* title */
+/* title — GTA-style: the campus flies by behind the logo, a plain text menu below */
 #title {
   background:
-    linear-gradient(180deg, rgba(5,10,30,.15) 0%, rgba(5,10,30,.55) 55%, rgba(5,10,30,.95) 100%),
-    radial-gradient(ellipse at 70% 30%, rgba(255,210,31,.35), transparent 55%);
-  justify-content: flex-end; padding: 0 0 calc(18px + var(--safe-b));
+    linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.05) 32%, rgba(0,0,0,.1) 55%, rgba(0,0,0,.85) 100%),
+    radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.7), transparent 60%);
+  justify-content: space-between; padding: calc(4vh + var(--safe-t)) 0 calc(12px + var(--safe-b));
 }
-.logo { text-align: center; line-height: .9; margin-bottom: 2vh; transform: rotate(-3deg); }
-.logo .l1 {
-  font-size: min(13vw, 120px); font-weight: 900; font-style: italic; letter-spacing: -2px;
-  color: #fff; -webkit-text-stroke: 3px #000;
-  text-shadow: 6px 6px 0 var(--blue), 9px 9px 0 #000;
+.logo { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.logo img {
+  width: min(62vw, 640px, 92vh); height: auto; display: block;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(3px 4px 0 rgba(0,0,0,.85)) drop-shadow(0 10px 24px rgba(0,0,0,.55));
+  animation: logoIn .9s cubic-bezier(.2,.9,.3,1.2) both;
 }
-.logo .l2 {
-  display: inline-block; margin-top: 8px; padding: 4px 18px; font-size: min(5vw, 40px); font-weight: 900;
-  background: var(--yellow); color: #000; letter-spacing: 6px; transform: skew(-10deg);
-  box-shadow: 5px 5px 0 #000;
+@keyframes logoIn { from { opacity: 0; transform: scale(1.25) rotate(-2deg); } to { opacity: 1; transform: none; } }
+.logo-text { font-family: var(--font-head); line-height: .95; text-align: center; }
+.logo-text b { display: block; font-size: min(10vw, 96px); font-weight: 800; letter-spacing: 1px; }
+.logo-text i { display: block; font-family: var(--font-black); font-style: normal; font-size: min(10vw, 92px); color: #000; -webkit-text-stroke: 3px #fff; }
+.logo .l3 {
+  display: inline-block; margin-top: 1.2vh; padding: 3px 14px; font-family: var(--font-head); font-weight: 600;
+  font-size: min(2.6vw, 16px); letter-spacing: 4px; color: #fff; background: rgba(0,0,0,.55);
+  border-top: 2px solid var(--yellow); border-bottom: 2px solid var(--yellow);
 }
-.logo .l3 { display: block; margin-top: 10px; font-size: min(3vw, 18px); letter-spacing: 3px; color: var(--yellow); }
+.title-menu { display: flex; flex-direction: column; align-items: center; gap: .4vh; margin-top: auto; margin-bottom: 1.5vh; }
+.tm-item {
+  font-family: var(--font-head); font-weight: 800; font-style: italic; font-size: min(5.2vh, 34px); line-height: 1.15;
+  color: #e9eef8; background: none; border: 0; padding: 0 26px; cursor: pointer; position: relative;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 4px 10px rgba(0,0,0,.8);
+  transition: color .12s, transform .12s; outline: none;
+}
+.tm-item:hover, .tm-item:focus-visible, .tm-item:focus { color: var(--yellow); transform: scale(1.06); }
+.tm-item::before, .tm-item::after { content: ''; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; background: var(--yellow); transform: rotate(45deg) scale(0); transition: transform .12s; box-shadow: 0 0 0 2px #000; }
+.tm-item::before { left: 4px; } .tm-item::after { right: 4px; }
+.tm-item:focus::before, .tm-item:focus::after, .tm-item:hover::before, .tm-item:hover::after { transform: rotate(45deg) scale(1); }
+@media (max-height: 430px) { .title-menu { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 4px; } .tm-item { font-size: 24px; padding: 0 20px; } }
 .menu-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 2vh; }
 .btn {
-  font-family: var(--font); font-size: 18px; font-weight: 800; color: #fff;
-  background: rgba(10, 20, 60, .85); border: 2px solid rgba(255,255,255,.25); border-radius: 6px;
-  padding: 10px 22px; cursor: pointer; min-width: 150px; text-transform: uppercase;
+  font-family: var(--font-head); font-size: 18px; font-weight: 600; color: #fff;
+  background: rgba(10, 14, 28, .85); border: 2px solid rgba(255,255,255,.22); border-radius: 4px;
+  padding: 9px 22px; cursor: pointer; min-width: 150px;
   transition: transform .1s, background .1s, border-color .1s;
 }
-.btn:hover, .btn:focus-visible { background: var(--blue); border-color: var(--yellow); outline: none; transform: translateY(-2px); }
+.btn:hover, .btn:focus-visible { background: #1b2a52; border-color: var(--yellow); outline: none; transform: translateY(-2px); }
 .btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--yellow); color: #000; border-color: #000; }
+.btn.primary { background: var(--yellow); color: #000; border-color: #000; font-weight: 800; }
 .btn.primary:hover { background: #ffe15a; }
 .btn.small { font-size: 14px; padding: 6px 14px; min-width: 0; }
-.title-foot { margin-top: 12px; font-size: 12px; opacity: .65; text-align: center; padding: 0 20px; }
+.title-foot { font-size: 12px; opacity: .6; text-align: center; padding: 0 20px; text-shadow: 0 1px 3px #000; }
 
 /* panels */
 .panel {
@@ -121,11 +138,26 @@ html, body {
 .choice.on { border-color: var(--yellow); background: rgba(255,210,31,.18); }
 .swatch { width: 30px; height: 30px; border-radius: 50%; padding: 0; }
 
-/* loading */
-#loading { background: linear-gradient(135deg, #0b1d4a, #1338a8 60%, #0b1d4a); }
-#loading .tip { position: absolute; bottom: 16%; width: min(80vw, 700px); text-align: center; font-size: 16px; opacity: .9; }
-.loadbar { position: absolute; bottom: 10%; width: min(70vw, 600px); height: 8px; background: rgba(255,255,255,.15); border-radius: 4px; overflow: hidden; }
-.loadbar > i { display: block; height: 100%; width: 0%; background: var(--yellow); transition: width .2s; }
+/* loading — black card with the logo, tips and a thin bar bottom-right */
+#loading { background: #000; overflow: hidden; }
+#loading .load-art {
+  position: absolute; inset: 0; opacity: .5;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(19,56,168,.55), transparent 55%),
+    repeating-linear-gradient(115deg, rgba(255,210,31,.05) 0 2px, transparent 2px 14px),
+    radial-gradient(ellipse at 50% 120%, rgba(126,217,87,.25), transparent 60%);
+  animation: artPan 14s linear infinite alternate;
+}
+@keyframes artPan { from { transform: scale(1.05) translateX(-1.5%); } to { transform: scale(1.12) translateX(1.5%); } }
+#loading .logo { position: relative; margin-top: -6vh; }
+#loading .tip {
+  position: absolute; left: calc(24px + var(--safe-l)); bottom: calc(22px + var(--safe-b)); max-width: min(60vw, 640px);
+  font-size: 15px; line-height: 1.45; opacity: .88; padding-left: 12px; border-left: 3px solid var(--yellow);
+}
+.loadbox { position: absolute; right: calc(28px + var(--safe-r)); bottom: calc(26px + var(--safe-b)); width: min(30vw, 260px); text-align: right; }
+.loadbox span { font-family: var(--font-head); font-weight: 800; font-style: italic; font-size: 15px; letter-spacing: 1px; color: #dfe6f6; }
+.loadbar { margin-top: 6px; height: 7px; background: #1a1d26; border: 1px solid #000; outline: 1px solid rgba(255,255,255,.2); overflow: hidden; }
+.loadbar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #c49a12, var(--yellow)); transition: width .25s; }
 
 /* ---------- HUD ---------- */
 #hud { position: absolute; inset: 0; }
@@ -363,3 +395,8 @@ body.touch .speedo { right: auto; left: 50%; transform: translateX(-50%); bottom
 
 .creator-form .btn.primary { position: sticky; bottom: 0; width: 100%; box-shadow: 0 -8px 16px rgba(6,11,30,.9); }
 .subtitle .skip { font-size: 11px; opacity: .55; font-weight: 400; margin-left: 6px; white-space: nowrap; }
+
+/* headline font for HUD numbers, banners and menu titles */
+.clock, .money, .stars, .banner, .panel h2, .panel h3, .menu .mhead, .phone-title, .timer, .speedo, .tc-btn, .periodline, .dayline, .subtitle .who, .notify b { font-family: var(--font-head); }
+.panel h2, .menu .mhead { font-weight: 800; }
+.clock { font-weight: 800; letter-spacing: 2px; }

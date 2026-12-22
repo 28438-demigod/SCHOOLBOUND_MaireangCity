@@ -55,6 +55,8 @@ export class Player {
   }
 
   spawn(x, y, z, yaw = this.yaw) {
+    // y is a floor height: land on whatever surface (or ground) is at/below it
+    if (G.physics) y = G.physics.groundAt(x, z, y + 0.6);
     this.pos.set(x, y, z); this.vel.set(0, 0, 0);
     this.yaw = this.heading = yaw; this.pitch = 0;
     this.seat = null; this.onGround = true; this.minVy = 0;
@@ -204,7 +206,7 @@ export class Player {
     } else {
       this.pos.y = ny; this.onGround = false;
     }
-    if (this.pos.y < -20) { this.pos.y = 2; this.vel.y = 0; }
+    if (G.terrain && this.pos.y < G.terrain.h(this.pos.x, this.pos.z) - 20) { this.pos.y = G.terrain.h(this.pos.x, this.pos.z) + 2; this.vel.y = 0; }
 
     // ceiling while crouched: stay crouched under low stuff
     if (!this.crouching && P.ceilingAt(this.pos.x, this.pos.z, this.pos.y + 0.5) < this.pos.y + PLAYER_HEIGHT - 0.05) this.crouching = true;

@@ -7,7 +7,56 @@ import { G } from '../core/game.js';
 
 const matCache = new Map();
 
+// Material tier: 'low' keeps cheap Lambert shading, 'medium'/'high' use
+// physically based materials lit by the sky's environment map.
+let tier = 'high';
+export function setMaterialTier(q) { tier = q; vcMat = null; }
+export function materialTier() { return tier; }
+
+// Shader additions shared by world materials:
+//   SB_VAR  large-scale colour variation in world space (breaks up tiling on grass, dirt...)
+//   SB_AO   cheap ambient occlusion: walls darken near each floor and ceiling of a storey
+const SB_NOISE = `
+float sbHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float sbNoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(sbHash(i), sbHash(i + vec2(1.0, 0.0)), u.x), mix(sbHash(i + vec2(0.0, 1.0)), sbHash(i + vec2(1.0, 1.0)), u.x), u.y); }`;
+// Ground height texture shared by every material (set once the terrain exists)
+const TERRAIN_U = { sbTerrain: { value: null }, sbTerrainRect: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export function setTerrainTexture(tex, rect) { TERRAIN_U.sbTerrain.value = tex; TERRAIN_U.sbTerrainRect.value.copy(rect); }
+
+export function enhance(m, { variation = 0, ao = false, varScale = 0.045 } = {}) {
+  if (tier === 'low' && !variation) return m;
+  if (!variation && !ao) return m;
+  const key = `sb${variation}|${ao}|${varScale}`;
+  m.customProgramCacheKey = () => key;
+  m.onBeforeCompile = (sh) => {
+    if (ao) { sh.uniforms.sbTerrain = TERRAIN_U.sbTerrain; sh.uniforms.sbTerrainRect = TERRAIN_U.sbTerrainRect; }
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSbW; varying vec3 vSbN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 sbWp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          sbWp = instanceMatrix * sbWp;
+        #endif
+        sbWp = modelMatrix * sbWp; vSbW = sbWp.xyz;
+        vSbN = normalize(mat3(modelMatrix) * objectNormal);`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSbW; varying vec3 vSbN;' + (ao ? 'uniform sampler2D sbTerrain; uniform vec4 sbTerrainRect;' : '') + SB_NOISE)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        ${variation ? `{ float sbn = sbNoise(vSbW.xz * ${varScale.toFixed(4)}) * 0.6 + sbNoise(vSbW.xz * ${(varScale * 4.7).toFixed(4)}) * 0.4;
+          diffuseColor.rgb *= mix(vec3(${(1 - variation * 0.9).toFixed(3)}, ${(1 - variation * 0.7).toFixed(3)}, ${(1 - variation).toFixed(3)}), vec3(${(1 + variation * 0.5).toFixed(3)}, ${(1 + variation * 0.35).toFixed(3)}, ${(1 + variation * 0.1).toFixed(3)}), sbn); }` : ''}
+        ${ao ? `{ float sbV = 1.0 - abs(vSbN.y);
+          float sbY = vSbW.y - texture2D(sbTerrain, (vSbW.xz - sbTerrainRect.xy) * sbTerrainRect.zw).r;
+          float sbF = mod(sbY - 0.3, 3.4);
+          float sbA = min(mix(0.6, 1.0, smoothstep(0.0, 0.9, sbF)), mix(0.62, 1.0, smoothstep(0.0, 0.8, sbY)));
+          sbA *= mix(0.8, 1.0, smoothstep(3.4, 2.9, sbF));
+          diffuseColor.rgb *= mix(1.0, sbA, sbV); }` : ''}`);
+  };
+  return m;
+}
+
 // Material factory. `tile` = metres per texture repeat (u, v).
+// Extra PBR options: rough, metal, normalMap, normalScale, roughMap, envI.
 export function M(key, o = {}) {
   if (matCache.has(key)) return matCache.get(key);
   const params = { color: o.color ?? 0xffffff };
@@ -18,21 +67,50 @@ export function M(key, o = {}) {
   if (o.emissive != null) { params.emissive = new THREE.Color(o.emissive); params.emissiveIntensity = o.emissiveIntensity ?? 1; }
   if (o.vertexColors) params.vertexColors = true;
   if (o.fog === false) params.fog = false;
-  const m = o.basic ? new THREE.MeshBasicMaterial(params) : new THREE.MeshLambertMaterial(params);
+  let m;
+  if (o.basic) m = new THREE.MeshBasicMaterial(params);
+  else if (tier !== 'low') {
+    params.roughness = o.rough ?? 0.88;
+    params.metalness = o.metal ?? 0;
+    if (o.normalMap && tier === 'high' || o.normalMap && o.normalAlways) { params.normalMap = o.normalMap; const ns = o.normalScale ?? 1; params.normalScale = new THREE.Vector2(ns, ns); }
+    if (o.roughMap) params.roughnessMap = o.roughMap;
+    if (o.envI != null) params.envMapIntensity = o.envI;
+    m = new THREE.MeshStandardMaterial(params);
+  } else m = new THREE.MeshLambertMaterial(params);
   m.userData.tile = o.tile || [1, 1];
   m.userData.key = key;
   m.userData.noShadow = !!o.noShadow;
+  if (o.keep) m.userData.keep = true;
+  if (o.variation || o.ao) enhance(m, { variation: o.variation || 0, ao: !!o.ao, varScale: o.varScale });
   matCache.set(key, m);
   return m;
 }
 export function getMat(key) { return matCache.get(key); }
 
-// Plain-colour Lambert materials are baked into vertex colours and share one
-// material, so a whole chunk of them is a single draw call.
-const vcMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-vcMat.userData.key = 'vc';
+// A lit material in the current tier (for characters, vehicles and props built outside the Batcher).
+export function litMat(params = {}, pbr = {}) {
+  if (tier === 'low') return new THREE.MeshLambertMaterial(params);
+  return new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, ...params, ...pbr });
+}
+
+// Plain-colour materials are baked into vertex colours and share one
+// material, so a whole chunk of them is a single draw call. A faint detail
+// texture (1 m repeat) keeps the flat colours from looking like plastic.
+let vcMat = null;
+let detailTex = null;
+export function setDetailTexture(t) { detailTex = t; vcMat = null; }
+function getVc() {
+  if (vcMat) return vcMat;
+  vcMat = tier === 'low'
+    ? new THREE.MeshLambertMaterial({ vertexColors: true })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, map: detailTex || null });
+  vcMat.userData.key = 'vc';
+  enhance(vcMat, { ao: true });
+  return vcMat;
+}
 function bakeable(m) {
-  return m.isMeshLambertMaterial && !m.map && !m.transparent && m.side === THREE.FrontSide && !m.vertexColors &&
+  const plain = m.isMeshLambertMaterial || (m.isMeshStandardMaterial && m.metalness === 0 && Math.abs(m.roughness - 0.88) < 0.001 && !m.normalMap && !m.roughnessMap);
+  return plain && !m.map && !m.transparent && m.side === THREE.FrontSide && !m.vertexColors &&
     (!m.emissive || m.emissive.getHex() === 0) && !m.alphaTest && m.fog !== false && !m.userData.keep;
 }
 
@@ -61,22 +139,54 @@ export class Batcher {
   constructor(chunkSize = 48) {
     this.chunk = chunkSize;
     this.groups = new Map();
-    this.frame = { x: 0, y: 0, z: 0, rot: 0 };
+    this.frame = { x: 0, y: 0, z: 0, rot: 0, world: true, gy: 0 };
+    this.drape = false;
     this.chunkOverride = null;
     this.meshes = [];
   }
 
-  setFrame(x = 0, y = 0, z = 0, rot = 0) { this.frame = { x, y, z, rot }; return this; }
+  // Heights in a frame are relative to the ground. A frame placed somewhere
+  // (a building, a prop group) sits rigidly on the ground at its origin; the
+  // world frame (0,0,0,0) drapes each element onto the ground under it.
+  setFrame(x = 0, y = 0, z = 0, rot = 0) {
+    const world = x === 0 && z === 0 && rot === 0;
+    const T = this.drape ? G.terrain : null;
+    this.frame = { x, y, z, rot, world, gy: T && !world ? T.h(x, z) : 0 };
+    return this;
+  }
+  frameGround() { return this.frame.gy; }
+  // Sit the current frame level on sloping ground: raise it to the highest
+  // point under the footprint and return how far the ground drops below it.
+  fitGround(hx, hz) {
+    const T = this.drape ? G.terrain : null, f = this.frame;
+    if (!T) return 0;
+    const c = Math.cos(f.rot), s = Math.sin(f.rot);
+    let hi = -Infinity, lo = Infinity;
+    for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) {
+      const lx = u * hx, lz = v * hz, y = T.h(f.x + lx * c + lz * s, f.z - lx * s + lz * c);
+      hi = Math.max(hi, y); lo = Math.min(lo, y);
+    }
+    f.gy = hi;
+    return hi - lo;
+  }
+  // concrete footing under a fitted frame (hidden on flat ground)
+  footing(m, hx, hz, drop) {
+    if (drop < 0.04) return;
+    this.box(m, 0, -(drop + 0.3) / 2 + 0.02, 0, hx * 2, drop + 0.34, hz * 2, { cast: false });
+  }
 
-  toWorld(lx, ly, lz) {
+  toWorld(lx, ly, lz, raw = false) {
     const f = this.frame, c = Math.cos(f.rot), s = Math.sin(f.rot);
-    return [f.x + lx * c + lz * s, f.y + ly, f.z - lx * s + lz * c];
+    const wx = f.x + lx * c + lz * s, wz = f.z - lx * s + lz * c;
+    let gy = 0;
+    if (!raw && this.drape && G.terrain) gy = f.world ? G.terrain.h(wx, wz) : f.gy;
+    return [wx, f.y + ly + gy, wz];
   }
 
   // Add an arbitrary geometry expressed in the current local frame.
   geo(m, geometry, opt = {}) {
     const f = this.frame;
-    const [wx, wy, wz] = this.toWorld(opt.lx || 0, opt.ly || 0, opt.lz || 0);
+    const [wx, wy, wz] = this.toWorld(opt.lx || 0, opt.ly || 0, opt.lz || 0, !!opt.noDrape);
     _q.setFromAxisAngle(_up, f.rot + (opt.rot || 0));
     _v.set(wx, wy, wz);
     _m4.compose(_v, _q, opt.scale ? _s.set(opt.scale[0], opt.scale[1], opt.scale[2]) : _s.set(1, 1, 1));
@@ -95,7 +205,7 @@ export class Batcher {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
     const ck = opt.chunk || this.chunkOverride || `${Math.floor(wx / this.chunk)},${Math.floor(wz / this.chunk)}`;
     const cast = opt.cast !== false && !m.userData.noShadow;
-    const gm = bake ? vcMat : m;
+    const gm = bake ? getVc() : m;
     const key = gm.userData.key + '|' + ck + '|' + (cast ? 1 : 0) + (opt.detail ? '|d' : '');
     let grp = this.groups.get(key);
     if (!grp) { grp = { m: gm, geos: [], cast, chunk: ck, detail: !!opt.detail }; this.groups.set(key, grp); }
@@ -177,6 +287,48 @@ export function hipRoofGeo(w, d, h, tile = 2) {
   return trianglesToGeo(pts, tile);
 }
 
+// Thai hip-and-gable roof (จั่วผสมปั้นหยา): hipped at the eaves, with a small
+// vertical gable at each end above the hips. Returns { roof, gables, rakes }
+// where `rakes` are the gable edges [x, [y0, z0], [y1, z1]] for bargeboards.
+export function thaiRoofGeo(w, d, h, tile = 1.2, endRun = 2.2) {
+  const hw = w / 2, hd = d / 2;
+  const s = h / hd, r = Math.min(endRun, hw * 0.4), h1 = s * r, g = hd - r;
+  const pts = [];
+  const quad = (a, b, c, d2) => { pts.push(a, b, c, a, c, d2); };
+  for (const sz of [-1, 1]) {
+    const A = [-hw, 0, sz * hd], B = [hw, 0, sz * hd], C = [hw - r, h1, sz * g], D = [hw - r, h, 0], E = [-hw + r, h, 0], F = [-hw + r, h1, sz * g];
+    if (sz < 0) { quad(A, F, C, B); quad(F, E, D, C); } else { quad(B, C, F, A); quad(C, D, E, F); }
+  }
+  for (const sx of [-1, 1]) {
+    const a = [sx * hw, 0, -hd], b = [sx * hw, 0, hd], c = [sx * (hw - r), h1, g], d2 = [sx * (hw - r), h1, -g];
+    if (sx < 0) quad(b, c, d2, a); else quad(a, d2, c, b);
+  }
+  const roof = trianglesToGeo(pts, tile);
+  const gp = [];
+  for (const sx of [-1, 1]) {
+    const x = sx * (hw - r);
+    const a = [x, h1, -g], b = [x, h, 0], c = [x, h1, g];
+    if (sx < 0) gp.push(c, b, a); else gp.push(a, b, c); // face outwards (±x)
+  }
+  const gables = trianglesToGeo(gp, 2);
+  const rakes = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rakes.push([sx * (hw - r), [h1, sz * g], [h, 0]]);
+  return { roof, gables, rakes, h1, g, r };
+}
+
+// A box stretched between two points (beams, bargeboards, braces).
+export function beamGeo(p0, p1, thick = 0.15, height = 0.3) {
+  const v0 = new THREE.Vector3(...p0), v1 = new THREE.Vector3(...p1);
+  const L = v0.distanceTo(v1);
+  const g = new THREE.BoxGeometry(thick, height, L);
+  const dir = v1.clone().sub(v0).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+  g.applyQuaternion(q);
+  const m = v0.clone().add(v1).multiplyScalar(0.5);
+  g.translate(m.x, m.y, m.z);
+  return g;
+}
+
 export function gableRoofGeo(w, d, h, tile = 2) {
   const hw = w / 2, hd = d / 2;
   const pts = [];
@@ -190,7 +342,7 @@ export function gableRoofGeo(w, d, h, tile = 2) {
   return trianglesToGeo(pts, tile);
 }
 
-function trianglesToGeo(pts, tile) {
+export function trianglesToGeo(pts, tile) {
   const pos = new Float32Array(pts.length * 3);
   const uv = new Float32Array(pts.length * 2);
   for (let i = 0; i < pts.length; i += 3) {
@@ -240,7 +392,8 @@ export function ribbonGeo(points, width, vTile = 12, y = 0) {
     if (i > 0) acc += Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]);
     pos.push(p[0] + nx * width / 2, y, p[1] + nz * width / 2, p[0] - nx * width / 2, y, p[1] - nz * width / 2);
     uv.push(1, acc / vTile, 0, acc / vTile);
-    if (i > 0) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+    // counter-clockwise seen from above, so the strip faces up (and is not culled)
+    if (i > 0) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

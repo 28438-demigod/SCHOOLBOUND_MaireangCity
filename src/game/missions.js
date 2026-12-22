@@ -1,6 +1,7 @@
 // Mission framework (async scripts driven by per-frame waiters) + the beta's
 // story/side missions.
 import * as THREE from 'three';
+import { litMat } from '../world/builder.js';
 import { G } from '../core/game.js';
 import { fmtMoney, clamp, rng } from '../core/util.js';
 import { runQuiz } from './quiz.js';
@@ -24,7 +25,8 @@ function makeMarker(scene, x, y, z, color = 0xffd21f, scale = 1) {
   const ring = new THREE.Mesh(ringGeo, color === 0xffd21f ? ringMat : new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
   ring.position.y = 0.04;
   g.add(cyl, ring);
-  g.position.set(x, y, z);
+  // y is a floor height: sit the marker on the ground or floor below it
+  g.position.set(x, G.physics ? G.physics.groundAt(x, z, y + 0.6) : y, z);
   g.scale.setScalar(scale);
   g.renderOrder = 5;
   scene.add(g);
@@ -462,10 +464,10 @@ async function notebookMission(c) {
   const spots = [
     { name: 'ศาลา', p: [-26, 0.95, -27.6] },
     { name: 'ห้องสมุด', p: [lib.center[0] + 2.5, lib.center[1] + 0.78, lib.center[2] - 0.8] },
-    { name: 'โรงอาหาร', p: [-44, 0.98, -2] }
+    { name: 'โรงอาหาร', p: (() => { const c = G.world.rooms.get('canteen'), st = c.seats[6] || c.seats[0]; return [st.x + Math.sin(st.h) * 0.65, st.y + 0.75, st.z + Math.cos(st.h) * 0.65]; })() }
   ];
   const pick = spots[Math.floor(Math.random() * spots.length)];
-  const nb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.2), new THREE.MeshLambertMaterial({ color: 0x2f62d0, emissive: 0x112244 }));
+  const nb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.2), litMat({ color: 0x2f62d0, emissive: 0x112244 }));
   nb.position.set(...pick.p);
   G.activities.scene.add(nb);
   c.onCleanup(() => G.activities.scene.remove(nb));

@@ -1,3 +1,4 @@
+import { G } from '../core/game.js';
 // Waypoint graph for NPC navigation (A*). Nodes are placed by the building
 // generators (corridors, doors, stairs) and by the campus layout (paths).
 export class NavGraph {
@@ -7,8 +8,10 @@ export class NavGraph {
     this.named = new Map();
   }
 
+  // y is the height above the ground at (x, z)
   add(x, y, z, name = null, tag = '') {
     const id = this.nodes.length;
+    if (G.terrain) y += G.terrain.h(x, z);
     this.nodes.push({ id, x, y, z, tag, name });
     this.adj.push([]);
     if (name) this.named.set(name, id);

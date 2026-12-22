@@ -14,6 +14,7 @@ function copyStatic() {
     .replace('<script type="module" src="src/main.js"></script>', '<script src="game.js"></script>');
   writeFileSync('dist/index.html', html);
   cpSync('style.css', 'dist/style.css');
+  cpSync('assets', 'dist/assets', { recursive: true });
 }
 
 const options = {

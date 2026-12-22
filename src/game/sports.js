@@ -1,6 +1,7 @@
 // Ball sports: a kickable football on the field and a basketball you can pick
 // up and shoot at the court hoops.
 import * as THREE from 'three';
+import { litMat } from '../world/builder.js';
 import { G } from '../core/game.js';
 import { clamp } from '../core/util.js';
 import { P as CP } from '../world/campus.js';
@@ -27,7 +28,7 @@ class Ball {
   constructor(scene, kind, x, y, z) {
     this.kind = kind;
     this.r = kind === 'foot' ? 0.11 : 0.12;
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(this.r, 16, 10), new THREE.MeshLambertMaterial({ map: ballTexture(kind) }));
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(this.r, 16, 10), litMat({ map: ballTexture(kind) }));
     this.mesh.castShadow = true;
     scene.add(this.mesh);
     this.pos = new THREE.Vector3(x, y, z);

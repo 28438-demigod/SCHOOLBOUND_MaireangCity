@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { makeNoise, rng } from '../core/util.js';
 
-export const FONT = '"Sarabun","Noto Sans Thai","Leelawadee UI","Thonburi","Loma","Tahoma",sans-serif';
+export const FONT = '"Kanit","Sarabun","Noto Sans Thai","Leelawadee UI","Thonburi","Loma","Tahoma",sans-serif';
 const cache = new Map();
 let maxAniso = 4;
 export function setAniso(n) { maxAniso = n; }
@@ -43,15 +43,79 @@ function speckle(ctx, w, h, base, amount, scale = 0.05, seed = 1) {
   ctx.putImageData(img, 0, 0);
 }
 
-export const T = {
-  grass: () => cached('grass', () => {
-    const c = canvas(256, 256), x = c.getContext('2d');
-    speckle(x, 256, 256, [96, 140, 62], 0.55, 0.04, 3);
-    const r = rng(5);
-    for (let i = 0; i < 1400; i++) {
-      x.fillStyle = `rgba(${r.int(40, 90)},${r.int(100, 150)},${r.int(30, 60)},${r.range(0.3, 0.7)})`;
-      x.fillRect(r() * 256, r() * 256, 1, r.int(2, 4));
+// Normal map from the brightness of a texture's canvas (bright = raised).
+export function normalOf(tex, strength = 2, key = '') {
+  const k = 'n:' + (key || tex.uuid) + strength;
+  return cached(k, () => {
+    const src = tex.image, w = src.width, h = src.height;
+    const sx = src.getContext('2d').getImageData(0, 0, w, h).data;
+    const hgt = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) hgt[i] = (sx[i * 4] * 0.3 + sx[i * 4 + 1] * 0.59 + sx[i * 4 + 2] * 0.11) / 255;
+    const c = canvas(w, h), x = c.getContext('2d');
+    const img = x.createImageData(w, h), d = img.data;
+    for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
+      const l = hgt[y * w + (xx - 1 + w) % w], r = hgt[y * w + (xx + 1) % w];
+      const u = hgt[((y - 1 + h) % h) * w + xx], dn = hgt[((y + 1) % h) * w + xx];
+      let nx = (l - r) * strength, ny = (dn - u) * strength, nz = 1;
+      const len = Math.hypot(nx, ny, nz); nx /= len; ny /= len; nz /= len;
+      const i = (y * w + xx) * 4;
+      d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
     }
+    x.putImageData(img, 0, 0);
+    return texFromCanvas(c, { srgb: false });
+  });
+}
+
+// Roughness map for a facade: glass is smooth, painted plaster is matt.
+export function facadeRough(kind = 'window') {
+  return cached('fr:' + kind, () => {
+    const src = T.facade(kind).image, w = src.width, h = src.height;
+    const sx = src.getContext('2d').getImageData(0, 0, w, h).data;
+    const c = canvas(w, h), x = c.getContext('2d');
+    const img = x.createImageData(w, h), d = img.data;
+    for (let i = 0; i < w * h; i++) {
+      const r = sx[i * 4], g = sx[i * 4 + 1], b = sx[i * 4 + 2];
+      const lum = r * 0.3 + g * 0.59 + b * 0.11;
+      const glass = b > r + 18 && lum < 170;
+      const v = glass ? 28 : 235;
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    return texFromCanvas(c, { srgb: false });
+  });
+}
+
+export const T = {
+  // faint grain multiplied into every plain-coloured surface (1 m repeat)
+  detail: () => cached('detail', () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    const img = x.createImageData(128, 128), d = img.data;
+    const r = rng(99);
+    for (let yy = 0; yy < 128; yy++) for (let xx = 0; xx < 128; xx++) {
+      const n = noise.fbm(xx * 0.06, yy * 0.06, 3);
+      const v = 222 + n * 30 + (r() - 0.5) * 10;
+      const i = (yy * 128 + xx) * 4;
+      d[i] = d[i + 1] = d[i + 2] = Math.min(255, v); d[i + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    return texFromCanvas(c);
+  }),
+  grass: () => cached('grass', () => {
+    const S = 512;
+    const c = canvas(S, S), x = c.getContext('2d');
+    speckle(x, S, S, [88, 128, 54], 0.5, 0.025, 3);
+    const r = rng(5);
+    // short blades in several greens and a few dry ones
+    for (let i = 0; i < 9000; i++) {
+      const dry = r() < 0.08;
+      x.strokeStyle = dry ? `rgba(${r.int(150, 185)},${r.int(150, 170)},${r.int(70, 95)},${r.range(0.4, 0.8)})`
+        : `rgba(${r.int(45, 105)},${r.int(105, 165)},${r.int(30, 65)},${r.range(0.35, 0.85)})`;
+      x.lineWidth = r.range(0.8, 1.6);
+      const px = r() * S, py = r() * S, l = r.range(3, 8), a = r.range(-0.5, 0.5);
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.sin(a) * l, py - Math.cos(a) * l); x.stroke();
+    }
+    // small shadows between tufts
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(20,40,10,${r.range(0.05, 0.14)})`; x.beginPath(); x.arc(r() * S, r() * S, r.range(2, 7), 0, 7); x.fill(); }
     return texFromCanvas(c);
   }),
   dryGrass: () => cached('dryGrass', () => {
@@ -154,6 +218,18 @@ export const T = {
       x.beginPath(); x.ellipse(col * 16 + ox, row * 16 + 12, 8, 10, 0, 0, Math.PI); x.fill();
       x.strokeStyle = '#999'; x.stroke();
     }
+    return texFromCanvas(c, { srgb: false });
+  }),
+  // corrugated metal wall cladding (vertical trapezoid ribs), tinted by material colour
+  cladding: () => cached('cladding', () => {
+    const c = canvas(128, 128), x = c.getContext('2d');
+    for (let i = 0; i < 128; i++) {
+      const p = (i % 32) / 32;
+      const k = p < 0.18 ? 255 : p < 0.3 ? 205 : p < 0.82 ? 228 : p < 0.94 ? 196 : 255;
+      x.fillStyle = `rgb(${k},${k},${k})`; x.fillRect(i, 0, 1, 128);
+    }
+    const r = rng(19);
+    for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(60,50,40,${r.range(0.02, 0.07)})`; x.fillRect(r() * 128, r() * 128, r.range(2, 10), r.range(10, 50)); }
     return texFromCanvas(c, { srgb: false });
   }),
   plaster: () => cached('plaster', () => {

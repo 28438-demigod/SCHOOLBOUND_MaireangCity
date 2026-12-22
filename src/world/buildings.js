@@ -3,7 +3,7 @@
 // with colliders, nav nodes and room records registered as we go.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { hipRoofGeo, gableRoofGeo } from './builder.js';
+import { hipRoofGeo, gableRoofGeo, thaiRoofGeo, beamGeo } from './builder.js';
 import {
   MT, signMat, texMat, studentDesk, teacherDesk, officeDesk, shelf, cabinet, canteenTable, stall,
   bed, sink, toiletStalls, labBench, computerDesk, fridge, productShelf, sofaSet, ceilingFan, flagStand,
@@ -78,8 +78,10 @@ export function classroomBlock(B, spec) {
       B.box(mCol, cx, y0 + wallH / 2, zFront + 0.2, 0.36, wallH, 0.36, { collide: 'wall', cast: true });
     }
     if (L > 0) {
-      B.box(mPlain, 0, y0 + 0.5, zFront + 0.08, Lx, 1.0, 0.14, { collide: 'wall' });
+      B.box(spec.railMat || mPlain, 0, y0 + 0.5, zFront + 0.08, Lx, 1.0, 0.14, { collide: 'wall' });
       B.box(MT.white, 0, y0 + 1.03, zFront + 0.08, Lx + 0.04, 0.08, 0.22);
+      // painted slab edge between floors (the yellow bands seen in the 2018 video)
+      if (spec.trimMat) B.box(spec.trimMat, 0, y0 - 0.12, zFront + 0.02, Lx + 0.1, 0.3, 0.12);
       B.collider(0, y0 + 0.6, zFront + 0.08, Lx, 1.2, 0.2, { walkable: false });
       // end railings at the corridor ends
       B.box(mPlain, x0 + 0.07, y0 + 0.5, (zFront + zf) / 2, 0.14, 1.0, corW, { collide: 'wall' });
@@ -115,7 +117,7 @@ export function classroomBlock(B, spec) {
       const rec = {
         id: rid, name: room.name || '', label: room.label || room.name || '', type: room.type || 'class', building: spec.id, buildingName: spec.name, floor: L,
         seats: [], teacher: null, nodes: {},
-        bounds: { x: 0, z: 0, hx: w / 2 - 0.1, hz: roomD / 2 - 0.1, rot: spec.rot, y0, y1: y0 + wallH }
+        bounds: { x: 0, z: 0, hx: w / 2 - 0.1, hz: roomD / 2 - 0.1, rot: spec.rot, y0: y0 + B.frameGround(), y1: y0 + wallH + B.frameGround() }
       };
       [rec.bounds.x, , rec.bounds.z] = B.toWorld(cx, 0, cz);
       rec.center = B.toWorld(cx, y0, cz);
@@ -159,7 +161,8 @@ export function classroomBlock(B, spec) {
       }
       // outer + back walls of the bay
       const outerX = b.side === 'L' ? b.bx0 + 0.075 : b.bx1 - 0.075;
-      B.box(mVent, outerX, y0 + wallH / 2, (zf + zBack) / 2, 0.15, wallH, roomD, { collide: 'wall', uv: [3.7, 3.2] });
+      B.box(spec.endMat || mVent, outerX, y0 + wallH / 2, (zf + zBack) / 2, 0.15, wallH, roomD, { collide: 'wall', uv: [3.7, 3.2] });
+      if (spec.endMat) B.box(spec.endMat, outerX, y0 + H - 0.1, (zf + zBack) / 2, 0.15, 0.2, roomD);
       B.box(mVent, bc, y0 + wallH / 2, zBack - 0.075, stairW, wallH, 0.15, { collide: 'wall', uv: [3.8, 3.2] });
       // central dividing wall between the two flights
       B.box(mPlain, bc, y0 + H / 2, (zf + zB) / 2, 0.14, H, zB - zf, { collide: 'wall' });
@@ -215,14 +218,36 @@ export function classroomBlock(B, spec) {
 
   // ---- roof ----
   B.box(MT.ceiling, 0, topY - 0.1, 0, Lx, 0.2, D, { collide: true, tag: 'roof' });
-  B.box(MT.white, 0, topY + 0.15, 0, Lx + 0.3, 0.3, D + 0.3);
-  const roofGeo = (spec.roofType === 'gable' ? gableRoofGeo : hipRoofGeo)(Lx + 1.8, D + 1.8, spec.roofH ?? 2.4, 1.6);
-  B.geo(spec.roofMat || MT.roofTeal, roofGeo, { lx: 0, ly: topY + 0.3, lz: 0, cast: true });
+  B.box(spec.bandMat || MT.white, 0, topY + 0.15 + (spec.bandMat ? 0.1 : 0), 0, Lx + 0.3, spec.bandMat ? 0.5 : 0.3, D + 0.3);
+  const rTop = topY + (spec.bandMat ? 0.5 : 0.3);
+  if (spec.roofType === 'thai') {
+    // Thai hip-and-gable roof (จั่วผสมปั้นหยา) with white bargeboards
+    const rh = spec.roofH ?? 4.2, ow = Lx + 2.6, od = D + 2.6;
+    const tr = thaiRoofGeo(ow, od, rh, 1.2, Math.min(4.5, D * 0.45));
+    B.geo(spec.roofMat || MT.roofMaroonTile, tr.roof, { lx: 0, ly: rTop, lz: 0, cast: true });
+    B.geo(spec.gableMat || MT.turquoise, tr.gables, { lx: 0, ly: rTop, lz: 0 });
+    for (const [x, [y0r, z0r], [y1r, z1r]] of tr.rakes) {
+      const sx = Math.sign(x) * 0.08;
+      B.geo(MT.white, beamGeo([x + sx, y0r + 0.1, z0r * 1.04], [x + sx, y1r + 0.35, z1r], 0.16, 0.32), { lx: 0, ly: rTop, lz: 0 });
+    }
+    B.geo(MT.white, beamGeo([-ow / 2 + tr.r, rh + 0.05, 0], [ow / 2 - tr.r, rh + 0.05, 0], 0.22, 0.22), { lx: 0, ly: rTop, lz: 0 });
+    // ช่อฟ้า-like finials at the gable peaks
+    for (const sx of [-1, 1]) B.geo(MT.gold, new THREE.ConeGeometry(0.12, 0.9, 6), { lx: sx * (ow / 2 - tr.r) + sx * 0.1, ly: rTop + rh + 0.55, lz: 0 });
+  } else {
+    const roofGeo = (spec.roofType === 'gable' ? gableRoofGeo : hipRoofGeo)(Lx + 1.8, D + 1.8, spec.roofH ?? 2.4, 1.6);
+    B.geo(spec.roofMat || MT.roofTeal, roofGeo, { lx: 0, ly: rTop, lz: 0, cast: true });
+  }
+  if (spec.emblem) {
+    // school emblem high on both end walls
+    B.plane(MT.emblem, x0 - 0.02, topY - 1.0, (zf + zBack) / 2, 1.7, 1.7, { rot: -Math.PI / 2 });
+    B.plane(MT.emblem, x1 + 0.02, topY - 1.0, (zf + zBack) / 2, 1.7, 1.7, { rot: Math.PI / 2 });
+  }
   // building name plate on the end wall
   if (spec.name) {
-    const endX = sL ? x0 - 0.01 : x0 - 0.01;
-    B.plane(signMat(spec.name, { bg: '#ffd21f', fg: '#1338a8', w: 512, h: 128, border: '#1338a8' }), endX, topY - 1.0, 0, 3.6, 0.9, { rot: -Math.PI / 2 });
-    B.plane(signMat(spec.name, { bg: '#ffd21f', fg: '#1338a8', w: 512, h: 128, border: '#1338a8' }), x1 + 0.01, topY - 1.0, 0, 3.6, 0.9, { rot: Math.PI / 2 });
+    const endX = sL ? x0 - 0.01 : x0 - 0.01, ny = spec.emblem ? topY - 2.35 : topY - 1.0;
+    B.plane(signMat(spec.name, { bg: '#ffd21f', fg: '#1338a8', w: 512, h: 128, border: '#1338a8' }), endX, ny, spec.emblem ? (zf + zBack) / 2 : 0, 3.6, 0.9, { rot: -Math.PI / 2 });
+    B.plane(signMat(spec.name, { bg: '#ffd21f', fg: '#1338a8', w: 512, h: 128, border: '#1338a8' }), x1 + 0.01, ny, spec.emblem ? (zf + zBack) / 2 : 0, 3.6, 0.9, { rot: Math.PI / 2 });
+    if (spec.frontSign) B.plane(signMat(spec.name, { bg: '#1338a8', fg: '#ffd21f', w: 768, h: 128, border: '#ffd21f' }), 0, topY + 0.15 + (spec.bandMat ? 0.1 : 0), zFront - 0.17, Math.min(10, Lx * 0.4), 0.48, { rot: Math.PI });
   }
   B.chunkOverride = null;
   return bld;
@@ -359,6 +384,48 @@ export function hall(B, spec) {
   for (let j = 1; j < nz; j++) for (const xx of [-w / 2 + 0.2, w / 2 - 0.2]) {
     B.box(spec.colMat || MT.white, xx, P + eave / 2, -d / 2 + 0.2 + (j / nz) * (d - 0.4), 0.4, eave, 0.4, { collide: 'wall', cast: true });
   }
+  // enclosed walls: yellow frame, blue corrugated panels, round windows
+  const doorNodes = [];
+  if (spec.enclosed) {
+    const E = spec.enclosed;
+    const sides = [
+      { along: 'x', at: -d / 2 + 0.2, n: nx, rot: Math.PI, out: -1 },
+      { along: 'x', at: d / 2 - 0.2, n: nx, rot: 0, out: 1 },
+      { along: 'z', at: -w / 2 + 0.2, n: nz, rot: -Math.PI / 2, out: -1 },
+      { along: 'z', at: w / 2 - 0.2, n: nz, rot: Math.PI / 2, out: 1 }
+    ];
+    const disc = new THREE.CircleGeometry(0.85, 24);
+    for (const sd of sides) {
+      const L = (sd.along === 'x' ? w : d) - 0.4;
+      for (let i = 0; i < sd.n; i++) {
+        const t0 = -L / 2 + (i / sd.n) * L, t1 = -L / 2 + ((i + 1) / sd.n) * L, tc = (t0 + t1) / 2, bw = t1 - t0 - 0.4;
+        const door = E.door(sd, i);
+        const put = (m, y, h, th, coll) => {
+          if (sd.along === 'x') B.box(m, tc, y, sd.at, bw, h, th, coll ? { collide: 'wall' } : {});
+          else B.box(m, sd.at, y, tc, th, h, bw, coll ? { collide: 'wall' } : {});
+        };
+        const lo = door ? 3.1 : 0;
+        if (!door) put(MT.yellowPlain, P + 0.55, 1.1, 0.24, true);
+        const p0 = door ? lo : 1.1, p1 = eave - 0.6;
+        put(MT.cladBlue, P + (p0 + p1) / 2, p1 - p0, 0.12, !door);
+        if (door) put(MT.yellowPlain, P + lo - 0.1, 0.2, 0.26, false);
+        put(MT.yellowPlain, P + eave - 0.3, 0.6, 0.26, false);
+        // round porthole in a yellow square on alternate bays
+        if (!door && i % 2 === 1) {
+          const off = sd.out * 0.14, y = P + eave - 2.0;
+          const [lx, lz] = sd.along === 'x' ? [tc, sd.at + off] : [sd.at + off, tc];
+          B.plane(MT.yellowPlain, lx, y, lz, 2.3, 2.3, { rot: sd.rot });
+          const [qx, qz] = sd.along === 'x' ? [tc, sd.at + off * 1.15] : [sd.at + off * 1.15, tc];
+          B.geo(MT.porthole, disc, { lx: qx, ly: y, lz: qz, rot: sd.rot });
+        }
+        if (door) {
+          const [ox, oz] = sd.along === 'x' ? [tc, sd.at + sd.out * 2.2] : [sd.at + sd.out * 2.2, tc];
+          const [ix, iz] = sd.along === 'x' ? [tc, sd.at - sd.out * 2.2] : [sd.at - sd.out * 2.2, tc];
+          doorNodes.push({ out: B.toWorld(ox, 0, oz), in: B.toWorld(ix, 0, iz) });
+        }
+      }
+    }
+  }
   // eave beams
   B.box(MT.white, 0, P + eave + 0.2, -d / 2 + 0.2, w, 0.4, 0.3);
   B.box(MT.white, 0, P + eave + 0.2, d / 2 - 0.2, w, 0.4, 0.3);
@@ -372,18 +439,20 @@ export function hall(B, spec) {
     if (alongX) B.box(MT.metal, t, P + eave + 0.45, 0, 0.12, 0.12, span);
     else B.box(MT.metal, 0, P + eave + 0.45, t, span, 0.12, 0.12);
   }
-  // roof: two slopes, optional solar panels on one
+  // roof: two slopes, optional solar panels on one (solar: 2 → both)
   const rw = (alongX ? w : d) + 1.6, rd = (alongX ? d : w) + 1.6;
   const geo = gableRoofGeo(rw, rd, roofH, 1.6);
   B.geo(spec.roofMat || MT.roofGray, geo, { lx: 0, ly: P + eave + 0.4, lz: 0, rot: alongX ? 0 : Math.PI / 2, cast: true });
   if (spec.solar) {
-    // panel array lying on the slope that faces roof-local -z
     const slen = Math.hypot(roofH, rd / 2);
-    const pg = new THREE.PlaneGeometry(rw - 2.4, slen - 1.2);
-    pg.rotateX(Math.atan2(-(rd / 2), -roofH));
     const ry = alongX ? 0 : Math.PI / 2;
-    const off = -rd / 4;
-    B.geo(MT.solar, pg, { lx: off * Math.sin(ry), ly: P + eave + 0.4 + roofH / 2 + 0.08, lz: off * Math.cos(ry), rot: ry, cast: false });
+    for (const side of spec.solar === 2 ? [-1, 1] : [spec.solarSide || -1]) {
+      // panel array lying on the slope that faces roof-local `side` z
+      const pg = new THREE.PlaneGeometry(rw - 2.4, slen - 1.2);
+      pg.rotateX(side < 0 ? Math.atan2(-(rd / 2), -roofH) : -Math.atan2(-(rd / 2), -roofH) - Math.PI);
+      const off = side * rd / 4;
+      B.geo(MT.solar, pg, { lx: off * Math.sin(ry), ly: P + eave + 0.4 + roofH / 2 + 0.08, lz: off * Math.cos(ry), rot: ry, cast: false });
+    }
   }
   // nav: four corner-ish nodes + centre
   const ids = [];
@@ -393,9 +462,18 @@ export function hall(B, spec) {
   }
   nav.chain([ids[0], ids[1], ids[2], ids[3], ids[0]]);
   for (let i = 0; i < 4; i++) nav.link(ids[4], ids[i]);
+  // doors of an enclosed hall: inside node → nearest hall node, outside node is an apron
+  for (const dn of doorNodes) {
+    const a = nav.add(dn.out[0], P, dn.out[2], null, 'apron');
+    const b = nav.add(dn.in[0], P, dn.in[2], null, 'hall');
+    nav.link(a, b);
+    let best = ids[4], bd = Infinity;
+    for (const id of ids) { const n = nav.nodes[id]; const dd = (n.x - dn.in[0]) ** 2 + (n.z - dn.in[2]) ** 2; if (dd < bd) { bd = dd; best = id; } }
+    nav.link(b, best);
+  }
   const rec = {
     id: spec.id, name: spec.name, label: spec.name, type: spec.kind || 'hall', building: spec.id, buildingName: spec.name, floor: 0, seats: [], nodes: { center: ids[4] },
-    bounds: { x: spec.x, z: spec.z, hx: w / 2, hz: d / 2, rot: spec.rot || 0, y0: P, y1: P + eave }, center: B.toWorld(0, P, 0), hallNodes: ids
+    bounds: { x: spec.x, z: spec.z, hx: w / 2, hz: d / 2, rot: spec.rot || 0, y0: P + B.frameGround(), y1: P + eave + B.frameGround() }, center: B.toWorld(0, P, 0), hallNodes: ids
   };
   world.rooms.set(spec.id, rec);
   if (spec.kind === 'canteen') furnishCanteen(B, rec, w, d, P);
@@ -446,7 +524,8 @@ function furnishCanteen(B, rec, w, d, P) {
   const sx = alongX ? 0 : w / 2 - 1.2, sz = alongX ? -d / 2 + 1.2 : d / 2 - 2;
   waterCooler(B, alongX ? w / 2 - 2 : w / 2 - 1, P, alongX ? -d / 2 + 1 : -d / 2 + 2, alongX ? 0 : -Math.PI / 2);
   trashBins(B, sx, P, sz, alongX ? 0 : -Math.PI / 2);
-  B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), alongX ? 0 : w / 2 + 0.25, P + 4.5, alongX ? -d / 2 - 0.25 : 0, 6, 1.4, { rot: alongX ? Math.PI : Math.PI / 2 });
+  B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), 0, P + 4.5, -d / 2 - 0.25, 6, 1.4, { rot: Math.PI });
+  B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), 0, P + 4.5, d / 2 + 0.25, 6, 1.4);
   sink(B, alongX ? -w / 2 + 2 : w / 2 - 1, P, alongX ? -d / 2 + 1 : d / 2 - 5, alongX ? 0 : -Math.PI / 2, 4);
 }
 
@@ -513,7 +592,10 @@ export function sala(B, spec) {
 export function house(B, spec) {
   const w = spec.w ?? 7, d = spec.d ?? 6, h = spec.h ?? 3.0;
   B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
+  const drop = B.fitGround(w / 2 + 0.2, d / 2 + 0.2);
   B.chunkOverride = spec.chunk || null;
+  if (spec.stilts) { if (drop > 0.04) for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) B.box(MT.concrete, sx * (w / 2 - 0.2), -drop / 2, sz * (d / 2 - 0.2), 0.25, drop + 0.05, 0.25); }
+  else B.footing(MT.concreteDark, w / 2 + 0.2, d / 2 + 0.2, drop);
   if (spec.map !== false) G.world.buildings.push({ id: spec.id || 'house', name: spec.name || '', x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: spec.mapColor || '#c9b79a', rooms: [] });
   const stilts = spec.stilts ? 1.2 : 0.3;
   if (spec.stilts) for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) B.box(MT.concrete, sx * (w / 2 - 0.2), stilts / 2, sz * (d / 2 - 0.2), 0.25, stilts, 0.25, { collide: 'wall' });
@@ -532,6 +614,7 @@ export function roadShop(B, spec) {
   const w = spec.w ?? 7, d = spec.d ?? 6, h = 3.2;
   B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
   B.chunkOverride = 'b:' + spec.id;
+  B.footing(MT.concreteDark, w / 2 + 0.15, d / 2 + 0.15, B.fitGround(w / 2 + 0.15, d / 2 + 1.0));
   G.world.buildings.push({ id: spec.id, name: spec.name, x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: '#f0c060', rooms: [] });
   B.box(MT.concreteDark, 0, 0.12, 0, w + 0.3, 0.24, d + 0.3, { collide: true, tag: 'floor' });
   B.box(MT.floorTile, 0, 0.25, 0, w, 0.02, d);
@@ -553,8 +636,20 @@ export function roadShop(B, spec) {
   return { counter, keeper, h: B.frame.rot };
 }
 
-export function waterTower(B, x, z) {
+export function waterTower(B, x, z, style = 'frame') {
   B.setFrame(x, 0, z, 0);
+  if (style === 'mushroom') {
+    // หอถังสูงรูปเห็ด (concrete column with a wide conical tank), as in the 2018 video
+    B.box(MT.concrete, 0, 0.15, 0, 3.4, 0.3, 3.4, { collide: true });
+    B.cylinder(MT.white, 0, 7.5, 0, 0.55, 0.7, 15, 14, { collide: 'wall', cast: true });
+    B.cylinder(MT.white, 0, 15.6, 0, 3.0, 0.75, 2.4, 24, { cast: true });
+    B.cylinder(MT.white, 0, 17.3, 0, 3.0, 3.0, 1.0, 24, { cast: true });
+    B.cylinder(MT.roofBlue, 0, 18.1, 0, 0.4, 3.15, 0.7, 24, { cast: true });
+    B.cylinder(MT.blue, 0, 17.3, 0, 3.03, 3.03, 0.25, 24);
+    for (let i = 0; i < 14; i++) B.box(MT.metal, 0.62, 1.2 + i * 1.0, 0, 0.06, 0.06, 0.5); // ladder rungs
+    B.cylinder(MT.blue, 2.6, 0.9, 1.8, 0.75, 0.75, 1.8, 14, { collide: true, cast: true });
+    return;
+  }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(MT.metal, sx * 1.1, 3, sz * 1.1, 0.15, 6, 0.15, { cast: true });
   B.box(MT.concrete, 0, 0.1, 0, 3, 0.2, 3, { collide: true });
   B.collider(0, 3, 0, 2.5, 6, 2.5, { walkable: false });

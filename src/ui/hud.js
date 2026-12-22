@@ -288,8 +288,9 @@ export class HUD {
     g.fillStyle = '#fff'; g.font = `bold 18px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeText('N', nx, ny); g.fillText('N', nx, ny);
     // floor indicator
-    if (pos.y > 1.5) {
-      const fl = Math.floor((pos.y + 0.5) / 3.4) + 1;
+    const above = pos.y - (G.terrain ? G.terrain.h(pos.x, pos.z) : 0);
+    if (above > 1.5) {
+      const fl = Math.floor((above + 0.5) / 3.4) + 1;
       g.font = `bold 20px ${FONT}`; g.strokeText('ชั้น ' + fl, R, S - 26); g.fillText('ชั้น ' + fl, R, S - 26);
     }
   }

@@ -1,6 +1,7 @@
 // Everyday school life: shops + food, seats + attending class, recycling,
 // golden-leaf collectibles, outfits, nurse, going home, flag + fans.
 import * as THREE from 'three';
+import { litMat } from '../world/builder.js';
 import { G } from '../core/game.js';
 import { fmtMoney, rng, clamp } from '../core/util.js';
 import { runQuiz } from './quiz.js';
@@ -256,7 +257,7 @@ export class Activities {
     this.litter = [];
     const R = rng(1000 + G.clock.day * 13);
     const geoB = new THREE.CylinderGeometry(0.05, 0.05, 0.22, 8); geoB.rotateZ(Math.PI / 2);
-    const mats = [new THREE.MeshLambertMaterial({ color: 0x7fd3ff, transparent: true, opacity: 0.8 }), new THREE.MeshLambertMaterial({ color: 0xe74c3c }), new THREE.MeshLambertMaterial({ color: 0xffffff })];
+    const mats = [litMat({ color: 0x7fd3ff, transparent: true, opacity: 0.8 }), litMat({ color: 0xe74c3c }), litMat({ color: 0xffffff })];
     const spots = [];
     for (let i = 0; i < 40 && spots.length < 14; i++) {
       const x = R.range(-75, 105), z = R.range(-95, 60);
@@ -298,7 +299,7 @@ export class Activities {
     const shape = new THREE.Shape();
     shape.moveTo(0, -0.22); shape.quadraticCurveTo(0.2, 0, 0, 0.26); shape.quadraticCurveTo(-0.2, 0, 0, -0.22);
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false });
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0x8a6400, emissiveIntensity: 0.8 });
+    const mat = litMat({ color: 0xffd21f, emissive: 0x8a6400, emissiveIntensity: 0.8 });
     const glowMat = new THREE.SpriteMaterial({ map: T.glow('255,220,80'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 });
     spots.slice(0, 20).forEach((p, i) => {
       const id = 'leaf' + i;
@@ -317,7 +318,7 @@ export class Activities {
     const sp = G.world.spots.flagpole;
     const g = new THREE.PlaneGeometry(1.8, 1.2, 8, 1);
     g.translate(0.95, 0, 0);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: T.thaiFlag(), side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(g, litMat({ map: T.thaiFlag(), side: THREE.DoubleSide }));
     m.position.set(sp[0] + 0.1, 12, sp[2]);
     m.castShadow = true;
     this.scene.add(m);
@@ -339,7 +340,7 @@ export class Activities {
     const g3 = blade.clone(); g3.rotateY(-Math.PI * 2 / 3);
     const { mergeGeometries } = THREE_BGU;
     const geo = mergeGeometries([blade, g2, g3]);
-    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xf1f1f1 }), fans.length);
+    const mesh = new THREE.InstancedMesh(geo, litMat({ color: 0xf1f1f1 }), fans.length);
     mesh.frustumCulled = false;
     this.fanMesh = mesh; this.fanAngle = 0;
     this.scene.add(mesh);
