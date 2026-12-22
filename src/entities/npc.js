@@ -51,7 +51,7 @@ class NPC {
     this.mgr = mgr;
     this.def = def;
     this.id = def.id; this.name = def.name; this.type = def.type; this.title = def.title || '';
-    this.model = new Humanoid(def.look);
+    this.model = new Humanoid(def.look, true);
     this.model.mesh.castShadow = false;
     this.mesh = this.model.mesh;
     this.mesh.visible = false;
@@ -126,9 +126,11 @@ export class NPCs {
     const world = G.world;
     // ---- students: 5 per class, 9 in the player's class
     let mi = 0, fi = 0;
-    let dens = 0, gyms = 0;
+    let dens = 0, gyms = 0, hoopers = 0;
+    const crowd = new Map(), queue = [0, 0, 0, 0, 0]; // (canteen stalls)
     CLASSES.forEach((cls, ci) => {
       const n = ci === PLAYER_CLASS ? 9 : 5;
+      let lineK = 0;
       const room = this.classRoom(ci);
       for (let k = 0; k < n; k++) {
         // the eight who sit eating บ๊วยจอมพลัง behind the toilet beside the gym all day are
@@ -145,9 +147,14 @@ export class NPCs {
         npc.leave = npc.stays ? 1000 + R() * 40 : 922 + R() * 25;
         npc.hang = HANGOUTS[Math.floor(R() * HANGOUTS.length)];
         npc.hangA = R() * Math.PI * 2;
-        npc.lineK = ci === PLAYER_CLASS ? k + 1 : k + 1 + Math.floor(R() * 2);
+        // everyone gets a place of their own in the circle of friends and in the line
+        npc.hangI = crowd.get(npc.hang) || 0; crowd.set(npc.hang, npc.hangI + 1);
+        if (k % 3 === 0) npc.hoopI = hoopers++;
+        lineK += 1 + (ci !== PLAYER_CLASS && R() < 0.4 ? 1 : 0);
+        npc.lineK = lineK;
         npc.lunchSeat = Math.floor(R() * 1000);
         npc.lunchStay = R() < 0.65;
+        if (npc.lunchStay) { npc.stallI = queue[k % 5]; queue[k % 5]++; }
         npc.breakOut = R() < 0.4;
         if (den) npc.den = ++dens;
         // four more boys join them there at breaks
@@ -300,10 +307,11 @@ export class NPCs {
       if (id === 'lunch') {
         const c = room('canteen');
         if (!n.lunchStay) return this.hangGoal(n, true);
-        if (min < 716 + (n.def.k % 5) * 2) {
+        if (min < 716 + (n.def.k % 5) * 2 && n.stallI < 10) {
           const st = c.stalls[n.def.k % c.stalls.length];
-          const a = n.hangA;
-          return spot('stall', st.front[0] + Math.cos(a) * 0.9, st.front[1], st.front[2] + Math.sin(a) * 0.9, st.h + Math.PI);
+          // in two rows along the counter
+          const side = (n.stallI % 5 - 2) * 0.7, back = Math.floor(n.stallI / 5) * 0.75, s = Math.sin(st.h), q = Math.cos(st.h);
+          return spot('stall', st.front[0] + s * back + q * side, st.front[1], st.front[2] + q * back - s * side, st.h + Math.PI);
         }
         return seatGoal(c, n.lunchSeat, 'eat');
       }
@@ -314,7 +322,7 @@ export class NPCs {
       return this.hangGoal(n);
     }
     if (t === 'athlete') {
-      if (min < 400 || min > 1090) return hideGoal('home', 'roadW');
+      if (n.id === 'eggoat' ? min < 330 || min >= 1200 : min < 400 || min > 1090) return hideGoal('home', 'roadW');
       if (n.def.jog != null) return { key: 'laps', type: 'patrol', route: n.laps || (n.laps = TRACK_ROUTE.map((_, i) => TRACK_ROUTE[(i + n.def.jog) % 12])), run: true };
       const [x, z] = n.def.post;
       return spot('warmup', x, G.terrain.h(x, z), z, n.def.face ?? Math.atan2(22.6 - x, 42.7 - z));
@@ -411,10 +419,12 @@ export class NPCs {
 
   hangGoal(n, lunch = false) {
     if (n.den || n.gymWc) { const r = G.world.rooms.get('backwc'), i = (n.den || n.gymWc + 8) - 1; return { key: 'backwc' + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
-    let [cx, cz] = n.hang;
-    if (lunch && n.def.k % 3 === 0) { const c = G.world.spots.hoops[0]; cx = c[0] + 3; cz = c[2] + 4; }
-    const a = n.hangA;
-    const x = cx + Math.cos(a) * 1.1, z = cz + Math.sin(a) * 1.1;
+    let [cx, cz] = n.hang, i = n.hangI;
+    if (lunch && n.def.k % 3 === 0) { const c = G.world.spots.hoops[0]; cx = c[0] + 3; cz = c[2] + 4; i = n.hoopI; }
+    // rings of 6, 12, 18... people around the spot, about a metre apart
+    let ring = 1; while (i >= ring * 6) { i -= ring * 6; ring++; }
+    const a = cx + (i / (ring * 6)) * Math.PI * 2, r = 0.25 + ring * 0.85;
+    const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     const pose = n.def.k % 4 === 0 ? 'phone' : null;
     return { key: 'hang' + cx + ',' + cz, type: 'spot', x, y: 0.03, z, h: Math.atan2(cx - x, cz - z), pose };
   }
@@ -618,6 +628,8 @@ export class NPCs {
     this.updateSquad(dt);
 
     const cam = G.camera.position;
+    this.makeT = (this.makeT || 0) - dt;
+    const near = { low: 7, medium: 11 }[G.quality] || 15; // metres within which people get the full model
     for (const n of this.list) {
       if (!n.present) continue;
       if (n.speech) { n.speech.t -= dt; if (n.speech.t <= 0) n.speech = null; }
@@ -687,6 +699,9 @@ export class NPCs {
       const vis = d2 < 170 * 170;
       n.mesh.visible = vis;
       if (vis) {
+        // full models are made one at a time, so walking up to a crowd does not stutter
+        if (n.model.setFar(d2 > (n.model.lod ? near : near + 2) ** 2, this.makeT <= 0)) this.makeT = 0.08;
+        if (d2 > 3600) n.model.slim();
         if (d2 < 90 * 90) n.model.update(dt, speed);
         n.mesh.position.copy(n.pos);
         n.mesh.rotation.y = n.heading;

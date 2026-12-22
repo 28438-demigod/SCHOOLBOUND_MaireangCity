@@ -202,7 +202,7 @@ export class Vehicles {
       const s = lerp(this.roadMin, this.roadMax, (i + 0.5) / 7);
       const p = roadAt(s);
       const v = this.add(new Vehicle(kind, R.pick(kind === 'pickup' ? ['#e8e8e8', '#2c3e50', '#c0392b', '#7f8c8d'] : colors), p.x, p.z, 0, { ai: { s, dir, cruise: kind === 'pickup' ? R.range(9, 12) : R.range(8, 11), lane: kind === 'pickup' ? 1.9 : 2.6 } }));
-      v.riderModel = new Humanoid(npcLook({ type: 'villager' }, R));
+      v.riderModel = new Humanoid(npcLook({ type: 'villager' }, R), true);
       v.group.add(v.riderModel.mesh);
       v.riderModel.set('ride', true);
       if (kind === 'pickup') v.riderModel.mesh.visible = false;
@@ -224,7 +224,7 @@ export class Vehicles {
     this.redbike = this.add(new Vehicle('redbike', '#c8202a', 43.6, -65, Math.PI * 0.8));
     for (const v of [this.van, this.redbike]) {
       v.home = [v.pos.x, v.pos.y, v.pos.z, v.heading];
-      v.crew = new Humanoid(n.def.look);
+      v.crew = new Humanoid(n.def.look, true);
       v.crew.set('ride', true);
       v.crew.mesh.visible = false;
       v.crew.mesh.position.set(v.spec.car ? 0.4 : 0, rideY(v.spec, v.crew.H), v.spec.car ? 1.2 : -0.15);
@@ -534,8 +534,8 @@ export class Vehicles {
       if (!v.spec.car && i === 0) w.rotation.y = v.steerAng * 0.6;
       if (v.spec.car && w.position.z > 0) w.rotation.y = v.steerAng;
     });
-    if (v.riderModel) v.riderModel.update(dt || 0, 0);
-    if (v.crew && v.crew.mesh.visible) v.crew.update(dt || 0, 0);
+    const rider = v.crew && v.crew.mesh.visible ? v.crew : v.riderModel;
+    if (rider) { rider.setFar(G.camera.position.distanceToSquared(v.pos) > 170); rider.update(dt || 0, 0); }
     // player model rides along
     if (v.driver === G.player) {
       const m = G.player.model.mesh;

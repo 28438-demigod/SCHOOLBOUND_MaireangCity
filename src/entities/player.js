@@ -48,7 +48,7 @@ export class Player {
 
   setLook(look) {
     this.look = look;
-    if (this.model) { this.scene.remove(this.model.mesh); this.model.mesh.geometry.dispose(); }
+    if (this.model) { this.scene.remove(this.model.mesh); this.model.dispose(); }
     this.model = new Humanoid(playerLookOpts(look));
     this.model.mesh.castShadow = true;
     this.scene.add(this.model.mesh);
@@ -99,6 +99,13 @@ export class Player {
     if (cb) cb();
   }
 
+  // strength comes back whenever the player is not actually running: walking,
+  // standing (with the run button on or off), sitting, riding
+  catchBreath(dt) {
+    this.staminaRegenDelay = (this.staminaRegenDelay || 0) - dt;
+    if (this.staminaRegenDelay <= 0) this.stamina = Math.min(100, this.stamina + dt * (this.hunger > 20 ? 20 : 8));
+  }
+
   // `by`: the teacher who landed the blow (see npc.js chaseStep)
   damage(n, why = '', by = null) {
     if (n <= 0 || this.health <= 0) return;
@@ -137,6 +144,7 @@ export class Player {
     this.hunger = Math.max(0, this.hunger - dt * 0.07 * (this.sprinting ? 2 : 1));
     if (this.hunger > 35 && this.health < 70) this.health = Math.min(70, this.health + dt * 0.6);
 
+    if (this.vehicle || this.seat) { this.sprinting = false; this.catchBreath(dt); }
     if (this.vehicle) {
       this.model.set('ride', true);
       this.model.set('sit', false);
@@ -170,12 +178,11 @@ export class Player {
     const wantSprint = ctrl && (inp.held('sprint') || G.touchSprint) && mag > 0.3 && !this.crouching;
     if (this.stamina <= 0) this.staminaLock = 1.5;
     this.staminaLock -= dt;
-    this.sprinting = wantSprint && this.staminaLock <= 0 && this.stamina > 0;
+    // out of breath: walk until there is enough for a proper run again
+    this.sprinting = wantSprint && this.staminaLock <= 0 && this.stamina > (this.winded ? 30 : 0);
+    if (this.stamina <= 0) this.winded = true; else if (this.sprinting || this.stamina > 30) this.winded = false;
     if (this.sprinting) { this.stamina = Math.max(0, this.stamina - dt * 5 / (1 + 0.2 * (G.state.fitness || 0))); this.staminaRegenDelay = 1; G.state.stats.sprint += dt; }
-    else {
-      this.staminaRegenDelay = (this.staminaRegenDelay || 0) - dt;
-      if (this.staminaRegenDelay <= 0) this.stamina = Math.min(100, this.stamina + dt * (this.hunger > 20 ? 20 : 8));
-    }
+    else this.catchBreath(dt);
     let speed = this.crouching ? 1.5 : this.sprinting ? 6.4 + 0.25 * (G.state.fitness || 0) : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 2.6);
     if (G.input.held('walk')) speed = 1.6;
     if (this.hunger <= 0) speed *= 0.85;

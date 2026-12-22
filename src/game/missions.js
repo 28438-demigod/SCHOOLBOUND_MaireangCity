@@ -2,6 +2,7 @@
 // story/side missions.
 import * as THREE from 'three';
 import { litMat } from '../world/builder.js';
+import { FONT } from '../world/textures.js';
 import { G } from '../core/game.js';
 import { fmtMoney, clamp, rng } from '../core/util.js';
 import { runQuiz } from './quiz.js';
@@ -30,6 +31,26 @@ function makeMarker(scene, x, y, z, color = 0xffd21f, scale = 1) {
   g.scale.setScalar(scale);
   g.renderOrder = 5;
   scene.add(g);
+  return g;
+}
+
+// ไข่โอ้ต's training ring must be found from anywhere on the campus: the track
+// is red too, so a white-edged disc, a tall beam of light and a sign above it.
+function makeTrainRing(scene, x, y, z) {
+  const g = makeMarker(scene, x, y, z, 0xff1a1a, 1.4);
+  const flat = (color, opacity, o = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false, ...o });
+  g.children[0].material = flat(0xff1a1a, 0.5); g.children[1].material = flat(0xffffff, 1);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.72, 32).rotateX(-Math.PI / 2), flat(0xff1a1a, 0.75)); disc.position.y = 0.05;
+  const c = document.createElement('canvas'); c.width = 8; c.height = 64;
+  let q = c.getContext('2d'); const gr = q.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); q.fillStyle = gr; q.fillRect(0, 0, 8, 64);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 26, 12, 1, true), flat(0xff2a2a, 0.6, { map: new THREE.CanvasTexture(c) })); beam.position.y = 13;
+  const s = document.createElement('canvas'); s.width = 512; s.height = 160; q = s.getContext('2d');
+  q.fillStyle = '#d81414'; q.strokeStyle = '#fff'; q.lineWidth = 10; q.beginPath(); q.roundRect ? q.roundRect(8, 8, 496, 144, 40) : q.rect(8, 8, 496, 144); q.fill(); q.stroke();
+  q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 66px ${FONT}`; q.fillText('🏃 ซ้อมวิ่ง', 256, 84);
+  const t = new THREE.CanvasTexture(s); t.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); sign.position.y = 2.5; sign.renderOrder = 9;
+  g.add(disc, beam, sign);
+  g.userData.sign = sign; g.userData.beam = beam;
   return g;
 }
 
@@ -78,7 +99,7 @@ export const DEFS = [
 ];
 
 // a basic of the open world, no mission needed first: started from the red ring beside ไข่โอ้ต, any number of times
-const TRAIN = { id: 'train', title: 'ซ้อมวิ่งกับไข่โอ้ต', training: true, pos: [31, 0, 31.2], reward: 0, run: trainRun };
+const TRAIN = { id: 'train', title: 'ซ้อมวิ่งกับไข่โอ้ต', training: true, pos: [31, 0, 31.2], from: 330, to: 1200, reward: 0, run: trainRun };
 export const MAX_FITNESS = 8;
 
 // ------------------------------------------------------------ manager ---
@@ -106,8 +127,7 @@ export class Missions {
       this.starts.push({ def: d, mesh: m });
     }
     TRAIN.pos[1] = W.spots.coachSeat.y;
-    this.trainRing = makeMarker(this.scene, ...TRAIN.pos, 0xff2a2a, 1.15);
-    this.trainRing.visible = false;
+    this.trainRing = makeTrainRing(this.scene, ...TRAIN.pos);
     G.npcs.get('eggoat').onTalk = () => (this.canTrain() ? (this.askTrain(), true) : false);
   }
 
@@ -119,7 +139,7 @@ export class Missions {
   excused(type) { return this.excuseSet.has(type); }
 
   phoneList() {
-    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต ริมลู่วิ่ง', when: '06:40–18:10 ทุกวัน', done: false, pos: TRAIN.pos };
+    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต ริมลู่วิ่ง (มีเสาแสงสีแดง)', when: '05:30–20:00 ทุกวัน', done: false, pos: TRAIN.pos };
     return [train, ...this.defs.filter((d) => !d.story || !this.isDone(d.id)).map((d) => ({
       title: (d.icon ? d.icon + ' ' : '') + d.title, desc: d.desc + (d.reward ? ` · รางวัล ${fmtMoney(d.reward)}` : ''), where: d.where, when: d.whenText,
       done: this.isDone(d.id), pos: d.pos
@@ -156,11 +176,20 @@ export class Missions {
     }
     // the red ring: ไข่โอ้ต asks once, and again after the player has stepped out of it
     const can = this.canTrain(), away = Math.hypot(p.pos.x - TRAIN.pos[0], p.pos.z - TRAIN.pos[2]);
-    this.trainRing.visible = can;
-    if (away > 2.4) this.trainAsked = false;
-    if (can) {
+    const open = !this.active && G.clock.minute >= TRAIN.from && G.clock.minute < TRAIN.to;
+    this.trainRing.visible = open;
+    if (open) { // the sign keeps a readable size from far away; the ring breathes
+      const k = clamp(away / 14, 0.75, 5); this.trainRing.userData.sign.scale.set(1.5 * k, 0.47 * k, 1); this.trainRing.userData.sign.position.y = 1.9 + 0.55 * k;
+      this.trainRing.children[0].material.opacity = 0.4 + Math.sin(G.time * 3) * 0.12;
+      this.trainRing.userData.beam.material.opacity = 0.6 * clamp((away - 3) / 12, 0.15, 1);
+    }
+    if (away > 2.8) this.trainAsked = false;
+    if (open) {
       blips.push({ x: TRAIN.pos[0], y: TRAIN.pos[1], z: TRAIN.pos[2], color: '#ff4a4a', icon: '🏃' });
-      if (!this.trainAsked && this.cooldown <= 0 && away < 1.15 && Math.abs(p.pos.y - TRAIN.pos[1]) < 1.2 && p.control && !p.vehicle && !p.seat && !G.ui.modal) this.askTrain();
+      if (!this.trainAsked && this.cooldown <= 0 && away < 1.35 && Math.abs(p.pos.y - TRAIN.pos[1]) < 1.2 && p.control && !p.vehicle && !p.seat && !G.ui.modal) {
+        if (can) this.askTrain();
+        else { this.trainAsked = true; G.conduct.stars || G.conduct.busy ? G.hud.subtitle('ไข่โอ้ต', 'ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ') : G.hud.subtitle('', 'รอไข่โอ้ตกลับมาที่ลู่วิ่งก่อนนะ'); }
+      }
     }
     // shops as permanent blips
     blips.push({ x: -50, z: -9, color: '#ff8a3d', icon: '🍛' });

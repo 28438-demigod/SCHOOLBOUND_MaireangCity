@@ -9,8 +9,8 @@ const SPORT = { shirtStyle: 'polo', pants: '#8b9096', slim: 0.84, shoes: '#f4f4f
 const PURPLE = { shirt: '#7d4fb0', shirtStyle: 'polo', pants: '#17171b', emb: '#e8dcf5' };
 const dress = (color, o = {}) => ({ shirt: color, skirt: color, shirtStyle: 'short', belt: null, ...o });
 const thai = (blouse, cloth, sash) => ({ shirt: blouse, shirtStyle: 'long', skirt: cloth, long: true, hem: '#e0b84a', sash, belt: null, hairStyle: 'bun' });
-const F = (o) => ({ female: true, height: 1.58, skin: SKIN.light, hairStyle: 'long', hair: '#1a1410', emb: '#333333', socks: SKIN.light, ...o });
-const M = (o) => ({ female: false, height: 1.7, skin: SKIN.tan, hairStyle: 'short', hair: '#111111', emb: '#333333', ...o });
+const F = (o) => ({ female: true, adult: true, height: 1.58, skin: SKIN.light, hairStyle: 'long', hair: '#1a1410', emb: '#333333', socks: SKIN.light, ...o });
+const M = (o) => ({ female: false, adult: true, height: 1.7, skin: SKIN.tan, hairStyle: 'short', hair: '#111111', emb: '#333333', ...o });
 const STOUT = { build: 1.2, belly: 1 }, PLUMP = { build: 1.15, belly: 0.6 }, THIN = { build: 0.86 };
 
 // where: room + seat, `wander`, `post` [x, z, heading], or `route` (nav nodes).
@@ -85,7 +85,7 @@ export const CAST = [
 // The athletes at the track (nicknames from the council's list, looks made up).
 // Hit one and all of them come (npc.js rally). `jog`: runs laps, starting that
 // far round; otherwise warms up at `post` [x, z] beside the start.
-const RUN = (o) => M({ shirt: '#1f5fbf', shirtStyle: 'tee', emb: '#ffd21f', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', slim: 0.92, ...o });
+const RUN = (o) => M({ adult: false, shirt: '#1f5fbf', shirtStyle: 'tee', emb: '#ffd21f', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', slim: 0.92, ...o });
 export const ATHLETES = [
   { id: 'eggoat', name: 'ไข่โอ้ต', title: 'นักกีฬาวิ่ง', post: [31, 34.2], face: Math.PI, look: RUN({ shirt: '#d8262e', hairStyle: 'twoblock', skin: SKIN.brown, height: 1.73 }),
     say: ['มาซ้อมวิ่งกันม้าย? เข้ามาในวงแดงเลย', 'วิ่งทุกวัน เดี๋ยวก็เร็วขึ้นเอง', 'หายใจให้เป็นจังหวะ อย่ากลั้น'] },

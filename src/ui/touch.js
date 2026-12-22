@@ -121,11 +121,10 @@ export class Touch {
   }
 
   setSprint(on) { this.sprintToggle = G.touchSprint = on; this.btns.sprint.classList.toggle('active', on); }
-  // letting go of the stick always ends a run: the next step is a walk again
+  // letting go of the stick only stops: the run button keeps its state until it is pressed again
   dropJoy() {
     this.joyId = null; G.input.vMove.x = G.input.vMove.y = 0;
     this.joy.classList.add('hidden');
-    this.setSprint(false);
   }
   // swap between the walking and the driving controls; nothing stays held down
   setDriving(on) {
@@ -135,6 +134,7 @@ export class Touch {
     for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
     this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
     for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
+    this.setSprint(!!this.sprintToggle); // (still on after a ride)
   }
 
   update() {
