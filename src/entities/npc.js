@@ -27,22 +27,22 @@ export const LINES = {
   thanks: ['ขอบใจหู', 'ขอบคุณนะ', 'ใจดีจังหู']
 };
 
-// Posts listed on the school's public staff page, by title only: no names, and
-// generic looks. Real people hold these posts, so they cannot be attacked,
-// run over or sent chasing the player (`safe`).
+// Staff listed on the school's own public staff page, added at the student
+// council's request. Real people: generic looks, neutral greetings only, and
+// `safe` means they cannot be attacked, run over, report or chase the player.
 const OFFICE = [
-  { id: 'dep', name: 'รอง ผอ.', title: 'รองผู้อำนวยการ', room: 'meeting', seat: 0 },
-  { id: 'hAcad', name: 'หัวหน้าวิชาการ', title: 'หัวหน้ากลุ่มงานบริหารวิชาการ', room: 'academic', seat: 0 },
-  { id: 'hGen', name: 'หัวหน้าบริหารทั่วไป', title: 'หัวหน้ากลุ่มงานบริหารทั่วไป', room: 'meeting', seat: 4 },
-  { id: 'hPers', name: 'หัวหน้าบุคลากร', title: 'หัวหน้ากลุ่มงานบริหารบุคลากร', room: 'meeting', seat: 8 },
-  { id: 'hFin', name: 'หัวหน้าการเงิน', title: 'หัวหน้ากลุ่มงานบริหารการเงินและงบประมาณ', room: 'office', seat: 0 },
-  { id: 'hStud', name: 'หัวหน้ากิจการนักเรียน', title: 'หัวหน้างานกิจการนักเรียน', room: 'discipline', seat: 0 },
-  { id: 'hBld', name: 'หัวหน้าอาคารสถานที่', title: 'หัวหน้างานอาคารสถานที่', wander: true },
-  { id: 'aFin1', name: 'ผู้ช่วยการเงินและบัญชี', title: 'ผู้ช่วยนักวิชาการเงินและบัญชี', room: 'office', seat: 1 },
-  { id: 'aFin2', name: 'ผู้ช่วยเจ้าพนักงานการเงิน', title: 'ผู้ช่วยเจ้าพนักงานการเงินและบัญชี', room: 'office', seat: 2 },
-  { id: 'aLib', name: 'ผู้ช่วยบรรณารักษ์', title: 'ห้องสมุด', room: 'library', seat: 0 },
-  { id: 'aCom', name: 'ผู้ช่วยงานคอมพิวเตอร์', title: 'ผู้ช่วยนักวิชาการคอมพิวเตอร์', room: 'computer', seat: 2 },
-  { id: 'driver', name: 'พนักงานขับรถ', title: 'พนักงานขับรถของโรงเรียน', post: [51.5, -64] }
+  { id: 'dep', name: 'รอง ผอ.คณิศร สังข์ศรีอินทร์', female: false, title: 'รองผู้อำนวยการ', room: 'meeting', seat: 0 },
+  { id: 'hAcad', name: 'ครูเรวดี บ้างวรกุล', female: true, title: 'หัวหน้ากลุ่มงานบริหารวิชาการ', room: 'academic', seat: 0 },
+  { id: 'hGen', name: 'ครูสุลาวรรณ บุญล้อม', female: true, title: 'หัวหน้ากลุ่มงานบริหารทั่วไป', room: 'meeting', seat: 4 },
+  { id: 'hPers', name: 'ครูสุนทร รองนวล', female: false, title: 'หัวหน้ากลุ่มงานบริหารบุคลากร', room: 'meeting', seat: 8 },
+  { id: 'hFin', name: 'ครูอรวรรณ วัฒนา', female: true, title: 'หัวหน้ากลุ่มงานบริหารการเงินและงบประมาณ', room: 'office', seat: 0 },
+  { id: 'hStud', name: 'ครูอนุสิทธิ์ ฤทธิรงค์', female: false, title: 'หัวหน้างานกิจการนักเรียน', room: 'discipline', seat: 0 },
+  { id: 'hBld', name: 'ครูสมคิด ศรีธรรมสิทธิ์', female: false, title: 'หัวหน้างานอาคารสถานที่', wander: true },
+  { id: 'aFin1', name: 'คุณดรุณี สุขแก้ว', female: true, title: 'ผู้ช่วยนักวิชาการเงินและบัญชี', room: 'office', seat: 1 },
+  { id: 'aFin2', name: 'คุณศิริรัตน์ ศรีทองเอี่ยม', female: true, title: 'ผู้ช่วยเจ้าพนักงานการเงินและบัญชี', room: 'office', seat: 2 },
+  { id: 'aLib', name: 'คุณธนกร ศรพิชัย', female: false, title: 'ผู้ช่วยบรรณารักษ์', room: 'library', seat: 0 },
+  { id: 'aCom', name: 'คุณปรีชาพงษ์ รัตนะ', female: false, title: 'ผู้ช่วยนักวิชาการคอมพิวเตอร์', room: 'computer', seat: 2 },
+  { id: 'driver', name: 'คุณวีระพงศ์ ชูลี', female: false, title: 'พนักงานขับรถ', post: [51.5, -64] }
 ];
 
 const TEACHERS = [
@@ -176,15 +176,15 @@ export class NPCs {
     const staff = [
       { id: 'd0', name: 'ครูฝ่ายปกครอง', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: npcLook({ type: 'discipline' }, R), walk: 1.45 },
       { id: 'd1', name: 'ครูเวร', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: { ...npcLook({ type: 'discipline' }, R), shirt: '#5a4a3a', glasses: false, height: 1.72 }, walk: 1.4 },
-      { id: 'dir', name: 'ผอ.', type: 'director', safe: true, title: 'ผู้อำนวยการโรงเรียน', look: { ...npcLook({ type: 'teacher', female: false }, R, 0), shirt: '#b9a57a', shirtStyle: 'long', pants: '#a8956a', glasses: true, hairStyle: 'short', hair: '#444', height: 1.7 }, walk: 1.2 },
+      { id: 'dir', name: 'ผอ.ภาวินี อำนวย', type: 'director', safe: true, title: 'ผู้อำนวยการสถานศึกษา', look: npcLook({ type: 'teacher', female: true }, R, 0), walk: 1.2 },
       { id: 'nurse', name: 'ครูห้องพยาบาล', type: 'nurse', title: 'ห้องพยาบาล', look: { ...npcLook({ type: 'teacher', female: true }, R, 1), shirt: '#ffffff', skirt: '#ffffff', shirtStyle: 'short' } },
       { id: 'guard', name: 'ลุงยาม', type: 'guard', title: 'ยามโรงเรียน', look: npcLook({ type: 'guard' }, R), walk: 1.1 },
-      { id: 'janitor', name: 'นักการภารโรง', type: 'janitor', title: 'นักการภารโรง', safe: true, look: npcLook({ type: 'janitor' }, R), walk: 1.0 },
-      { id: 'janitor2', name: 'นักการภารโรง', type: 'janitor', title: 'นักการภารโรง', safe: true, look: npcLook({ type: 'janitor' }, R), walk: 1.05 },
+      { id: 'janitor', name: 'คุณวันชัย เสนา', type: 'janitor', title: 'นักการภารโรง', safe: true, look: npcLook({ type: 'janitor' }, R), walk: 1.0 },
+      { id: 'janitor2', name: 'คุณนเรศ สมหมาย', type: 'janitor', title: 'นักการภารโรง', safe: true, look: npcLook({ type: 'janitor' }, R), walk: 1.05 },
       { id: 'shopkeeper', name: 'แม่ค้าหน้าโรงเรียน', type: 'shopkeeper', title: 'ร้านหน้าโรงเรียน', look: npcLook({ type: 'vendor', female: true }, R), walk: 1.0 }
     ];
     for (const s of staff) this.add(s, R);
-    for (const o of OFFICE) this.add({ ...o, type: 'office', safe: true, look: npcLook({ type: 'teacher' }, R, 0), walk: 1.2 }, R);
+    for (const o of OFFICE) this.add({ ...o, type: 'office', safe: true, look: npcLook({ type: 'teacher', female: o.female }, R, 0), walk: 1.2 }, R);
     const canteen = world.rooms.get('canteen');
     const vNames = ['ป้าแกง', 'ป้าขนมจีน', 'พี่ก๋วยเตี๋ยว', 'ป้าไก่ทอด', 'พี่น้ำปั่น'];
     canteen.stalls.forEach((st, i) => {
@@ -893,7 +893,7 @@ export class NPCs {
     const out = [];
     for (const n of this.list) {
       if (!n.present || n.state === 'fall') continue;
-      if (!['teacher', 'discipline', 'director', 'guard', 'nurse'].includes(n.type)) continue;
+      if (n.def.safe || !['teacher', 'discipline', 'guard', 'nurse'].includes(n.type)) continue;
       const dx = x - n.pos.x, dz = z - n.pos.z, d = Math.hypot(dx, dz);
       if (d > maxDist || Math.abs(y - n.pos.y) > 3) continue;
       if (d > 3) {
