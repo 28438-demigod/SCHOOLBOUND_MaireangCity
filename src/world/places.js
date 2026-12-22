@@ -1,0 +1,253 @@
+// Small places the player described from memory: the Buddha pavilion, the
+// pétanque ground, the students' toilet beside the gym and the old toilet
+// block that has been closed for years.
+import * as THREE from 'three';
+import { G } from '../core/game.js';
+import { gableRoofGeo } from './builder.js';
+import { MT, signMat, bench } from './props.js';
+import { rng } from '../core/util.js';
+
+const seatAt = (B, lx, ly, lz, lh) => { const [x, y, z] = B.toWorld(lx, ly, lz); return { x, y, z, h: lh + B.frame.rot, taken: null }; };
+
+// ศาลาพระ: four posts, a steep orange roof with gold gables, and a seated
+// Buddha image on a tiered base. Open towards local +z.
+export function shrineSala(B, spec) {
+  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
+  B.chunkOverride = 'b:' + spec.id;
+  const w = spec.w ?? 4.4, d = spec.d ?? 3.2, y0 = 0.3;
+  G.world.buildings.push({ id: spec.id, name: spec.name, x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: '#d65a2a', rooms: [] });
+  B.box(MT.white, 0, y0 / 2, 0, w + 0.4, y0, d + 0.4, { collide: true, tag: 'floor' });
+  B.box(MT.white, 0, 0.075, d / 2 + 0.4, 2, 0.15, 0.4, { collide: true, tag: 'floor' });
+  B.box(MT.floorTile, 0, y0 + 0.005, 0, w, 0.01, d);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    B.box(MT.white, sx * (w / 2 - 0.15), y0 + 1.4, sz * (d / 2 - 0.15), 0.22, 2.8, 0.22, { collide: 'wall', cast: true });
+    B.box(MT.gold, sx * (w / 2 - 0.15), y0 + 0.12, sz * (d / 2 - 0.15), 0.28, 0.24, 0.28);
+    B.box(MT.gold, sx * (w / 2 - 0.15), y0 + 2.7, sz * (d / 2 - 0.15), 0.28, 0.12, 0.28);
+  }
+  for (const sz of [-1, 1]) B.box(MT.red, 0, y0 + 2.85, sz * (d / 2 - 0.15), w, 0.16, 0.16);
+  for (const sx of [-1, 1]) B.box(MT.red, sx * (w / 2 - 0.15), y0 + 2.85, 0, 0.16, 0.16, d);
+  const ry = y0 + 2.9;
+  B.geo(MT.roofOrange, gableRoofGeo(w + 1.2, d + 1.4, 2.3, 1.0), { lx: 0, ly: ry, lz: 0, cast: true });
+  const slope = Math.atan2(2.3, (d + 1.4) / 2), len = Math.hypot(2.3, (d + 1.4) / 2);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) { // gold barge boards along the gable
+      const g = new THREE.BoxGeometry(0.09, 0.14, len + 0.1); g.rotateX(sz * slope);
+      B.geo(MT.gold, g, { lx: sx * (w / 2 + 0.6), ly: ry + 1.17, lz: sz * (d + 1.4) / 4 });
+    }
+    B.geo(MT.gold, new THREE.ConeGeometry(0.1, 0.75, 6), { lx: sx * (w / 2 + 0.6), ly: ry + 2.6, lz: 0 });
+  }
+  // back screen, tiered base and the image
+  const bz = -d / 2 + 0.75;
+  B.box(MT.red, 0, y0 + 1.25, -d / 2 + 0.16, w - 0.5, 2.5, 0.06, { collide: 'wall' });
+  B.box(MT.white, 0, y0 + 0.35, bz, 2.4, 0.7, 1.0, { collide: 'wall', cast: true });
+  B.box(MT.gold, 0, y0 + 0.72, bz, 2.46, 0.06, 1.06);
+  B.box(MT.red, 0, y0 + 0.86, bz - 0.05, 1.3, 0.22, 0.76);
+  B.box(MT.gold, 0, y0 + 0.99, bz - 0.05, 1.36, 0.05, 0.82);
+  buddha(B, 0, y0 + 1.01, bz - 0.05);
+  // flowers, candles and the incense bowl in front of it
+  for (const s of [-1, 1]) {
+    B.cylinder(MT.white, s * 0.95, y0 + 0.87, bz + 0.2, 0.07, 0.05, 0.24, 10);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; B.geo(i % 2 ? MT.yellow : MT.white, new THREE.SphereGeometry(0.045, 8, 6), { lx: s * 0.95 + Math.cos(a) * 0.06, ly: y0 + 1.04 + (i % 2) * 0.04, lz: bz + 0.2 + Math.sin(a) * 0.06 }); }
+    B.cylinder(MT.gold, s * 0.72, y0 + 0.83, bz + 0.36, 0.03, 0.05, 0.16, 8);
+    B.cylinder(MT.yellow, s * 0.72, y0 + 0.98, bz + 0.36, 0.014, 0.014, 0.14, 6);
+  }
+  B.cylinder(MT.gold, 0, y0 + 0.81, bz + 0.38, 0.1, 0.07, 0.12, 12);
+  for (const dx of [-0.03, 0, 0.03]) B.cylinder(MT.red, dx, y0 + 0.96, bz + 0.38, 0.004, 0.004, 0.2, 4);
+  B.box(MT.roofRed, 0, y0 + 0.012, 0.55, 2.6, 0.012, 1.0); // mat to kneel on
+  B.plane(signMat('ศาลาพระ', { bg: '#7a1f1f', fg: '#ffd21f', w: 384, h: 96, border: '#ffd21f' }), 0, y0 + 2.86, d / 2 - 0.05, 1.5, 0.34);
+  const front = B.toWorld(0, y0, 0.55);
+  G.world.spots[spec.id] = { front, h: (spec.rot || 0) + Math.PI };
+  G.world.map.labels.push({ x: spec.x, z: spec.z, text: spec.name });
+  B.chunkOverride = null;
+}
+
+function buddha(B, x, y, z) {
+  const ball = (r, sx, sy, sz, dx, dy, dz) => { const g = new THREE.SphereGeometry(r, 16, 12); g.scale(sx, sy, sz); B.geo(MT.gold, g, { lx: x + dx, ly: y + dy, lz: z + dz, cast: true }); };
+  B.cylinder(MT.gold, x, y + 0.05, z, 0.42, 0.36, 0.1, 18);
+  B.cylinder(MT.gold, x, y + 0.13, z, 0.36, 0.42, 0.06, 18);
+  ball(0.2, 2.0, 0.55, 1.25, 0, 0.25, 0.03);               // folded legs
+  for (const s of [-1, 1]) ball(0.11, 1.25, 0.75, 1.0, s * 0.3, 0.24, 0.1);
+  B.cylinder(MT.gold, x, y + 0.5, z - 0.03, 0.18, 0.15, 0.42, 14, { cast: true }); // torso
+  ball(0.19, 1.15, 0.5, 0.8, 0, 0.69, -0.03);              // shoulders
+  for (const s of [-1, 1]) {
+    const arm = new THREE.CylinderGeometry(0.045, 0.05, 0.36, 8); arm.rotateZ(s * 0.22);
+    B.geo(MT.gold, arm, { lx: x + s * 0.24, ly: y + 0.52, lz: z });
+    const fore = new THREE.CylinderGeometry(0.035, 0.042, 0.3, 8); fore.rotateZ(Math.PI / 2 - s * 0.25); fore.rotateY(s * 0.75);
+    B.geo(MT.gold, fore, { lx: x + s * 0.17, ly: y + 0.34, lz: z + 0.14 });
+  }
+  B.cylinder(MT.gold, x, y + 0.78, z - 0.03, 0.055, 0.07, 0.1, 10);
+  ball(0.115, 0.92, 1.15, 0.98, 0, 0.92, -0.02);           // head
+  for (const s of [-1, 1]) ball(0.03, 0.5, 1.7, 0.7, s * 0.11, 0.9, -0.03);
+  ball(0.06, 1, 0.8, 1, 0, 1.06, -0.03);
+  B.geo(MT.gold, new THREE.ConeGeometry(0.03, 0.17, 8), { lx: x, ly: y + 1.18, lz: z - 0.03 });
+}
+
+// ลานเปตอง: six courts of fine gravel between low timber boards, three either
+// side of a narrow white roof with benches (it shows in the satellite image).
+export function petanqueGround(B, spec) {
+  const L = 12, W = 3, gap = 1.8, rot = spec.rot || 0;
+  B.setFrame(spec.x, 0, spec.z, rot);
+  B.chunkOverride = 'petanque';
+  const R = rng(66), courts = [];
+  const xs = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((k) => k * W + Math.sign(k) * gap / 2);
+  const board = (x, z, sx, sz) => B.box(MT.woodDark, x, 0.05, z, sx, 0.14, sz, { collide: true, tag: 'floor' });
+  xs.forEach((x, i) => {
+    B.plane(MT.gravel, x, 0.045, 0, W, L, { flat: true, uvRepeat: [W / 2.5, L / 2.5] });
+    // each court has its own boards on the left and at both ends
+    board(x - W / 2, 0, 0.08, L);
+    if (i === 2 || i === 5) board(x + W / 2, 0, 0.08, L);
+    for (const s of [-1, 1]) board(x, s * L / 2, W, 0.08);
+    B.box(MT.metal, x - W / 2, 0.45, -L / 2, 0.05, 0.9, 0.05);
+    B.plane(signMat(String(i + 1), { bg: '#1338a8', fg: '#ffd21f', w: 128, h: 128, border: '#ffd21f' }), x - W / 2, 0.95, -L / 2 + 0.03, 0.34, 0.34);
+    // throwing circle, the wooden jack and a few steel balls round it
+    const s = i % 2 ? 1 : -1, cz = s * (L / 2 - 1.6);
+    const ring = new THREE.TorusGeometry(0.25, 0.012, 6, 28); ring.rotateX(Math.PI / 2);
+    B.geo(MT.red, ring, { lx: x, ly: 0.06, lz: cz });
+    const jx = x + R.range(-0.7, 0.7), jz = -s * R.range(1.2, 3.2);
+    const ball = (m, r, bx, bz) => B.geo(m, new THREE.SphereGeometry(r, 12, 8), { lx: bx, ly: 0.045 + r, lz: bz });
+    ball(MT.orange, 0.022, jx, jz);
+    for (let k = 0; k < 5; k++) { const a = R() * 6.28, q = R.range(0.12, 0.95); ball(k % 2 ? MT.steel : MT.metal, 0.042, jx + Math.cos(a) * q * 0.8, jz + Math.sin(a) * q); }
+    const [wx, , wz] = B.toWorld(x, 0, cz);
+    courts.push({ x: wx, z: wz, h: rot + (s > 0 ? Math.PI : 0) });
+  });
+  // the roof strip and its benches
+  const rl = 13, ph = 2.4;
+  for (const z of [-rl / 2 + 0.4, -rl / 6, rl / 6, rl / 2 - 0.4]) B.box(MT.white, 0, ph / 2, z, 0.12, ph, 0.12, { collide: 'wall', cast: true });
+  for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(1.25, 0.04, rl); g.rotateZ(-s * 0.16); B.geo(MT.roofWhite, g, { lx: s * 0.6, ly: ph + 0.06, lz: 0, cast: true }); }
+  B.box(MT.white, 0, ph - 0.02, 0, 0.1, 0.1, rl - 0.4);
+  for (const z of [-4.2, 0, 4.2]) bench(B, 0, 0, z, Math.PI / 2, 2.2);
+  // name board facing the way in from the plaza
+  B.box(MT.metal, 9.2, 0.9, -L / 2 - 0.75, 0.07, 1.8, 0.07, { collide: 'wall' });
+  B.box(MT.metal, 6.4, 0.9, -L / 2 - 0.75, 0.07, 1.8, 0.07, { collide: 'wall' });
+  for (const s of [-1, 1]) B.plane(signMat('ลานเปตอง', { bg: '#1338a8', fg: '#ffd21f', w: 512, h: 128, border: '#ffd21f' }), 7.8, 1.55, -L / 2 - 0.75 + s * 0.045, 2.8, 0.7, { rot: s > 0 ? 0 : Math.PI });
+  const hw = 3 * W + gap / 2, corner = (sx, sz) => { const [x, , z] = B.toWorld(sx * (hw + 0.6), 0, sz * (L / 2 + 0.6)); return [x, z]; };
+  const poly = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  G.world.map.polys.push({ pts: poly, color: '#d8c49a' });
+  for (const x of [-hw, -2 * W - gap / 2, -W - gap / 2, -gap / 2, gap / 2, W + gap / 2, 2 * W + gap / 2, hw]) { const a = B.toWorld(x, 0, -L / 2), b = B.toWorld(x, 0, L / 2); G.world.map.lines.push({ pts: [[a[0], a[2]], [b[0], b[2]]], width: 0.35, color: '#8a6a3c' }); }
+  G.world.map.labels.push({ x: spec.x, z: spec.z, text: 'ลานเปตอง' });
+  G.world.spots.petanque = { courts, poly };
+  B.chunkOverride = null;
+}
+
+// squat pan with a step, a bucket and a dipper
+function squat(B, x, y, z) {
+  B.box(MT.white, x, y + 0.09, z, 0.62, 0.18, 0.72, { collide: true, tag: 'floor' });
+  B.box(MT.darkGray, x, y + 0.185, z, 0.17, 0.01, 0.42);
+  B.cylinder(MT.blue, x + 0.4, y + 0.16, z - 0.45, 0.14, 0.11, 0.32, 10);
+}
+
+// ห้องน้ำข้างโรงยิม: open, used and not very clean. Doors face local +z, with a
+// low wall in front where students sit and eat.
+export function dirtyToilet(B, spec) {
+  const w = spec.w ?? 8.4, d = spec.d ?? 4.4, n = 6, h = 2.5, P = 0.15;
+  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
+  B.chunkOverride = 'b:' + spec.id;
+  const R = rng(17), world = G.world;
+  world.buildings.push({ id: spec.id, name: spec.name, x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: '#a9b0a4', rooms: [] });
+  B.box(MT.concreteDark, 0, P / 2, 0.9, w + 0.4, P, d + 2.2, { collide: true, tag: 'floor' });
+  const zb = -d / 2, zf = d / 2 - 1.6, sw = w / n; // stalls from zb to zf, a covered walk in front
+  B.box(MT.grime, 0, P + h / 2, zb + 0.07, w, h, 0.14, { collide: 'wall', cast: true });
+  for (let i = 0; i <= n; i++) B.box(MT.grime, -w / 2 + i * sw, P + h / 2, (zb + zf) / 2, 0.12, h, zf - zb, { collide: 'wall', cast: i === 0 || i === n });
+  for (let i = 0; i < n; i++) {
+    const cx = -w / 2 + (i + 0.5) * sw, dw = 0.78, side = (sw - dw) / 2;
+    for (const s of [-1, 1]) B.box(MT.grime, cx + s * (dw + side) / 2, P + h / 2, zf, side, h, 0.12, { collide: 'wall' });
+    B.box(MT.grime, cx, P + 2.0 + (h - 2.0) / 2, zf, dw, h - 2.0, 0.12);
+    squat(B, cx, P, zb + 0.75);
+    // some doors are shut, some hang open, one is gone
+    const open = [1.9, 0, 0.35, null, 0, 1.25][i];
+    if (open != null) {
+      const g = new THREE.BoxGeometry(dw - 0.04, 1.75, 0.035); g.translate((dw - 0.04) / 2, 0, 0); g.rotateY(-open);
+      B.geo(MT.doorOld, g, { lx: cx - dw / 2, ly: P + 1.0, lz: zf + 0.03, cast: true });
+      if (open < 0.6) B.collider(cx, P + 1, zf + 0.03, dw, 2, 0.1, { walkable: false });
+    }
+  }
+  // roof: old asbestos sheets, lower at the back
+  const g = new THREE.BoxGeometry(w + 0.7, 0.05, d + 1.0), up = g.attributes.uv; g.rotateX(-0.09);
+  for (let i = 0; i < up.count; i++) up.setXY(i, up.getX(i) * w / 1.4, up.getY(i) * d / 1.4);
+  B.geo(MT.roofAsb, g, { lx: 0, ly: P + h + 0.24, lz: 0.1, cast: true });
+  for (const x of [-w / 2 + 0.1, 0, w / 2 - 0.1]) B.box(MT.metal, x, P + 1.3, d / 2 + 0.1, 0.07, 2.6, 0.07, { collide: 'wall' });
+  // a tiled water trough with one dripping tap at the end of the walk
+  B.box(MT.grime, w / 2 - 0.45, P + 0.4, zf + 0.85, 0.7, 0.8, 1.3, { collide: true });
+  B.box(MT.puddle, w / 2 - 0.45, P + 0.805, zf + 0.85, 0.54, 0.01, 1.14);
+  B.box(MT.steel, w / 2 - 0.12, P + 1.05, zf + 0.85, 0.16, 0.04, 0.04);
+  // wet floor, leaves and rubbish
+  for (const [x, z, r] of [[-2.6, zf + 0.7, 0.55], [0.4, zf + 1.0, 0.75], [2.2, zf + 0.5, 0.45], [-1.0, d / 2 + 0.9, 0.6]]) { const p = new THREE.CircleGeometry(r, 18); p.scale(1, 0.6, 1); p.rotateX(-Math.PI / 2); B.geo(MT.puddle, p, { lx: x, ly: P + 0.008, lz: z }); }
+  const bits = [MT.white, MT.red, MT.yellow, MT.blue];
+  for (let i = 0; i < 16; i++) B.box(bits[i % 4], R.range(-w / 2, w / 2), P + 0.015, R.range(zf + 0.2, d / 2 + 1.8), R.range(0.05, 0.12), 0.02, R.range(0.05, 0.1), { rot: R() * 3 });
+  B.cylinder(MT.trashGreen, -w / 2 - 0.55, 0.42, d / 2 + 1.0, 0.28, 0.24, 0.84, 12, { collide: true });
+  for (let i = 0; i < 7; i++) B.box(bits[(i * 3) % 4], -w / 2 - 0.55 + R.range(-0.6, 0.5), i < 3 ? 0.87 : 0.03, d / 2 + 1.0 + R.range(-0.3, 0.7), 0.1, 0.05, 0.08, { rot: R() * 3 });
+  B.plane(signMat('ห้องน้ำ', { bg: '#c9c6b4', fg: '#4a4a3c', w: 256, h: 96, border: '#8a8672' }), 0, P + 2.3, zf + 0.075, 0.95, 0.35);
+  // low walls to sit on, facing each other across the front
+  const rec = {
+    id: 'backwc', name: spec.name, label: spec.name, type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: {},
+    bounds: { x: 0, z: 0, hx: w / 2, hz: 1.4, rot: spec.rot || 0, y0: B.frameGround(), y1: B.frameGround() + 2.4 }
+  };
+  const z1 = d / 2 + 1.55, z2 = d / 2 + 3.5;
+  B.box(MT.grime, -0.9, P + 0.22, z1, 5.2, 0.44, 0.36, { collide: true, tag: 'furn' });
+  B.box(MT.concrete, -0.9, 0.22, z2, 4.2, 0.44, 0.36, { collide: true, tag: 'furn' });
+  for (let i = 0; i < 4; i++) rec.seats.push(seatAt(B, -2.9 + i * 1.3, 0, z2 - 0.02 , Math.PI));
+  for (let i = 0; i < 4; i++) rec.seats.push(seatAt(B, -3.0 + i * 1.35, P, z1 + 0.02, 0));
+  // packets of บ๊วยจอมพลัง lying about where they sit
+  for (let i = 0; i < 9; i++) { const near = i % 2, z = near ? z1 : z2; B.box(i % 3 ? MT.plumPack : MT.yellow, -3.0 + i * 0.52, near ? P + 0.45 : 0.45, z + R.range(-0.1, 0.1), 0.09, 0.018, 0.13, { rot: R() * 3 }); }
+  for (let i = 0; i < 8; i++) B.box(MT.plumPack, R.range(-3.4, 2.2), 0.02 , R.range(z1 + 0.4, z2 - 0.3), 0.09, 0.02, 0.13, { rot: R() * 3 });
+  [rec.bounds.x, , rec.bounds.z] = B.toWorld(-0.9, 0, (z1 + z2) / 2);
+  rec.center = B.toWorld(-0.9, 0, (z1 + z2) / 2);
+  const nav = world.nav, [nx, , nz] = B.toWorld(-0.9, 0, (z1 + z2) / 2), [ox, , oz] = B.toWorld(-4.6, 0, (z1 + z2) / 2 + 0.4);
+  const c = nav.add(nx, 0, nz, 'room:backwc', 'path'), o = nav.add(ox, 0, oz, 'backwc', 'path');
+  nav.link(c, o);
+  rec.nodes = { corr: o, door: o, center: c };
+  world.rooms.set(rec.id, rec);
+  world.map.labels.push({ x: spec.x, z: spec.z, text: 'ห้องน้ำข้างโรงยิม' });
+  B.chunkOverride = null;
+}
+
+// ห้องน้ำร้าง: the long block behind อาคารศรีธรรมโศก, shut for years. Nothing
+// opens: boarded doors, tin sheets, stains, weeds. Doors face local -z.
+export function oldToilet(B, spec) {
+  const { w, d } = spec, h = 2.9, P = 0.25, walk = 1.7;
+  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
+  B.chunkOverride = 'b:' + spec.id;
+  const R = rng(31), world = G.world;
+  world.buildings.push({ id: spec.id, name: spec.name, x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: '#8d8f86', rooms: [] });
+  const zf = -d / 2 + walk, zb = d / 2 - 0.3;
+  B.box(MT.concreteDark, 0, P / 2, 0, w + 0.4, P, d + 0.2, { collide: true, tag: 'floor' });
+  B.box(MT.grime, 0, P + h / 2, (zf + zb) / 2, w, h, zb - zf, { collide: 'wall', cast: true, uv: [4, 3.2] });
+  for (let i = 0; i <= 8; i++) B.box(MT.grime, -w / 2 + 0.15 + i * (w - 0.3) / 8, P + h / 2, -d / 2 + 0.15, 0.24, h, 0.24, { collide: 'wall', cast: true });
+  B.box(MT.grime, 0, P + h - 0.12, -d / 2 + 0.15, w, 0.24, 0.2);
+  // broken vent openings along the top, both sides
+  for (let x = -w / 2 + 1.2; x < w / 2 - 0.8; x += 1.55) for (const [z, r] of [[zf - 0.012, Math.PI], [zb + 0.012, 0]]) B.plane(MT.darkHole, x, P + h - 0.55, z, 0.95, 0.34, { rot: r });
+  // doors: shut, or gone and covered with planks and tin
+  const plank = (x, y, len, a) => { const g = new THREE.BoxGeometry(len, 0.13, 0.03); g.rotateZ(a); B.geo(MT.wood, g, { lx: x, ly: y, lz: zf - 0.07 }); };
+  let i = 0;
+  for (let x = -w / 2 + 1.5; x < w / 2 - 1; x += 1.55, i++) {
+    if (Math.abs(x) < 1.6) continue; // the way in, in the middle
+    if (i % 4 === 2) {
+      B.plane(MT.darkHole, x, P + 1.0, zf - 0.012, 0.8, 2.0, { rot: Math.PI });
+      plank(x, P + 0.7, 1.15, 0.12); plank(x, P + 1.25, 1.2, -0.16); plank(x, P + 1.7, 1.1, 0.05);
+    } else {
+      B.box(MT.doorOld, x, P + 0.98, zf - 0.02, 0.8, 1.95, 0.04, { rot: i % 5 === 1 ? 0.03 : 0 });
+      if (i % 3 === 0) { plank(x, P + 1.1, 1.25, 0.62); plank(x, P + 1.1, 1.25, -0.62); }
+    }
+  }
+  // the main way in, closed with rusty tin sheets and a chain
+  B.box(MT.roofRust, 0, P + 1.05, zf - 0.05, 2.5, 2.1, 0.05);
+  plank(0, P + 0.5, 2.7, 0.03); plank(0, P + 1.6, 2.7, -0.04);
+  B.plane(signMat('ปิดใช้งาน', { bg: '#c9c2a8', fg: '#a8201a', w: 512, h: 200, sub: 'ห้องน้ำชำรุด ห้ามเข้า', border: '#a8201a' }), 0, P + 1.12, zf - 0.11, 1.5, 0.6, { rot: Math.PI });
+  for (const s of [-1, 1]) B.plane(signMat(s < 0 ? 'ชาย' : 'หญิง', { bg: '#8f8c7c', fg: '#4f4c40', w: 192, h: 96, border: '#6f6c5e' }), s * 4.2, P + 2.12, zf - 0.03, 0.6, 0.3, { rot: Math.PI });
+  // roof: dark old sheets, two of them slipped
+  B.geo(MT.roofRust, gableRoofGeo(w + 1.0, d + 1.2, 1.6, 1.5), { lx: 0, ly: P + h, lz: 0, cast: true });
+  for (const [x, a] of [[-w / 2 + 5, 0.09], [w / 2 - 8, -0.07]]) { const g = new THREE.BoxGeometry(0.9, 0.03, 2.4); g.rotateX(-Math.atan2(1.6, d / 2 + 0.6)); g.rotateY(a); B.geo(MT.roofAsb, g, { lx: x, ly: P + h + 0.52, lz: -d / 4 - 0.7 }); }
+  // what is left lying on the walk and round the walls
+  for (let k = 0; k < 10; k++) { const g = new THREE.BoxGeometry(R.range(0.5, 1.5), 0.05, 0.14); g.rotateY(R() * 3); B.geo(MT.wood, g, { lx: R.range(-w / 2 + 1, w / 2 - 1), ly: P + 0.03 + (k % 3) * 0.03, lz: -d / 2 + R.range(0.5, 1.3) }); }
+  for (const x of [-9.5, 6.4]) { B.cylinder(MT.white, x, P + 0.2, -d / 2 + 1.0, 0.2, 0.13, 0.4, 12); B.box(MT.white, x, P + 0.34, -d / 2 + 1.3, 0.4, 0.62, 0.17); }
+  for (let k = 0; k < 14; k++) B.box(MT.concreteDark, R.range(-w / 2, w / 2), 0.08, (k % 2 ? 1 : -1) * (d / 2 + R.range(0.3, 0.9)), R.range(0.15, 0.4), 0.16, R.range(0.12, 0.3), { rot: R() * 3 });
+  // weeds and creepers up the walls
+  const tuft = (x, y, z, s) => { for (const a of [0, 1.05, 2.1]) { const g = new THREE.PlaneGeometry(0.9 * s, 0.7 * s); g.translate(0, 0.35 * s, 0); g.rotateY(a + x); B.geo(MT.weed, g, { lx: x, ly: y, lz: z }); } };
+  for (let k = 0; k < 46; k++) tuft(R.range(-w / 2, w / 2), 0, (k % 3 ? 1 : -1) * (d / 2 + R.range(0.2, 0.8)), R.range(0.6, 1.5));
+  for (let k = 0; k < 12; k++) tuft((k % 2 ? 1 : -1) * (w / 2 + R.range(0.3, 0.9)), 0, R.range(-d / 2, d / 2), R.range(0.7, 1.4));
+  for (let k = 0; k < 7; k++) tuft(R.range(-w / 2 + 1, w / 2 - 1), P, -d / 2 + R.range(0.2, 0.5), R.range(0.4, 0.7));
+  for (const [x, z, r] of [[-w / 2 + 2.6, zf - 0.02, Math.PI], [w / 2 - 4.5, zf - 0.02, Math.PI], [-6, zb + 0.02, 0], [7, zb + 0.02, 0]]) B.plane(MT.creeper, x, P + 1.45, z, 2.6, 2.9, { rot: r });
+  for (const s of [-1, 1]) B.plane(MT.creeper, s * (w / 2 + 0.02), P + 1.45, 1.4, 3.2, 2.9, { rot: s * Math.PI / 2 });
+  world.map.labels.push({ x: spec.x, z: spec.z, text: 'ห้องน้ำร้าง' });
+  B.chunkOverride = null;
+}

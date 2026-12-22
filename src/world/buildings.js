@@ -15,6 +15,7 @@ const WALLS = {
   lime: ['limeWin', 'limePlain', 'limeVent'],
   cream: ['creamWin', 'creamPlain', 'creamPlain'],
   white: ['whiteWin', 'white', 'white'],
+  sky: ['skyWin', 'skyPlain', 'skyVent'],
   blue: ['blueWin', 'bluePlain', 'bluePlain']
 };
 
@@ -310,8 +311,9 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     fans();
   } else if (type === 'office' || type === 'teachers') {
     const n = type === 'teachers' ? 6 : 4;
-    for (let i = 0; i < n; i++) {
-      const dx = rx0 + 1.4 + (i % 3) * 2.2, dz = zf + 1.6 + Math.floor(i / 3) * 2.6;
+    const cols = rx1 - rx0 < 7.4 ? 2 : 3;
+    for (let i = 0; i < Math.min(n, cols * 2); i++) {
+      const dx = rx0 + 1.4 + (i % cols) * 2.2, dz = zf + 1.6 + Math.floor(i / cols) * 2.6;
       officeDesk(B, dx, y0, dz, Math.PI);
       rec.seats.push(seatRecord(B, dx, y0, dz + 0.65, Math.PI));
     }
@@ -359,11 +361,13 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     B.plane(signMat('ห้องคอมพิวเตอร์', { bg: '#0b1d4a', fg: '#7ed957', w: 512, h: 96 }), cx, y0 + 2.4, zBack - 0.09, 2.6, 0.5, { rot: Math.PI });
     fans();
   } else if (type === 'nurse') {
-    bed(B, rx0 + 1.2, y0, cz + 0.6, 0);
-    bed(B, rx0 + 2.8, y0, cz + 0.6, 0);
+    const bz = zBack - 1.25; // beds along the back wall, the middle of the room stays free
+    bed(B, rx0 + 1.2, y0, bz, 0);
+    bed(B, rx0 + 2.8, y0, bz, 0);
     cabinet(B, rx1 - 0.6, y0, zBack - 0.5, Math.PI);
     B.plane(signMat('+', { bg: '#fff', fg: '#e5383b', w: 128, h: 128, border: '' }), rx1 - 0.09, y0 + 2.1, cz, 0.5, 0.5, { rot: -Math.PI / 2 });
-    rec.seats.push(seatRecord(B, rx0 + 1.2, y0, cz + 0.6, 0));
+    bench(B, rx0 + 0.5, y0, zf + 1.5, Math.PI / 2, 1.8);
+    rec.seats.push(seatRecord(B, rx0 + 0.55, y0, zf + 1.2, Math.PI / 2), seatRecord(B, rx0 + 0.55, y0, zf + 1.9, Math.PI / 2));
     fans();
   } else if (type === 'music' && rec.id === 'dance') {
     // Thai dance room: practice floor, long mirror, headdress stand, teacher's desk
@@ -635,27 +639,6 @@ export function shed(B, spec) {
   B.geo(spec.roofMat || MT.roofWhite, g, { lx: 0, ly: (h0 + h1) / 2 + 0.05, lz: 0, cast: true });
   if (spec.sign) B.plane(signMat(spec.sign, { bg: '#1338a8', fg: '#fff', w: 512, h: 96 }), 0, h0 - 0.3, -d / 2 + 0.05, 3.2, 0.6, { rot: Math.PI });
   B.chunkOverride = null;
-}
-
-// Thai-style sala with steep orange roof (seen in school photos)
-export function sala(B, spec) {
-  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
-  const w = spec.w ?? 4, d = spec.d ?? 3;
-  B.box(MT.white, 0, 0.25, 0, w + 0.4, 0.5, d + 0.4, { collide: true, tag: 'floor' });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(MT.woodDark, sx * (w / 2 - 0.15), 0.5 + 1.4, sz * (d / 2 - 0.15), 0.2, 2.8, 0.2, { collide: 'wall', cast: true });
-  const roof = gableRoofGeo(w + 1.2, d + 1.4, 2.4, 1.0);
-  B.geo(MT.roofOrange, roof, { lx: 0, ly: 3.3, lz: 0, cast: true });
-  // gable ends with gold trim + chofa
-  for (const sx of [-1, 1]) {
-    B.box(MT.gold, sx * (w / 2 + 0.62), 3.3 + 1.2, 0, 0.08, 0.12, d + 1.6);
-    const chofa = new THREE.ConeGeometry(0.12, 0.7, 6);
-    B.geo(MT.gold, chofa, { lx: sx * (w / 2 + 0.62), ly: 3.3 + 2.6, lz: 0 });
-  }
-  if (spec.sign) {
-    B.box(MT.woodDark, 0, 1.6, 0, w - 0.6, 1.2, 0.12, { collide: 'wall' });
-    B.plane(signMat(spec.sign, { bg: '#1338a8', fg: '#ffd21f', w: 1024, h: 256, sub: spec.sub || '', border: '#ffd21f' }), 0, 1.6, -0.07, w - 0.8, 1.05, { rot: Math.PI });
-    B.plane(signMat(spec.sign, { bg: '#1338a8', fg: '#ffd21f', w: 1024, h: 256, sub: spec.sub || '', border: '#ffd21f' }), 0, 1.6, 0.07, w - 0.8, 1.05);
-  }
 }
 
 // Open sitting pavilion (ศาลาไว้นั่ง): columns, gable roof, benches along both sides.

@@ -8,6 +8,7 @@ import { DAYS, DAY_COLORS } from '../game/clock.js';
 import { FONT } from '../world/textures.js';
 
 const MAP_SCALE = 2; // px per metre for the pre-rendered map
+const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -100, z1: 100 };
 const proj = new THREE.Vector3();
 
 export class HUD {
@@ -305,8 +306,11 @@ export class HUD {
     const W = cv.width, H = cv.height;
     const g = cv.getContext('2d');
     const mc = this.mapCanvas;
-    const sc = Math.min(W / mc.width, H / mc.height);
-    const ox = (W - mc.width * sc) / 2, oy = (H - mc.height * sc) / 2;
+    // the school fills the screen; `mapFar` shows the road, the villages and the temple too
+    const near = !this.mapFar, V = near ? SCHOOL_VIEW : BOUNDS;
+    const sc = Math.min(W / (V.x1 - V.x0), H / (V.z1 - V.z0)) / MAP_SCALE;
+    const mid = (a, b, c, full) => { const o = c / 2 - ((a + b) / 2) * MAP_SCALE * sc; return full * sc <= c ? (c - full * sc) / 2 : clamp(o, c - full * sc, 0); };
+    const ox = mid(V.x0 - BOUNDS.x0, V.x1 - BOUNDS.x0, W, mc.width), oy = mid(V.z0 - BOUNDS.z0, V.z1 - BOUNDS.z0, H, mc.height);
     g.fillStyle = '#1d2a1d'; g.fillRect(0, 0, W, H);
     g.drawImage(mc, ox, oy, mc.width * sc, mc.height * sc);
     const toS = (x, z) => [ox + this.mapTx(x) * sc, oy + this.mapTz(z) * sc];
@@ -315,14 +319,31 @@ export class HUD {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const labels = [...G.world.map.labels];
     for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'shed', 'roadshop', 'temple', 'futsal', 'sala'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
-    const seen = new Set();
+    // each name goes as near its place as it can without covering another name
+    // or an icon; one that had to move gets a thin line back to the place
+    const seen = new Set(), fs = clamp(7 * sc, 11 * cv.width / (cv.clientWidth || cv.width), 13 * cv.width / (cv.clientWidth || cv.width)), h = fs * 1.25, taken = [];
+    for (const b of [...this.blips, this.objTarget].filter((q) => q && (q.icon || q === this.objTarget))) { const [x, y] = toS(b.x, b.z); taken.push([x - 10, y - 10, x + 10, y + 10]); }
+    const over = (a) => { let s = 0; for (const b of taken) { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), v = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w > 0 && v > 0) s += w * v; } return s; };
+    g.font = `bold ${fs}px ${FONT}`;
+    const put = [];
     for (const l of labels) {
       if (seen.has(l.text + Math.round(l.x / 30))) continue;
       seen.add(l.text + Math.round(l.x / 30));
       const [x, y] = toS(l.x, l.z);
-      g.font = `bold ${Math.max(11, 7 * sc)}px ${FONT}`;
-      g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(l.text, x, y); g.fillStyle = '#fff'; g.fillText(l.text, x, y);
+      if (x < 0 || y < 0 || x > W || y > H) continue;
+      const hw = g.measureText(l.text).width / 2 + 2;
+      let best = null;
+      for (let k = 0; k <= 7; k++) for (const s of k ? [-1, 1] : [1]) for (const u of [0, -0.5, 0.5, -1, 1, -1.5, 1.5]) {
+        const cx = x + u * (hw + 8), cy = y + s * k * h * 0.5, box = [cx - hw, cy - h / 2, cx + hw, cy + h / 2];
+        const cost = over(box) * 4 + Math.hypot(cx - x, (cy - y) * 1.2) + (box[0] < 0 || box[2] > W || box[1] < 0 || box[3] > H ? 1e4 : 0);
+        if (!best || cost < best.cost) best = { cost, cx, cy, box };
+      }
+      taken.push(best.box); put.push({ l, x, y, ...best });
     }
+    g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.75)';
+    for (const q of put) if (q.x < q.box[0] || q.x > q.box[2] || q.y < q.box[1] - 3 || q.y > q.box[3] + 3) { g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(clamp(q.x, q.box[0], q.box[2]), clamp(q.y, q.box[1], q.box[3])); g.stroke(); }
+    g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.85)';
+    for (const q of put) { g.strokeText(q.l.text, q.cx, q.cy); g.fillStyle = '#fff'; g.fillText(q.l.text, q.cx, q.cy); }
     for (const b of this.blips) { const [x, y] = toS(b.x, b.z); this.drawBlip(g, x, y, b); }
     if (this.objTarget) { const [x, y] = toS(this.objTarget.x, this.objTarget.z); this.drawBlip(g, x, y, { color: '#ffd21f', icon: '●', big: true }); }
     if (this.waypoint) { const [x, y] = toS(this.waypoint.x, this.waypoint.z); this.drawBlip(g, x, y, { color: '#c86bff', icon: '▼', big: true }); }

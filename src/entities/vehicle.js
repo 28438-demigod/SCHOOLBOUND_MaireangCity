@@ -291,7 +291,7 @@ export class Vehicles {
       G.conduct.report('steal', v.pos, {});
       G.hud.subtitle('ชาวบ้าน', 'เฮ้ย! รถพี่นะนั่น!', 2.5);
     }
-    if (v.owner === 'student' || (!v.owner && v.parked)) G.conduct.report('borrow', v.pos, { vehicle: v });
+    if (!v.borrowed && (v.owner === 'student' || (!v.owner && v.parked)) && G.conduct.report('borrow', v.pos, { vehicle: v })) v.borrowed = true;
     player.vehicle = v;
     v.driver = player;
     v.parked = false;
@@ -381,7 +381,13 @@ export class Vehicles {
     const c = G.world.campus;
     if (v.kind !== 'bicycle' && Math.abs(v.speed) > 7 && v.pos.x > c.x0 && v.pos.x < c.x1 && v.pos.z > c.z0 && v.pos.z < c.zAt(v.pos.x)) {
       v.speedT = (v.speedT || 0) + dt;
-      if (v.speedT > 1.5) { v.speedT = -6; G.conduct.report('speeding', v.pos, {}); }
+      // the first time a teacher only shouts; keep going like that and it counts
+      if (v.speedT > 1.5) {
+        const warned = G.time - (this.speedWarn ?? -1e9) < 90;
+        v.speedT = warned ? -6 : -5;
+        if (warned) G.conduct.report('speeding', v.pos, {});
+        else { const w = G.npcs.witnesses(v.pos.x, v.pos.y, v.pos.z); if (w.length) { this.speedWarn = G.time; w[0].say('ขับช้า ๆ หน่อย! ในโรงเรียนนะ!'); G.hud.subtitle(w[0].name, 'ขับช้า ๆ หน่อย! ในโรงเรียนนะ!', 3); } }
+      }
     }
     // keep the player attached
     const s = v.seatWorld();

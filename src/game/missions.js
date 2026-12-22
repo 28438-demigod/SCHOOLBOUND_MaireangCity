@@ -464,7 +464,7 @@ async function notebookMission(c) {
   // on the table in front of a seat
   const onTable = (room, i, top) => { const r = G.world.rooms.get(room), st = r.seats[i] || r.seats[0]; return [st.x + Math.sin(st.h) * 0.65, st.y + top, st.z + Math.cos(st.h) * 0.65]; };
   const spots = [
-    { name: 'ศาลา', p: [-26, 0.95, -27.6] },
+    { name: 'ศาลา', p: [G.world.spots.sala[0], G.world.spots.sala[1] + 0.77, G.world.spots.sala[2] - 1.5] },
     { name: 'ห้องสมุด', p: onTable('library', 2, 0.79) },
     { name: 'โรงอาหาร', p: onTable('canteen', 6, 0.75) }
   ];
@@ -551,7 +551,7 @@ async function snackMission(c) {
     const w = G.npcs.witnesses(pos.x, pos.y, pos.z, G.player.crouching ? 14 : 22);
     if (w.length) {
       seenT += dt;
-      if (seenT > 0.6) { w[0].say('นี่! ออกมาทำไหรตอนคาบเรียน!'); G.conduct.stars = Math.max(G.conduct.stars, 1); c.m.fail(`${w[0].name} เห็นคุณ!`); }
+      if (seenT > 0.6) { w[0].say('นี่! ออกมาทำไหรตอนคาบเรียน!'); c.m.fail(`${w[0].name} เห็นคุณ!`); }
     } else seenT = Math.max(0, seenT - dt);
   });
   const rs = G.world.spots.roadShop;

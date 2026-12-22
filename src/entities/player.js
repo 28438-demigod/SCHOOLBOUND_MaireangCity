@@ -60,10 +60,11 @@ export class Player {
     this.pos.set(x, y, z); this.vel.set(0, 0, 0);
     this.yaw = this.heading = yaw; this.pitch = 0;
     this.seat = null; this.onGround = true; this.minVy = 0;
-    this.model.clearModes();
+    this.model.clearModes(); this.down = false;
   }
 
   get eyeHeight() {
+    if (this.down) return 0.45;
     if (this.seat) return 1.12;
     if (this.climb) { const u = Math.min(1, this.climb.t / this.climb.dur); return EYE - (this.climb.kind === 'vault' ? 0.3 : 0.5) * Math.sin(Math.PI * u); }
     return this.crouching ? 1.05 : EYE;
@@ -90,13 +91,17 @@ export class Player {
     if (cb) cb();
   }
 
-  damage(n, why = '') {
+  // `by`: the teacher who landed the blow (see npc.js chaseStep)
+  damage(n, why = '', by = null) {
     if (n <= 0 || this.health <= 0) return;
     this.health = Math.max(0, this.health - n);
     this.shake = Math.min(1, this.shake + n / 40);
     G.audio.hit();
     G.hud && G.hud.flashDamage();
-    if (this.health <= 0) G.conduct && G.conduct.faint(why);
+    if (this.health <= 0 && G.conduct) {
+      const cop = by || G.conduct.arrester();
+      if (cop && G.conduct.stars > 0) G.conduct.caught(cop); else G.conduct.faint(why);
+    }
   }
 
   update(dt) {

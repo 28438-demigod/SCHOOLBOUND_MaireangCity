@@ -466,7 +466,11 @@ if (o.skirt) {
       if (u >= 1) this.punch = null;
       else {
         const ext = u < 0.32 ? sstep(0, 0.32, u) : 1 - sstep(0.45, 1, u);
-        if (pu.kind === 'kick') {
+        if (pu.kind === 'swing') { // a stick: up over the head, then down
+          const up = u < 0.5 ? sstep(0, 0.34, u) : 1 - sstep(0.5, 0.66, u), dn = u < 0.5 ? 0 : sstep(0.5, 0.66, u) * (1 - sstep(0.78, 1, u));
+          aR = lerp(lerp(aR, -2.75, up), -1.15, dn); fR = lerp(lerp(fR, -1.15, up), -0.12, dn); zR = lerp(zR, 0.05, Math.max(up, dn));
+          spX = lerp(lerp(spX, -0.16, up), 0.3, dn); spY = lerp(lerp(spY, -0.2, up), 0.22, dn);
+        } else if (pu.kind === 'kick') {
           thR = lerp(thR, -1.55, ext); shR = lerp(shR, 0.12, ext); thL = lerp(thL, 0.15, ext);
           spX = lerp(spX, -0.28, ext); aL = lerp(aL, -0.9, ext); aR = lerp(aR, 0.2, ext); zR = lerp(zR, -0.6, ext);
         } else {

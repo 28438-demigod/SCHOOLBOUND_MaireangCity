@@ -297,8 +297,9 @@ html, body {
   display: flex; align-items: center; justify-content: center;
 }
 .bigmap canvas { max-width: 96vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 0 0 3px rgba(255,255,255,.15); }
-.bigmap .legend { position: absolute; left: calc(16px + var(--safe-l)); top: 14px; font-size: 13px; line-height: 1.7; background: rgba(0,0,0,.6); padding: 8px 12px; border-radius: 8px; }
+.bigmap .legend { position: absolute; left: calc(16px + var(--safe-l)); bottom: 14px; pointer-events: none; font-size: 13px; line-height: 1.7; background: rgba(0,0,0,.6); padding: 8px 12px; border-radius: 8px; }
 .bigmap .close { position: absolute; right: calc(16px + var(--safe-r)); top: 14px; }
+.bigmap .zoom { position: absolute; right: calc(16px + var(--safe-r)); bottom: 14px; }
 
 /* ---------- menus (shop, dialog) ---------- */
 .menu {

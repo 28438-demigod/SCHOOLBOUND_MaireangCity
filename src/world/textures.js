@@ -128,6 +128,69 @@ export const T = {
     speckle(x, 256, 256, [170, 140, 100], 0.5, 0.06, 4);
     return texFromCanvas(c);
   }),
+  // old plaster: water streaks from the top, mould at the foot, bare patches
+  grime: () => cached('grime', () => {
+    const W = 512, H = 372, c = canvas(W, H), x = c.getContext('2d'), r = rng(23);
+    speckle(x, W, H, [196, 193, 176], 0.2, 0.02, 21);
+    for (let i = 0; i < 16; i++) { // paint gone, cement showing
+      const px = r() * W, py = r() * H, s = r.range(8, 36);
+      x.fillStyle = r.pick(['rgba(140,134,120,.4)', 'rgba(158,153,138,.45)', 'rgba(124,116,102,.3)']);
+      x.beginPath();
+      for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2, q = s * r.range(0.55, 1.1); x[k ? 'lineTo' : 'moveTo'](px + Math.cos(a) * q * 1.3, py + Math.sin(a) * q); }
+      x.closePath(); x.fill();
+    }
+    for (let i = 0; i < 70; i++) {
+      const sx = r() * W, len = r.range(0.2, 0.95) * H, sw = r.range(2, 13), g = x.createLinearGradient(0, 0, 0, len), a = r.range(0.08, 0.34);
+      g.addColorStop(0, `rgba(44,48,38,${a})`); g.addColorStop(0.5, `rgba(58,60,46,${a * 0.6})`); g.addColorStop(1, 'rgba(60,62,48,0)');
+      x.fillStyle = g; x.fillRect(sx, 0, sw, len);
+    }
+    const f = x.createLinearGradient(0, H, 0, H * 0.62);
+    f.addColorStop(0, 'rgba(52,62,36,.75)'); f.addColorStop(0.45, 'rgba(70,78,50,.32)'); f.addColorStop(1, 'rgba(70,78,50,0)');
+    x.fillStyle = f; x.fillRect(0, H * 0.6, W, H * 0.4);
+    for (let i = 0; i < 90; i++) { // mould creeping up in soft clumps
+      const mx = r() * W, my = H - Math.pow(r(), 2.4) * H * 0.42, m = r.range(6, 22);
+      for (let k = 0; k < 26; k++) { const q = Math.sqrt(r()) * m, a = r() * 6.28; x.fillStyle = `rgba(40,52,28,${r.range(0.05, 0.22)})`; x.fillRect(mx + Math.cos(a) * q * 1.4, my + Math.sin(a) * q, r.range(1, 4), r.range(1, 3.5)); }
+    }
+    return texFromCanvas(c);
+  }),
+  rust: () => cached('rust', () => {
+    const c = canvas(256, 256), x = c.getContext('2d'), r = rng(8);
+    speckle(x, 256, 256, [104, 96, 104], 0.35, 0.03, 12);
+    for (let i = 0; i < 90; i++) { const px = r() * 256, w = r.range(3, 16), y = r() * 256, h = r.range(20, 140); x.fillStyle = `rgba(${r.pick(['126,72,40', '98,56,36', '150,92,52', '58,54,62'])},${r.range(0.12, 0.42)})`; x.fillRect(px, y, w, h); }
+    for (let i = 0; i < 256; i += 16) { x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(i, 0, 3, 256); x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(i + 7, 0, 3, 256); }
+    return texFromCanvas(c);
+  }),
+  gravel: () => cached('gravel', () => {
+    const c = canvas(256, 256), x = c.getContext('2d'), r = rng(41);
+    speckle(x, 256, 256, [203, 189, 160], 0.22, 0.05, 14);
+    for (let i = 0; i < 2600; i++) { const v = r.range(0.62, 1.16); x.fillStyle = `rgba(${(200 * v) | 0},${(186 * v) | 0},${(160 * v) | 0},.75)`; x.fillRect(r() * 256, r() * 256, r.range(1, 3), r.range(1, 2.4)); }
+    return texFromCanvas(c);
+  }),
+  // long grass and creepers for places nobody looks after
+  weed: () => cached('weed', () => {
+    const c = canvas(128, 128), x = c.getContext('2d'), r = rng(5);
+    for (let i = 0; i < 46; i++) {
+      const bx = r.range(18, 110), tip = bx + r.range(-34, 34), h = r.range(46, 124), g = r.range(0.7, 1.15);
+      x.fillStyle = `rgb(${(92 * g) | 0},${(116 * g) | 0},${(48 * g) | 0})`;
+      x.beginPath(); x.moveTo(bx - 2.6, 128); x.quadraticCurveTo(bx, 128 - h * 0.6, tip, 128 - h); x.quadraticCurveTo(bx + 4, 128 - h * 0.5, bx + 3, 128); x.fill();
+    }
+    return texFromCanvas(c, { repeat: false });
+  }),
+  creeper: () => cached('creeper', () => {
+    const c = canvas(256, 256), x = c.getContext('2d'), r = rng(9);
+    for (let v = 0; v < 9; v++) {
+      let px = r.range(10, 246), py = 256; const top = r.range(10, 190);
+      x.strokeStyle = 'rgb(74,62,40)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py);
+      const pts = [];
+      while (py > top) { px += r.range(-9, 9); py -= r.range(6, 11); x.lineTo(px, py); pts.push([px, py]); }
+      x.stroke();
+      for (const [lx, ly] of pts) for (let k = 0; k < 3; k++) {
+        const g = r.range(0.65, 1.2); x.fillStyle = `rgb(${(66 * g) | 0},${(98 * g) | 0},${(40 * g) | 0})`;
+        x.beginPath(); x.ellipse(lx + r.range(-11, 11), ly + r.range(-7, 7), r.range(3, 7), r.range(2.5, 5), r() * 3, 0, 7); x.fill();
+      }
+    }
+    return texFromCanvas(c, { repeat: false });
+  }),
   laterite: () => cached('laterite', () => {
     const c = canvas(256, 256), x = c.getContext('2d');
     speckle(x, 256, 256, [222, 205, 170], 0.35, 0.03, 9);

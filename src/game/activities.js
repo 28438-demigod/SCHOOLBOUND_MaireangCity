@@ -13,7 +13,7 @@ import { saveGame } from './state.js';
 import { roadZAt } from '../world/campus.js';
 
 const ROAD_SHOP = [['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
-const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
+const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['บ๊วยจอมพลัง', 5, 3], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
 const OUTFIT_SHOP = [['activity', 180], ['scout', 350], ['casual', 500]];
 
 export class Activities {
@@ -57,6 +57,26 @@ export class Activities {
     const nurse = W.rooms.get('nurse');
     I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูอารมทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
       G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูอารม', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
+    } });
+    // ---------- ศาลาพระ: once a day
+    const ph = W.spots.phra;
+    I.add({ x: ph.front[0], y: ph.front[1], z: ph.front[2], r: 1.9, label: 'ไหว้พระ', when: () => !G.conduct.stars && this.prayed !== G.clock.day, run: () => {
+      this.prayed = G.clock.day;
+      const p = G.player;
+      p.yaw = p.heading = ph.h; p.stamina = 100;
+      G.state.conduct = Math.min(100, G.state.conduct + 1);
+      G.audio.success();
+      G.hud.notify('🙏 ไหว้พระแล้ว ใจสงบขึ้น · ความประพฤติ +1');
+    } });
+    // ---------- the students who sit by the toilet beside the gym share their sweets
+    const wc = W.rooms.get('backwc');
+    I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => !G.conduct.stars && Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
+      const n = this.plumFriend();
+      this.plumAt = G.clock.minute + G.clock.day * 1440;
+      G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3);
+      G.audio.pickup();
+      G.hud.subtitle(n.name, 'เอาไปเม็ดนึง บ๊วยจอมพลัง เปรี้ยวจี๊ด แรงมาเลย!', 3);
+      G.hud.notify('ได้<b>บ๊วยจอมพลัง</b> แรงเต็ม');
     } });
     // ---------- bulletin board
     I.add({ x: 46.5, y: 0, z: -8, r: 2, label: 'อ่านป้ายประกาศ', run: () => G.ui.panel(`
@@ -108,6 +128,7 @@ export class Activities {
   }
 
   vendorHere(id) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < 5; }
+  plumFriend() { return G.npcs.list.find((n) => n.den && n.present && n.state === 'sit' && n.pos.distanceTo(G.player.pos) < 5); }
   staffHere(id, d) { const n = G.npcs.get(id); return n && n.present && n.pos.distanceTo(G.player.pos) < d; }
   roomAt(pos) {
     for (const r of G.world.rooms.values()) if (r.bounds && inRoom(r, pos)) return r;
@@ -292,9 +313,9 @@ export class Activities {
     const roomPos = (id, dx = 0, dz = 0) => { const r = W.rooms.get(id); return r ? [r.center[0] + dx, r.center[1] + 0.9, r.center[2] + dz] : null; };
     const spots = [
       roomPos('music'), roomPos('library', 2, 1), roomPos('computer'), roomPos('lab'), roomPos('director'),
-      roomPos('guidance'), roomPos('supply'), roomPos('scout'), roomPos('home-ec'), roomPos('coop', -1),
-      [-26, 1.2, -27], [80.6, 1.3, 55.4], [76, 1.2, 64], [34, 1.0, -17.5], [-36, 1.0, -9], [-15, 2.2, -61.5],
-      [96, 1.0, 46], [56, 1.0, -88], [60, 1.0, 90], [300, 2.2, 72]
+      roomPos('guidance'), roomPos('supply'), roomPos('scout'), roomPos('home-ec'), roomPos('coop', 1.4),
+      ...[[-51, 20, 0.5], [80.8, 54.6], [76, 64, 0.5], [34, -17.5], [-36, -9, 0.5], [-15, -61.5, 1.6], // outdoors: [x, z, floor above the ground]
+        [96, 46], [49, -86], [60, 90], [301.3, 59.1, 1.4]].map(([x, z, f = 0]) => [x, G.physics.groundAt(x, z, G.terrain.h(x, z) + f + 0.2, 0.05) + 0.9, z])
     ].filter(Boolean);
     const shape = new THREE.Shape();
     shape.moveTo(0, -0.22); shape.quadraticCurveTo(0.2, 0, 0, 0.26); shape.quadraticCurveTo(-0.2, 0, 0, -0.22);

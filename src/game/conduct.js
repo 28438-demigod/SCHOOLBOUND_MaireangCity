@@ -1,24 +1,21 @@
-// "ระดับความผิด" — the school version of a wanted level. Teachers who witness
-// an offence add stars; discipline teachers chase; break line of sight to
-// cool off. Getting caught = BUSTED (ห้องฝ่ายปกครอง); health 0 = ห้องพยาบาล.
+// "ระดับความผิด" — the school version of a wanted level. Stars come only from
+// something the player does to somebody (hitting, running over, snatching a
+// vehicle, speeding on after a warning), never from missing a class or being
+// somewhere. Teachers chase and fight; break line of sight to cool off. Health
+// 0 with a teacher there = BUSTED (ห้องฝ่ายปกครอง), otherwise ห้องพยาบาล.
 import { G } from '../core/game.js';
 import { clamp } from '../core/util.js';
 import { pointInPoly } from '../entities/player.js';
 
 export const OFFENCES = {
-  shove: { label: 'ผลักเพื่อน', stars: 1, points: 3 },
-  shoveTeacher: { label: 'ทำร้ายครู', stars: 3, points: 15 },
   fight: { label: 'ชกต่อยเพื่อน', stars: 1, points: 4 },
   hitTeacher: { label: 'ทำร้ายครู', stars: 3, points: 15 },
+  resist: { label: 'สู้กับครู', stars: 1, points: 3, every: 12 },
   hitAdult: { label: 'ทำร้ายผู้อื่น', stars: 2, points: 8 },
   hit: { label: 'ขับรถชนคน', stars: 2, points: 10 },
   speeding: { label: 'ขับรถเร็วในโรงเรียน', stars: 1, points: 3 },
-  borrow: { label: 'แอบเอารถคนอื่น', stars: 1, points: 3 },
-  steal: { label: 'แย่งรถชาวบ้าน', stars: 2, points: 8 },
-  skip: { label: 'โดดเรียน', stars: 1, points: 2 },
-  escape: { label: 'หนีออกนอกโรงเรียน', stars: 2, points: 5 },
-  trespass: { label: 'เข้าห้องโดยไม่ได้รับอนุญาต', stars: 1, points: 2 },
-  roof: { label: 'ปีนที่สูงอันตราย', stars: 1, points: 2 }
+  borrow: { label: 'เอารถคนอื่นไปขี่', stars: 0, points: 1 },
+  steal: { label: 'แย่งรถชาวบ้าน', stars: 2, points: 8 }
 };
 
 export class Conduct {
@@ -32,7 +29,7 @@ export class Conduct {
     this.skipGrace = 0;
     this.busy = false;
     this.lineChecked = -1;
-    this.wasInside = true;
+    this.wasInside = null; // not looked at yet
   }
   get points() { return G.state.conduct; }
 
@@ -46,7 +43,7 @@ export class Conduct {
     if (!o || this.busy) return false;
     if (G.missions && G.missions.excused && G.missions.excused(type)) return false;
     const now = G.time;
-    if (this.cool[type] && now - this.cool[type] < 2.5) return false;
+    if (this.cool[type] && now - this.cool[type] < (o.every || 2.5)) return false;
     let w = opts.seen ? [opts.seen] : G.npcs.witnesses(pos.x, pos.y, pos.z);
     if (opts.victim) w = w.filter((n) => n !== opts.victim);
     if (!w.length) {
@@ -56,10 +53,10 @@ export class Conduct {
     this.cool[type] = now;
     const before = this.stars;
     this.stars = clamp(this.stars + o.stars, 0, 5);
-    this.unseen = 0;
+    if (o.stars) this.unseen = 0;
     G.state.conduct = Math.max(0, G.state.conduct - o.points);
     const t = w[0];
-    if (o.stars) t.sayRandom('chase');
+    if (o.stars) t.sayRandom('chase'); else if (o === OFFENCES.borrow) t.say('รถใครน่ะ? ใช้เสร็จแล้วเอามาคืนที่เดิมด้วยนะ');
     G.hud.notify(`<b>${t.name}</b> เห็น! ${o.label} <span style="color:#ff8a8a">−${o.points} คะแนนความประพฤติ</span>`, 'bad', 4);
     if (this.stars > before) { G.audio.whistle(); G.hud.flashStars(); }
     this.checkPoints();
@@ -87,32 +84,38 @@ export class Conduct {
       const seen = G.npcs.pursuers.some((n) => n.canSee) || (this.checkT <= 0 && G.npcs.witnesses(pos.x, pos.y, pos.z, 18).length > 0);
       if (seen) this.unseen = 0; else this.unseen += dt;
       this.seen = seen;
-      const need = 8 + this.stars * 5;
+      const need = 7 + this.stars * 4;
       if (this.unseen > need) this.clear();
     }
     if (this.checkT > 0) return;
     this.checkT = 0.6;
     const clock = G.clock;
     const min = clock.minute;
-    // leaving campus during school hours
+    // walking out of the gate during school hours: somebody calls after you
     const inside = this.inCampus(pos.x, pos.z);
-    if (!inside && this.wasInside && clock.isSchoolTime() && !clock.weekend) this.report('escape', pos);
+    const excused = (k) => !!(G.missions && G.missions.excused && G.missions.excused(k));
+    if (!inside && this.wasInside && clock.isSchoolTime() && !clock.weekend && !excused('escape')) {
+      const w = G.npcs.witnesses(pos.x, pos.y, pos.z);
+      if (w.length) w[0].say('ยังไม่เลิกเรียนนะ กลับเข้ามาก่อน!');
+    }
     this.wasInside = inside;
-    // truancy during class
+    // out of class: a teacher who sees it says so, and once per period it costs
+    // two points if the player is still out half a minute later. Never a star.
     const ph = clock.phase();
-    if (ph.period && !clock.weekend && min > ph.start + 6 && !(G.missions && G.missions.excused('skip'))) {
-      if (!this.inClassPlace(pos)) {
+    if (ph.period && !clock.weekend && min > ph.start + 6 && !this.stars && !excused('skip') && !this.inClassPlace(pos)) {
+      const key = clock.day + ph.id;
+      if (this.skipWarned !== key || (this.skipGrace && G.time > this.skipGrace)) {
         const w = G.npcs.witnesses(pos.x, pos.y, pos.z, 22);
-        if (w.length) {
-          if (this.skipWarned !== ph.id) {
-            this.skipWarned = ph.id;
-            this.skipGrace = G.time + 20;
-            w[0].say('นี่! คาบเรียนแล้ว ไปเข้าห้องเรียนเดี๋ยวนี้!');
-            G.hud.notify(`ครูเห็นคุณอยู่นอกห้องเรียน — ไป<b>${this.classPlaceName()}</b> ภายใน 20 วินาที`, 'bad', 5);
-          } else if (G.time > this.skipGrace) {
-            this.report('skip', pos, { seen: w[0] });
-            this.skipGrace = G.time + 30;
-          }
+        if (w.length && this.skipWarned !== key) {
+          this.skipWarned = key;
+          this.skipGrace = G.time + 30;
+          w[0].say(`คาบเรียนแล้ว ไป${this.classPlaceName(true)}ได้แล้วนะ`);
+        } else if (w.length) {
+          this.skipGrace = 0;
+          G.state.conduct = Math.max(0, G.state.conduct - 2);
+          w[0].say('ยังไม่เข้าเรียนอีกหรือ ครูจดชื่อไว้แล้วนะ');
+          G.hud.notify('ไม่เข้าเรียนคาบนี้ <span style="color:#ff8a8a">−2 คะแนนความประพฤติ</span>', 'bad', 3);
+          this.checkPoints();
         }
       }
     }
@@ -130,12 +133,12 @@ export class Conduct {
     }
   }
 
-  classPlaceName() {
+  classPlaceName(short = false) {
     const sr = G.clock.subjectRoom();
     if (sr === 'field') return 'สนามฟุตบอล (วิชาพละ)';
     if (sr === 'recycle') return 'ธนาคารขยะ 3R';
     const r = G.world.rooms.get(sr === 'm41' ? 'm41' : sr);
-    return r ? `${r.name} (${r.buildingName} ชั้น ${r.floor + 1})` : 'ห้องเรียน';
+    return !r ? 'ห้องเรียน' : short ? r.name.replace(/^ม\./, 'ห้อง ม.') : `${r.name} (${r.buildingName} ชั้น ${r.floor + 1})`;
   }
 
   inClassPlace(pos) {
@@ -147,12 +150,21 @@ export class Conduct {
     return r ? inRoom(r, pos) : true;
   }
 
+  // the teacher who is there when the player's health runs out, if any
+  arrester() {
+    const p = G.player;
+    return this.stars > 0 ? G.npcs.pursuers.find((n) => n.canSee && n.state === 'chase' && n.pos.distanceTo(p.pos) < 9) || null : null;
+  }
+
+  // beaten (health 0) by the teachers who are after the player
   caught(by) {
     if (this.busy || this.stars === 0) return;
     this.busy = true;
     const p = G.player;
     p.control = false;
     if (p.vehicle) G.vehicles.exit(p);
+    if (p.seat) p.stand();
+    p.model.set('fall', true); p.down = true;
     G.state.stats.busted++;
     const extra = 3 + this.stars * 2;
     G.state.conduct = Math.max(0, G.state.conduct - extra);
@@ -165,6 +177,7 @@ export class Conduct {
       const r = G.world.rooms.get('discipline');
       const n = G.world.nav.nodes[r.nodes.corr];
       p.spawn(n.x, n.y, n.z, Math.PI);
+      p.health = 100; p.stamina = 100;
       G.clock.advance(40);
       const d0 = G.npcs.get('d0');
       if (d0) { d0.state = 'idle'; d0.goalKey = ''; }
@@ -182,6 +195,8 @@ export class Conduct {
     const p = G.player;
     p.control = false;
     if (p.vehicle) G.vehicles.exit(p);
+    if (p.seat) p.stand();
+    p.model.set('fall', true); p.down = true;
     G.state.stats.fainted++;
     G.audio.fail();
     G.hud.banner('หมดสติ!', why ? `สาเหตุ: ${why}` : 'ตื่นมาอีกทีที่ห้องพยาบาล', { fail: true, time: 3.2 });

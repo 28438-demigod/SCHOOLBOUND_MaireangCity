@@ -213,7 +213,7 @@ export class UI {
     this.panel(html + `
       <h3>เป้าหมาย</h3>
       <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>
-      <p>⭐ <b>ระดับความผิด</b>: ถ้าครูเห็นคุณทำผิด (ต่อยเพื่อน โดดเรียน ขับรถเร็ว ฯลฯ) จะได้ดาว และครูฝ่ายปกครองจะตามจับ — หลบให้พ้นสายตาจนดาวหาย</p>
+      <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย</p>
       <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>`,
     { title: 'วิธีเล่น', name: 'help', buttons: [{ label: 'เข้าใจแล้ว', onClick: () => { if (back) { back(); return true; } } }] });
   }
@@ -242,7 +242,14 @@ export class UI {
       <span style="color:#5a96ff">●</span> ครู · <span style="color:#ff3b3b">●</span> ครูที่ตามจับ<br>${G.touch ? 'แตะ' : 'คลิก'}บนแผนที่เพื่อปักหมุดจุดหมาย`);
     const close = el('button', 'btn small close', 'ปิด ✕');
     close.onclick = () => this.close();
-    wrap.append(legend, close);
+    // the wide map opens first when the player or the goal is off campus
+    const at = [G.player.vehicle ? G.player.vehicle.pos : G.player.pos, G.hud.objTarget, G.hud.waypoint].filter(Boolean);
+    G.hud.mapFar = at.some((q) => Math.abs(q.x) > 110 || Math.abs(q.z) > 98);
+    const zoom = el('button', 'btn small zoom');
+    const zl = () => { zoom.textContent = G.hud.mapFar ? '🔍 ในโรงเรียน' : '🔍 ดูทั้งหมด'; };
+    zoom.onclick = () => { G.hud.mapFar = !G.hud.mapFar; zl(); G.audio.click(); };
+    zl();
+    wrap.append(legend, zoom, close);
     cv.addEventListener('click', (e) => {
       const r = cv.getBoundingClientRect();
       const sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height;
