@@ -208,7 +208,8 @@ export class Humanoid {
     mesh.frustumCulled = true;
     this.mesh = mesh;
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0 };
+    this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
     this.target = { ...this.blend };
     this.speed = 0;
     this.t = Math.random() * 10;
@@ -221,35 +222,34 @@ export class Humanoid {
   update(dt, speed) {
     const b = this.bones, J = this.J, H = this.H;
     this.t += dt;
-    for (const k in this.blend) this.blend[k] = damp(this.blend[k], this.target[k], 8, dt);
+    for (const k in this.blend) this.blend[k] = damp(this.blend[k], this.target[k], k === 'air' ? 12 : 8, dt);
     this.speed = damp(this.speed, speed, 10, dt);
     const sp = this.speed;
     const moving = clamp(sp / 1.2, 0, 1);
     this.phase += dt * sp * 4.4 / (H / 1.7);
     const ph = this.phase;
     const run = clamp((sp - 2.2) / 2.5, 0, 1);
-    const amp = (0.38 + run * 0.4) * moving;
-    const sit = this.blend.sit, ride = this.blend.ride, fall = this.blend.fall;
+    const air = this.blend.air;
+    const amp = (0.38 + run * 0.4) * moving * (1 - air);
+    const sit = this.blend.sit, ride = this.blend.ride, fall = this.blend.fall, crouch = this.blend.crouch;
     const still = 1 - Math.max(sit, ride, fall);
     const s = Math.sin(ph), c = Math.cos(ph);
     // legs
     const legL = s * amp * still, legR = -s * amp * still;
-    b.thighL.rotation.set(legL - sit * 1.55 - ride * 1.15 - this.blend.crouch * 1.1, 0, ride * 0.18);
-    b.thighR.rotation.set(legR - sit * 1.55 - ride * 1.15 - this.blend.crouch * 1.1, 0, -ride * 0.18);
+    let thL = legL - sit * 1.55 - ride * 1.15 - crouch * 1.1, thR = legR - sit * 1.55 - ride * 1.15 - crouch * 1.1;
     const kneeL = Math.max(0, Math.sin(ph - 1.2)) * amp * 1.6 * still;
     const kneeR = Math.max(0, Math.sin(ph + Math.PI - 1.2)) * amp * 1.6 * still;
-    b.shinL.rotation.set(kneeL + sit * 1.55 + ride * 1.25 + this.blend.crouch * 2.0, 0, 0);
-    b.shinR.rotation.set(kneeR + sit * 1.55 + ride * 1.25 + this.blend.crouch * 2.0, 0, 0);
+    let shL = kneeL + sit * 1.55 + ride * 1.25 + crouch * 2.0, shR = kneeR + sit * 1.55 + ride * 1.25 + crouch * 2.0;
     // hips height
     const bob = Math.abs(c) * 0.025 * moving * still * (1 + run);
-    const sitDrop = sit * (J.hip - 0.47 * (H / 1.7)) + ride * (J.hip - 0.72) * 0 + this.blend.crouch * 0.32 * (H / 1.7);
-    b.hips.position.y = J.hip + bob - sitDrop;
+    const sitDrop = sit * (J.hip - 0.47 * (H / 1.7)) + crouch * 0.32 * (H / 1.7);
+    let hipY = J.hip + bob - sitDrop;
     // torso
     const breathe = Math.sin(this.t * 1.8) * 0.012;
-    b.spine.rotation.set(run * 0.22 * still + breathe + ride * 0.25 + this.blend.phone * 0.12 + this.blend.crouch * 0.3, s * 0.07 * moving * still, 0);
-    b.head.rotation.set(-run * 0.12 - this.blend.phone * 0.4 + this.blend.eat * 0.0, this.lookYaw || 0, 0);
+    let spX = run * 0.22 * still + breathe + ride * 0.25 + this.blend.phone * 0.12 + crouch * 0.3, spY = s * 0.07 * moving * still;
+    let headX = -run * 0.12 - this.blend.phone * 0.4;
     // arms
-    const armAmp = (0.35 + run * 0.6) * moving * still;
+    const armAmp = (0.35 + run * 0.6) * moving * still * (1 - air);
     let aL = -s * armAmp, aR = s * armAmp;
     let fL = -0.15 - run * 1.1 * moving, fR = -0.15 - run * 1.1 * moving;
     let zL = 0.07, zR = -0.07;
@@ -264,6 +264,78 @@ export class Humanoid {
     aR = lerp(aR, -0.7, phone); fR = lerp(fR, -1.3, phone); aL = lerp(aL, -0.5, phone); fL = lerp(fL, -1.2, phone);
     aR = lerp(aR, -1.5, point); fR = lerp(fR, 0, point);
     if (cheer > 0.01) { zL = lerp(zL, 2.7, cheer); zR = lerp(zR, -2.7, cheer); fL = lerp(fL, -0.3 + Math.sin(this.t * 10) * 0.3, cheer); fR = lerp(fR, -0.3 - Math.sin(this.t * 10) * 0.3, cheer); aL = lerp(aL, 0, cheer); aR = lerp(aR, 0, cheer); }
+
+    // ---- jumping: knees tuck on the way up, legs reach down before landing
+    if (air > 0.01) {
+      const v = clamp(this.airV || 0, -1, 1), up = Math.max(0, v), down = Math.max(0, -v);
+      thL = lerp(thL, -0.95 - up * 0.35 + down * 0.45, air); thR = lerp(thR, -0.2 - up * 0.2 + down * 0.1, air);
+      shL = lerp(shL, 1.35 + up * 0.4 - down * 0.7, air); shR = lerp(shR, 0.75 + up * 0.3 - down * 0.4, air);
+      aL = lerp(aL, -0.55 - up * 0.5, air); aR = lerp(aR, -0.3 - up * 0.6, air);
+      zL = lerp(zL, 0.5 + down * 0.3, air); zR = lerp(zR, -0.5 - down * 0.3, air);
+      fL = lerp(fL, -0.7, air); fR = lerp(fR, -0.7, air);
+      spX = lerp(spX, 0.1 + down * 0.08, air);
+    }
+    // ---- landing: a quick knee bend that springs back
+    if (this.landDip > 0.001) {
+      const ld = this.landDip;
+      this.landDip = Math.max(0, ld - dt * 3.2);
+      const k = Math.sin(Math.min(1, ld) * Math.PI * 0.5) * (this.landAmt || 0.5);
+      hipY -= 0.17 * (H / 1.7) * k; thL -= 0.75 * k; thR -= 0.75 * k; shL += 1.45 * k; shR += 1.45 * k;
+      spX += 0.35 * k; aL -= 0.35 * k; aR -= 0.35 * k; zL += 0.25 * k; zR -= 0.25 * k;
+    }
+    // ---- climbing over a wall / ledge: reach up, pull, swing the legs over
+    if (this.climbT != null) {
+      const t = this.climbT, k1 = sstep(0, 0.42, t), k2 = sstep(0.38, 0.95, t), vault = this.climbKind === 'vault';
+      const reach = vault ? -1.7 : -2.75;
+      aL = lerp(lerp(aL, reach, k1), -0.35, k2); aR = lerp(lerp(aR, reach + 0.12, k1), -0.45, k2);
+      fL = lerp(lerp(fL, -0.25, k1), -0.1, k2); fR = lerp(lerp(fR, -0.3, k1), -0.1, k2);
+      zL = lerp(zL, 0.18, k1); zR = lerp(zR, -0.18, k1);
+      thL = lerp(lerp(thL, vault ? -0.9 : -1.35, k1), -1.45, k2); shL = lerp(lerp(shL, 1.7, k1), vault ? 0.6 : 2.0, k2);
+      thR = lerp(lerp(thR, -0.15, k1), vault ? -1.3 : -1.25, k2); shR = lerp(lerp(shR, 0.45, k1), vault ? 0.7 : 2.1, k2);
+      spX = lerp(spX, 0.35 + 0.3 * k2, Math.max(k1, 1 - (1 - k2)));
+      headX = lerp(headX, -0.25 + 0.4 * k2, k1);
+      if (vault) spY = lerp(spY, 0.35, k2 * (1 - sstep(0.85, 1, t)));
+    }
+    // ---- fists up (after a punch, or while brawling)
+    const guard = this.blend.guard;
+    if (guard > 0.01) {
+      aL = lerp(aL, -1.1, guard); aR = lerp(aR, -1.1, guard); fL = lerp(fL, -2.0, guard); fR = lerp(fR, -2.0, guard);
+      zL = lerp(zL, -0.28, guard); zR = lerp(zR, 0.28, guard); spX = lerp(spX, 0.12, guard);
+    }
+    // ---- punch / kick (side: 1 right, -1 left)
+    const pu = this.punch;
+    if (pu) {
+      pu.t += dt;
+      const u = pu.t / pu.dur;
+      if (u >= 1) this.punch = null;
+      else {
+        const ext = u < 0.32 ? sstep(0, 0.32, u) : 1 - sstep(0.45, 1, u);
+        if (pu.kind === 'kick') {
+          thR = lerp(thR, -1.55, ext); shR = lerp(shR, 0.12, ext); thL = lerp(thL, 0.15, ext);
+          spX = lerp(spX, -0.28, ext); aL = lerp(aL, -0.9, ext); aR = lerp(aR, 0.2, ext); zR = lerp(zR, -0.6, ext);
+        } else {
+          if (pu.side > 0) { aR = lerp(aR, -1.6, ext); fR = lerp(fR, -0.06, ext); zR = lerp(zR, 0.02, ext); }
+          else { aL = lerp(aL, -1.6, ext); fL = lerp(fL, -0.06, ext); zL = lerp(zL, -0.02, ext); }
+          spY = lerp(spY, pu.side * 0.26, ext); spX = lerp(spX, 0.15, ext);
+          if (pu.side > 0) thL = lerp(thL, -0.25, ext); else thR = lerp(thR, -0.25, ext);
+        }
+      }
+    }
+    // ---- taking a hit: snap back
+    if (this.hitT > 0) {
+      this.hitT -= dt;
+      const h = Math.min(1, this.hitT / 0.3);
+      spX = lerp(spX, -0.35, h); headX = lerp(headX, -0.4, h); spY = lerp(spY, (this.hitSide || 1) * 0.3, h);
+      aL = lerp(aL, 0.35, h); aR = lerp(aR, 0.3, h); zL = lerp(zL, 0.55, h); zR = lerp(zR, -0.55, h);
+    }
+
+    b.thighL.rotation.set(thL, 0, ride * 0.18);
+    b.thighR.rotation.set(thR, 0, -ride * 0.18);
+    b.shinL.rotation.set(shL, 0, 0);
+    b.shinR.rotation.set(shR, 0, 0);
+    b.hips.position.y = hipY;
+    b.spine.rotation.set(spX, spY, 0);
+    b.head.rotation.set(headX, this.lookYaw || 0, 0);
     b.armL.rotation.set(aL, 0, zL);
     b.armR.rotation.set(aR, 0, zR);
     b.foreL.rotation.set(fL, 0, 0);
@@ -273,6 +345,8 @@ export class Humanoid {
     b.root.position.set(0, fall * 0.15, -fall * 0.2);
   }
 }
+
+function sstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
 // Randomised NPC appearance presets
 export function npcLook(kind, R, dayOfWeek = 0) {

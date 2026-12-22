@@ -584,7 +584,7 @@ async function penaltyMission(c) {
   c.control(true);
   keeper.appear(kx, 0.05, kz, -Math.PI / 2 - rot);
   keeper.targetHeading = Math.atan2(ps[0] - kx, ps[2] - kz);
-  G.hud.help(G.touch ? 'เดินไปที่ลูก หันไปทางประตู แล้วกด <b>ผลัก/เตะ</b> · เงยกล้องขึ้นเพื่อเตะลูกโด่ง' : 'หันไปทางประตูแล้ว <kbd>คลิกซ้าย</kbd> เพื่อเตะ · เงยกล้องเพื่อเตะลูกโด่ง · <kbd>Shift</kbd> ค้างไว้เตะแรงขึ้น', 8);
+  G.hud.help(G.touch ? 'เดินไปที่ลูก หันไปทางประตู แล้วกด <b>👊</b> (ใกล้ลูก = เตะบอล) · เงยกล้องขึ้นเพื่อเตะลูกโด่ง' : 'หันไปทางประตูแล้ว <kbd>คลิกซ้าย</kbd> เพื่อเตะ · เงยกล้องเพื่อเตะลูกโด่ง · <kbd>Shift</kbd> ค้างไว้เตะแรงขึ้น', 8);
   let goals = 0, shot = 0;
   let kz0 = 0;
   c.every((dt) => {

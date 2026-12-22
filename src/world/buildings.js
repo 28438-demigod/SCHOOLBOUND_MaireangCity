@@ -457,6 +457,22 @@ export function hall(B, spec) {
       }
     }
   }
+  // a solid back wall behind the stalls (local -x), with doors and windows
+  // outside: the canteen is an old blue row (user photo)
+  if (spec.backWall) {
+    const bw = spec.backWall, x0 = -w / 2 + 0.2, wm = bw.mat || MT.bluePlain;
+    B.box(wm, x0, P + eave / 2, 0, 0.2, eave, d - 0.4, { collide: 'wall' });
+    const nb = Math.max(2, Math.round(d / 4));
+    for (let i = 0; i < nb; i++) {
+      const z = -d / 2 + (i + 0.5) * (d / nb);
+      if (i % 3 === 1) B.plane(i % 6 === 4 ? MT.doorYellow : MT.doorLightBlue, x0 - 0.11, P + 1.05, z, 1.0, 2.1, { rot: -Math.PI / 2 });
+      else {
+        B.plane(MT.porthole, x0 - 0.11, P + 1.55, z, 1.8, 1.1, { rot: -Math.PI / 2 });
+        B.box(MT.white, x0 - 0.13, P + 0.98, z, 0.06, 0.06, 1.9);
+      }
+    }
+    B.box(MT.white, x0 - 0.12, P + 0.15, 0, 0.04, 0.3, d - 0.4);
+  }
   // eave beams
   B.box(MT.white, 0, P + eave + 0.2, -d / 2 + 0.2, w, 0.4, 0.3);
   B.box(MT.white, 0, P + eave + 0.2, d / 2 - 0.2, w, 0.4, 0.3);
@@ -538,14 +554,15 @@ function furnishCanteen(B, rec, w, d, P) {
     const vendor = alongX ? B.toWorld(x, P, z + 0.75) : B.toWorld(x - 0.75, P, z);
     rec.stalls.push({ ...STALLS[i], front, vendor, h: (alongX ? Math.PI : Math.PI / 2) + B.frame.rot });
   }
-  // tables in rows
-  const cols = alongX ? Math.floor((w - 8) / 3.4) : Math.floor((w - 9) / 3.2);
+  // tables in rows (a narrow hall keeps a 1.7 m aisle in front of the stalls)
+  const x0 = alongX ? 0 : -w / 2 + (w < 14 ? 6.0 : 7.5);
+  const cols = alongX ? Math.floor((w - 8) / 3.4) : Math.max(1, Math.floor((w / 2 - 1.8 - x0) / 3.2) + 1);
   const rows = alongX ? 4 : Math.floor((d - 6) / 3.0);
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     let x, z;
     if (alongX) { x = -w / 2 + 5 + i * 3.4; z = -d / 2 + 3 + j * 2.6; }
-    else { x = -w / 2 + 7.5 + i * 3.2; z = -d / 2 + 3.5 + j * 3.0; }
-    if (!alongX && x > w / 2 - 2) continue;
+    else { x = x0 + i * 3.2; z = -d / 2 + 3.5 + j * 3.0; }
+    if (!alongX && x > w / 2 - 1.8) continue;
     canteenTable(B, x, P, z, alongX ? 0 : Math.PI / 2);
     for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) {
       if (alongX) rec.seats.push(seatRecord(B, x + k, P, z + s * 0.65, s > 0 ? Math.PI : 0));

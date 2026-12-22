@@ -8,6 +8,9 @@ import { pointInPoly } from '../entities/player.js';
 export const OFFENCES = {
   shove: { label: 'ผลักเพื่อน', stars: 1, points: 3 },
   shoveTeacher: { label: 'ทำร้ายครู', stars: 3, points: 15 },
+  fight: { label: 'ชกต่อยเพื่อน', stars: 1, points: 4 },
+  hitTeacher: { label: 'ทำร้ายครู', stars: 3, points: 15 },
+  hitAdult: { label: 'ทำร้ายผู้อื่น', stars: 2, points: 8 },
   hit: { label: 'ขับรถชนคน', stars: 2, points: 10 },
   speeding: { label: 'ขับรถเร็วในโรงเรียน', stars: 1, points: 3 },
   borrow: { label: 'แอบเอารถคนอื่น', stars: 1, points: 3 },

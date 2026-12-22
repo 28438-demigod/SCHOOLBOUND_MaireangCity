@@ -128,6 +128,13 @@ export class Terrain {
     this.pads.push(pad);
     return pad;
   }
+  // A pad with h1 is a ramp: h at its local -z end, h1 at its +z end.
+  padTarget(p, x, z) {
+    if (p.h1 == null) return p.h;
+    const lz = (x - p.x) * p.s + (z - p.z) * p.c;
+    const t = Math.max(0, Math.min(1, (lz + p.hz) / (2 * p.hz)));
+    return p.h + (p.h1 - p.h) * t;
+  }
   padDist(p, x, z) {
     const dx = x - p.x, dz = z - p.z;
     const lx = dx * p.c - dz * p.s, lz = dx * p.s + dz * p.c;
@@ -186,7 +193,7 @@ export class Terrain {
       const d = this.padDist(p, x, z);
       if (d >= p.f) continue;
       const w = 1 - sstep(0, p.f, d);
-      y += (p.h - y) * w;
+      y += (this.padTarget(p, x, z) - y) * w;
     }
     // the carriageway itself always stays level across, even where a pad
     // (the raised campus, the sunken track) comes right up to it: the ground

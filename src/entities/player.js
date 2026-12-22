@@ -65,6 +65,7 @@ export class Player {
 
   get eyeHeight() {
     if (this.seat) return 1.12;
+    if (this.climb) { const u = Math.min(1, this.climb.t / this.climb.dur); return EYE - (this.climb.kind === 'vault' ? 0.3 : 0.5) * Math.sin(Math.PI * u); }
     return this.crouching ? 1.05 : EYE;
   }
   get bodyTop() { return this.crouching || this.seat ? 1.2 : PLAYER_HEIGHT; }
@@ -139,6 +140,9 @@ export class Player {
     }
     this.model.set('sit', false);
 
+    // ---- climbing over something: the animation drives the body ----
+    if (this.climb) { this.updateClimb(dt); this.updateAttack(dt); this.updateModel(dt, 0); return; }
+
     // ---- movement ----
     const ctrl = this.control && !G.ui.modal;
     let mx = ctrl ? inp.move.x : 0, my = ctrl ? inp.move.y : 0;
@@ -157,6 +161,7 @@ export class Player {
     let speed = this.crouching ? 1.5 : this.sprinting ? 6.4 : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 3.7);
     if (G.input.held('walk')) speed = 1.6;
     if (this.hunger <= 0) speed *= 0.85;
+    if (this.atk && this.atk.busy > 0) speed *= 0.55;
 
     // camera-relative direction
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
@@ -173,12 +178,24 @@ export class Player {
     if (this.mode === 'fp') this.heading = this.yaw;
     else if (wl > 0.1) this.heading = dampAngle(this.heading, Math.atan2(wx, wz), 10, dt);
 
-    // jump + gravity
-    if (ctrl && inp.pressed('jump') && this.onGround && !this.crouching) {
-      this.vel.y = 5.0; this.onGround = false; this.stamina = Math.max(0, this.stamina - 4);
+    // jump + gravity. Jumping at a wall, fence or ledge you can reach climbs
+    // over it (GTA style); a jump that nearly clears something does too.
+    const dirX = wl > 0.2 ? wx / wl : Math.sin(this.heading), dirZ = wl > 0.2 ? wz / wl : Math.cos(this.heading);
+    this.jumpCool = Math.max(0, (this.jumpCool || 0) - dt);
+    if (ctrl && inp.pressed('jump') && !this.crouching) {
+      if (this.onGround && this.jumpCool <= 0) {
+        if (!this.tryClimb(true, dirX, dirZ)) {
+          this.vel.y = 5.3; this.onGround = false; this.jumpFromY = this.pos.y; this.airT = 0;
+          // a running jump carries you further
+          if (this.sprinting) { this.vel.x += dirX * 0.9; this.vel.z += dirZ * 0.9; }
+          this.stamina = Math.max(0, this.stamina - 4);
+          G.audio.noise(0.06, { vol: 0.07, freq: 500 });
+        }
+      } else if (!this.onGround) this.tryClimb(false, dirX, dirZ);
+      if (this.climb) { this.updateModel(dt, 0); return; }
     }
     if (ctrl && inp.pressed('jump') && this.crouching) this.crouching = false;
-    this.vel.y -= 18 * dt;
+    this.vel.y -= 20 * dt;
     if (this.vel.y < -40) this.vel.y = -40;
 
     // horizontal move + collide
@@ -187,7 +204,12 @@ export class Player {
     this.pos.z += this.vel.z * dt;
     const stepH = this.onGround ? 0.45 : 0.25;
     const P = G.physics;
-    P.resolveCircle(this.pos, this.radius, this.pos.y + stepH, this.pos.y + this.bodyTop);
+    const hitWall = P.resolveCircle(this.pos, this.radius, this.pos.y + stepH, this.pos.y + this.bodyTop) > 0 ? P.lastNormal : null;
+    // in the air and pushing into something nearly cleared: grab it and climb over
+    if (hitWall && !this.onGround && ctrl && wl > 0.3 && hitWall.x * dirX + hitWall.z * dirZ < -0.45 && this.tryClimb(false, dirX, dirZ)) {
+      this.updateModel(dt, 0);
+      return;
+    }
     if (G.npcs) G.npcs.pushPlayer(this.pos, this.radius);
     if (G.vehicles) G.vehicles.pushCircle(this.pos, this.radius, this.pos.y);
 
@@ -199,7 +221,7 @@ export class Player {
       if (ny + this.bodyTop > ceil) { this.vel.y = 0; }
     }
     if (ny <= ground) {
-      if (!this.onGround) this.land(-this.vel.y);
+      if (!this.onGround) { this.land(-this.vel.y, this.airT || 0); this.jumpFromY = null; }
       this.pos.y = ground; this.vel.y = 0; this.onGround = true;
     } else if (this.onGround && this.vel.y <= 0 && this.pos.y - ground < 0.5) {
       this.pos.y = ground; this.vel.y = 0; // snap down stairs
@@ -223,11 +245,15 @@ export class Player {
     }
     this.bob = damp(this.bob, this.onGround ? clamp(hs / 4, 0, 1.4) : 0, 8, dt);
 
-    // action: kick ball / shove
+    this.airT = this.onGround ? 0 : (this.airT || 0) + dt;
+    this.model.set('air', !this.onGround && this.airT > 0.1);
+    this.model.airV = this.vel.y / 5;
+    // action: kick the ball at your feet, otherwise fight (punch, punch, kick)
     if (ctrl && inp.pressed('action')) {
       inp.consume('action');
-      if (!(G.sports && G.sports.tryKick(this))) G.npcs && G.npcs.tryShove(this);
+      if (!(G.sports && G.sports.tryKick(this))) this.attack();
     }
+    this.updateAttack(dt);
     // enter vehicle
     if (ctrl && inp.pressed('vehicle')) { inp.consume('vehicle'); G.vehicles && G.vehicles.tryEnter(this); }
 
@@ -235,10 +261,130 @@ export class Player {
     this.updateModel(dt, hs);
   }
 
-  land(speed) {
+  land(speed, airT = 0) {
     if (speed > 3) G.audio.land();
+    // knees soak up the landing; the camera dips with them
+    if (airT > 0.12 || speed > 3) {
+      const k = clamp(speed / 9, 0.3, 1);
+      this.model.landDip = 1; this.model.landAmt = k;
+      this.landCam = k;
+      this.jumpCool = 0.12;
+    }
     if (speed > 11.5) this.damage((speed - 11.5) * 14, 'ตกจากที่สูง');
     if (speed > 6) this.shake = Math.min(1, this.shake + 0.3);
+  }
+
+  // ---- climbing (vault over low walls/fences, pull up onto ledges) ----
+  tryClimb(fromGround, dx, dz) {
+    const P = G.physics;
+    if (this.vehicle || this.seat || this.climb || !P) return false;
+    const r = this.radius, feet = this.pos.y, x0 = this.pos.x, z0 = this.pos.z;
+    // reach: from standing you can pull yourself up ~2 m; in the air, anything
+    // your hands get to (the top within ~1.25 m of your feet)
+    const maxTop = fromGround ? feet + 2.05 : Math.min((this.jumpFromY ?? feet) + 2.05, feet + 1.25);
+    let edge = -1, top = -Infinity;
+    for (let d = r + 0.04; d <= r + (fromGround ? 0.6 : 0.45); d += 0.08) {
+      const t = P.obstacleTop(x0 + dx * d, z0 + dz * d, feet + 0.9);
+      if (t > feet + 0.3) { edge = d; top = t; break; }
+    }
+    // low things (steps, kerbs, benches) are just jumped onto
+    if (edge < 0 || top > maxTop || (fromGround && top < feet + 0.55)) return false;
+    // something above the top in the way (a roof over a wall)?
+    if (!P.free(x0 + dx * (edge + 0.15), top, z0 + dz * (edge + 0.15), 0.12, 0.9)) return false;
+    // far side: where the obstacle ends
+    let far = -1;
+    for (let d = edge + 0.08; d <= edge + 2.0; d += 0.08) {
+      if (P.obstacleTop(x0 + dx * d, z0 + dz * d, top - 0.05) < top - 0.35) { far = d; break; }
+    }
+    const standY = P.groundAt(x0 + dx * (edge + 0.3), z0 + dz * (edge + 0.3), top + 0.05);
+    const canStand = Math.abs(standY - top) < 0.1 && (far < 0 || far - edge > 0.55);
+    let kind, lx, lz, ly, crouch = false;
+    if (canStand) {
+      kind = 'climb';
+      const d = edge + r + 0.12;
+      lx = x0 + dx * d; lz = z0 + dz * d; ly = P.groundAt(lx, lz, top + 0.1);
+      if (ly < top - 0.1 || !P.free(lx, ly, lz, r * 0.9, 1.15)) return false;
+      crouch = !P.free(lx, ly, lz, r * 0.9, 1.75);
+    } else if (far > 0 && far - edge <= 1.0) {
+      kind = 'vault';
+      const d = far + r + 0.06;
+      lx = x0 + dx * d; lz = z0 + dz * d; ly = P.groundAt(lx, lz, top + 0.05);
+      if (!P.free(lx, Math.max(ly, top - 1.2), lz, r * 0.9, 1.6)) return false;
+    } else return false;
+    const h = top - feet;
+    this.climb = {
+      kind, t: 0, dur: kind === 'vault' ? 0.46 + 0.1 * h : 0.6 + 0.3 * h, crouch,
+      sx: x0, sy: feet, sz: z0, ex: lx, ey: ly, ez: lz, top, dx, dz, edge: Math.max(0, edge - r - 0.02)
+    };
+    this.heading = Math.atan2(dx, dz);
+    this.vel.set(0, 0, 0); this.onGround = false; this.crouching = false;
+    this.model.set('air', false);
+    G.audio.noise(0.1, { vol: 0.12, freq: 900 });
+    return true;
+  }
+
+  updateClimb(dt) {
+    const c = this.climb;
+    c.t += dt;
+    const u = Math.min(1, c.t / c.dur);
+    const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    // up to the wall, then over it
+    const k1 = ss(0, 0.4, u), k2 = ss(0.35, 1, u);
+    const ax = c.sx + c.dx * c.edge * k1, az = c.sz + c.dz * c.edge * k1;
+    const x = lerp(ax, c.ex, k2), z = lerp(az, c.ez, k2);
+    let y;
+    if (c.kind === 'vault') {
+      const peak = c.top + 0.05, endY = Math.max(c.ey, c.top - 1.2);
+      y = u < 0.55 ? lerp(c.sy, peak, ss(0, 0.55, u)) : lerp(peak, endY, ss(0.55, 1, u));
+    } else y = lerp(c.sy, c.ey, ss(0.08, 0.72, u));
+    this.pos.set(x, y, z);
+    this.model.climbT = u; this.model.climbKind = c.kind;
+    this.camFx = { pitch: -0.2 * Math.sin(Math.PI * u), roll: (c.kind === 'vault' ? 0.07 : 0.04) * Math.sin(2 * Math.PI * u) };
+    if (u >= 1) {
+      this.climb = null; this.model.climbT = null; this.camFx = null;
+      if (c.ey < y - 0.05) { this.onGround = false; this.vel.set(c.dx * 1.5, 0, c.dz * 1.5); this.airT = 0.2; this.jumpFromY = y; }
+      else {
+        this.pos.y = c.ey; this.onGround = true;
+        this.vel.set(c.dx * (c.kind === 'vault' ? 2.2 : 0.8), 0, c.dz * (c.kind === 'vault' ? 2.2 : 0.8));
+        this.model.landDip = 1; this.model.landAmt = 0.35; this.landCam = 0.3;
+        G.audio.step(surfaceAt(this.pos.x, this.pos.y, this.pos.z), 1);
+      }
+      if (c.crouch) this.crouching = true;
+    }
+  }
+
+  // ---- fighting: punch, punch, kick (GTA style) ----
+  attack() {
+    const a = this.atk || (this.atk = { busy: 0, step: 0, last: -9, queued: false, guardT: 0 });
+    if (this.vehicle || this.seat) return;
+    if (a.busy > 0.1) { a.queued = true; return; }
+    this.strike();
+  }
+  strike() {
+    const a = this.atk;
+    if (G.time - a.last > 0.9) a.step = 0;
+    const kind = a.step === 2 ? 'kick' : 'punch', side = a.step === 1 ? -1 : 1;
+    const dur = kind === 'kick' ? 0.5 : 0.32;
+    this.model.punch = { kind, side, t: 0, dur };
+    a.busy = dur; a.t = 0; a.hitAt = dur * (kind === 'kick' ? 0.38 : 0.3); a.kind = kind; a.hitDone = false;
+    a.step = (a.step + 1) % 3; a.last = G.time; a.guardT = 2.5;
+    this.punchCam = { t: 0, dur, side: kind === 'kick' ? 0 : side };
+    this.stamina = Math.max(0, this.stamina - (kind === 'kick' ? 6 : 3));
+    G.audio.noise(0.09, { vol: 0.09, freq: 1800, q: 0.6 });
+  }
+  updateAttack(dt) {
+    const a = this.atk;
+    if (!a) return;
+    a.guardT -= dt;
+    // fists up between punches (third person only: in first person they would fill the view)
+    this.model.set('guard', a.guardT > 0 && this.mode !== 'fp' && !this.vehicle && !this.seat && !this.climb);
+    if (a.busy <= 0) return;
+    a.busy -= dt; a.t += dt;
+    if (!a.hitDone && a.t >= a.hitAt) {
+      a.hitDone = true;
+      if (G.npcs && G.npcs.meleeHit(this, a.kind)) this.shake = Math.min(1, this.shake + 0.15);
+    }
+    if (a.busy <= 0 && a.queued) { a.queued = false; this.strike(); }
   }
 
   updateModel(dt, speed) {
@@ -287,11 +433,15 @@ export class Player {
         const b = G.settings.headBob ? this.bob : 0;
         ex = this.pos.x + fx * 0.13;
         ez = this.pos.z + fz * 0.13;
-        ey = this.pos.y + this.eyeHeight + Math.abs(Math.sin(this.bobPhase)) * 0.04 * b - 0.02 * b;
+        this.landCam = Math.max(0, (this.landCam || 0) - dt * 4);
+        ey = this.pos.y + this.eyeHeight + Math.abs(Math.sin(this.bobPhase)) * 0.04 * b - 0.02 * b - 0.12 * Math.sin(Math.min(1, this.landCam) * Math.PI * 0.5);
         ex += Math.cos(this.heading) * Math.sin(this.bobPhase) * 0.02 * b;
       }
       cam.position.set(ex + (Math.random() - 0.5) * sh, ey + (Math.random() - 0.5) * sh, ez);
-      cam.rotation.set(this.pitch, yaw + Math.PI, (v ? -v.lean * 0.5 : 0));
+      const fx = this.camFx, pc = this.punchCam;
+      let pp = 0, pr = 0;
+      if (pc) { pc.t += dt; const u = pc.t / pc.dur, k = Math.sin(Math.PI * Math.min(1, u)); pp = pc.side ? -0.025 * k : -0.07 * k; pr = -pc.side * 0.035 * k; if (u >= 1) this.punchCam = null; }
+      cam.rotation.set(this.pitch + (fx ? fx.pitch : 0) + pp, yaw + Math.PI, (v ? -v.lean * 0.5 : 0) + (fx ? fx.roll : 0) + pr);
     } else {
       // third person orbit with collision
       const tx = v ? v.pos.x : this.pos.x, tz = v ? v.pos.z : this.pos.z;
@@ -315,7 +465,7 @@ export class Player {
 
 // rough surface type for footstep sounds
 export function surfaceAt(x, y, z) {
-  if (y > 0.12) return 'tile';
+  if (y - (G.terrain ? G.terrain.h(x, z) : 0) > 0.12) return 'tile';
   const polys = G.world.map.polys;
   for (const p of polys) {
     if (p.color !== '#c9c6bd') continue;

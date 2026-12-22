@@ -17,7 +17,7 @@ const KEYMAP = {
   pause: ['Escape', 'KeyP'],
   camera: ['KeyV'],
   horn: ['KeyH'],
-  action: [],
+  action: ['KeyR'],
   confirm: ['Enter', 'NumpadEnter'],
   cancel: ['Backspace'],
   up: ['ArrowUp', 'KeyW'],

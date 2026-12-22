@@ -101,7 +101,7 @@ export class Touch {
       return b;
     };
     btn('jump', 'กระโดด', 'jump', 24, 30, 'big');
-    btn('action', 'ผลัก<br>เตะ', 'action', 112, 22);
+    btn('action', '👊<br>ต่อย', 'action', 112, 22);
     btn('sprint', 'วิ่ง', 'sprint', 28, 122, '', 'toggle');
     btn('interact', 'E', 'interact', 112, 106, 'ctx big');
     btn('vehicle', 'ขึ้นรถ', 'vehicle', 196, 30, 'sm');

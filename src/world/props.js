@@ -55,6 +55,9 @@ export function initMaterials() {
     // corrugated metal wall cladding (อาคารอเนกประสงค์) and accent bands
     cladBlue: M('cladBlue', { color: 0x2d6ad8, map: T.cladding(), tile: [0.8, 3], rough: 0.42, metal: 0.35, normalMap: normalOf(T.cladding(), 3), normalAlways: true }),
     turquoise: M('turquoise', { color: 0x2bb3b1, map: T.plaster(), tile: [2, 2], ...PL }),
+    roofAsb: M('roofAsb', { color: 0x8e8f8b, map: T.roof(), tile: [0.7, 0.7], side: THREE.DoubleSide, rough: 0.85, metal: 0.05, normalMap: normalOf(T.roof(), 4), normalAlways: true }),
+    doorLightBlue: M('doorLightBlue', { color: 0xa8d6e8, rough: 0.55 }),
+    doorYellow: M('doorYellow', { color: 0xe0b040, rough: 0.55 }),
     fabricGreen: M('fabricGreen', { color: 0x3aa864, rough: 0.92, side: THREE.DoubleSide, emissive: 0x0c3318, emissiveIntensity: 0.35 }),
     mural: M('mural', { map: T.mural(), rough: 0.9 }),
     porthole: M('porthole', { color: 0x1b3d7a, rough: 0.12, metal: 0.2, envI: 1.6 }),

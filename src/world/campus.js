@@ -101,9 +101,11 @@ export const P = {
   dome: { x: -17, z: -50 },          // อาคารอเนกประสงค์ (grey roof, north-west of the plaza)
   srt: { x: -45, z: -10, rot: -Math.PI / 2 + 0.15 }, // อาคารศรีธรรมโศก (maroon roof, behind the flagpole)
   annex: { x: -61.5, z: -9.5, rot: -Math.PI / 2 + 0.15 }, // single-storey block with the solar roof
-  canteen: { x: 80, z: -6, rot: 0 },  // โรงอาหาร: the long hall at the top of the entrance drive
+  workshop: { x: 80, z: -5, rot: Math.PI / 2 }, // อาคาร 4, the green block at the top of the drive
+  // โรงอาหาร: the old blue building beside the futsal dome (user), up a short slope
+  canteen: { x: 58.5, z: -42, rot: Math.PI },
+  pinkBld: { x: 49, z: -25.5, rot: 0 },  // small pink building + motorbike shelter by the slope (user photo)
   whiteBld: { x: 90, z: -14.5, rot: -Math.PI / 2 }, // the long white building beside the canteen
-  b3: { x: 60, z: -44, rot: Math.PI / 2 },
   sala: { x: 40, z: -3.5, rot: Math.PI / 2 },        // ศาลา (sitting pavilion, red roof)
   court: { x: 57, z: -7 },            // futsal court under the green fabric dome
   hoopCourt: { x: 18, z: -21 },       // basketball hoops on the east side of the plaza
@@ -187,10 +189,15 @@ export function buildCampus(scene) {
   decal(plaza, mPlaza, 0.03, 4);
   world.map.polys.push({ pts: plaza, color: '#c9c6bd' });
   // walkway to canteen + dome front + driveway
-  const drive = [[63, -36], [71.5, -36], [71.5, 60], [76, 72], [60, 76], [63, 60]];
+  const drive = [[65.5, -36], [71.5, -36], [71.5, 60], [76, 72], [60, 76], [63, 60], [63, -21], [65.5, -27]];
   decal(drive, mPlaza, 0.07, 4, 1.5); // the drive climbs the hill: drape it finely
   world.map.polys.push({ pts: drive, color: '#c9c6bd' });
-  const lane = [[64, -36], [69, -36], [66, -98], [60, -98]];
+  // the cracked slope up to the canteen (user photo): old asphalt + gravel edge
+  const mOld = decalMat('oldAsphaltDecal', { map: T.asphalt(), tile: [3, 3], color: 0xc9c3b8, rough: 0.92, normalMap: normalOf(T.asphalt(), 1.5), variation: 0.3, varScale: 0.15 });
+  // stops just under the drive's soft edge, so the two never overlap on the curve of the ramp
+  decal([[54.5, -20.6], [63.8, -20.6], [64.1, -21], [66.3, -26.6], [66.3, -28], [54.5, -28]], mOld, 0.05, 3, 1.2);
+  world.map.polys.push({ pts: [[54.5, -20.6], [66, -20.6], [66, -28], [54.5, -28]], color: '#b9b4ab' });
+  const lane = [[66, -36], [71, -36], [71, -98], [65, -98]];
   decal(lane, mDirt, 0.025, 5);
   world.map.polys.push({ pts: lane, color: '#b59b74' });
   const parking = [[84, 22], [108, 22], [108, 51], [84, 52]];
@@ -349,10 +356,6 @@ export function buildCampus(scene) {
       [{ w: 8, name: 'ห้องวิชาการ', type: 'office', id: 'academic' }, { w: 8, name: 'ห้องประชุม', type: 'class', id: 'meeting' }, { w: 10, name: 'ห้องพักครู 2', type: 'teachers', id: 'teachers2' }, { w: 8, name: 'ห้องพัสดุ', type: 'store', id: 'supply' }]
     ]
   });
-  const lib = classroomBlock(B, {
-    id: 'b3', name: 'อาคาร 3', ...P.b3, floors: 1, wall: 'blue', roofMat: MT.roofGray, colMat: MT.white, mapColor: '#9db8e8',
-    rooms: [[{ w: 14, name: 'ห้องประชาสัมพันธ์', type: 'office', id: 'pr' }, { w: 9, name: 'สหกรณ์โรงเรียน', type: 'shop', id: 'coop' }, { w: 8, name: 'ห้องพยาบาล', type: 'nurse', id: 'nurse' }]]
-  });
   // อาคารศรีธรรมโศก: 3-storey block behind the flagpole, corridors facing the
   // plaza, Thai hip-and-gable roof (2018 video: blue + yellow; repainted lime)
   classroomBlock(B, {
@@ -368,18 +371,37 @@ export function buildCampus(scene) {
   });
   // single-storey block with the solar roof behind ศรีธรรมโศก (use not known yet)
   const annex = classroomBlock(B, {
-    id: 'b4', name: 'อาคาร 4', ...P.annex, floors: 1, wall: 'cream', colMat: MT.white, mapColor: '#5d7fd0',
+    id: 'b3', name: 'อาคาร 3', ...P.annex, floors: 1, wall: 'cream', colMat: MT.white, mapColor: '#9db8e8',
     roofType: 'gable', roofMat: MT.roofBlue, solar: true, roofH: 1.6, corW: 2.6, roomD: 9.4,
-    rooms: [[{ w: 9, name: 'ห้องคหกรรม', type: 'workshop', id: 'home-ec' }, { w: 9, name: 'ห้องลูกเสือ', type: 'class', id: 'scout' }, { w: 9, name: 'ห้องเกษตร', type: 'workshop', id: 'agri' }, { w: 8, name: 'ห้องงานช่าง', type: 'workshop', id: 'shop1' }]]
+    rooms: [[{ w: 9, name: 'ห้องพยาบาล', type: 'nurse', id: 'nurse' }, { w: 9, name: 'สหกรณ์โรงเรียน', type: 'shop', id: 'coop' }, { w: 9, name: 'ห้องประชาสัมพันธ์', type: 'office', id: 'pr' }, { w: 8, name: 'ห้องเก็บของ', type: 'store' }]]
   });
-  // โรงอาหาร: the long hall in line with the entrance drive (user: "อาคารที่ตรงกับ
-  // ถนนทางเข้า ที่อยู่ข้างตึกสีขาว คือโรงอาหาร")
-  const canteen = hall(B, { id: 'canteen', name: 'โรงอาหาร', kind: 'canteen', ...P.canteen, w: 13, d: 48, eave: 4.2, roofH: 1.8, roofMat: MT.roofGray, floorMat: MT.floorTile, mapColor: '#c98a6a' });
-  // the long white building next to it (white roof in the satellite image)
+  // อาคาร 4: the green single-storey block at the top of the entrance drive
+  const ws = classroomBlock(B, {
+    id: 'b4', name: 'อาคาร 4', ...P.workshop, floors: 1, wall: 'lime', roofMat: MT.roofGray, colMat: MT.green,
+    rooms: [[{ w: 10, name: 'ห้องเกษตร', type: 'workshop', id: 'agri' }, { w: 10, name: 'ห้องงานช่าง', type: 'workshop', id: 'shop1' }, { w: 10, name: 'ห้องลูกเสือ', type: 'class', id: 'scout' }, { w: 8, name: 'ห้องน้ำครู', type: 'toilet', id: 'toiletT' }, { w: 10, name: 'ห้องคหกรรม', type: 'workshop', id: 'home-ec' }, { w: 8, name: 'ห้องเก็บอุปกรณ์กีฬา', type: 'store', id: 'sport' }]]
+  });
+  // โรงอาหาร: the old blue building beside the futsal court (user), on a raised
+  // platform up a short slope: blue back wall with doors, asbestos roof
+  const canteen = hall(B, {
+    id: 'canteen', name: 'โรงอาหาร', kind: 'canteen', ...P.canteen, w: 12, d: 30, eave: 3.4, roofH: 1.5,
+    roofMat: MT.roofAsb, colMat: MT.bluePlain, floorMat: MT.floorTile, mapColor: '#5d7fd0', backWall: {}
+  });
+  // the long white building east of อาคาร 4 (white roof in the satellite image; use is a guess)
   const white = classroomBlock(B, {
     id: 'b5', name: 'อาคารสีขาว', ...P.whiteBld, floors: 1, wall: 'white', roofMat: MT.roofWhite, colMat: MT.white, corW: 1.6, roomD: 3.6, mapColor: '#f2f2f2',
-    rooms: [[{ w: 8, name: 'ห้องน้ำชาย', type: 'toilet', id: 'wcM' }, { w: 8, name: 'ห้องน้ำหญิง', type: 'toilet', id: 'wcF' }, { w: 6, name: 'ห้องน้ำครู', type: 'toilet', id: 'toiletT' }, { w: 8, name: 'ห้องเก็บอุปกรณ์กีฬา', type: 'store', id: 'sport' }, { w: 5, name: 'ห้องเก็บของ', type: 'store' }]]
+    rooms: [[{ w: 8, name: 'ห้องน้ำชาย', type: 'toilet', id: 'wcM' }, { w: 8, name: 'ห้องน้ำหญิง', type: 'toilet', id: 'wcF' }, { w: 8, name: 'ห้องเก็บของ', type: 'store' }, { w: 8, name: 'ห้องเก็บของ 2', type: 'store' }]]
   });
+  // broken concrete blocks along the edge of the slope (user photo)
+  for (const [x, z, r, t] of [[66.6, -22.2, 0.4, 0.25], [67.1, -24.0, -0.3, -0.35], [66.8, -26.1, 0.9, 0.2]]) {
+    B.setFrame(x, 0, z, r);
+    B.box(MT.concrete, 0, 0.15, 0, 1.2, 0.35, 0.6, { rot: 0, collide: true });
+    B.geo(MT.concreteDark, new THREE.BoxGeometry(0.8, 0.25, 0.5).rotateZ(t), { lx: 0.1, ly: 0.42, lz: 0.05 });
+  }
+  // small pink building with a lean-to motorbike shelter beside the slope (user photo)
+  house(B, { id: 'pink', name: '', ...P.pinkBld, w: 6, d: 4.5, h: 2.8, wallMat: MT.pinkPlain, roofMat: MT.roofAsb, roofH: 1.2, mapColor: '#f2c7cf' });
+  shed(B, { id: 'mshed', name: '', x: P.pinkBld.x + 5.2, z: P.pinkBld.z + 0.3, w: 4, d: 5, h0: 2.2, h1: 2.6, rot: Math.PI / 2, roofMat: MT.roofAsb });
+  B.setFrame(P.pinkBld.x + 5.2, 0, P.pinkBld.z + 0.3, 0);
+  B.plane(MT.fabricGreen, -2.2, 0.6, 1.0, 2.4, 1.2, { rot: -Math.PI / 2 - 0.4 });
   // อาคารอเนกประสงค์: enclosed hall — blue corrugated walls in a yellow frame,
   // round windows, low light roof (2018 video)
   const dome = hall(B, {
@@ -621,12 +643,32 @@ export function buildCampus(scene) {
     const lx = dx * c - dz * s, lz = dx * s + dz * c, m = 0.8 + it.cr * 0.75;
     return Math.abs(lx) < b.hx + m && Math.abs(lz) < b.hz + m;
   });
-  veg.items = veg.items.filter((it) => !insideBuilding(it));
+  // ...or stand on a road, a path, the plaza or the running track
+  const inPoly = (x, z, pts) => {
+    let c = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, zi] = pts[i], [xj, zj] = pts[j];
+      if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+    }
+    return c;
+  };
+  const tc = Math.cos(tk.rot), ts = Math.sin(tk.rot);
+  const onTrack = (x, z, m) => {
+    const dx = x - tk.x, dz = z - tk.z, lx = dx * tc - dz * ts, lz = dx * ts + dz * tc;
+    return Math.hypot(Math.max(0, Math.abs(lx) - tk.L / 2), lz) < tk.r1 + m;
+  };
+  const onPaving = (it) => {
+    const m = 0.6 + it.cr * 0.5;
+    if (roadNearest(it.x, it.z).dist < 3.6 + 1.4 + m) return true;
+    if (onTrack(it.x, it.z, 1.2 + m)) return true;
+    return [plaza, drive, lane, parking].some((pts) => inPoly(it.x, it.z, pts));
+  };
+  veg.items = veg.items.filter((it) => !insideBuilding(it) && !onPaving(it));
   for (const it of veg.items) it.y = TR.h(it.x, it.z) - 0.05;
   veg.build(scene);
 
   // -------------------------------------------------- outdoor nav -------
-  buildOutdoorNav(world, { main, admin, lib, annex, white, canteen, dome, ringNodes, gIn, gOut });
+  buildOutdoorNav(world, { main, admin, annex, ws, white, canteen, dome, ringNodes, gIn, gOut });
 
   // ----------------------------------------- distant hills (Khao Luang) --
   buildHills(scene);
@@ -659,7 +701,7 @@ function buildOutdoorNav(world, h) {
   nav.link('drive-16', id(42, -16));
   nav.link('drive-32', id(42, -28));
   // lane north to teacher houses
-  const ln = [add('lane1', 66, -60), add('lane2', 63, -78), add('houses', 56, -78)];
+  const ln = [add('lane1', 68.5, -60), add('lane2', 68, -78), add('houses', 56, -78)];
   nav.chain([dr[dr.length - 1], ...ln]);
   // shed / parking
   const shedN = add('shed', 92, 38);
@@ -670,6 +712,9 @@ function buildOutdoorNav(world, h) {
   nav.link(rc, 'drive16'); nav.link(rc, 'drive0');
   // court
   const ct = add('court', 57, -7);
+  // the slope up to the canteen
+  const rampB = add('rampBot', 60, -19.6), rampT = add('rampTop', 60, -27.6);
+  nav.chain([ct, rampB, rampT]); nav.link(rampB, 'drive-16'); nav.link(rampT, 'drive-32');
   nav.link(ct, id(42, -4)); nav.link(ct, 'drive0'); nav.link(ct, 'drive-16');
   // round the ends of อาคารศรีธรรมโศก to the alley in front of อาคาร 4 behind it
   const srtN = add('srtN', -47, -34), srtS = add('srtS', -40, 15);
@@ -827,7 +872,7 @@ function dressGreenBuilding(B, bld) {
   B.chunkOverride = null;
 }
 
-const TRACK_Y = -2.5;
+const TRACK_Y = -2.5, CANTEEN_Y = 0.9;
 function campusPads(TR) {
   const pad = (x, z, hx, hz, rot = 0, h = null, f = 10) => TR.addPad({ x, z, hx, hz, rot, h, f });
   pad(-13, -17, 63, 53, 0, 0, 16); // plaza, flagpole, west block, hall, admin
@@ -835,9 +880,12 @@ function campusPads(TR) {
   // the track and field sit ~2.5 m below the buildings, ringed by a grass bank
   TR.addPad({ x: P.track.x, z: P.track.z, hx: P.track.L / 2 + P.track.r1 + 1, hz: P.track.r1 + 1, rot: P.track.rot, h: TRACK_Y, f: 3.5, capsule: true });
   pad(P.admin.x, P.admin.z, 23, 11, 0, 0, 10);
-  pad(P.b3.x, P.b3.z, 20, 10, P.b3.rot, null, 9);
-  pad(P.court.x, P.court.z, 11, 15, 0, null, 8);
-  pad(P.canteen.x, P.canteen.z, 8, 25, 0, null, 8);
+  const court = pad(P.court.x, P.court.z, 11, 15, 0, null, 8);
+  pad(P.workshop.x, P.workshop.z, 32, 7, P.workshop.rot, null, 7);
+  // the canteen stands on a raised platform; a short concrete slope runs down
+  // from it to the futsal court (user: "ตรงนั้นคือจุดที่เกิดความชัน")
+  pad(P.canteen.x, P.canteen.z, 6.6, 15.6, 0, CANTEEN_Y, 1.6);
+  TR.addPad({ x: 60, z: -23.7, hx: 6, hz: 3.0, rot: 0, h: CANTEEN_Y, h1: court.h, f: 1.6 });
   pad(P.whiteBld.x, P.whiteBld.z, 18.5, 3.5, P.whiteBld.rot, null, 5);
   pad(96, 37, 14, 17, 0, null, 9); // bike shed + car park
   pad(59, -85, 24, 7, 0, null, 8); // teacher houses

@@ -80,6 +80,28 @@ export class Physics {
     return g;
   }
 
+  // Top of whatever obstacle stands at (x, z) and starts below `lowY` (a wall,
+  // fence or ledge; beams and roofs that start higher are ignored).
+  obstacleTop(x, z, lowY, r = 0.06) {
+    let top = -Infinity;
+    const list = this.query(x - r - 0.2, z - r - 0.2, x + r + 0.2, z + r + 0.2);
+    for (const c of list) {
+      if (!c.solid || c.minY > lowY || c.maxY <= top) continue;
+      if (this.contains(c, x, z, r)) top = c.maxY;
+    }
+    return top;
+  }
+
+  // Room for a standing body of radius r and height h with its feet at y?
+  free(x, y, z, r, h) {
+    const list = this.query(x - r - 0.2, z - r - 0.2, x + r + 0.2, z + r + 0.2);
+    for (const c of list) {
+      if (!c.solid || c.maxY <= y + 0.03 || c.minY >= y + h) continue;
+      if (this.contains(c, x, z, r)) return false;
+    }
+    return true;
+  }
+
   // Lowest ceiling above `fromY` at (x,z).
   ceilingAt(x, z, fromY) {
     let cy = Infinity;
