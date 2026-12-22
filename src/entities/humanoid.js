@@ -357,7 +357,7 @@ if (o.skirt) {
     mesh.frustumCulled = true;
     this.mesh = mesh;
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0 };
     this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
     this.target = { ...this.blend };
     this.speed = 0;
@@ -410,6 +410,13 @@ if (o.skirt) {
     const wave = this.blend.wave, eat = this.blend.eat, cheer = this.blend.cheer, phone = this.blend.phone, point = this.blend.point;
     aR = lerp(aR, 0, wave); zR = lerp(zR, -2.6 + Math.sin(this.t * 9) * 0.25 * wave, wave); fR = lerp(fR, -0.3, wave);
     aR = lerp(aR, -0.9, eat); fR = lerp(fR, -1.9 + Math.sin(this.t * 6) * 0.25, eat);
+    // playing the keyboard: both hands on the keys, fingers moving
+    const play = this.blend.play;
+    if (play > 0.01) {
+      aL = lerp(aL, -0.62, play); aR = lerp(aR, -0.62, play);
+      fL = lerp(fL, -0.95 + Math.sin(this.t * 7) * 0.09, play); fR = lerp(fR, -0.95 + Math.sin(this.t * 9 + 1) * 0.09, play);
+      zL = lerp(zL, 0.12 + Math.sin(this.t * 1.3) * 0.1, play); zR = lerp(zR, -0.12 + Math.sin(this.t * 1.7) * 0.1, play);
+    }
     aR = lerp(aR, -0.7, phone); fR = lerp(fR, -1.3, phone); aL = lerp(aL, -0.5, phone); fL = lerp(fL, -1.2, phone);
     aR = lerp(aR, -1.5, point); fR = lerp(fR, 0, point);
     if (cheer > 0.01) { zL = lerp(zL, 2.7, cheer); zR = lerp(zR, -2.7, cheer); fL = lerp(fL, -0.3 + Math.sin(this.t * 10) * 0.3, cheer); fR = lerp(fR, -0.3 - Math.sin(this.t * 10) * 0.3, cheer); aL = lerp(aL, 0, cheer); aR = lerp(aR, 0, cheer); }

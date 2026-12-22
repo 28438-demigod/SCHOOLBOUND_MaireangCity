@@ -31,7 +31,7 @@ export const LINES = {
 };
 const REACT = ['chase', 'angry', 'scared', 'thanks', 'staffHit', 'spared']; // said by anyone, not from their own lines
 
-// Subject teachers: the people in cast.js with a subject, t0 to t9.
+// Subject teachers: the people in cast.js with a subject, t0 to t9 and tb.
 const TEACHERS = CAST.filter((o) => o.type === 'teacher').sort((a, b) => (a.id < b.id ? -1 : 1));
 const STAFF = ['teacher', 'discipline', 'director', 'nurse', 'office'];
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
@@ -75,9 +75,9 @@ class NPC {
 
   setPose(p) {
     const m = this.model;
-    for (const k of ['sit', 'eat', 'phone', 'cheer', 'wave', 'point', 'crouch']) m.set(k, false);
+    for (const k of ['sit', 'eat', 'play', 'phone', 'cheer', 'wave', 'point', 'crouch']) m.set(k, false);
     if (p) m.set(p, true);
-    if (p === 'eat') m.set('sit', true);
+    if (p === 'eat' || p === 'play') m.set('sit', true);
     this.pose = p;
   }
 
@@ -239,6 +239,7 @@ export class NPCs {
       if (!s) return { key: 'in:' + r.id, type: 'spot', x: r.center[0] + this.R.range(-2, 2), y: r.center[1], z: r.center[2] + this.R.range(-1.5, 1.5), h: n.heading, node: r.nodes.center, pose: null };
       return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: r.nodes.center, pose };
     };
+    const deskGoal = (rid) => ({ key: 'seat:' + rid + ':desk', type: 'seat', seat: room(rid).desk, node: room(rid).nodes.center, pose: 'play' });
     const spot = (key, x, y, z, h, pose = null) => ({ key, type: 'spot', x, y, z, h, pose });
     const hideGoal = (key, node) => ({ key: 'hide:' + key, type: 'hide', node });
     const t = n.type;
@@ -286,6 +287,7 @@ export class NPCs {
       if (id === 'assembly') return spot('line', -24, 0.03, -24 + hi * 2.4, Math.PI / 2);
       if (ph.period) {
         const rid = this.teacherRoomFor(n, ph.period);
+        if (rid === n.def.room && n.def.plays) return deskGoal(rid);
         if (rid === 'field' || (rid == null && n.id === 't5' && this.peClass(ph.period) != null)) return spot('pe', sp.fieldCenter[0], 0.05, sp.fieldCenter[2], 0);
         if (rid === 'recycle') return spot('recycle', 72, 0, 11, Math.PI);
         const r = rid && room(rid);
@@ -295,6 +297,7 @@ export class NPCs {
       if (id === 'lunch') return seatGoal(room('canteen'), 200 + hi * 4, 'eat');
       if (n.def.wander && !ph.period) return { key: 'wander', type: 'wander', area: 'plaza' };
       if (n.def.route) return { key: 'patrol', type: 'patrol', route: TRACK_ROUTE };
+      if (n.def.plays) return deskGoal(n.def.room);
       return seatGoal(room(n.def.room), n.def.seat);
     }
     if (t === 'discipline') {
@@ -391,7 +394,7 @@ export class NPCs {
     n.goalKey = goal ? goal.key : '';
     if (!goal) return;
     n.releaseSeat();
-    if (n.pose === 'sit' || n.pose === 'eat') n.setPose(null);
+    if (n.pose === 'sit' || n.pose === 'eat' || n.pose === 'play') n.setPose(null);
     n.patrolI = 0;
     if (!n.present) {
       if (goal.type === 'hide') return;
@@ -492,14 +495,14 @@ export class NPCs {
       const s = g.seat;
       if (s.taken && s.taken !== n) { n.state = 'idle'; n.heading = s.h; return; }
       s.taken = n; n.seat = s;
-      n.pos.set(s.x, s.y, s.z); n.heading = s.h;
+      n.pos.set(s.x, s.y, s.z); n.heading = s.h; n.targetHeading = null; // (forget the way they faced before)
       n.setPose(g.pose || 'sit');
       n.state = 'sit';
       return;
     }
     if (g.type === 'spot') {
       n.pos.set(g.x, g.y, g.z);
-      if (g.h != null) n.targetHeading = g.h;
+      n.targetHeading = g.h ?? null;
       n.setPose(g.pose || null);
       return;
     }

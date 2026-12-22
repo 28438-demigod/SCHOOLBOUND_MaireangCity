@@ -383,7 +383,14 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     for (let i = 0; i < 3; i++) B.cylinder(MT.red, cx - 1 + i * 0.7, y0 + 0.3, cz + 1.5, 0.28, 0.28, 0.5, 12, { collide: true });
     B.box(MT.black, cx + 1.5, y0 + 0.8, cz, 1.4, 0.12, 0.4, { collide: true });
     B.box(MT.white, cx + 1.5, y0 + 0.87, cz + 0.1, 1.3, 0.02, 0.15);
-    for (let i = 0; i < 6; i++) { rec.seats.push(seatRecord(B, rx0 + 1.5 + i * 0.9, y0, zf + 1.4, 0)); B.cylinder(MT.red, rx0 + 1.5 + i * 0.9, y0 + 0.21, zf + 1.4, 0.17, 0.19, 0.42, 10); }
+    for (const dx of [-0.55, 0.55]) B.box(MT.steel, cx + 1.5 + dx, y0 + 0.37, cz, 0.05, 0.74, 0.32);
+    // the teacher plays behind the keyboard, facing two rows of stools
+    rec.desk = seatRecord(B, cx + 1.5, y0, cz + 0.62, Math.PI);
+    B.cylinder(MT.black, cx + 1.5, y0 + 0.21, cz + 0.62, 0.19, 0.19, 0.42, 10);
+    for (let i = 0; i < 12; i++) {
+      const sx = rx0 + 1.3 + (i % 6) * 0.9 + (i > 5 ? 0.3 : 0), sz = zf + (i > 5 ? 1.3 : 2.4);
+      rec.seats.push(seatRecord(B, sx, y0, sz, 0)); B.cylinder(MT.red, sx, y0 + 0.21, sz, 0.17, 0.19, 0.42, 10);
+    }
     B.plane(texMat('music', T.poster('ห้องดนตรี', '#ffd21f', ['♪ ♫ ♪', 'ดนตรีไทย', 'วงโยธวาทิต'])), cx, y0 + 1.7, zBack - 0.09, 1.0, 1.4, { rot: Math.PI });
     fans();
   } else if (type === 'toilet') {
