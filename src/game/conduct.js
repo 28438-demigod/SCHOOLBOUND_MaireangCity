@@ -50,7 +50,7 @@ export class Conduct {
     let w = opts.seen ? [opts.seen] : G.npcs.witnesses(pos.x, pos.y, pos.z);
     if (opts.victim) w = w.filter((n) => n !== opts.victim);
     if (!w.length) {
-      if (opts.victim && opts.victim.type === 'student' && Math.random() < 0.3) opts.victim.say('เดี๋ยวฟ้องครูเข้มเลย!');
+      if (opts.victim && opts.victim.type === 'student' && Math.random() < 0.3) opts.victim.say('เดี๋ยวฟ้องครูฝ่ายปกครองเลย!');
       return false;
     }
     this.cool[type] = now;
@@ -172,7 +172,7 @@ export class Conduct {
       G.hud.fade(false);
       p.control = true;
       this.busy = false;
-      G.hud.subtitle('ครูเข้ม', 'คราวหน้าอย่าทำอีกนะ! เขียนทัณฑ์บนไว้แล้ว ไปได้', 4);
+      G.hud.subtitle('ครูฝ่ายปกครอง', 'คราวหน้าอย่าทำอีกนะ! เขียนทัณฑ์บนไว้แล้ว ไปได้', 4);
       this.checkPoints();
     }, 3300);
   }
@@ -198,7 +198,7 @@ export class Conduct {
       G.hud.fade(false);
       p.control = true;
       this.busy = false;
-      G.hud.subtitle('ครูอนามัย', 'ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย', 4.5);
+      G.hud.subtitle('ครูห้องพยาบาล', 'ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย', 4.5);
     }, 3200);
   }
 }

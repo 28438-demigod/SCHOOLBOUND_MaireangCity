@@ -39,7 +39,7 @@ export class Activities {
     });
     // ---------- road shop
     const rs = W.spots.roadShop;
-    I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, label: 'ซื้อของ: ร้านป้าหนู', when: () => this.vendorHere('shopkeeper'), run: () => this.foodMenu('ร้านป้าหนูหน้าโรงเรียน', ROAD_SHOP, 'ขนม น้ำ ของกินเล่น') });
+    I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, label: 'ซื้อของ: ร้านหน้าโรงเรียน', when: () => this.vendorHere('shopkeeper'), run: () => this.foodMenu('ร้านค้าหน้าโรงเรียน', ROAD_SHOP, 'ขนม น้ำ ของกินเล่น') });
     // ---------- coop shop
     const coop = W.rooms.get('coop');
     if (coop) I.add({ x: coop.center[0], y: coop.center[1], z: coop.center[2], r: 3.2, dy: 1, label: 'ซื้อของ: สหกรณ์โรงเรียน', when: () => G.clock.minute > 450 && G.clock.minute < 960 && !G.clock.weekend, run: () => this.coopMenu() });
@@ -55,8 +55,8 @@ export class Activities {
     }
     // ---------- nurse
     const nurse = W.rooms.get('nurse');
-    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูอนามัยทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
-      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูอนามัย', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
+    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูห้องพยาบาลทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
+      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูห้องพยาบาล', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
     } });
     // ---------- bulletin board
     I.add({ x: 46.5, y: 0, z: -8, r: 2, label: 'อ่านป้ายประกาศ', run: () => G.ui.panel(`

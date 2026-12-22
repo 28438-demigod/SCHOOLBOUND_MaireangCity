@@ -523,7 +523,7 @@ export function buildCampus(scene) {
   const sgn = nz > 0 ? 1 : -1;
   const shopX = shopS.x + nx * sgn * 12.5, shopZ = shopS.z + nz * sgn * 12.5;
   const shopRot = Math.atan2(-shopS.tz, shopS.tx);
-  const rs = roadShop(B, { id: 'roadshop', name: 'ร้านค้าหน้าโรงเรียน', x: shopX, z: shopZ, rot: shopRot, sign: 'ร้านป้าหนูหน้าโรงเรียน', sub: 'ขนม • น้ำ • ไก่ทอด • เครื่องเขียน' });
+  const rs = roadShop(B, { id: 'roadshop', name: 'ร้านค้าหน้าโรงเรียน', x: shopX, z: shopZ, rot: shopRot, sign: 'ร้านค้าหน้าโรงเรียน', sub: 'ขนม • น้ำ • ไก่ทอด • เครื่องเขียน' });
   P.roadShop = [rs.counter[0], rs.counter[2]];
   world.spots.roadShop = rs;
   const rsn = nav.add(rs.counter[0], 0.25, rs.counter[2], 'roadshop', 'path');

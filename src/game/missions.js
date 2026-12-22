@@ -47,7 +47,7 @@ export const DEFS = [
     pos: [-35.5, 0.25, -4], when: (c) => isSchoolDay(c) && c.minute >= 705 && c.minute < 765, reward: 40, run: lunchMission
   },
   {
-    id: 'notebook', title: 'สมุดการบ้านหาย', icon: '📒', desc: 'ช่วยครูจันทร์เพ็ญตามหาสมุดการบ้าน', where: 'ห้องพักครู (อาคารอำนวยการ)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
+    id: 'notebook', title: 'สมุดการบ้านหาย', icon: '📒', desc: 'ช่วยครูประจำชั้นตามหาสมุดการบ้าน', where: 'ห้องพักครู (อาคารอำนวยการ)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
     pos: null, room: 'teachers', when: (c) => isSchoolDay(c) && phaseIn(c, 'morning', 'break', 'lunch', 'after'), reward: 50, run: notebookMission
   },
   {
@@ -55,11 +55,11 @@ export const DEFS = [
     pos: [70, 0.12, 11], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, run: recycleMission
   },
   {
-    id: 'snack', title: 'ภารกิจลับ: ขนมร้านป้าหนู', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1', whenText: 'ระหว่างคาบเรียน 2–6',
+    id: 'snack', title: 'ภารกิจลับ: ขนมร้านหน้าโรงเรียน', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1', whenText: 'ระหว่างคาบเรียน 2–6',
     pos: null, room: 'm41', when: (c) => isSchoolDay(c) && phaseIn(c, 'p2', 'p3', 'p4', 'p5', 'p6') && c.minute < c.phase().end - 12, reward: 80, run: snackMission
   },
   {
-    id: 'penalty', title: 'ดวลจุดโทษกับครูอนุชา', icon: '⚽', desc: 'ยิงจุดโทษให้เข้า 3 ใน 5 ลูก', where: 'สนามฟุตบอล', whenText: 'หลังเลิกเรียน / วันหยุด',
+    id: 'penalty', title: 'ดวลจุดโทษกับครูพละ', icon: '⚽', desc: 'ยิงจุดโทษให้เข้า 3 ใน 5 ลูก', where: 'สนามฟุตบอล', whenText: 'หลังเลิกเรียน / วันหยุด',
     pos: null, when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1090, reward: 70, run: penaltyMission
   },
   {
@@ -71,7 +71,7 @@ export const DEFS = [
     pos: [40, 0.05, 27], when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1100, reward: 80, run: raceMission
   },
   {
-    id: 'letter', title: 'จดหมายด่วนถึงป้อมยาม', icon: '✉', desc: 'นำจดหมายจากห้องธุรการไปให้ลุงเพียรให้ทันเวลา', where: 'ห้องธุรการ (อาคารอำนวยการ)', whenText: '08:00–16:00 วันเรียน',
+    id: 'letter', title: 'จดหมายด่วนถึงป้อมยาม', icon: '✉', desc: 'นำจดหมายจากห้องธุรการไปให้ลุงยามให้ทันเวลา', where: 'ห้องธุรการ (อาคารอำนวยการ)', whenText: '08:00–16:00 วันเรียน',
     pos: null, room: 'office', when: (c) => isSchoolDay(c) && c.minute >= 480 && c.minute < 960, reward: 40, run: letterMission
   }
 ];
@@ -230,7 +230,7 @@ class Ctx {
   fail(reason) { this.m.fail(reason); throw new Abort(reason); }
 
   obj(html) { this.check(); G.hud.objective(html); }
-  target(x, y, z) { G.hud.objTarget = x == null ? null : { x, y: y || 0, z }; G.hud.routeT = 0; }
+  target(x, y, z) { G.hud.objTarget = x == null ? null : { x, y: G.physics.footing(x, y, z), z }; G.hud.routeT = 0; }
   excuse(...types) { for (const t of types) this.m.excuseSet.add(t); }
   control(on) { G.player.control = on; if (!on) { G.player.vel.x = G.player.vel.z = 0; } }
   timer(sec) { this.m.timerT = sec; }
@@ -248,6 +248,7 @@ class Ctx {
 
   async go(x, y, z, { r = 1.4, dy = 1.6, marker = true, follow = null } = {}) {
     this.check();
+    y = G.physics.footing(x, y, z);
     const mk = marker ? this.marker(x, y, z) : null;
     this.target(x, y, z);
     await this.waitFor(() => {
@@ -285,6 +286,7 @@ class Ctx {
   bring(id, x, y, z, h = null, { teleport = false } = {}) {
     const n = this.npc(id);
     if (!n) return null;
+    y = G.physics.footing(x, y, z);
     G.npcs.script(n, true);
     this.scripted.add(n);
     n.talkT = 0;
@@ -328,15 +330,15 @@ async function tutorial(c) {
     ? 'ใช้<b>จอยซ้าย</b>เดิน · <b>ลากจอขวา</b>หันกล้อง · ดันจอยสุดเพื่อวิ่ง · ปุ่ม <b>E</b> สีน้ำเงินคือคุย/ใช้ของ'
     : 'คลิกที่จอเพื่อใช้เมาส์ · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่ง · <kbd>E</kbd> คุย/ใช้ของ · <kbd>V</kbd> มุมกล้อง', 9);
   const guard = c.bring('guard', 69.5, 0, 63.5, Math.PI);
-  c.obj('เดินเข้าประตูโรงเรียนไปหา <b>ลุงเพียร</b> ยามหน้าประตู');
+  c.obj('เดินเข้าประตูโรงเรียนไปหา <b>ลุงยาม</b> ที่หน้าประตู');
   await c.go(guard.pos.x, 0, guard.pos.z, { r: 2.8, marker: false, follow: guard });
   c.control(false);
   c.faceEachOther(guard);
   await c.talk([
-    ['ลุงเพียร', 'อ้าว! เด็กใหม่หรือหู? ยินดีต้อนรับสู่ ม.ป. นะ'],
+    ['ลุงยาม', 'อ้าว! เด็กใหม่หรือหู? ยินดีต้อนรับสู่ ม.ป. นะ'],
     [name, 'ครับลุง ผมย้ายมาอยู่ ม.4/1 ครับ'],
-    ['ลุงเพียร', 'เจ็ดโมงสี่สิบห้าเขาเข้าแถวเคารพธงชาติกันที่ลานหน้าเสาธง'],
-    ['ลุงเพียร', 'แถว ม.4/1 อยู่แถวที่เจ็ด เดินตามถนนเข้าไป แล้วเลี้ยวซ้ายไปลานปูนกว้าง ๆ นู่น']
+    ['ลุงยาม', 'เจ็ดโมงสี่สิบห้าเขาเข้าแถวเคารพธงชาติกันที่ลานหน้าเสาธง'],
+    ['ลุงยาม', 'แถว ม.4/1 อยู่แถวที่เจ็ด เดินตามถนนเข้าไป แล้วเลี้ยวซ้ายไปลานปูนกว้าง ๆ นู่น']
   ]);
   c.control(true);
   G.hud.help('เส้น<b style="color:#ffd21f">สีเหลือง</b>บนเรดาร์คือทางไปเป้าหมาย · กด <kbd>M</kbd> หรือแตะเรดาร์เพื่อดูแผนที่เต็ม', 8);
@@ -366,7 +368,7 @@ async function tutorial(c) {
       ['ผอ.', 'สวัสดีนักเรียนทุกคน'],
       ['ผอ.', `วันนี้เรามีเพื่อนใหม่ย้ายมาอยู่ ม.4/1 ชื่อ ${name} ฝากทุกคนช่วยกันดูแลด้วยนะ`],
       ['ผอ.', 'ขอให้ยึดคติพจน์ของเรา "รักสถาบัน ยึดมั่นคุณธรรม นำวิชาการ ประสานชุมชน"'],
-      ['ครูเข้ม', 'และจำไว้! ห้ามโดดเรียน ห้ามขับรถเร็วในโรงเรียน ห้ามทะเลาะวิวาท ครูเห็นมีโทษทุกราย!']
+      ['ครูฝ่ายปกครอง', 'และจำไว้! ห้ามโดดเรียน ห้ามขับรถเร็วในโรงเรียน ห้ามทะเลาะวิวาท ครูเห็นมีโทษทุกราย!']
     ]);
     G.hud.fade(true);
     await c.wait(0.8);
@@ -390,15 +392,15 @@ async function tutorial(c) {
   const t0 = c.bring('t0', t.x, t.y, t.z, t.h);
   await c.wait(1.5);
   await c.talk([
-    ['ครูจันทร์เพ็ญ', 'สวัสดีค่ะนักเรียน ครูชื่อจันทร์เพ็ญ เป็นครูประจำชั้น ม.4/1'],
-    ['ครูจันทร์เพ็ญ', `ยินดีต้อนรับ${name}นะ ลองตอบคำถามเกี่ยวกับโรงเรียนของเราดูหน่อย`]
+    ['ครูประจำชั้น', 'สวัสดีค่ะนักเรียน ครูเป็นครูประจำชั้น ม.4/1 สอนภาษาไทยจ้ะ'],
+    ['ครูประจำชั้น', `ยินดีต้อนรับ${name}นะ ลองตอบคำถามเกี่ยวกับโรงเรียนของเราดูหน่อย`]
   ]);
   const res = await c.quiz('โรงเรียน', 3);
-  await c.say('ครูจันทร์เพ็ญ', res.right >= 2 ? 'เก่งมาก! รู้จักโรงเรียนเราดีแล้วนะ' : 'ไม่เป็นไรจ้ะ อยู่ไปเดี๋ยวก็รู้จักโรงเรียนเราเอง', 3);
+  await c.say('ครูประจำชั้น', res.right >= 2 ? 'เก่งมาก! รู้จักโรงเรียนเราดีแล้วนะ' : 'ไม่เป็นไรจ้ะ อยู่ไปเดี๋ยวก็รู้จักโรงเรียนเราเอง', 3);
   await c.talk([
-    ['ครูจันทร์เพ็ญ', 'ดูตารางเรียนกับภารกิจได้ในโทรศัพท์นะ' + (G.touch ? ' (ปุ่ม 📱)' : ' (กด T)')],
-    ['ครูจันทร์เพ็ญ', 'นั่งที่โต๊ะแล้วกด E ตอนคาบเรียนเพื่อเข้าเรียน ได้คะแนนเก็บด้วย'],
-    ['ครูจันทร์เพ็ญ', 'พักเที่ยงไปกินข้าวที่โรงอาหารนะ ข้าวแกงปักษ์ใต้หรอยจังหู']
+    ['ครูประจำชั้น', 'ดูตารางเรียนกับภารกิจได้ในโทรศัพท์นะ' + (G.touch ? ' (ปุ่ม 📱)' : ' (กด T)')],
+    ['ครูประจำชั้น', 'นั่งที่โต๊ะแล้วกด E ตอนคาบเรียนเพื่อเข้าเรียน ได้คะแนนเก็บด้วย'],
+    ['ครูประจำชั้น', 'พักเที่ยงไปกินข้าวที่โรงอาหารนะ ข้าวแกงปักษ์ใต้หรอยจังหู']
   ]);
   G.activities.attended.add(G.clock.day + ':' + G.clock.phase().id);
   G.state.tutorialDone = true;
@@ -455,9 +457,9 @@ async function notebookMission(c) {
   c.control(false);
   c.faceEachOther(t0);
   await c.talk([
-    ['ครูจันทร์เพ็ญ', 'อ้าว มาพอดีเลย ครูทำสมุดการบ้านของ ม.4/1 หายไปเล่มนึง'],
-    ['ครูจันทร์เพ็ญ', 'จำได้ว่าวางไว้แถว ๆ ศาลา ห้องสมุด หรือไม่ก็โรงอาหาร'],
-    ['ครูจันทร์เพ็ญ', 'ช่วยไปหามาให้ครูหน่อยได้ไหม ก่อนเข้าคาบหน้านะ']
+    ['ครูประจำชั้น', 'อ้าว มาพอดีเลย ครูทำสมุดการบ้านของ ม.4/1 หายไปเล่มนึง'],
+    ['ครูประจำชั้น', 'จำได้ว่าวางไว้แถว ๆ ศาลา ห้องสมุด หรือไม่ก็โรงอาหาร'],
+    ['ครูประจำชั้น', 'ช่วยไปหามาให้ครูหน่อยได้ไหม ก่อนเข้าคาบหน้านะ']
   ]);
   c.control(true);
   // on the table in front of a seat
@@ -489,11 +491,11 @@ async function notebookMission(c) {
   G.activities.scene.remove(nb);
   G.audio.pickup();
   for (const s of spots) if (s.mk) c.removeMarker(s.mk);
-  c.obj('นำสมุดไปคืน <b>ครูจันทร์เพ็ญ</b> ที่ห้องพักครู');
+  c.obj('นำสมุดไปคืน <b>ครูประจำชั้น</b> ที่ห้องพักครู');
   await c.go(t0.pos.x, t0.pos.y, t0.pos.z, { r: 2.2, marker: false, follow: t0 });
   c.stopTimer();
   c.faceEachOther(t0);
-  await c.say('ครูจันทร์เพ็ญ', `เจอที่${pick.name}หรือ! ขอบใจมากนะ เป็นเด็กดีจริง ๆ`, 3);
+  await c.say('ครูประจำชั้น', `เจอที่${pick.name}หรือ! ขอบใจมากนะ เป็นเด็กดีจริง ๆ`, 3);
   G.state.conduct = Math.min(100, G.state.conduct + 2);
   return { msg: 'ครูประทับใจ +2 ความประพฤติ' };
 }
@@ -503,9 +505,9 @@ async function recycleMission(c) {
   c.control(false);
   c.faceEachOther(t);
   await c.talk([
-    ['ครูบุญเลิศ', 'มาช่วยครูหน่อย! ช่วงนี้ขยะเยอะเหลือเกิน'],
-    ['ครูบุญเลิศ', 'เก็บขวด ถุง ขยะรอบโรงเรียนมาให้ได้ 8 ชิ้น แล้วเอามาที่ธนาคารขยะนะ'],
-    ['ครูบุญเลิศ', 'Reduce Reuse Recycle — 3R รักษ์โลก!']
+    ['ครูการงาน', 'มาช่วยครูหน่อย! ช่วงนี้ขยะเยอะเหลือเกิน'],
+    ['ครูการงาน', 'เก็บขวด ถุง ขยะรอบโรงเรียนมาให้ได้ 8 ชิ้น แล้วเอามาที่ธนาคารขยะนะ'],
+    ['ครูการงาน', 'Reduce Reuse Recycle — 3R รักษ์โลก!']
   ]);
   c.control(true);
   if (G.activities.litter.length < 10) G.activities.spawnLitter();
@@ -524,7 +526,7 @@ async function recycleMission(c) {
   const k = G.state.inventory.litter || 0;
   G.state.inventory.litter = 0; G.state.stats.litter += k; G.state.money += k * 2;
   G.state.conduct = Math.min(100, G.state.conduct + 3);
-  await c.say('ครูบุญเลิศ', 'เยี่ยมมาก! โรงเรียนเราสะอาดขึ้นเยอะเลย', 3);
+  await c.say('ครูการงาน', 'เยี่ยมมาก! โรงเรียนเราสะอาดขึ้นเยอะเลย', 3);
   return { msg: `ส่งขยะ ${k} ชิ้น · +3 ความประพฤติ` };
 }
 
@@ -536,7 +538,7 @@ async function snackMission(c) {
   c.faceEachOther(friend);
   await c.talk([
     [friend.name, 'ชู่ว์... ครูยังไม่เข้าห้องเลย'],
-    [friend.name, 'แอบไปซื้อขนมร้านป้าหนูหน้าโรงเรียนให้หน่อย ซื้อมา 2 อย่างนะ เดี๋ยวให้ค่าขนม'],
+    [friend.name, 'แอบไปซื้อขนมร้านค้าหน้าโรงเรียนให้หน่อย ซื้อมา 2 อย่างนะ เดี๋ยวให้ค่าขนม'],
     [friend.name, 'ระวังอย่าให้ครูหรือลุงยามเห็นล่ะ! ลุงยามชอบหันมองไปมา']
   ]);
   c.control(true);
@@ -555,15 +557,15 @@ async function snackMission(c) {
     } else seenT = Math.max(0, seenT - dt);
   });
   const rs = G.world.spots.roadShop;
-  c.obj('แอบออกไปซื้อขนม <b>2 อย่าง</b> ที่ <b>ร้านป้าหนู</b> หน้าโรงเรียน');
+  c.obj('แอบออกไปซื้อขนม <b>2 อย่าง</b> ที่ <b>ร้านค้า</b> หน้าโรงเรียน');
   c.target(rs.counter[0], rs.counter[1], rs.counter[2]);
   let bought = 0;
-  c.on('bought', (name, title) => { if (title.includes('ป้าหนู')) { bought++; G.activities.food = null; G.hud.objective(`ซื้อขนม <b>${bought}/2</b> อย่าง`); } });
+  c.on('bought', (name, title) => { if (title.includes('หน้าโรงเรียน')) { bought++; G.activities.food = null; G.hud.objective(`ซื้อขนม <b>${bought}/2</b> อย่าง`); } });
   await c.until(() => bought >= 2);
   c.obj('กลับห้อง <b>ม.4/1</b> โดยไม่ให้ใครเห็น');
   await c.go(room.center[0], room.center[1], room.center[2], { r: 3.2, dy: 1.2, marker: false });
   c.stopTimer();
-  await c.say(friend.name, 'สุดยอด! ไม่มีใครเห็นเลยหรือ? ขนมป้าหนูหรอยจังหู นี่ค่าขนม', 3.2);
+  await c.say(friend.name, 'สุดยอด! ไม่มีใครเห็นเลยหรือ? ขนมร้านนี้หรอยจังหู นี่ค่าขนม', 3.2);
   return {};
 }
 
@@ -578,8 +580,8 @@ async function penaltyMission(c) {
   c.control(false);
   c.faceEachOther(keeper);
   await c.talk([
-    ['ครูอนุชา', 'อยากดวลจุดโทษกับครูหรือ? ครูเคยเป็นผู้รักษาประตูทีมอำเภอนะ!'],
-    ['ครูอนุชา', 'ยิง 5 ลูก เข้า 3 ลูกครูยอมแพ้ เอาเลย!']
+    ['ครูพละ', 'อยากดวลจุดโทษกับครูหรือ? ครูเคยเป็นผู้รักษาประตูทีมอำเภอนะ!'],
+    ['ครูพละ', 'ยิง 5 ลูก เข้า 3 ลูกครูยอมแพ้ เอาเลย!']
   ]);
   c.control(true);
   keeper.appear(kx, 0.05, kz, -Math.PI / 2 - rot);
@@ -598,17 +600,17 @@ async function penaltyMission(c) {
     }
     kz0 += clamp(want - kz0, -4.2 * dt, 4.2 * dt);
     const [x, z] = toW(-0.6, kz0);
-    keeper.pos.set(x, 0.05, z);
+    keeper.pos.set(x, G.physics.footing(x, 0, z), z);
     keeper.model.set('cheer', Math.hypot(ball.vel.x, ball.vel.z) > 4);
     // save
     const bx = ball.pos.x - x, bz = ball.pos.z - z;
-    if (Math.hypot(bx, bz) < 0.75 && ball.pos.y < 2.0 && ball.vel.length() > 2) {
+    if (Math.hypot(bx, bz) < 0.75 && ball.pos.y - keeper.pos.y < 2.0 && ball.vel.length() > 2) {
       const vlx = ball.vel.x * ca - ball.vel.z * sa;
       if (vlx > 0) { ball.vel.x *= -0.4; ball.vel.z *= -0.4; ball.vel.y = 2; G.audio.thud(); keeper.say('เซฟ!'); }
     }
   });
   for (shot = 0; shot < 5; shot++) {
-    ball.pos.set(ps[0], 0.11, ps[2]); ball.vel.set(0, 0, 0);
+    ball.pos.set(ps[0], G.physics.footing(ps[0], 0, ps[2]) + 0.11, ps[2]); ball.vel.set(0, 0, 0);
     keeper.guess = 0.45 + Math.random() * 0.6;
     c.obj(`ลูกที่ <b>${shot + 1}/5</b> · เข้าแล้ว <b>${goals}</b> ลูก (ต้องเข้า 3)`);
     c.target(ps[0], 0, ps[2]);
@@ -624,9 +626,9 @@ async function penaltyMission(c) {
   }
   c.target(null);
   const fc = sp.fieldCenter;
-  ball.pos.set(fc[0], 0.3, fc[2]); ball.vel.set(0, 0, 0);
-  if (goals < 3) c.fail(`ยิงเข้า ${goals} ลูก — ครูอนุชาชนะ!`);
-  await c.say('ครูอนุชา', 'ครูยอมแล้ว! มาลงทีมฟุตบอลโรงเรียนไหม?', 3);
+  ball.pos.set(fc[0], G.physics.footing(fc[0], 0, fc[2]) + 0.3, fc[2]); ball.vel.set(0, 0, 0);
+  if (goals < 3) c.fail(`ยิงเข้า ${goals} ลูก — ครูพละชนะ!`);
+  await c.say('ครูพละ', 'ครูยอมแล้ว! มาลงทีมฟุตบอลโรงเรียนไหม?', 3);
   return { msg: `ยิงเข้า ${goals} ลูก` };
 }
 
@@ -696,17 +698,17 @@ async function letterMission(c) {
   const r = G.world.rooms.get('office');
   c.control(false);
   await c.talk([
-    ['เจ้าหน้าที่ธุรการ', 'น้อง ๆ ช่วยเอาจดหมายด่วนนี้ไปให้ลุงเพียรที่ป้อมยามหน้าประตูหน่อย'],
+    ['เจ้าหน้าที่ธุรการ', 'น้อง ๆ ช่วยเอาจดหมายด่วนนี้ไปให้ลุงยามที่ป้อมยามหน้าประตูหน่อย'],
     ['เจ้าหน้าที่ธุรการ', 'บุรุษไปรษณีย์รออยู่ ต้องถึงภายใน 50 วินาทีนะ!']
   ]);
   c.control(true);
   const guard = c.bring('guard', 69.5, 0, 63.5, Math.PI);
   c.timer(50);
-  c.obj('วิ่งเอาจดหมายไปให้ <b>ลุงเพียร</b> ที่ประตูโรงเรียน');
+  c.obj('วิ่งเอาจดหมายไปให้ <b>ลุงยาม</b> ที่ประตูโรงเรียน');
   G.hud.help('กด <kbd>Shift</kbd> ค้าง (หรือดันจอยสุด) เพื่อวิ่งเร็ว — ระวังแรงหมด!', 5);
   await c.go(guard.pos.x, 0, guard.pos.z, { r: 2.6, follow: guard, marker: false });
   c.stopTimer();
   c.faceEachOther(guard);
-  await c.say('ลุงเพียร', 'ทันพอดีเลยหู! ขอบใจมาก', 2.6);
+  await c.say('ลุงยาม', 'ทันพอดีเลยหู! ขอบใจมาก', 2.6);
   return {};
 }

@@ -80,6 +80,11 @@ export class Physics {
     return g;
   }
 
+  // Floor under a point given at roughly the right height: indoors the storey it
+  // names, outdoors the terrain. Places are written with y = 0 for "outside",
+  // but the campus is on a hill, so everything put down goes through this.
+  footing(x, y, z) { return this.groundAt(x, z, (y || 0) + 0.6); }
+
   // Top of whatever obstacle stands at (x, z) and starts below `lowY` (a wall,
   // fence or ledge; beams and roofs that start higher are ignored).
   obstacleTop(x, z, lowY, r = 0.06) {

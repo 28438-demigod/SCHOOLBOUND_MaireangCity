@@ -8,7 +8,12 @@ export class Interactions {
     this.current = null;
     this.cooldown = 0;
   }
-  add(item) { this.items.push(Object.assign({ r: 1.8, dy: 1.6 }, item)); return item; }
+  add(item) {
+    // reachable from where the player can actually stand
+    if (item.y != null && G.physics) { const g = G.physics.footing(item.x, item.y, item.z); if (Math.abs(item.y - g) > 1) item.y = g; }
+    this.items.push(Object.assign({ r: 1.8, dy: 1.6 }, item));
+    return item;
+  }
   remove(item) { const i = this.items.indexOf(item); if (i >= 0) this.items.splice(i, 1); }
   provider(fn) { this.providers.push(fn); }
 

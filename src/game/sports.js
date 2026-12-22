@@ -156,7 +156,7 @@ export class Sports {
     if (b.kind === 'foot' && G.npcs) for (const n of G.npcs.list) {
       if (!n.present || n.state === 'fall' || n.state === 'sit') continue;
       const dx = b.pos.x - n.pos.x, dz = b.pos.z - n.pos.z;
-      if (Math.abs(dx) < 0.6 && Math.abs(dz) < 0.6 && b.pos.y < 0.6 && Math.hypot(b.vel.x, b.vel.z) < 6) {
+      if (Math.abs(dx) < 0.6 && Math.abs(dz) < 0.6 && b.pos.y - n.pos.y < 0.6 && Math.hypot(b.vel.x, b.vel.z) < 6) {
         const g = this.goals[Math.random() < 0.5 ? 0 : 1];
         const ax = g[0] - b.pos.x, az = g[2] - b.pos.z, L = Math.hypot(ax, az) || 1;
         const sp = 7 + Math.random() * 6;
@@ -175,7 +175,7 @@ export class Sports {
         const dx = b.pos.x - g[0], dz = b.pos.z - g[2];
         const lx = dx * c - dz * s, lz = dx * s + dz * c;
         const inward = i === 0 ? lx : -lx; // positive = behind the goal line
-        if (inward > 0.05 && inward < 1.3 && Math.abs(lz) < 2.45 && b.pos.y < 2.1) {
+        if (inward > 0.05 && inward < 1.3 && Math.abs(lz) < 2.45 && b.pos.y - G.terrain.h(b.pos.x, b.pos.z) < 2.1) {
           this.lastGoalT = G.time;
           b.vel.multiplyScalar(0.2);
           G.emit('goal', i, b.lastTouch);
@@ -201,6 +201,6 @@ export class Sports {
       }
     }
     // lost balls come back
-    if (b.pos.y < -5 || b.pos.distanceTo(b.home) > 120) b.reset();
+    if (b.pos.y < G.terrain.h(b.pos.x, b.pos.z) - 3 || b.pos.distanceTo(b.home) > 120) b.reset();
   }
 }
