@@ -55,8 +55,8 @@ export class Activities {
     }
     // ---------- nurse
     const nurse = W.rooms.get('nurse');
-    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูห้องพยาบาลทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
-      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูห้องพยาบาล', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
+    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูอารมทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
+      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูอารม', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
     } });
     // ---------- bulletin board
     I.add({ x: 46.5, y: 0, z: -8, r: 2, label: 'อ่านป้ายประกาศ', run: () => G.ui.panel(`
@@ -405,12 +405,6 @@ export class Activities {
       G.hud.notify('ดึกแล้ว! ได้เวลากลับบ้านนอน 😴');
       this.goHome();
       setTimeout(() => { this.forced = false; }, 5000);
-    }
-    // in-class prompt: remind the player to sit
-    const ph = G.clock.phase();
-    if (ph.period && !p.seat && G.clock.minute < ph.start + 4 && this.lastPeriodHint !== ph.id && !G.clock.weekend) {
-      this.lastPeriodHint = ph.id;
-      G.hud.help(`🔔 ${ph.name}: วิชา<b>${G.clock.subject()}</b> ที่ <b>${G.conduct.classPlaceName()}</b> — นั่งที่แล้วกด <kbd>E</kbd> เพื่อเรียน`, 6);
     }
   }
 }

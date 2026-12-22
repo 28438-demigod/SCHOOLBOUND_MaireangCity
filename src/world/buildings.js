@@ -101,9 +101,9 @@ export function classroomBlock(B, spec) {
         if (i === rooms.length - 1) B.box(mPlain, rx1, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
         B.box(MT.corridorTile, cx, y0 + 0.006, cz, w, 0.02, roomD);
         const [px, , pz] = B.toWorld(cx, 0, zFront + corW / 2 + 0.2);
-        const pc = nav.add(px, y0, pz, null, 'corr');
+        const pc = nav.addAt(px, y0 + B.frameGround(), pz, null, 'corr');
         const [mx, , mz] = B.toWorld(cx, 0, cz);
-        const pm = nav.add(mx, y0, mz, null, 'corr');
+        const pm = nav.addAt(mx, y0 + B.frameGround(), mz, null, 'corr');
         const [bx, , bz] = B.toWorld(cx, 0, zBack + 1.6);
         const pb = nav.add(bx, 0, bz, null, 'apron');
         nav.chain([pc, pm, pb]);
@@ -146,11 +146,11 @@ export function classroomBlock(B, spec) {
       bld.rooms.push(rec);
       // nav: corridor node in front of door, inner door node, centre node
       const [ncx, , ncz] = B.toWorld(doorC, 0, zFront + corW / 2 + 0.2);
-      const cn = nav.add(ncx, y0, ncz, null, 'corr');
+      const cn = nav.addAt(ncx, y0 + B.frameGround(), ncz, null, 'corr');
       const [dix, , diz] = B.toWorld(doorC, 0, zf + 0.7);
-      const di = nav.add(dix, y0, diz, null, 'door');
+      const di = nav.addAt(dix, y0 + B.frameGround(), diz, null, 'door');
       const [rcx, , rcz] = B.toWorld(cx + 0.4, 0, cz);
-      const rc = nav.add(rcx, y0, rcz, 'room:' + rid, 'room');
+      const rc = nav.addAt(rcx, y0 + B.frameGround(), rcz, 'room:' + rid, 'room');
       nav.chain([cn, di, rc]);
       rec.nodes = { corr: cn, door: di, center: rc };
       corrNodes.push({ x: doorC, id: cn });
@@ -170,7 +170,7 @@ export function classroomBlock(B, spec) {
       const laneB = b.side === 'L' ? (bc + b.bx1) / 2 : (b.bx0 + bc) / 2;
       const laneW = stairW / 2 - 0.25;
       const [fx, , fz2] = B.toWorld(bc, 0, zFront + corW / 2 + 0.2);
-      const F = nav.add(fx, y0, fz2, null, 'corr');
+      const F = nav.addAt(fx, y0 + B.frameGround(), fz2, null, 'corr');
       corrNodes.push({ x: bc, id: F });
       b['F' + L] = F;
       if (L === 0) {
@@ -209,11 +209,11 @@ export function classroomBlock(B, spec) {
         const [mx, , mz] = B.toWorld(bc, 0, zB + 1.0);
         const [bbx, , bbz] = B.toWorld(laneB, 0, zB - 0.3);
         const [btx, , btz] = B.toWorld(laneB, 0, zf - 0.5);
-        const n1 = nav.add(abx, y0, abz, null, 'stair');
-        const n2 = nav.add(atx, my, atz, null, 'stair');
-        const n3 = nav.add(mx, my, mz, null, 'stair');
-        const n4 = nav.add(bbx, my + rise, bbz, null, 'stair');
-        const n5 = nav.add(btx, y0 + H, btz, null, 'stair');
+        const n1 = nav.addAt(abx, y0 + B.frameGround(), abz, null, 'stair');
+        const n2 = nav.addAt(atx, my + B.frameGround(), atz, null, 'stair');
+        const n3 = nav.addAt(mx, my + B.frameGround(), mz, null, 'stair');
+        const n4 = nav.addAt(bbx, my + rise + B.frameGround(), bbz, null, 'stair');
+        const n5 = nav.addAt(btx, y0 + H + B.frameGround(), btz, null, 'stair');
         nav.chain([F, n1, n2, n3, n4, n5]);
         b['up' + L] = n5;
       } else if (floors > 1) {
@@ -519,14 +519,14 @@ export function hall(B, spec) {
   const ids = [];
   for (const [lx, lz] of [[-w / 2 + 2, -d / 2 + 2], [w / 2 - 2, -d / 2 + 2], [w / 2 - 2, d / 2 - 2], [-w / 2 + 2, d / 2 - 2], [0, 0]]) {
     const [x, , z] = B.toWorld(lx, 0, lz);
-    ids.push(nav.add(x, P, z, ids.length === 4 ? 'room:' + spec.id : null, 'hall'));
+    ids.push(nav.addAt(x, P + B.frameGround(), z, ids.length === 4 ? 'room:' + spec.id : null, 'hall'));
   }
   nav.chain([ids[0], ids[1], ids[2], ids[3], ids[0]]);
   for (let i = 0; i < 4; i++) nav.link(ids[4], ids[i]);
   // doors of an enclosed hall: inside node → nearest hall node, outside node is an apron
   for (const dn of doorNodes) {
-    const a = nav.add(dn.out[0], P, dn.out[2], null, 'apron');
-    const b = nav.add(dn.in[0], P, dn.in[2], null, 'hall');
+    const a = nav.addAt(dn.out[0], P + B.frameGround(), dn.out[2], null, 'apron');
+    const b = nav.addAt(dn.in[0], P + B.frameGround(), dn.in[2], null, 'hall');
     nav.link(a, b);
     let best = ids[4], bd = Infinity;
     for (const id of ids) { const n = nav.nodes[id]; const dd = (n.x - dn.in[0]) ** 2 + (n.z - dn.in[2]) ** 2; if (dd < bd) { bd = dd; best = id; } }

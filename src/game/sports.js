@@ -62,7 +62,13 @@ export class Sports {
   pickBasket() {
     this.basket.held = true;
     G.audio.bounce();
-    G.hud.help(G.touch ? 'ถือลูกบาสอยู่ — กด <b>👊</b> เพื่อชู้ตไปที่แป้นที่ใกล้ที่สุด' : 'ถือลูกบาสอยู่ — <kbd>คลิกซ้าย</kbd> เพื่อชู้ตไปที่แป้นที่ใกล้ที่สุด', 5);
+  }
+
+  // what the attack button does here: shoot the basketball, kick the football, or nothing
+  canUse(player) {
+    if (this.basket.held) return 'shoot';
+    const b = this.football;
+    return Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.5 && Math.abs(b.pos.y - player.pos.y) < 1 ? 'kick' : null;
   }
 
   tryKick(player) {
@@ -119,9 +125,9 @@ export class Sports {
   }
 
   simulate(b, dt) {
-    const steps = 2, h = dt / steps;
-    const prevY = b.pos.y;
+    const steps = Math.max(2, Math.ceil(dt * 120)), h = dt / steps; // same flight at any frame rate
     for (let s = 0; s < steps; s++) {
+      const prevY = b.pos.y;
       b.vel.y -= 9.8 * h;
       b.pos.addScaledVector(b.vel, h);
       const g = G.physics.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.2) + b.r;
@@ -139,6 +145,22 @@ export class Sports {
         const nx = G.physics.lastNormal.x, nz = G.physics.lastNormal.z;
         const vn = b.vel.x * nx + b.vel.z * nz;
         if (vn < 0) { b.vel.x -= 1.6 * vn * nx; b.vel.z -= 1.6 * vn * nz; }
+      }
+      // hoop detection (basketball): crossing the rim plane downwards near the centre
+      if (b.kind === 'basket') {
+        for (const h of this.hoops) {
+          if (prevY >= h[1] && b.pos.y < h[1] && Math.hypot(b.pos.x - h[0], b.pos.z - h[2]) < 0.24 && b.vel.y < 0) {
+            G.emit('hoop', b.shotFrom || 0);
+            G.state.stats.hoops++;
+            G.audio.success();
+            G.hud.notify(b.shotFrom > 6.75 ? '🏀 3 คะแนน!' : '🏀 ลงห่วง!', 'money', 2);
+            b.vel.x *= 0.2; b.vel.z *= 0.2;
+          } else if (Math.abs(b.pos.y - h[1]) < 0.08) {
+            // rim bounce
+            const d = Math.hypot(b.pos.x - h[0], b.pos.z - h[2]);
+            if (d > 0.2 && d < 0.3) { b.vel.x = -b.vel.x * 0.5 + (Math.random() - 0.5); b.vel.z = -b.vel.z * 0.5 + (Math.random() - 0.5); b.vel.y = Math.abs(b.vel.y) * 0.4; G.audio.bounce(); }
+          }
+        }
       }
     }
     // dribble: the player walking into the ball pushes it
@@ -180,23 +202,7 @@ export class Sports {
           b.vel.multiplyScalar(0.2);
           G.emit('goal', i, b.lastTouch);
           if (b.lastTouch === 'player') { G.state.stats.goals++; G.hud.banner('โกล!!!', 'ยิงประตูได้!', { time: 2 }); G.audio.success(); }
-          setTimeout(() => { if (!G.missions.active || G.missions.active.def.id !== 'penalty') { const fc = G.world.spots.fieldCenter; b.pos.set(fc[0], 0.3, fc[2]); b.vel.set(0, 0, 0); } }, 2500);
-        }
-      }
-    }
-    // hoop detection (basketball): crossing the rim plane downwards near the centre
-    if (b.kind === 'basket') {
-      for (const h of this.hoops) {
-        if (prevY >= h[1] && b.pos.y < h[1] && Math.hypot(b.pos.x - h[0], b.pos.z - h[2]) < 0.24 && b.vel.y < 0) {
-          G.emit('hoop', b.shotFrom || 0);
-          G.state.stats.hoops++;
-          G.audio.success();
-          G.hud.notify(b.shotFrom > 6.75 ? '🏀 3 คะแนน!' : '🏀 ลงห่วง!', 'money', 2);
-          b.vel.x *= 0.2; b.vel.z *= 0.2;
-        } else if (Math.abs(b.pos.y - h[1]) < 0.08) {
-          // rim bounce
-          const d = Math.hypot(b.pos.x - h[0], b.pos.z - h[2]);
-          if (d > 0.2 && d < 0.3) { b.vel.x = -b.vel.x * 0.5 + (Math.random() - 0.5); b.vel.z = -b.vel.z * 0.5 + (Math.random() - 0.5); b.vel.y = Math.abs(b.vel.y) * 0.4; G.audio.bounce(); }
+          setTimeout(() => { if (!G.missions.active || G.missions.active.def.id !== 'penalty') { const fc = G.world.spots.fieldCenter; b.pos.set(fc[0], G.physics.footing(fc[0], 0, fc[2]) + 0.3, fc[2]); b.vel.set(0, 0, 0); } }, 2500);
         }
       }
     }

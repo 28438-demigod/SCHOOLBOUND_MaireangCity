@@ -9,9 +9,11 @@ export class NavGraph {
   }
 
   // y is the height above the ground at (x, z)
-  add(x, y, z, name = null, tag = '') {
+  add(x, y, z, name = null, tag = '') { return this.addAt(x, y + (G.terrain ? G.terrain.h(x, z) : 0), z, name, tag); }
+
+  // y is a world height: the level floor of a building, whatever the ground does below it
+  addAt(x, y, z, name = null, tag = '') {
     const id = this.nodes.length;
-    if (G.terrain) y += G.terrain.h(x, z);
     this.nodes.push({ id, x, y, z, tag, name });
     this.adj.push([]);
     if (name) this.named.set(name, id);

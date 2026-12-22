@@ -62,7 +62,6 @@ export class Conduct {
     if (o.stars) t.sayRandom('chase');
     G.hud.notify(`<b>${t.name}</b> เห็น! ${o.label} <span style="color:#ff8a8a">−${o.points} คะแนนความประพฤติ</span>`, 'bad', 4);
     if (this.stars > before) { G.audio.whistle(); G.hud.flashStars(); }
-    if (before === 0 && this.stars > 0) G.hud.help('คุณถูก<b>ครูฝ่ายปกครอง</b>ตามตัว! หนีให้พ้นสายตาครูจนดาวหายไป หรือยอมให้จับ');
     this.checkPoints();
     return true;
   }
@@ -198,7 +197,7 @@ export class Conduct {
       G.hud.fade(false);
       p.control = true;
       this.busy = false;
-      G.hud.subtitle('ครูห้องพยาบาล', 'ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย', 4.5);
+      G.hud.subtitle('ครูอารม', 'ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย', 4.5);
     }, 3200);
   }
 }

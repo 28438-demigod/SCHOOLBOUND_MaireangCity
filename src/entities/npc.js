@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
 import { Humanoid, npcLook, SKIN } from './humanoid.js';
-import { CAST, CAST_TEACHERS, MASCOT } from './cast.js';
+import { CAST } from './cast.js';
 
 // --------------------------------------------------------------- content --
 const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นข้าว', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
@@ -25,22 +25,15 @@ export const LINES = {
   vendor: ['เอาไหรดีหู?', 'วันนี้แกงไตปลาหรอยนะ', 'ซื้อไปกินหน่อยลูก', 'มาแล้วหู เลือกเลย'],
   guard: ['สวัสดีลูก มาแต่เช้าเลย', 'ขับรถเข้าโรงเรียนช้า ๆ นะ', 'ประตูปิดหกโมงเย็นนะ', 'อย่าหนีเรียนนะ ลุงเห็นหมด'],
   staff: ['สวัสดีจ้ะ', 'วันนี้ร้อนจังหู', 'ช่วยกันรักษาความสะอาดนะ', 'มีอะไรให้ช่วยม้าย?', 'เดินดี ๆ นะหู'],
+  staffHit: ['โอ๊ย! ทำอะไรของเธอ!', 'หยุดเดี๋ยวนี้นะ!', 'ไปห้องปกครองเดี๋ยวนี้เลย!', 'ทำร้ายครูได้ยังไง!'],
+  spared: ['ใจเย็น ๆ นะลูก', 'อย่าเล่นแบบนี้นะ', 'มีอะไรค่อย ๆ คุยกัน'],
   thanks: ['ขอบใจหู', 'ขอบคุณนะ', 'ใจดีจังหู']
 };
+const REACT = ['chase', 'angry', 'scared', 'thanks', 'staffHit', 'spared']; // said by anyone, not from their own lines
 
-// Subject teachers. ครูปอ and ครูแบงค์ come from cast.js; the rest have no name.
-const TEACHERS = [
-  { id: 't0', name: 'ครูประจำชั้น', female: true, subj: ['ภาษาไทย'], home: 'teachers', title: 'ครูประจำชั้น ม.4/1' },
-  { id: 't1', name: 'ครูคณิต', female: false, subj: ['คณิตศาสตร์'], home: 'teachers' },
-  { id: 't2', name: 'ครูวิทย์', female: true, subj: ['วิทยาศาสตร์'], home: 'teachers' },
-  { id: 't3', name: 'ครูอังกฤษ', female: false, subj: ['ภาษาอังกฤษ'], home: 'teachers2' },
-  { id: 't4', name: 'ครูสังคม', female: false, subj: ['สังคมศึกษา', 'ประวัติศาสตร์'], home: 'teachers2' },
-  { id: 't5', only: true, walks: true, subj: ['พลศึกษา', 'สุขศึกษา', 'ลูกเสือ/รด.'], home: 'teachers2' },
-  { id: 't6', only: true, stay: 'computer', subj: ['คอมพิวเตอร์'], home: 'teachers2' },
-  { id: 't7', name: 'ครูศิลปะ', female: true, subj: ['ศิลปะ', 'ดนตรี'], home: 'teachers' },
-  { id: 't8', name: 'ครูการงาน', female: false, subj: ['การงานอาชีพ', 'กิจกรรม 3R'], home: 'teachers2' },
-  { id: 't9', name: 'ครูแนะแนว', female: true, subj: ['แนะแนว', 'ชุมนุม', 'พัฒนาผู้เรียน'], home: 'teachers' }
-];
+// Subject teachers: the people in cast.js with a subject, t0 to t9.
+const TEACHERS = CAST.filter((o) => o.type === 'teacher').sort((a, b) => (a.id < b.id ? -1 : 1));
+const STAFF = ['teacher', 'discipline', 'director', 'nurse', 'office'];
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 export const PLAYER_CLASS = 6;
 export const PLAYER_SEAT = 7;
@@ -108,7 +101,7 @@ class NPC {
     this.speech = { text, t: dur };
     this.lastSay = G.time;
   }
-  sayRandom(kind) { const arr = this.def.say && !['chase', 'angry', 'scared', 'thanks'].includes(kind) ? this.def.say : LINES[kind]; if (arr) this.say(arr[Math.floor(Math.random() * arr.length)]); }
+  sayRandom(kind) { const arr = this.def.say && !REACT.includes(kind) ? this.def.say : LINES[kind]; if (arr) this.say(arr[Math.floor(Math.random() * arr.length)]); }
 }
 
 // --------------------------------------------------------------- manager --
@@ -150,23 +143,18 @@ export class NPCs {
         npc.breakOut = R() < 0.4;
       }
     });
-    // ---- teachers
-    for (const t of TEACHERS) {
-      const who = CAST_TEACHERS[t.id];
-      const look = who ? who.look : npcLook({ type: 'teacher', female: t.female }, R, 0);
-      const npc = this.add({ ...t, type: 'teacher', look, title: t.title || 'ครู' + t.subj[0], ...(who ? { ...who, safe: true } : {}) }, R);
-      npc.arrive = 400 + R() * 40; npc.leave = 990 + R() * 60;
-    }
-    // ---- staff
+    // ---- teachers and office staff: the council's list, nobody else
+    CAST.forEach((o, i) => {
+      const npc = this.add({ type: 'office', walk: 1.2, ...o }, R);
+      npc.castK = i;
+      if (o.type === 'teacher') { npc.arrive = 400 + R() * 40; npc.leave = 990 + R() * 60; }
+    });
+    // ---- gate and shop
     const staff = [
-      { id: 'd1', name: 'ครูเวร', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: { ...npcLook({ type: 'discipline' }, R), shirt: '#5a4a3a', glasses: false, height: 1.72, build: 1.05, stick: true }, walk: 1.4 },
-      { id: 'nurse', name: 'ครูห้องพยาบาล', type: 'nurse', title: 'ห้องพยาบาล', look: { ...npcLook({ type: 'teacher', female: true }, R, 1), shirt: '#ffffff', skirt: '#ffffff', shirtStyle: 'short' } },
       { id: 'guard', name: 'ลุงยาม', type: 'guard', title: 'ยามโรงเรียน', look: npcLook({ type: 'guard' }, R), walk: 1.1 },
       { id: 'shopkeeper', name: 'แม่ค้าหน้าโรงเรียน', type: 'shopkeeper', title: 'ร้านหน้าโรงเรียน', look: npcLook({ type: 'vendor', female: true }, R), walk: 1.0 }
     ];
     for (const s of staff) this.add(s, R);
-    CAST.forEach((o, i) => { this.add({ type: 'office', walk: 1.2, ...o, safe: true }, R).castK = i; });
-    this.add({ ...MASCOT, safe: true }, R);
     const canteen = world.rooms.get('canteen');
     const vNames = ['ป้าแกง', 'ป้าขนมจีน', 'พี่ก๋วยเตี๋ยว', 'ป้าไก่ทอด', 'พี่น้ำปั่น'];
     canteen.stalls.forEach((st, i) => {
@@ -293,9 +281,8 @@ export class NPCs {
     }
     if (t === 'teacher') {
       if (weekend || min < n.arrive || min >= n.leave || !['morning', 'assembly', 'break', 'lunch', 'after'].includes(id) && !ph.period) return hideGoal('home', 'houses');
-      const home = room(n.def.home);
       const hi = TEACHERS.findIndex((x) => x.id === n.id);
-      if (n.def.stay) return seatGoal(room(n.def.stay), 0);
+      if (n.def.stay) return seatGoal(room(n.def.room), 0);
       if (id === 'assembly') return spot('line', -24, 0.03, -24 + hi * 2.4, Math.PI / 2);
       if (ph.period) {
         const rid = this.teacherRoomFor(n, ph.period);
@@ -306,8 +293,9 @@ export class NPCs {
         if (r) return spot('teach:' + rid, r.center[0], r.center[1], r.center[2], 0);
       }
       if (id === 'lunch') return seatGoal(room('canteen'), 200 + hi * 4, 'eat');
-      if (n.def.walks) return { key: 'patrol', type: 'patrol', route: PATROL_PE };
-      return seatGoal(home, hi);
+      if (n.def.wander && !ph.period) return { key: 'wander', type: 'wander', area: 'plaza' };
+      if (n.def.route) return { key: 'patrol', type: 'patrol', route: TRACK_ROUTE };
+      return seatGoal(room(n.def.room), n.def.seat);
     }
     if (t === 'discipline') {
       if (weekend || min < 410 || min > 1000) return hideGoal('home', 'houses');
@@ -321,10 +309,11 @@ export class NPCs {
     }
     if (t === 'office') {
       if (weekend || min < 430 || min > 1000) return hideGoal('home', 'houses');
-      if (id === 'assembly' && (n.def.wander || n.def.lunch || n.def.route)) return spot('line', -24, 0.03, -22.8 + (n.castK % 9) * 2.4, Math.PI / 2);
+      if (id === 'assembly' && (n.def.wander || n.def.lunch || n.def.route || n.def.slides)) return spot('line', -24, 0.03, -22.8 + (n.castK % 9) * 2.4, Math.PI / 2);
       if (id === 'lunch' && n.def.lunch) return seatGoal(room('canteen'), 220 + n.castK * 3, 'eat');
+      if (n.def.slides) return { key: 'slide', type: 'slide' };
       if (n.def.wander) return { key: 'wander', type: 'wander', area: 'plaza' };
-      if (n.def.route) return { key: 'patrol', type: 'patrol', route: n.def.route === 'track' ? TRACK_ROUTE : PATROL_COURT };
+      if (n.def.route) return { key: 'patrol', type: 'patrol', route: PATROL_COURT };
       if (n.def.post) { const [x, z, h] = n.def.post; return spot('post', x, G.terrain.h(x, z), z, h, n.def.feeds ? 'crouch' : null); }
       return seatGoal(room(n.def.room), n.def.seat);
     }
@@ -334,10 +323,6 @@ export class NPCs {
       if (weekend || min < 380 || min > 1080) return hideGoal('home', 'houses');
       const [x, z, h] = n.def.post;
       return spot('post', x, G.terrain.h(x, z), z, h);
-    }
-    if (t === 'mascot') {
-      if (weekend || min < 500 || min > 1040) return hideGoal('home', 'houses');
-      return { key: 'slide', type: 'slide' };
     }
     if (t === 'nurse') {
       if (weekend || min < 440 || min > 990) return hideGoal('home', 'houses');
@@ -411,7 +396,7 @@ export class NPCs {
     if (!n.present) {
       if (goal.type === 'hide') return;
       // walk in from outside
-      const startName = n.type === 'student' ? this.R.pick(['roadW', 'roadMW', 'roadE', 'gateOut']) : n.type === 'teacher' || n.type === 'discipline' || n.type === 'director' || n.type === 'nurse' || n.type === 'office' || n.type === 'mascot' || n.type === 'driver' ? this.R.pick(['houses', 'shed']) : 'roadE';
+      const startName = n.type === 'student' ? this.R.pick(['roadW', 'roadMW', 'roadE', 'gateOut']) : STAFF.includes(n.type) || n.type === 'driver' ? this.R.pick(['houses', 'shed']) : 'roadE';
       const sid = G.world.nav.id(startName);
       const s = G.world.nav.nodes[sid];
       n.leaveNode = n.type === 'student' ? startName : null;
@@ -522,6 +507,16 @@ export class NPCs {
     if (g.type === 'wander') { n.waitT = g.run ? this.R.range(0.5, 3) : this.R.range(3, 10); n.state = 'pause'; return; }
   }
 
+  // Keep the feet on the ground. The path only gives a rough height (which
+  // storey, how far up the stairs); the surface under the person decides.
+  settle(n, y, dt) {
+    const x = n.pos.x, z = n.pos.z, t = G.terrain.h(x, z);
+    let g = G.physics.groundAt(x, z, Math.max(y, t) + 0.45, 0.05);
+    if (y - t > 2.2 && y - g > 0.8) g = y; // a gap between two upstairs slabs is not a drop
+    n.pos.y = Math.abs(n.pos.y - g) > 1.2 ? g : clamp(damp(n.pos.y, g, 16, dt), g - 0.1, g + 0.25);
+    n.gx = x; n.gz = z;
+  }
+
   stepToward(n, tx, ty, tz, speed, dt) {
     const dx = tx - n.pos.x, dz = tz - n.pos.z;
     const d = Math.hypot(dx, dz);
@@ -534,8 +529,9 @@ export class NPCs {
     if (sf) {
       const total = Math.hypot(tx - sf.x, tz - sf.z) || 1;
       const left = Math.hypot(tx - n.pos.x, tz - n.pos.z);
-      n.pos.y = lerp(ty, sf.y, clamp(left / total, 0, 1));
-    } else n.pos.y = ty;
+      ty = lerp(ty, sf.y, clamp(left / total, 0, 1));
+    }
+    this.settle(n, ty, dt);
     return d - st;
   }
 
@@ -581,6 +577,7 @@ export class NPCs {
         n.fallT -= dt;
         n.pos.x += n.knockV.x * dt; n.pos.z += n.knockV.z * dt;
         n.knockV.multiplyScalar(Math.max(0, 1 - dt * 4));
+        G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
         if (n.fallT <= 0) {
           n.model.set('fall', false); n.state = 'idle'; n.goalKey = ''; n.getUpT = 0.8;
           // back on their feet: square up to the player, or run off
@@ -631,7 +628,8 @@ export class NPCs {
         n.talkT -= dt;
         n.heading = dampAngle(n.heading, Math.atan2(player.pos.x - n.pos.x, player.pos.z - n.pos.z), 6, dt);
       }
-      // separation from player (walking NPCs step around)
+      // knocked, pushed or thrown somewhere else: stand on the ground there
+      if (n.state !== 'sit' && n.state !== 'walk' && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
       // visuals
       const d2 = (n.pos.x - cam.x) ** 2 + (n.pos.z - cam.z) ** 2;
       const vis = d2 < 170 * 170;
@@ -640,7 +638,7 @@ export class NPCs {
         if (d2 < 90 * 90) n.model.update(dt, speed);
         n.mesh.position.copy(n.pos);
         n.mesh.rotation.y = n.heading;
-        if (n.type === 'mascot') { // lie along the slope while sliding
+        if (n.def.slides) { // lie along the slope while sliding
           let lean = 0;
           if (n.state === 'slide' && (n.slidK === 1 || n.slidK === 2)) { const bx = n.pos.x - Math.sin(n.heading), bz = n.pos.z - Math.cos(n.heading); lean = clamp(Math.atan(G.physics.groundAt(bx, bz, n.pos.y + 1.6) - n.pos.y), 0, 0.9) * n.model.blend.fall; }
           n.lean = damp(n.lean || 0, lean, 12, dt);
@@ -657,7 +655,7 @@ export class NPCs {
       const near = this.list.filter((n) => n.present && n.state !== 'chase' && n.state !== 'fall' && n.pos.distanceTo(player.pos) < 14 && G.time - n.lastSay > 15);
       if (near.length) {
         const n = this.R.pick(near);
-        n.sayRandom(n.def.safe ? 'staff' : n.type === 'student' ? 'student' : n.type === 'vendor' || n.type === 'shopkeeper' ? 'vendor' : n.type === 'guard' ? 'guard' : n.type === 'teacher' ? 'teacher' : 'student');
+        n.sayRandom(n.type === 'student' ? 'student' : n.type === 'vendor' || n.type === 'shopkeeper' ? 'vendor' : n.type === 'guard' ? 'guard' : n.type === 'teacher' ? 'teacher' : 'student');
       }
     }
   }
@@ -713,8 +711,7 @@ export class NPCs {
       const st = Math.min(d, speed * dt);
       n.pos.x += dx / (d || 1) * st; n.pos.z += dz / (d || 1) * st;
       G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
-      const gy = G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5);
-      n.pos.y = damp(n.pos.y, gy, 20, dt);
+      this.settle(n, n.pos.y, dt);
       n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 12, dt);
       if (d < 1.0 && Math.abs(dy) < 1.2 && !p.vehicle) G.conduct.caught(n);
       if (d < 1.6 && p.vehicle && Math.abs(p.vehicle.speed) < 1.5) G.conduct.caught(n);
@@ -745,8 +742,7 @@ export class NPCs {
     if (n.onTalk && n.onTalk(n) !== false) return;
     if (n.state === 'sit' || n.state === 'idle') n.targetHeading = null;
     let kind = 'student';
-    if (n.def.safe) kind = 'staff';
-    else if (n.type === 'teacher' || n.type === 'nurse') kind = 'teacher';
+    if (n.type === 'teacher' || n.type === 'nurse') kind = 'teacher';
     else if (n.type === 'vendor' || n.type === 'shopkeeper') kind = 'vendor';
     else if (n.type === 'guard') kind = 'guard';
     else if (n.type === 'discipline') kind = 'teacher';
@@ -760,7 +756,7 @@ export class NPCs {
     const yaw = player.mode === 'fp' ? player.yaw : player.heading;
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     const reach = kind === 'kick' ? 1.7 : 1.5;
-    let best = null, bs = -Infinity, spared = false;
+    let best = null, bs = -Infinity, spared = null;
     for (const n of this.list) {
       if (!n.present || n.state === 'fall') continue;
       const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z;
@@ -768,12 +764,12 @@ export class NPCs {
       if (d > reach || Math.abs(n.pos.y - player.pos.y) > 1) continue;
       const cs = (dx * fx + dz * fz) / (d || 1);
       if (cs < 0.5) continue;
-      if (n.def.safe) { spared = true; continue; }
+      if (n.def.safe) { spared = n; continue; }
       const sc = cs - d * 0.35;
       if (sc > bs) { bs = sc; best = n; }
     }
     if (!best) {
-      if (spared && G.time - (this.sparedT ?? -99) > 4) { this.sparedT = G.time; G.hud.notify('ทำร้ายบุคลากรท่านนี้ไม่ได้', '', 2.5); }
+      if (spared && G.time - spared.lastSay > 2) spared.sayRandom('spared');
       return false;
     }
     const n = best;
@@ -781,7 +777,7 @@ export class NPCs {
     n.hp -= dmg;
     G.audio.noise(0.07, { vol: 0.32, freq: 380, q: 0.8 }); G.audio.tone(95, 0.09, { vol: 0.25, slide: -40 });
     G.state.stats.shoves++;
-    const staff = ['teacher', 'discipline', 'director', 'nurse'].includes(n.type);
+    const staff = STAFF.includes(n.type);
     const adult = !staff && n.type !== 'student';
     // staff who get hit know exactly who did it: no other witness needed
     G.conduct && G.conduct.report(staff ? 'hitTeacher' : adult ? 'hitAdult' : 'fight', n.pos, staff ? { seen: n } : { victim: n });
@@ -804,21 +800,21 @@ export class NPCs {
       n.pos.x += fx * 0.3; n.pos.z += fz * 0.3;
       G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
       n.heading = Math.atan2(-fx, -fz);
-      n.sayRandom('angry');
+      n.sayRandom(staff ? 'staffHit' : 'angry');
       if (n.after && !chasing && n.state !== n.after) { n.state = n.after; n.fightT = n.after === 'brawl' ? 10 : 5; n.atkCd = 0.7; n.path = null; n.after = null; }
       else if (n.after) n.after = null;
-      else if (!chasing && (n.state === 'walk' || n.state === 'idle')) { n.state = 'pause'; n.waitT = 1.2; n.path = null; }
+      else if (!chasing && n.state !== 'slide' && !n.scripted) { n.state = 'pause'; n.waitT = 1.2; n.path = null; }
     }
     return true;
   }
   tryShove(player) { return this.meleeHit(player, 'punch'); }
 
-  // The mascot's act: slip at the top of the bank, slide down on the back, get
+  // ครูทวีพร's act: slip at the top of the bank, slide down on the back, get
   // up, walk back up the stairs and do it again.
   slideStep(n, dt) {
     const S = G.world.spots.slide, m = n.model;
     n.slideT += dt;
-    const go = (p, sp) => { n.segFrom = null; const d = Math.hypot(p[0] - n.pos.x, p[2] - n.pos.z); this.stepToward(n, p[0], n.pos.y, p[2], sp, dt); n.pos.y = damp(n.pos.y, G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.6), 18, dt); return d < 0.12; };
+    const go = (p, sp) => { n.segFrom = null; const d = Math.hypot(p[0] - n.pos.x, p[2] - n.pos.z); this.stepToward(n, p[0], n.pos.y, p[2], sp, dt); return d < 0.12; };
     const next = (k) => { n.slidK = k; n.slideT = 0; };
     const out = Math.atan2(S.top[0] - S.bottom[0], S.top[2] - S.bottom[2]);
     if (n.slidK === 0) { // at the top: wave, look down the bank
@@ -868,7 +864,7 @@ export class NPCs {
     if (sp) {
       n.pos.x += ux * sp * dt; n.pos.z += uz * sp * dt;
       G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
-      n.pos.y = damp(n.pos.y, G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5), 20, dt);
+      this.settle(n, n.pos.y, dt);
       if (n.state === 'flee') n.heading = dampAngle(n.heading, Math.atan2(ux, uz), 10, dt);
     }
     return sp;
@@ -886,9 +882,9 @@ export class NPCs {
     n.heading = Math.atan2(-dx, -dz);
     n.path = null;
     G.audio.thud();
-    n.sayRandom(cause === 'vehicle' ? 'scared' : 'angry');
+    const isStaff = STAFF.includes(n.type);
+    n.sayRandom(isStaff ? 'staffHit' : cause === 'vehicle' ? 'scared' : 'angry');
     n.shoved++;
-    const isStaff = n.type !== 'student' && n.type !== 'villager';
     if (cause !== 'fight') G.conduct && G.conduct.report(cause === 'vehicle' ? 'hit' : isStaff ? 'shoveTeacher' : 'shove', n.pos, { victim: n });
   }
 
@@ -960,6 +956,5 @@ export class NPCs {
 }
 
 const PATROL_A = ['gateIn', 'drive32', 'drive0', 'court', 'pz30,-16', 'pz2,-28', 'flag', 'pz-26,6', 'westwalk', 'pz2,6', 'pz30,6', 'drive-16', 'drive-32', 'lane1', 'drive-32', 'pz42,-28', 'pz16,-16'];
-const PATROL_PE = ['court', 'pz30,-16', 'pz42,-28', 'pz16,-16', 'pz2,-28', 'pz2,6', 'pz30,6'];
 const PATROL_COURT = ['pz30,6', 'court', 'pz30,-16', 'pz16,-16', 'pz2,6'];
 const TRACK_ROUTE = ['track0', 'track1', 'track2', 'track3', 'track4', 'track5', 'track6', 'track7', 'track8', 'track9', 'track10', 'track11'];

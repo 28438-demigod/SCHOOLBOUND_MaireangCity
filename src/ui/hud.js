@@ -42,7 +42,6 @@ export class HUD {
     this.tr.append(this.clockEl, this.dayEl, this.periodEl, this.moneyEl, this.starsEl, this.conductEl);
     h.appendChild(this.tr);
 
-    this.helpEl = el('div', 'helpbox hidden');
     this.objEl = el('div', 'objective outline hidden');
     this.subEl = el('div', 'subtitle outline hidden');
     this.promptEl = el('div', 'prompt hidden');
@@ -54,10 +53,10 @@ export class HUD {
     this.bubbles = el('div', 'bubbles');
     this.dmg = el('div', 'dmgflash');
     this.fadeEl = el('div', 'fade');
-    h.append(this.bubbles, this.helpEl, this.objEl, this.subEl, this.promptEl, this.cross, this.notifyEl, this.timerEl, this.speedo, this.bannerEl, this.dmg);
+    h.append(this.bubbles, this.objEl, this.subEl, this.promptEl, this.cross, this.notifyEl, this.timerEl, this.speedo, this.bannerEl, this.dmg);
     root.appendChild(this.fadeEl);
     this.bubblePool = [];
-    this.subT = 0; this.helpT = 0; this.bannerT = 0;
+    this.subT = 0; this.bannerT = 0;
     this.lastMoney = null;
     this.mapCanvas = null;
     this.blips = [];      // {x,z,y,color,label,icon,kind}
@@ -72,12 +71,6 @@ export class HUD {
     this.notifyEl.appendChild(n);
     while (this.notifyEl.children.length > 4) this.notifyEl.removeChild(this.notifyEl.firstChild);
     setTimeout(() => { n.style.transition = 'opacity .4s'; n.style.opacity = '0'; setTimeout(() => n.remove(), 450); }, time * 1000);
-  }
-  help(html, time = 7) {
-    this.helpEl.innerHTML = html;
-    this.helpEl.classList.remove('hidden');
-    this.helpT = time;
-    G.audio.message();
   }
   objective(html) {
     if (!html) { this.objEl.classList.add('hidden'); this.objText = ''; return; }
@@ -135,13 +128,12 @@ export class HUD {
     this.stBar.firstChild.style.width = p.stamina + '%';
 
     if (this.subT > 0) { this.subT -= dt; if (this.subT <= 0) this.subEl.classList.add('hidden'); }
-    if (this.helpT > 0) { this.helpT -= dt; if (this.helpT <= 0) this.helpEl.classList.add('hidden'); }
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.bannerEl.classList.add('hidden'); }
 
     // interaction prompt
-    const cur = G.interact.current;
-    if (cur && !G.touch) {
-      this.promptEl.innerHTML = `<kbd>E</kbd> ${cur.label}`;
+    const cur = G.interact.current, ball = G.sports && !p.vehicle ? G.sports.canUse(p) : null;
+    if ((cur || ball) && !G.touch) {
+      this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${ball === 'shoot' ? 'ชู้ตบาส' : 'เตะบอล'}` : `<kbd>E</kbd> ${cur.label}`;
       this.promptEl.classList.remove('hidden');
     } else this.promptEl.classList.add('hidden');
     this.cross.style.display = p.mode === 'fp' && !p.vehicle && !G.cutCam ? '' : 'none';

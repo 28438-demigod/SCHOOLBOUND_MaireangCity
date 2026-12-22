@@ -191,12 +191,7 @@ html, body {
 .conduct { font-size: 12px; color: #ffe27a; font-weight: 700; }
 .periodline { font-size: 13px; color: var(--yellow); font-weight: 800; }
 
-.helpbox {
-  position: absolute; left: calc(14px + var(--safe-l)); top: calc(12px + var(--safe-t)); max-width: min(46vw, 420px);
-  background: rgba(0,0,0,.78); border-radius: 6px; padding: 10px 14px; font-size: 15px; line-height: 1.45;
-  border-left: 4px solid var(--yellow); transition: opacity .3s;
-}
-.helpbox kbd, .prompt kbd, .panel kbd {
+.objective kbd, .subtitle kbd, .prompt kbd, .panel kbd {
   display: inline-block; font-family: var(--font); background: #fff; color: #000; border-radius: 3px; padding: 0 6px;
   font-weight: 800; font-size: .9em; box-shadow: 0 2px 0 #888; margin: 0 2px;
 }
@@ -334,7 +329,6 @@ html, body {
   .stars { font-size: 20px; height: 24px; }
   .objective { font-size: 15px; bottom: calc(14px + var(--safe-b)); }
   .subtitle { font-size: 15px; bottom: calc(52px + var(--safe-b)); }
-  .helpbox { font-size: 13px; padding: 7px 10px; }
   .phone { height: 92vh; width: 270px; }
   .notify-stack { top: calc(112px + var(--safe-t)); }
   .timer { top: calc(92px + var(--safe-t)); font-size: 20px; }
@@ -351,7 +345,6 @@ html, body {
 body.touch .radar-wrap { top: calc(10px + var(--safe-t)); bottom: auto; width: 130px; height: 130px; }
 body.touch .radar { width: 130px; height: 130px; }
 body.touch .radar-bars { bottom: -12px; }
-body.touch .helpbox { left: calc(10px + var(--safe-l)); top: calc(162px + var(--safe-t)); max-width: min(380px, 44vw); }
 body.touch .notify-stack { top: calc(190px + var(--safe-t)); }
 body.touch .notify { font-size: 13px; padding: 6px 10px; max-width: 250px; }
 body.touch .prompt { display: none; }

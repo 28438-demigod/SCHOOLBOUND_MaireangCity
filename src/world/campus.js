@@ -169,7 +169,7 @@ export function buildCampus(scene) {
   B.drape = true;
   const mGround = M('terrain', { map: T.grass(), color: 0xd6d6b4, tile: [6, 6], rough: 0.95, normalMap: normalOf(T.grass(), 2), normalScale: 0.6, variation: 0.32, envI: 0.6, keep: true });
   terrainSplat(mGround, T.laterite());
-  scene.add(TR.buildMesh(mGround, G.materialTier === 'low' ? 6 : 4));
+  scene.add(TR.buildMesh(mGround, G.materialTier === 'low' ? 8 : 5));
 
   const decal = (pts, mat, y = 0.02, tile = 4, edge = 3) => {
     B.setFrame(0, 0, 0, 0);
@@ -189,7 +189,7 @@ export function buildCampus(scene) {
   decal(plaza, mPlaza, 0.03, 4);
   world.map.polys.push({ pts: plaza, color: '#c9c6bd' });
   // walkway to canteen + dome front + driveway
-  const drive = [[65.5, -36], [71.5, -36], [71.5, 60], [76, 72], [60, 76], [63, 60], [63, -21], [65.5, -27]];
+  const drive = [[65.5, -36], [71.5, -36], [71.5, 60], [76, 72], [60, 76], [63, 60], [63, 7], [66, 6.5], [66, -20.4], [63.2, -20.6], [65.5, -27]]; // steps round the futsal court
   decal(drive, mPlaza, 0.07, 4, 1.5); // the drive climbs the hill: drape it finely
   world.map.polys.push({ pts: drive, color: '#c9c6bd' });
   // the cracked slope up to the canteen (user photo): old asphalt + gravel edge
@@ -308,9 +308,11 @@ export function buildCampus(scene) {
       B.geo(MT.steel, beamGeo(b, e, 0.06, 0.06), { lx: 0, ly: 0, lz: 0 });
       for (const q of [a, b, e]) B.box(MT.steel, q[0], q[1] - 0.5, q[2], 0.06, 1.0, 0.06);
     }
-    o.foot = s0 - 0.35; o.crest = crest + 0.8;
+    o.foot = s0 - 0.35; o.base = s0 + 0.05; o.head = s1; o.crest = crest + 0.8;
   }
-  { // the bank beside the eastern stairs, where the mascot slides down
+  // where people walk on and off the two flights
+  world.spots.bankStairs = gaps.map((o) => ['foot', 'base', 'head', 'crest'].map((k) => { const [x, , z] = B.toWorld(o.cx + o.nx * o[k], 0, o.nz * o[k], true); return [x, z]; }));
+  { // the bank beside the eastern stairs, where ครูทวีพร slides down
     const o = gaps[0], at = (dist, side) => { const [x, , z] = B.toWorld(o.cx + o.nx * dist - o.nz * side, 0, o.nz * dist + o.nx * side, true); return [x, 0, z]; };
     const pts = { top: at(o.crest, 2.1), bottom: at(bank0 + 0.2, 2.1), stairFoot: at(o.foot, 0), stairTop: at(o.crest, 0) };
     for (const k in pts) pts[k][1] = TR.h ? TR.h(pts[k][0], pts[k][2]) : 0;
@@ -704,7 +706,7 @@ function buildOutdoorNav(world, h) {
   const add = (name, x, z, y = 0) => nav.add(x, y, z, name, 'path');
   // plaza grid
   const pg = [];
-  for (const x of [-26, -12, 2, 16, 30, 42]) for (const z of [-28, -16, -4, 6]) pg.push(add(`pz${x},${z}`, x, z));
+  for (const x of [-26, -12, 2, 16, 30, 42]) for (const z of [-28, -16, -4, 6]) pg.push(add(`pz${x},${z}`, x === 42 && z === -4 ? 46.2 : x, x === -26 && z === -28 ? -31.2 : z)); // (pavilions stand on those two spots)
   const id = (x, z) => nav.id(`pz${x},${z}`);
   const xs = [-26, -12, 2, 16, 30, 42], zs = [-28, -16, -4, 6];
   for (let i = 0; i < xs.length; i++) for (let j = 0; j < zs.length; j++) {
@@ -737,8 +739,8 @@ function buildOutdoorNav(world, h) {
   nav.link(ct, id(42, -4)); nav.link(ct, 'drive0'); nav.link(ct, 'drive-16');
   // round the ends of อาคารศรีธรรมโศก to the alley in front of อาคาร 4 behind it
   const srtN = add('srtN', -47, -34), srtS = add('srtS', -40, 15);
-  nav.link(srtN, id(-26, -28)); nav.link(srtS, id(-26, 6));
-  const alley = [[-53, -30], [-52.6, -18], [-52.4, -6], [-52.2, 6]].map(([x, z], i) => add('alley' + i, x, z));
+  nav.link(srtN, id(-26, -28));
+  const alley = [[-54.4, -30], [-53.3, -18], [-51.7, -6], [-50, 6]].map(([x, z], i) => add('alley' + i, x, z));
   nav.chain([srtN, ...alley, srtS]);
   // the green building: a path along the top of the bank in front of its corridor
   const mb = (lx, lz) => localToWorld(P.mainBld.x, P.mainBld.z, P.mainBld.rot, lx, lz);
@@ -757,21 +759,27 @@ function buildOutdoorNav(world, h) {
   // flagpole + west
   const fp = add('flag', -26, -12);
   nav.link(fp, id(-26, -16)); nav.link(fp, id(-26, -4));
-  const west = add('westwalk', -32, 20);
+  const west = add('westwalk', -30.6, 17);
   nav.link(west, id(-26, 6)); nav.link(west, srtS);
   // track access: from plaza south-east corner and from drive
-  const tAcc = add('trackAccess', 40, 26);
-  nav.link(tAcc, id(30, 6)); nav.link(tAcc, 'drive32'); nav.link(tAcc, mbE);
-  let best = null, bd = Infinity;
-  for (const n of h.ringNodes) { const nn = nav.nodes[n]; const d = (nn.x - 40) ** 2 + (nn.z - 26) ** 2; if (d < bd) { bd = d; best = n; } }
-  nav.link(tAcc, best);
+  // (down the steel stairs, not straight over the bank)
+  const flight = (tag, pts) => {
+    const ids = pts.map(([x, z], i) => nav.addAt(x, G.physics.groundAt(x, z, G.terrain.h(x, z) + 3, 0), z, i === 3 ? 'trackAccess' + tag : i === 0 ? 'trackFoot' + tag : null, 'path'));
+    nav.chain(ids);
+    return [ids[3], ids[0]];
+  };
+  const toRing = (a, [x, z]) => {
+    let best = null, bd = Infinity;
+    for (const n of h.ringNodes) { const nn = nav.nodes[n]; const d = (nn.x - x) ** 2 + (nn.z - z) ** 2; if (d < bd) { bd = d; best = n; } }
+    nav.link(a, best);
+  };
+  const [tAcc, tFoot] = flight('', world.spots.bankStairs[0]);
+  nav.link(tAcc, id(30, 6)); nav.link(tAcc, id(42, 6)); nav.link(tAcc, 'drive32'); nav.link(tAcc, mbE);
+  toRing(tFoot, world.spots.bankStairs[0][0]);
   // west track access past the main building
-  const tAccW = add('trackAccessW', -44, 34);
-  nav.link(tAccW, west); nav.link(tAccW, mbW);
-
-  best = null; bd = Infinity;
-  for (const n of h.ringNodes) { const nn = nav.nodes[n]; const d = (nn.x + 44) ** 2 + (nn.z - 34) ** 2; if (d < bd) { bd = d; best = n; } }
-  nav.link(tAccW, best);
+  const [tTopW, tFootW] = flight('W', world.spots.bankStairs[1]);
+  nav.link(tTopW, mbW); nav.link(tTopW, bankPath[bankPath.length - 1]);
+  toRing(tFootW, world.spots.bankStairs[1][0]);
   // walkway in front of the administration building (its aprons face the plaza)
   const adm = [14, 22, 32, 40, 49].map((x) => add('adm' + x, x, -40));
   nav.chain(adm);
@@ -779,7 +787,21 @@ function buildOutdoorNav(world, h) {
   nav.link(adm[0], id(2, -28));
   // drop outdoor links that run through walls (e.g. a grid node inside the toilet block)
   const isPath = (n) => n.tag === 'path';
-  const clear = (A, B) => G.physics.lineOfSight(A.x, A.y + 0.9, A.z, B.x, B.y + 0.9, B.z);
+  // Can someone walk straight from A to B? Follow the ground: no ledge higher
+  // than a kerb, nothing solid in the way.
+  const clear = (A, B) => {
+    const P = G.physics, d = Math.hypot(B.x - A.x, B.z - A.z), n = Math.max(1, Math.ceil(d / 0.2));
+    let prev = null;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = A.x + (B.x - A.x) * t, z = A.z + (B.z - A.z) * t;
+      const ref = Math.max(A.y + (B.y - A.y) * t, G.terrain.h(x, z)) + 0.45, g = P.groundAt(x, z, ref, 0.02);
+      if (P.groundAt(x, z, ref + 0.5, 0.02) > g + 0.1) return false; // a plinth: go round it
+      if (prev != null && Math.abs(g - prev) > 0.4) return false;
+      if (!P.free(x, g + 0.45, z, 0.12, 1.2)) return false;
+      prev = g;
+    }
+    return true;
+  };
   for (let a = 0; a < nav.nodes.length; a++) {
     const A = nav.nodes[a];
     nav.adj[a] = nav.adj[a].filter((b) => {

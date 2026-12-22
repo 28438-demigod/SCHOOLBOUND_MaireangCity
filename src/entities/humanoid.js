@@ -246,7 +246,6 @@ if (o.skirt) {
     part(P, 'head', o.skin, 0.05 * H, 0.05 * H, 0.05 * H, 0, hb + 0.012 * H, 0, { cyl: true, seg: 8 });
     const hw = 0.092 * H, hh = 0.12 * H, hd = 0.108 * H;
     const hc = hb + (J.headC - J.neck);
-    if (o.mascot) this.mascotHead(P, o, H, hc);
     part(P, 'head', o.skin, hw, hh, hd, 0, hc, 0.004 * H, { sphere: true });
     part(P, 'head', o.skin, hw * 0.92, hh * 0.55, hd * 0.85, 0, hc - hh * 0.2, 0.008 * H);
     // ears
@@ -269,7 +268,7 @@ if (o.skirt) {
     }
     // hair styles
     const hairTop = hc + hh * 0.5;
-    if (o.helmet || o.hood || o.mascot) {
+    if (o.helmet || o.hood) {
       if (o.helmet && o.female) { // hair showing below the helmet
         part(P, 'head', o.hair, hw * 1.12, hh * 0.62, hd * 0.5, 0, hc - hh * 0.12, -hd * 0.28);
         for (const s of [1, -1]) part(P, 'head', o.hair, 0.012 * H, hh * 0.55, hd * 0.5, s * hw * 0.55, hc - hh * 0.1, -0.012 * H);
@@ -363,19 +362,6 @@ if (o.skirt) {
     this.target = { ...this.blend };
     this.speed = 0;
     this.t = Math.random() * 10;
-  }
-
-  // a big round bear head worn over the performer's own
-  mascotHead(P, o, H, hc) {
-    const c = o.mascot, r = 0.235 * H, y = hc + 0.03 * H;
-    part(P, 'head', c, r, r * 0.95, r, 0, y, 0, { sphere: true });
-    for (const s of [1, -1]) {
-      part(P, 'head', c, 0.075 * H, 0.075 * H, 0.04 * H, s * 0.085 * H, y + 0.1 * H, 0, { sphere: true });
-      part(P, 'head', '#e9c79a', 0.045 * H, 0.045 * H, 0.03 * H, s * 0.085 * H, y + 0.1 * H, 0.012 * H, { sphere: true });
-      part(P, 'head', '#111111', 0.024 * H, 0.03 * H, 0.014 * H, s * 0.045 * H, y + 0.025 * H, 0.105 * H, { sphere: true });
-    }
-    part(P, 'head', '#e9c79a', 0.1 * H, 0.075 * H, 0.06 * H, 0, y - 0.03 * H, 0.1 * H, { sphere: true });
-    part(P, 'head', '#111111', 0.032 * H, 0.022 * H, 0.016 * H, 0, y - 0.008 * H, 0.13 * H, { sphere: true });
   }
 
   set(mode, on = true) { this.target[mode] = on ? 1 : 0; }

@@ -223,8 +223,12 @@ export class Terrain {
     const fx = (x - C.x0) / C.step, fz = (z - C.z0) / C.step;
     if (fx < 0 || fz < 0 || fx >= C.nx - 1 || fz >= C.nz - 1) return this.nat(x, z);
     const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, d = C.data, n = C.nx;
-    const a = d[iz * n + ix], b = d[iz * n + ix + 1], cc = d[(iz + 1) * n + ix], e = d[(iz + 1) * n + ix + 1];
-    return (a * (1 - tx) + b * tx) * (1 - tz) + (cc * (1 - tx) + e * tx) * tz;
+    // the same two triangles per cell that the ground mesh draws, so feet and
+    // wheels stand exactly on the surface you see
+    const b = d[iz * n + ix + 1], cc = d[(iz + 1) * n + ix];
+    if (tx + tz <= 1) { const a = d[iz * n + ix]; return a + tx * (b - a) + tz * (cc - a); }
+    const e = d[(iz + 1) * n + ix + 1];
+    return e + (1 - tx) * (cc - e) + (1 - tz) * (b - e);
   }
   slope(x, z) {
     const e = 1.5;
@@ -246,35 +250,51 @@ export class Terrain {
     return t;
   }
 
-  // Ground mesh: fine grid around the school, coarser towards the horizon.
   // Height of the rendered ground mesh (its triangles interpolate between grid
   // points, so on concave slopes it sits above h()). Decals use the higher of
   // the two so the grass never pokes through them.
   surf(x, z) {
     const g = this.meshGrid, y0 = this.h(x, z);
-    if (!g || x < g.x0 || x >= g.x1 || z < g.z0 || z >= g.z1) return y0;
-    const u = (x - g.x0) / g.fine, v = (z - g.z0) / g.fine, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
-    const X0 = g.x0 + i * g.fine, Z0 = g.z0 + j * g.fine, X1 = X0 + g.fine, Z1 = Z0 + g.fine;
+    if (!g) return y0;
+    const cell = (v, q) => { // index of the grid line at or before q
+      let lo = 0, hi = v.length - 1;
+      if (q < v[0] || q >= v[hi]) return -1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (v[m] <= q) lo = m; else hi = m; }
+      return lo;
+    };
+    const i = cell(g.xs, x), j = cell(g.zs, z);
+    if (i < 0 || j < 0) return y0;
+    const X0 = g.xs[i], X1 = g.xs[i + 1], Z0 = g.zs[j], Z1 = g.zs[j + 1];
+    if (X1 - X0 <= CACHE.step && Z1 - Z0 <= CACHE.step) return y0; // drawn exactly as h()
+    const fx = (x - X0) / (X1 - X0), fz = (z - Z0) / (Z1 - Z0);
     const yb = this.h(X1, Z0), yc = this.h(X0, Z1);
-    const y = fx + fz <= 1 ? (() => { const ya = this.h(X0, Z0); return ya + fx * (yb - ya) + fz * (yc - ya); })()
-      : (() => { const yd = this.h(X1, Z1); return yd + (1 - fx) * (yc - yd) + (1 - fz) * (yb - yd); })();
+    let y;
+    if (fx + fz <= 1) { const ya = this.h(X0, Z0); y = ya + fx * (yb - ya) + fz * (yc - ya); }
+    else { const yd = this.h(X1, Z1); y = yd + (1 - fx) * (yc - yd) + (1 - fz) * (yb - yd); }
     return Math.max(y0, y);
   }
 
-  buildMesh(material, fine = 4) {
-    const axis = (lo, hi, f0, f1) => {
+  // Ground mesh. Around the school and the road in front it uses the very same
+  // grid as h(), so nobody walks above or below the ground that is drawn;
+  // `far` metre cells further out, coarser still towards the horizon.
+  buildMesh(material, far = 4) {
+    const step = CACHE.step;
+    const axis = (lo, hi, f0, f1, n0, n1) => {
       const v = [];
-      let x = lo;
-      while (x < f0) { v.push(x); x += Math.min(40, Math.max(fine, (f0 - x) * 0.25)); }
-      for (x = f0; x < f1; x += fine) v.push(x);
-      x = f1;
-      while (x < hi) { v.push(x); x += Math.min(40, Math.max(fine, (x - f1) * 0.25 + fine)); }
-      v.push(hi);
-      return v;
+      for (let x = n0; x < n1; x += step) v.push(x);
+      const out = (from, dir, fineEnd, end) => {
+        const w = [];
+        let x = from;
+        while ((fineEnd - x) * dir > 0) { w.push(x); x += far * dir; }
+        while ((end - x) * dir > 0) { w.push(x); x += dir * Math.min(40, Math.max(far, Math.abs(x - fineEnd) * 0.25 + far)); }
+        w.push(end);
+        return w;
+      };
+      return [...out(n0, -1, f0, lo).slice(1).reverse(), ...v, ...out(n1, 1, f1, hi)];
     };
-    const xs = axis(GROUND.x0, GROUND.x1, -300, 520);
-    const zs = axis(GROUND.z0, GROUND.z1, -320, 420);
-    this.meshGrid = { fine, x0: -300, x1: 520, z0: -320, z1: 420 };
+    const xs = axis(GROUND.x0, GROUND.x1, -300, 520, -112, 160);
+    const zs = axis(GROUND.z0, GROUND.z1, -320, 420, -112, 168);
+    this.meshGrid = { xs, zs };
     const nx = xs.length, nz = zs.length, n = nx * nz;
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), sp = new Float32Array(n);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -321,13 +341,21 @@ export function drapeGeo(geo, terrain, lift = 0.03, maxEdge = 3) {
   const len2 = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2;
   const out = [];
   const m2 = maxEdge * maxEdge;
+  // an edge is also split where the ground bends under it, so paving follows
+  // the slope instead of cutting through it
+  const H = (v) => terrain.h(v[0], v[2]);
+  const need = (a, b, l2) => l2 > m2 || (l2 > 0.5 && Math.abs(terrain.h((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) - (H(a) + H(b)) / 2) > 0.015);
   let guard = 0;
   while (tris.length && guard++ < 24) {
     const next = [];
     for (const [a, b, c] of tris) {
-      const ab = len2(a, b), bc = len2(b, c), ca = len2(c, a), mx = Math.max(ab, bc, ca);
-      if (mx <= m2) { out.push([a, b, c]); continue; }
-      // split the longest edge
+      let ab = len2(a, b), bc = len2(b, c), ca = len2(c, a);
+      if (!need(a, b, ab)) ab = 0;
+      if (!need(b, c, bc)) bc = 0;
+      if (!need(c, a, ca)) ca = 0;
+      const mx = Math.max(ab, bc, ca);
+      if (!mx) { out.push([a, b, c]); continue; }
+      // split the longest edge that needs it
       if (mx === ab) { const m = mid(a, b); next.push([a, m, c], [m, b, c]); }
       else if (mx === bc) { const m = mid(b, c); next.push([a, b, m], [a, m, c]); }
       else { const m = mid(c, a); next.push([a, b, m], [m, b, c]); }

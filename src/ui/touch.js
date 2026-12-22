@@ -132,6 +132,8 @@ export class Touch {
     this.btns.crouch.classList.toggle('hidden', !!p.vehicle);
     this.btns.jump.innerHTML = p.vehicle ? 'เบรก' : p.seat ? 'ลุก' : 'กระโดด';
     this.btns.action.classList.toggle('hidden', !!p.vehicle);
+    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[!p.vehicle && G.sports && G.sports.canUse(p)] || '👊<br>ต่อย';
+    if (this.btns.action._l !== act) { this.btns.action.innerHTML = act; this.btns.action._l = act; }
     this.btns.sprint.innerHTML = p.vehicle ? 'เร่ง' : 'วิ่ง';
   }
   setVisible(v) { this.root.style.display = v ? '' : 'none'; }
