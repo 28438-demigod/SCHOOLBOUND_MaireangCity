@@ -55,7 +55,7 @@ export const DEFS = [
     pos: [CP.recycle[0], 0.12, CP.recycle[1] - 3], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, run: recycleMission
   },
   {
-    id: 'snack', title: 'ภารกิจลับ: ขนมร้านหน้าโรงเรียน', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1', whenText: 'ระหว่างคาบเรียน 2–6',
+    id: 'snack', title: 'ภารกิจลับ: ขนมร้านป้าจิ๊บ', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1', whenText: 'ระหว่างคาบเรียน 2–6',
     pos: null, room: 'm41', when: (c) => isSchoolDay(c) && phaseIn(c, 'p2', 'p3', 'p4', 'p5', 'p6') && c.minute < c.phase().end - 12, reward: 80, run: snackMission
   },
   {
@@ -71,7 +71,7 @@ export const DEFS = [
     pos: [40, 0.05, 27], when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1100, reward: 80, run: raceMission
   },
   {
-    id: 'letter', title: 'จดหมายด่วนถึงป้อมยาม', icon: '✉', desc: 'นำจดหมายจากห้องธุรการไปให้ลุงยามให้ทันเวลา', where: 'ห้องธุรการ (อาคารอำนวยการ)', whenText: '08:00–16:00 วันเรียน',
+    id: 'letter', title: 'จดหมายด่วนถึงลุงยาม', icon: '✉', desc: 'นำจดหมายจากห้องธุรการไปให้ลุงยามให้ทันเวลา', where: 'ห้องธุรการ (อาคารอำนวยการ)', whenText: '08:00–16:00 วันเรียน',
     pos: null, room: 'office', when: (c) => isSchoolDay(c) && c.minute >= 480 && c.minute < 960, reward: 40, run: letterMission
   }
 ];
@@ -565,7 +565,7 @@ async function snackMission(c) {
   c.faceEachOther(friend);
   await c.talk([
     [friend.name, 'ชู่ว์... ครูยังไม่เข้าห้องเลย'],
-    [friend.name, 'แอบไปซื้อขนมร้านค้าหน้าโรงเรียนให้หน่อย ซื้อมา 2 อย่างนะ เดี๋ยวให้ค่าขนม'],
+    [friend.name, 'แอบไปซื้อขนมร้านป้าจิ๊บหน้าโรงเรียนให้หน่อย ซื้อมา 2 อย่างนะ เดี๋ยวให้ค่าขนม'],
     [friend.name, 'ระวังอย่าให้ครูหรือลุงยามเห็นล่ะ! ลุงยามชอบหันมองไปมา'],
     [friend.name, 'จุดสีฟ้าบนแผนที่คือครู หลบให้พ้นสายตา แล้วย่อตัวเดินจะเห็นยากกว่า']
   ]);
@@ -584,10 +584,10 @@ async function snackMission(c) {
     } else seenT = Math.max(0, seenT - dt);
   });
   const rs = G.world.spots.roadShop;
-  c.obj('แอบออกไปซื้อขนม <b>2 อย่าง</b> ที่ <b>ร้านค้า</b> หน้าโรงเรียน');
+  c.obj('แอบออกไปซื้อขนม <b>2 อย่าง</b> ที่ <b>ร้านตามสั่งป้าจิ๊บ</b> หน้าโรงเรียน');
   c.target(rs.counter[0], rs.counter[1], rs.counter[2]);
   let bought = 0;
-  c.on('bought', (name, title) => { if (title.includes('หน้าโรงเรียน')) { bought++; G.activities.food = null; G.hud.objective(`ซื้อขนม <b>${bought}/2</b> อย่าง`); } });
+  c.on('bought', (name, title) => { if (title.includes('ป้าจิ๊บ')) { bought++; G.activities.food = null; G.hud.objective(`ซื้อขนม <b>${bought}/2</b> อย่าง`); } });
   await c.until(() => bought >= 2);
   c.obj('กลับห้อง <b>ม.4/1</b> โดยไม่ให้ใครเห็น');
   await c.go(room.center[0], room.center[1], room.center[2], { r: 3.2, dy: 1.2, marker: false });
@@ -755,12 +755,12 @@ async function letterMission(c) {
   const r = G.world.rooms.get('office');
   c.control(false);
   await c.talk([
-    ['ครูแจง', 'น้อง ๆ ช่วยเอาจดหมายด่วนนี้ไปให้ลุงยามที่ป้อมยามหน้าประตูหน่อย'],
-    ['ครูแจง', 'บุรุษไปรษณีย์รออยู่ ต้องถึงภายใน 50 วินาทีนะ!']
+    ['ครูแจง', 'น้อง ๆ ช่วยเอาจดหมายด่วนนี้ไปให้ลุงยามที่หน้าประตูหน่อย'],
+    ['ครูแจง', 'บุรุษไปรษณีย์รออยู่ ต้องถึงภายใน 60 วินาทีนะ!']
   ]);
   c.control(true);
   const guard = c.bring('guard', 69.5, 0, 63.5, Math.PI);
-  c.timer(50);
+  c.timer(60);
   c.obj('วิ่งเอาจดหมายไปให้ <b>ลุงยาม</b> ที่ประตูโรงเรียน' + (G.touch ? '' : ' (กด <kbd>Shift</kbd> ค้าง)'));
   await c.go(guard.pos.x, 0, guard.pos.z, { r: 2.6, follow: guard, marker: false });
   c.stopTimer();

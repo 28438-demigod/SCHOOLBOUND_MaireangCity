@@ -1,5 +1,6 @@
 // Touch controls for phones/tablets in landscape: floating joystick on the
-// left, drag-to-look on the right, context buttons.
+// left, drag-to-look on the right, context buttons. In a vehicle the joystick
+// gives way to buttons: steer left/right, accelerate, brake, get off, horn.
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 
@@ -20,7 +21,7 @@ export class Touch {
     left.addEventListener('touchstart', (e) => {
       e.preventDefault();
       const tt = e.changedTouches[0];
-      if (this.joyId !== null) return;
+      if (this.joyId !== null || this.driving) return;
       this.joyId = tt.identifier;
       this.ox = tt.clientX; this.oy = tt.clientY;
       this.joy.style.left = this.ox + 'px'; this.joy.style.top = this.oy + 'px';
@@ -36,8 +37,6 @@ export class Touch {
           if (d > R) { dx *= R / d; dy *= R / d; }
           this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
           G.input.vMove.x = dx / R; G.input.vMove.y = -dy / R;
-          // push to the edge = sprint
-          G.touchSprint = this.sprintToggle || d > R * 1.35;
         } else if (tt.identifier === this.lookId) {
           G.input.vLook.x += tt.clientX - this.lx; G.input.vLook.y += tt.clientY - this.ly;
           this.lx = tt.clientX; this.ly = tt.clientY;
@@ -56,8 +55,7 @@ export class Touch {
     const endJoy = (e) => {
       for (const tt of e.changedTouches) {
         if (tt.identifier === this.joyId) {
-          this.joyId = null; G.input.vMove.x = G.input.vMove.y = 0; this.joy.classList.add('hidden');
-          G.touchSprint = this.sprintToggle;
+          this.dropJoy();
         }
         if (tt.identifier === this.lookId) this.lookId = null;
       }
@@ -74,22 +72,22 @@ export class Touch {
 
     // buttons
     this.btns = {};
-    const btn = (id, label, action, x, y, cls = '', mode = 'hold') => {
+    const btn = (id, label, action, x, y, cls = '', mode = 'hold', side = 'right') => {
       const b = el('div', 'tc-btn ' + cls, label);
-      b.style.right = `calc(${x}px + var(--safe-r))`;
+      b.style[side] = `calc(${x}px + var(--safe-${side[0]}))`;
       if (y < 0) b.style.top = `calc(${-y}px + var(--safe-t))`; else b.style.bottom = `calc(${y}px + var(--safe-b))`;
       t.appendChild(b);
       const down = (e) => {
         e.preventDefault(); e.stopPropagation();
         b.classList.add('active');
-        if (mode === 'toggle') { this.sprintToggle = !this.sprintToggle; G.touchSprint = this.sprintToggle; b.classList.toggle('on', this.sprintToggle); return; }
+        if (mode === 'toggle') { this.setSprint(!this.sprintToggle); return; }
         G.input.setVirtual(action, true);
         b._t = performance.now();
       };
       const up = (e) => {
         e.preventDefault(); e.stopPropagation();
+        if (mode === 'toggle') return; // stays lit while it is on
         b.classList.remove('active');
-        if (mode === 'toggle') { b.classList.toggle('active', this.sprintToggle); return; }
         // keep short taps alive for at least two frames so `pressed` sees them
         const held = performance.now() - b._t;
         setTimeout(() => G.input.setVirtual(action, false), held < 60 ? 70 : 0);
@@ -106,35 +104,53 @@ export class Touch {
     btn('interact', 'E', 'interact', 112, 106, 'ctx big');
     btn('vehicle', 'ขึ้นรถ', 'vehicle', 196, 30, 'sm');
     btn('crouch', 'ย่อ', 'crouch', 196, 96, 'sm');
-    btn('horn', 'แตร', 'horn', 196, 96, 'sm');
+    // driving
+    btn('left', '◀', 'left', 22, 34, 'drive', 'hold', 'left');
+    btn('right', '▶', 'right', 124, 34, 'drive', 'hold', 'left');
+    btn('gas', 'เร่ง', 'forward', 22, 30, 'drive gas');
+    btn('brake', 'เบรก', 'back', 124, 24, 'drive brake');
+    btn('getoff', 'ลงรถ', 'vehicle', 30, 134);
+    btn('horn', '📢<br>แตร', 'horn', 128, 126);
     // small system buttons sit left of the clock/money block
     btn('camera', '👁', 'camera', 196, -8, 'sm');
     btn('map', '🗺', 'map', 246, -8, 'sm');
     btn('phone', '📱', 'phone', 296, -8, 'sm');
     btn('pause', '⏸', 'pause', 346, -8, 'sm');
-    this.btns.horn.classList.add('hidden');
+    this.setDriving(false);
+  }
+
+  setSprint(on) { this.sprintToggle = G.touchSprint = on; this.btns.sprint.classList.toggle('active', on); }
+  // letting go of the stick always ends a run: the next step is a walk again
+  dropJoy() {
+    this.joyId = null; G.input.vMove.x = G.input.vMove.y = 0;
+    this.joy.classList.add('hidden');
+    this.setSprint(false);
+  }
+  // swap between the walking and the driving controls; nothing stays held down
+  setDriving(on) {
+    this.driving = on;
+    this.dropJoy();
+    for (const a of ['forward', 'back', 'left', 'right', 'horn', 'jump', 'action']) G.input.setVirtual(a, false);
+    for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
+    for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
   }
 
   update() {
     const p = G.player;
     if (!p) return;
-    const cur = G.interact.current;
+    if (!!p.vehicle !== this.driving) this.setDriving(!!p.vehicle);
+    const cur = this.driving ? null : G.interact.current;
     const ib = this.btns.interact;
     if (cur) {
       ib.classList.remove('hidden');
       const lab = cur.label.replace(/\s*\(F\)/, '');
       if (ib._l !== lab) { ib.innerHTML = lab.length > 14 ? lab.slice(0, 13) + '…' : lab; ib._l = lab; }
     } else ib.classList.add('hidden');
-    const nearVeh = p.vehicle || (G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8));
-    this.btns.vehicle.classList.toggle('hidden', !nearVeh);
-    this.btns.vehicle.innerHTML = p.vehicle ? 'ลงรถ' : 'ขึ้นรถ';
-    this.btns.horn.classList.toggle('hidden', !p.vehicle);
-    this.btns.crouch.classList.toggle('hidden', !!p.vehicle);
-    this.btns.jump.innerHTML = p.vehicle ? 'เบรก' : p.seat ? 'ลุก' : 'กระโดด';
-    this.btns.action.classList.toggle('hidden', !!p.vehicle);
-    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[!p.vehicle && G.sports && G.sports.canUse(p)] || '👊<br>ต่อย';
+    if (this.driving) return;
+    this.btns.vehicle.classList.toggle('hidden', !(G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8)));
+    this.btns.jump.innerHTML = p.seat ? 'ลุก' : 'กระโดด';
+    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[G.sports && G.sports.canUse(p)] || '👊<br>ต่อย';
     if (this.btns.action._l !== act) { this.btns.action.innerHTML = act; this.btns.action._l = act; }
-    this.btns.sprint.innerHTML = p.vehicle ? 'เร่ง' : 'วิ่ง';
   }
   setVisible(v) { this.root.style.display = v ? '' : 'none'; }
 }

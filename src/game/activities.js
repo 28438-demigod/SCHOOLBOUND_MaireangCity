@@ -12,7 +12,7 @@ import { T } from '../world/textures.js';
 import { saveGame } from './state.js';
 import { roadZAt } from '../world/campus.js';
 
-const ROAD_SHOP = [['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
+const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
 const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['บ๊วยจอมพลัง', 5, 3], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
 const OUTFIT_SHOP = [['activity', 180], ['scout', 350], ['casual', 500]];
 
@@ -39,7 +39,7 @@ export class Activities {
     });
     // ---------- road shop
     const rs = W.spots.roadShop;
-    I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, label: 'ซื้อของ: ร้านหน้าโรงเรียน', when: () => this.vendorHere('shopkeeper'), run: () => this.foodMenu('ร้านค้าหน้าโรงเรียน', ROAD_SHOP, 'ขนม น้ำ ของกินเล่น') });
+    I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, label: 'สั่งข้าว: ร้านป้าจิ๊บ', when: () => this.vendorHere('shopkeeper'), run: () => this.foodMenu('ตามสั่งป้าจิ๊บ', ROAD_SHOP, 'ข้าวตามสั่ง ขนม น้ำ') });
     // ---------- coop shop
     const coop = W.rooms.get('coop');
     if (coop) I.add({ x: coop.center[0], y: coop.center[1], z: coop.center[2], r: 3.2, dy: 1, label: 'ซื้อของ: สหกรณ์โรงเรียน', when: () => G.clock.minute > 450 && G.clock.minute < 960 && !G.clock.weekend, run: () => this.coopMenu() });
@@ -48,7 +48,7 @@ export class Activities {
       G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3); G.audio.drink(); G.hud.notify('ชื่นใจ! แรงเต็ม 💧');
     } });
     // ---------- toilets: wash face + change outfit
-    for (const id of ['toiletM', 'wcM', 'toiletT']) { // (not through the wall of a small one)
+    for (const id of ['toiletM', 'toiletT']) { // (not through the wall of a small one)
       const r = W.rooms.get(id);
       if (!r) continue;
       I.add({ x: r.center[0], y: r.center[1], z: r.center[2], r: id === 'toiletM' ? 1.3 : 3.5, dy: 1, label: 'เปลี่ยนชุด / ล้างหน้า', run: () => this.wardrobe() });
@@ -62,8 +62,7 @@ export class Activities {
     for (const b of nurse.beds) I.add({ x: b.at[0], y: b.at[1], z: b.at[2], r: 1.15, dy: 1, any: true, priority: 2, label: 'นอนบนเตียง (ข้ามไป 8 ชั่วโมง)',
       when: () => !G.player.seat && !G.conduct.stars && !G.conduct.busy && !G.missions.active, run: () => this.sleep(b) });
     // ---------- ศาลาพระ: once a day
-    const ph = W.spots.phra;
-    I.add({ x: ph.front[0], y: ph.front[1], z: ph.front[2], r: 1.9, label: 'ไหว้พระ', when: () => !G.conduct.stars && this.prayed !== G.clock.day, run: () => {
+    for (const ph of [W.spots.phra, W.spots.phra2]) I.add({ x: ph.front[0], y: ph.front[1], z: ph.front[2], r: 1.9, label: 'ไหว้พระ', when: () => !G.conduct.stars && this.prayed !== G.clock.day, run: () => {
       this.prayed = G.clock.day;
       const p = G.player;
       p.yaw = p.heading = ph.h; p.stamina = 100;
@@ -71,8 +70,9 @@ export class Activities {
       G.audio.success();
       G.hud.notify('🙏 ไหว้พระแล้ว ใจสงบขึ้น · ความประพฤติ +1');
     } });
-    // ---------- the boys behind the closed toilets (and by the gym) share their sweets
-    for (const wc of [W.rooms.get('oldwc'), W.rooms.get('backwc')]) I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => !G.conduct.stars && Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
+    // ---------- the boys behind the toilet beside the gym share their sweets
+    const wc = W.rooms.get('backwc');
+    I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => !G.conduct.stars && Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
       const n = this.plumFriend();
       this.plumAt = G.clock.minute + G.clock.day * 1440;
       G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3);
@@ -81,7 +81,7 @@ export class Activities {
       G.hud.notify('ได้<b>บ๊วยจอมพลัง</b> แรงเต็ม');
     } });
     // ---------- bulletin board
-    I.add({ x: 46.5, y: 0, z: -8, r: 2, label: 'อ่านป้ายประกาศ', run: () => G.ui.panel(`
+    I.add({ x: 44.4, y: 0, z: -9, r: 2, label: 'อ่านป้ายประกาศ', run: () => G.ui.panel(`
       <div class="info-card">📢 <b>เข้าแถวเคารพธงชาติ</b> ทุกวัน 07:45 น. ที่ลานหน้าเสาธง</div>
       <div class="info-card">♻️ <b>ธนาคารขยะ 3R</b> นำขวด/ถุงพลาสติกมาแลกเงินได้ ชิ้นละ 2 บาท</div>
       <div class="info-card">⚽ ชมรมฟุตบอล ซ้อมทุกเย็นหลังเลิกเรียน · 🏀 สนามบาสเปิดช่วงพัก</div>
@@ -240,11 +240,28 @@ export class Activities {
   }
   rest() {
     G.hud.fade(true);
-    setTimeout(() => { G.clock.advance(60); G.player.health = 100; G.player.stamina = 100; G.hud.fade(false); }, 900);
+    setTimeout(() => { this.sleepFor(60); G.player.health = 100; G.player.stamina = 100; G.hud.fade(false); }, 900);
+  }
+  // Let `minutes` pass asleep, but nobody sleeps through the morning line-up: on a
+  // school day the player is woken at 07:45 and stands in the line. Returns how long
+  // they slept.
+  sleepFor(minutes) {
+    const c = G.clock, left = (465 - c.minute + 1440) % 1440, dow = (c.day + (c.minute > 465 ? 1 : 0)) % 7;
+    const woken = left > 0 && left <= minutes && dow < 5, slept = woken ? left : minutes;
+    c.advance(slept + (woken ? 0.01 : 0)); // (just past 07:45, not a rounding error before it)
+    if (woken) {
+      const p = G.player, [x, z] = G.world.spots.playerLine;
+      if (p.seat) p.stand();
+      p.spawn(x, 0.03, z, -Math.PI / 2); // in their place in the line, facing the flag
+      G.audio.bell();
+      G.hud.subtitle('ครูบุ๋ม', 'ตื่นได้แล้วหู 7 โมง 45 แล้ว มาเข้าแถว!', 4);
+      G.hud.notify(`🔔 ${c.hhmm} น. วัน${c.dayName} ถูกปลุกมาเข้าแถวที่ลานหน้าเสาธง`);
+    }
+    return { woken, slept };
   }
 
   // Eight hours on the nurse's bed: the screen goes dark while the clock runs on
-  // (over midnight too), then the player gets up beside the same bed.
+  // (over midnight too, but never past the line-up), then the player gets up beside the same bed.
   sleep(b) {
     const p = G.player;
     if (this.asleep) return;
@@ -255,14 +272,14 @@ export class Activities {
     G.hud.fade(true);
     setTimeout(() => {
       const day = G.clock.day;
-      G.clock.advance(480);
+      const { woken, slept } = this.sleepFor(480);
       p.model.set('fall', false); p.down = false;
-      p.spawn(b.at[0], b.at[1], b.at[2], b.h + Math.PI);
-      p.health = 100; p.stamina = 100; p.hunger = Math.max(20, p.hunger - 25);
+      if (!woken) p.spawn(b.at[0], b.at[1], b.at[2], b.h + Math.PI);
+      p.health = 100; p.stamina = 100; p.hunger = Math.max(20, p.hunger - 25 * slept / 480);
       p.control = true;
       this.asleep = false;
       G.hud.fade(false);
-      G.hud.notify(`😴 หลับไป 8 ชั่วโมง ตอนนี้ ${G.clock.hhmm} น.${G.clock.day !== day ? ' วัน' + G.clock.dayName : ''} · แรงเต็ม เลือดเต็ม`);
+      if (!woken) G.hud.notify(`😴 หลับไป 8 ชั่วโมง ตอนนี้ ${G.clock.hhmm} น.${G.clock.day !== day ? ' วัน' + G.clock.dayName : ''} · แรงเต็ม เลือดเต็ม`);
     }, 1500);
   }
 

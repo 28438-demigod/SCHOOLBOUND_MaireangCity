@@ -85,8 +85,16 @@ export class Player {
     const s = this.seat;
     s.taken = null;
     this.seat = null;
-    // step out sideways from the desk
-    this.pos.x -= Math.sin(s.h) * 0.15; this.pos.z -= Math.cos(s.h) * 0.15;
+    // Get up where there is room to stand, on this side of the wall: straight up
+    // or a little back from a desk, else in front of or beside the seat (a bench
+    // against a wall used to push the player through into the next room).
+    const P = G.physics, sn = Math.sin(s.h), cs = Math.cos(s.h);
+    for (const [f, l] of [[-0.15, 0], [0.6, 0], [-0.6, 0], [0, 0.65], [0, -0.65], [0.5, 0.65], [0.5, -0.65], [-0.6, 0.65], [-0.6, -0.65], [0.9, 0]]) {
+      const x = s.x + sn * f + cs * l, z = s.z + cs * f - sn * l;
+      if (!P.free(x, s.y + 0.35, z, 0.3, 1.3) || !P.lineOfSight(s.x, s.y + 1.3, s.z, x, s.y + 1.3, z)) continue;
+      this.pos.x = x; this.pos.z = z;
+      break;
+    }
     const cb = this.onStand; this.onStand = null;
     if (cb) cb();
   }
@@ -163,7 +171,7 @@ export class Player {
       this.staminaRegenDelay = (this.staminaRegenDelay || 0) - dt;
       if (this.staminaRegenDelay <= 0) this.stamina = Math.min(100, this.stamina + dt * (this.hunger > 20 ? 20 : 8));
     }
-    let speed = this.crouching ? 1.5 : this.sprinting ? 6.4 + 0.25 * (G.state.fitness || 0) : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 3.7);
+    let speed = this.crouching ? 1.5 : this.sprinting ? 6.4 + 0.25 * (G.state.fitness || 0) : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 2.6);
     if (G.input.held('walk')) speed = 1.6;
     if (this.hunger <= 0) speed *= 0.85;
     if (this.atk && this.atk.busy > 0) speed *= 0.55;

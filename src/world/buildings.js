@@ -117,6 +117,37 @@ export function classroomBlock(B, spec) {
         rx0 = rx1;
         return;
       }
+      if (room.type === 'under') {
+        // open ground under a building on columns; `benches`: rows of them, facing the front
+        const last = i === rooms.length - 1;
+        for (const px of last ? [rx0, cx, rx1 - 0.18] : [rx0, cx]) B.box(mCol, px, y0 + wallH / 2, zBack - 0.18, 0.36, wallH, 0.36, { collide: 'wall', cast: true });
+        for (const px of last ? [cx, rx1 - 0.15] : [cx]) B.box(mPlain, px, y0 + wallH - 0.2, cz, 0.3, 0.4, roomD);
+        B.box(mPlain, cx, y0 + wallH - 0.22, zBack - 0.15, w, 0.44, 0.3);
+        if (i === 0 && sL) B.box(mPlain, rx0, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' }); // (the side of the stairs)
+        else B.box(mPlain, rx0, y0 + wallH - 0.2, cz, 0.3, 0.4, roomD);
+        const at = (lx, lz) => { const [x, , z] = B.toWorld(lx, 0, lz); return nav.addAt(x, y0 + B.frameGround(), z, null, 'corr'); };
+        const px = rx0 + 2.4, pc = at(px, zFront + corW / 2 + 0.2), pm = at(px, cz);
+        const [bx, , bz] = B.toWorld(px, 0, zBack + 1.6), [ax, , az] = B.toWorld(px, 0, zFront - 1.6);
+        const pb = nav.add(bx, 0, bz, null, 'apron'), pa = nav.add(ax, 0, az, null, 'apron');
+        nav.chain([pa, pc, pm, pb]);
+        corrNodes.push({ x: px, id: pc });
+        apron.push({ x: px, id: pa });
+        if (room.benches) {
+          const rec = {
+            id: `${spec.id}-under${i}`, name: 'ใต้' + spec.name, label: 'ใต้' + spec.name, type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: { corr: pc, door: pc, center: pm },
+            bounds: { x: 0, z: 0, hx: w / 2 - 0.1, hz: roomD / 2 - 0.1, rot: spec.rot, y0: y0 + B.frameGround(), y1: y0 + wallH + B.frameGround() }, center: B.toWorld(px, y0, cz)
+          };
+          [rec.bounds.x, , rec.bounds.z] = B.toWorld(cx, 0, cz);
+          for (let k = 0; k < 4; k++) {
+            const lz = zf + 1.1 + k * 1.65;
+            bench(B, rx0 + 5.8, y0, lz, 0, 3.0);
+            for (const q of [-0.9, 0, 0.9]) rec.seats.push(seatRecord(B, rx0 + 5.8 + q, y0, lz, Math.PI));
+          }
+          world.rooms.set(rec.id, rec);
+        }
+        rx0 = rx1;
+        return;
+      }
       if (room.type === 'passage') {
         // open breezeway through the ground floor (front to back), side walls only
         B.box(mPlain, rx0, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
@@ -382,7 +413,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     const rows = Math.max(3, Math.floor((rx1 - rx0 - 2.6) / 0.95));
     for (let r = 0; r < rows; r++) for (let c = 0; c < 5; c++) {
       const dx = rx0 + 2.6 + r * 0.95, dz = zf + 1.0 + c * 1.25;
-      if (dz > zBack - 0.6) continue;
+      if (dz > zBack - 0.6 || (c === 0 && dx > rx1 - 1.5)) continue; // (keep the doorway clear)
       studentDesk(B, dx, y0, dz, -Math.PI / 2);
       rec.seats.push(seatRecord(B, dx + 0.48, y0, dz, -Math.PI / 2));
     }
@@ -406,10 +437,14 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     officeDesk(B, cx, y0, zBack - 1.6, 0);
     rec.seats.push(seatRecord(B, cx, y0, zBack - 1.0, Math.PI));
     sofaSet(B, cx - 1.6, y0, zf + 1.4, 0);
+    if (rec.id === 'deputy') { // a bench by the wall, where ลุงยาม rests
+      bench(B, rx0 + 0.5, y0, cz + 0.6, Math.PI / 2, 1.8);
+      rec.seats.push(seatRecord(B, rx0 + 0.5, y0, cz + 0.6, Math.PI / 2));
+    }
     flagStand(B, rx0 + 0.6, y0, zBack - 0.5, 0);
     flagStand(B, rx1 - 0.6, y0, zBack - 0.5, 0);
     B.plane(MT.emblem, cx, y0 + 2.3, zBack - 0.09, 0.9, 0.9, { rot: Math.PI });
-    cabinet(B, rx1 - 0.6, y0, zf + 0.6, 0);
+    cabinet(B, rx1 - 0.35, y0, cz + 0.5, -Math.PI / 2); // against the side wall, clear of the door
     fans();
   } else if (type === 'discipline') {
     officeDesk(B, cx, y0, zBack - 1.8, 0, false);
@@ -468,7 +503,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     const bz = zBack - 1.25; // beds along the back wall, the middle of the room stays free
     bed(B, rx0 + 1.2, y0, bz, 0);
     bed(B, rx0 + 2.8, y0, bz, 0);
-    rec.beds = [1.2, 2.8].map((q) => ({ at: B.toWorld(rx0 + q, y0, bz - 1.35), bed: B.toWorld(rx0 + q, y0 + 0.62, bz), h: B.frame.rot }));
+    rec.beds = [1.2, 2.8].map((q) => ({ at: B.toWorld(rx0 + q, y0, bz - 1.35), bed: B.toWorld(rx0 + q, y0 + 0.62, bz + 0.75), h: B.frame.rot }));
     cabinet(B, rx1 - 0.6, y0, zBack - 0.5, Math.PI);
     B.plane(signMat('+', { bg: '#fff', fg: '#e5383b', w: 128, h: 128, border: '' }), rx1 - 0.09, y0 + 2.1, cz, 0.5, 0.5, { rot: -Math.PI / 2 });
     bench(B, rx0 + 0.5, y0, zf + 1.5, Math.PI / 2, 1.8);
@@ -481,8 +516,8 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     B.box(MT.steel, cx + 0.6, y0 + 1.15, zBack - 0.12, w - 3.4, 1.7, 0.04);
     B.box(MT.white, cx + 0.6, y0 + 1.15, zBack - 0.15, w - 3.56, 1.56, 0.02);
     B.box(MT.wood, rx0 + 1.6, y0 + 0.37, zf + 2.0, 1.3, 0.74, 0.6, { collide: true });
-    B.box(MT.wood, rx1 - 0.6, y0 + 0.45, zf + 1.2, 0.7, 0.9, 0.7, { collide: true });
-    for (const [dy, r0, r1, h] of [[0.98, 0.15, 0.13, 0.16], [1.12, 0.12, 0.09, 0.12], [1.3, 0.07, 0.01, 0.26]]) B.cylinder(MT.gold || MT.yellow, rx1 - 0.6, y0 + dy, zf + 1.2, r1, r0, h, 12);
+    B.box(MT.wood, rx1 - 0.6, y0 + 0.45, zf + 3.0, 0.7, 0.9, 0.7, { collide: true });
+    for (const [dy, r0, r1, h] of [[0.98, 0.15, 0.13, 0.16], [1.12, 0.12, 0.09, 0.12], [1.3, 0.07, 0.01, 0.26]]) B.cylinder(MT.gold || MT.yellow, rx1 - 0.6, y0 + dy, zf + 3.0, r1, r0, h, 12);
     rec.seats.push(seatRecord(B, rx0 + 1.6, y0, zf + 1.3, 0));
     for (let i = 0; i < 5; i++) rec.seats.push(seatRecord(B, rx0 + 2.9 + i * 0.75, y0, zf + 1.1, 0));
     for (const q of [[rx0 + 1.6, 1.3], ...[0, 1, 2, 3, 4].map((i) => [rx0 + 2.9 + i * 0.75, 1.1])]) B.cylinder(MT.red, q[0], y0 + 0.21, zf + q[1], 0.17, 0.19, 0.42, 10);
@@ -892,16 +927,4 @@ export function waterTower(B, x, z, style = 'frame') {
   // ground tanks
   B.cylinder(MT.blue, 2.4, 0.9, 1.8, 0.75, 0.75, 1.8, 14, { collide: true, cast: true });
   B.cylinder(MT.blue, 2.4, 0.9, -0.2, 0.75, 0.75, 1.8, 14, { collide: true, cast: true });
-}
-
-export function guardHouse(B, x, z, rot) {
-  B.setFrame(x, 0, z, rot);
-  B.box(MT.white, 0, 0.1, 0, 2.6, 0.2, 2.4, { collide: true });
-  B.box(MT.whiteWin, 1.25, 1.3, 0, 0.1, 2.2, 2.4, { collide: 'wall', uv: [2.4, 2.6] });
-  B.box(MT.whiteWin, -1.25, 1.3, 0, 0.1, 2.2, 2.4, { collide: 'wall', uv: [2.4, 2.6] });
-  B.box(MT.whiteWin, 0, 1.3, 1.15, 2.6, 2.2, 0.1, { collide: 'wall', uv: [2.6, 2.6] });
-  B.box(MT.white, 0.75, 1.3, -1.15, 1.1, 2.2, 0.1, { collide: 'wall' });
-  B.box(MT.roofBlue, 0, 2.55, 0, 3.4, 0.15, 3.2, { cast: true });
-  B.box(MT.wood, 0.4, 0.75, 0.6, 1.2, 0.05, 0.6, { collide: true });
-  B.plane(signMat('ป้อมยาม', { bg: '#1338a8', fg: '#fff', w: 256, h: 96 }), 0, 2.2, -1.22, 1.2, 0.4, { rot: Math.PI });
 }

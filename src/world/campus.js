@@ -11,8 +11,8 @@ import {
   MT, initMaterials, signMat, texMat, bench, lampPost, powerPole, spiritHouse, goldenStatue, bulletinBoard, goal, hoop,
   fenceRun, trashBins, pottedPlant, waterCooler, acUnit, picnicTable
 } from './props.js';
-import { shrineSala, petanqueGround, dirtyToilet, oldToilet, foldingChair } from './places.js';
-import { classroomBlock, hall, shed, openSala, futsalDome, house, roadShop, waterTower, guardHouse } from './buildings.js';
+import { shrineSala, petanqueGround, dirtyToilet, oldToilet, oldSalas, foldingChair } from './places.js';
+import { classroomBlock, hall, shed, openSala, futsalDome, house, roadShop, waterTower } from './buildings.js';
 import { beamGeo } from './builder.js';
 import { Vegetation } from './trees.js';
 import { hillMaterial } from './sky.js';
@@ -101,19 +101,21 @@ export const P = {
   admin: { x: 32, z: -51, rot: Math.PI },
   dome: { x: -17, z: -50 },          // อาคารอเนกประสงค์ (grey roof, north-west of the plaza)
   srt: { x: -45, z: -10, rot: -Math.PI / 2 + 0.15 }, // อาคารศรีธรรมโศก (maroon roof, behind the flagpole)
-  oldWc: { x: -63.13, z: -10.27, rot: -Math.PI / 2 + 0.15 }, // the closed toilet block behind it (user)
-  backWc: { x: -48, z: -48.2, rot: 0 },    // the students' toilet beside the gym (small grey roof in the satellite image)
+  oldWc: { x: -61.5, z: -9.5, rot: -Math.PI / 2 + 0.15 }, // the closed toilet block behind it (user)
+  backWc: { x: -51.5, z: -50.5, rot: 0 },  // the students' dirty toilet beside the gym; behind it they eat บ๊วยจอมพลัง (user)
   phra: { x: 35.6, z: 12.9, rot: Math.PI / 2 }, // ศาลาพระ, off the end of อาคาร 1 (user; small square in the satellite image)
   petanque: { x: -51, z: 20, rot: 0.2 },   // six courts south of ศรีธรรมโศก and the old toilets (user)
-  workshop: { x: 80, z: -5, rot: Math.PI / 2 }, // อาคาร 4, the green block at the top of the drive
-  // โรงอาหาร: the old blue building beside the futsal dome (user), up a short slope
-  // from the lower road. Its open side looks down on that road (user)
-  canteen: { x: 58.5, z: -44, rot: 0 },
-  whiteBld: { x: 90, z: -14.5, rot: -Math.PI / 2 }, // the long white building beside the canteen
+  workshop: { x: 80, z: -5, rot: Math.PI / 2 }, // อาคารการงาน, the green single-storey block beside the drive
+  // โรงอาหาร: the old blue building beside the futsal dome (user), level with the
+  // lower road like the court (user). Its open side faces that road
+  canteen: { x: 60, z: -45.6, rot: 0 },
+  garage: { x: 90, z: -14.5, rot: -Math.PI / 2 }, // the motorcycle garage behind อาคารการงาน (user; long white roof in the satellite image)
   sala: { x: 40, z: -3.5, rot: Math.PI / 2 },        // ศาลา (sitting pavilion, red roof)
-  court: { x: 57, z: -7 },            // futsal court under the green fabric dome
+  court: { x: 57.6, z: -6 },            // futsal court under the green fabric dome
   hoopCourt: { x: 18, z: -21 },       // basketball hoops on the east side of the plaza
-  shed: { x: 96, z: 36 },
+  deputy: { x: 99, z: 36, rot: Math.PI / 2 }, // ห้องท่านรองชำนาญ, near the fence (user)
+  phra2: { x: 88.5, z: 32.6, rot: -Math.PI / 2 }, // the second ศาลาพระ, in front of it (user)
+  salas: { x: 58, z: 13.7 },          // five old pavilions along the walk south of the court (user)
   recycle: [63.4, 19.6], // beside the road, not on it
   roadShop: null,
   home: [66.5, 90]
@@ -189,12 +191,12 @@ export function buildCampus(scene) {
   const mShoulder = decalMat('shoulderDecal', { map: T.dirt(), tile: [4, 4], color: 0xe0d0b0, rough: 0.95, variation: 0.2 });
 
   // concrete assembly plaza (the big concrete yard in the middle)
-  const plaza = [[-34, -33], [41, -33], [41, -24], [46, -24], [46, 10], [26, 13.5], [-34, 29], [-34, 12]];
+  const plaza = [[-34, -33], [41, -33], [41, -24], [46, -24], [46, 12], [26, 13.5], [-34, 29], [-34, 12]];
   decal(plaza, mPlaza, 0.03, 4);
   world.map.polys.push({ pts: plaza, color: '#c9c6bd' });
   // walkway to canteen + dome front + driveway
-  // the road in from the gate: level across, and from b4 on it runs below the
-  // futsal court and the canteen (user)
+  // the road in from the gate: level across, and from b4 on the futsal
+  // court and the canteen beside it are at its level (user)
   const drive = [[67.93, -62], [72.05, -62], [72.05, 40], [72, 60], [76, 72], [60, 76], [63.5, 60], [66.4, 40], [67.2, 9.5], [67.93, 7.2]];
   decal(drive, mPlaza, 0.07, 4, 1.5); // the drive climbs the hill: drape it finely
   world.map.polys.push({ pts: drive, color: '#c9c6bd' });
@@ -204,6 +206,18 @@ export function buildCampus(scene) {
   const ramp = [[41.1, -28.1], [67.95, -28.1], [67.95, -21.9], [46.1, -21.9], [46.1, -24.1], [41.1, -24.1]];
   decal(ramp, mOld, 0.05, 3, 1.2);
   world.map.polys.push({ pts: ramp, color: '#b9b4ab' });
+  // the ground in front of the canteen and the court runs on into the road, and
+  // a concrete walk goes along the south side of the court (user)
+  const footwalk = [[49.4, 8.25], [67.98, 8.25], [67.6, 11.65], [49.4, 11.65]];
+  const canteenYard = [[65.6, -61.2], [67.98, -61.2], [67.98, -28.1], [65.6, -28.1]];
+  decal(footwalk, mPlaza, 0.05, 4);
+  decal(canteenYard, mPlaza, 0.045, 4);
+  decal([[66.6, -21.9], [67.98, -21.9], [67.98, 8.25], [66.6, 8.25]], mPlaza, 0.045, 4);
+  world.map.polys.push({ pts: footwalk, color: '#c9c6bd' }, { pts: canteenYard, color: '#c9c6bd' });
+  // laterite track to the motorcycle garage behind อาคารการงาน
+  const garageLane = [[72, -38], [98, -38], [98, 24], [92.8, 24], [92.8, -33.6], [72, -33.6]];
+  decal(garageLane, mDirt, 0.03, 5);
+  world.map.polys.push({ pts: garageLane, color: '#b59b74' });
   const lane = [[67.93, -62], [72.05, -62], [71.5, -98], [66, -98]];
   decal(lane, mDirt, 0.025, 5);
   world.map.polys.push({ pts: lane, color: '#b59b74' });
@@ -378,12 +392,17 @@ export function buildCampus(scene) {
     ]
   });
   dressGreenBuilding(B, main);
+  // the white building beside the canteen (user): four storeys, the ground floor open
+  // and empty but for benches on its right-hand side as you face it. (The offices on
+  // the floors above, and the shared classrooms at the top, are placed by the game.)
   const admin = classroomBlock(B, {
-    id: 'b2', name: 'อาคารอำนวยการ', ...P.admin, floors: 2, wall: 'cream', roofMat: MT.roofGray, colMat: MT.white, mapColor: '#f1e7c8',
-    stairs: { left: true, right: false },
+    id: 'b2', name: 'อาคารอำนวยการ', ...P.admin, floors: 4, wall: 'white', roofMat: MT.roofGray, colMat: MT.white, mapColor: '#f4f4f0',
+    stairs: { left: true, right: false }, ownWidths: true,
     rooms: [
+      [{ w: 8.5, type: 'under', benches: true }, { w: 8.5, type: 'under', benches: true }, { w: 8.5, type: 'under' }, { w: 8.5, type: 'under' }],
       [{ w: 7, name: 'ห้องผู้อำนวยการ', type: 'director', id: 'director' }, { w: 7, name: 'ห้องธุรการ', type: 'office', id: 'office' }, { w: 6, name: 'ห้องพยาบาล', type: 'nurse', id: 'nurse' }, { w: 8, name: 'ห้องพักครู', type: 'teachers', id: 'teachers' }, { w: 6, name: 'ห้องฝ่ายปกครอง', type: 'discipline', id: 'discipline' }],
-      [{ w: 8, name: 'ห้องแนะแนว', type: 'office', id: 'guidance' }, { w: 8, name: 'ห้องประชุม', type: 'class', id: 'meeting' }, { w: 10, name: 'ห้องพักครู 2', type: 'teachers', id: 'teachers2' }, { w: 8, name: 'ห้องพัสดุ', type: 'store', id: 'supply' }]
+      [{ w: 8, name: 'ห้องแนะแนว', type: 'office', id: 'guidance' }, { w: 8, name: 'ห้องประชุม', type: 'class', id: 'meeting' }, { w: 10, name: 'ห้องพักครู 2', type: 'teachers', id: 'teachers2' }, { w: 8, name: 'ห้องพัสดุ', type: 'store', id: 'supply' }],
+      [1, 2, 3, 4].map((n) => ({ w: 8.5, name: 'ห้องเรียนรวม ' + n, type: 'class', id: 'shared' + n }))
     ]
   });
   // อาคารศรีธรรมโศก: 3-storey block behind the flagpole, corridors facing the
@@ -400,23 +419,20 @@ export function buildCampus(scene) {
     ]
   });
   // the long single-storey block behind it: toilets that have been closed for years (user)
-  oldToilet(B, { id: 'b3', name: 'ห้องน้ำร้าง', ...P.oldWc, w: 40, d: 14 });
-  // อาคาร 4: the green single-storey block at the top of the entrance drive
+  oldToilet(B, { id: 'b3', name: 'ห้องน้ำร้าง', ...P.oldWc, w: 35, d: 11 });
+  // อาคารการงาน (user): the green single-storey block beside the entrance drive
   const ws = classroomBlock(B, {
-    id: 'b4', name: 'อาคาร 4', ...P.workshop, floors: 1, wall: 'lime', roofMat: MT.roofGray, colMat: MT.green,
-    rooms: [[{ w: 10, name: 'ห้องเกษตร', type: 'workshop', id: 'agri' }, { w: 10, name: 'ห้องงานช่าง', type: 'workshop', id: 'shop1' }, { w: 10, name: 'ห้องลูกเสือ', type: 'class', id: 'scout' }, { w: 8, name: 'ห้องน้ำครู', type: 'toilet', id: 'toiletT' }, { w: 10, name: 'ห้องคหกรรม', type: 'workshop', id: 'home-ec' }, { w: 8, name: 'ห้องเก็บอุปกรณ์กีฬา', type: 'store', id: 'sport' }]]
+    id: 'b4', name: 'อาคารการงาน', ...P.workshop, floors: 1, wall: 'lime', roofMat: MT.roofGray, colMat: MT.green,
+    rooms: [[{ w: 10, name: 'ห้องเกษตร', type: 'workshop', id: 'agri' }, { w: 10, name: 'ห้องงานช่าง', type: 'workshop', id: 'shop1' }, { w: 10, name: 'ห้องลูกเสือ', type: 'class', id: 'scout' }, { w: 8, name: 'ห้องน้ำครู', type: 'toilet', id: 'toiletT' }, { w: 10, name: 'ห้องคหกรรม', type: 'workshop', id: 'home-ec' }, { w: 8, name: 'สหกรณ์โรงเรียน', type: 'shop', id: 'coop' }]]
   });
-  // โรงอาหาร: the old blue building beside the futsal court (user), on a raised
-  // platform up a short slope: blue back wall with doors, asbestos roof
+  // โรงอาหาร: the old blue building beside the futsal court (user), level with
+  // the road: blue back wall with doors, asbestos roof
   const canteen = hall(B, {
     id: 'canteen', name: 'โรงอาหาร', kind: 'canteen', ...P.canteen, w: 12, d: 30, eave: 3.4, roofH: 1.5,
     roofMat: MT.roofAsb, colMat: MT.bluePlain, floorMat: MT.floorTile, mapColor: '#5d7fd0', backWall: {}
   });
-  // the long white building east of อาคาร 4 (white roof in the satellite image; use is a guess)
-  const white = classroomBlock(B, {
-    id: 'b5', name: 'อาคารสีขาว', ...P.whiteBld, floors: 1, wall: 'white', roofMat: MT.roofWhite, colMat: MT.white, corW: 1.6, roomD: 3.6, mapColor: '#f2f2f2',
-    rooms: [[{ w: 8, name: 'ห้องน้ำชาย', type: 'toilet', id: 'wcM' }, { w: 8, name: 'ห้องน้ำหญิง', type: 'toilet', id: 'wcF' }, { w: 8, name: 'สหกรณ์โรงเรียน', type: 'shop', id: 'coop' }, { w: 8, name: 'ห้องเก็บของ', type: 'store' }]]
-  });
+  // the motorcycle garage behind it: a long open shed under a white roof (user)
+  shed(B, { id: 'garage', name: 'โรงรถมอเตอร์ไซค์', ...P.garage, w: 35, d: 5.4, sign: 'โรงรถมอเตอร์ไซค์' });
   retainingWalls(B);
   // broken concrete blocks along the edge of the way up (user photo)
   for (const [x, z, r, t] of [[65.4, -22.35, 0.1, 0.25], [63.3, -22.3, -0.15, -0.35], [60.6, -22.4, 0.2, 0.2]]) {
@@ -430,12 +446,18 @@ export function buildCampus(scene) {
     id: 'dome', name: 'อาคารอเนกประสงค์', kind: 'dome', x: P.dome.x, z: P.dome.z, w: 48, d: 25, eave: 6, roofH: 2.2, roofMat: MT.roofWhite, colMat: MT.yellowPlain, mapColor: '#3f78d8',
     enclosed: { door: (sd, i) => (sd.along === 'x' && sd.out > 0 && (i === 1 || i === 4 || i === 5 || i === sd.n - 2)) || (sd.along === 'z' && i === Math.floor(sd.n / 2)) }
   });
-  shed(B, { id: 'shed', name: 'โรงจอดรถ', x: P.shed.x, z: P.shed.z, w: 18, d: 22, sign: 'โรงจอดรถนักเรียน' });
+  // ห้องท่านรองชำนาญ: his office near the fence, where ลุงยาม rests too, with a
+  // second ศาลาพระ in front (user)
+  const deputy = classroomBlock(B, {
+    id: 'b7', name: 'ห้องท่านรองชำนาญ', ...P.deputy, floors: 1, wall: 'cream', roofMat: MT.roofBlue, colMat: MT.white, corW: 2.2, roomD: 6, mapColor: '#f1e7c8',
+    rooms: [[{ w: 9, name: 'ห้องท่านรองชำนาญ', type: 'director', id: 'deputy', ac: true, bigSign: ['ห้องท่านรองชำนาญ', 'รองผู้อำนวยการโรงเรียน'] }]]
+  });
+  shrineSala(B, { id: 'phra2', name: 'ศาลาพระ', ...P.phra2 });
   waterTower(B, -58, -40, 'mushroom');
-  guardHouse(B, 76, 64, 0.5);
   shrineSala(B, { id: 'phra', name: 'ศาลาพระ', ...P.phra });
   dirtyToilet(B, { id: 'backwc', name: 'ห้องน้ำข้างโรงยิม', ...P.backWc });
   petanqueGround(B, P.petanque);
+  oldSalas(B, P.salas);
   foldingChair(B, 26.8, 36.8, Math.PI - 0.15);
   // ศาลา: open sitting pavilion east of the plaza (what used to be drawn as toilets)
   openSala(B, { id: 'sala', name: 'ศาลา', ...P.sala, w: 12, d: 5, roofMat: MT.roofRed, table: true });
@@ -547,7 +569,7 @@ export function buildCampus(scene) {
   const sgn = nz > 0 ? 1 : -1;
   const shopX = shopS.x + nx * sgn * 12.5, shopZ = shopS.z + nz * sgn * 12.5;
   const shopRot = Math.atan2(-shopS.tz, shopS.tx);
-  const rs = roadShop(B, { id: 'roadshop', name: 'ร้านค้าหน้าโรงเรียน', x: shopX, z: shopZ, rot: shopRot, sign: 'ร้านค้าหน้าโรงเรียน', sub: 'ขนม • น้ำ • ไก่ทอด • เครื่องเขียน' });
+  const rs = roadShop(B, { id: 'roadshop', name: 'ตามสั่งป้าจิ๊บ', x: shopX, z: shopZ, rot: shopRot, sign: 'ตามสั่งป้าจิ๊บ', sub: 'กะเพรา • ข้าวผัด • ราดหน้า • ขนม • น้ำ' });
   P.roadShop = [rs.counter[0], rs.counter[2]];
   world.spots.roadShop = rs;
   const rsn = nav.add(rs.counter[0], 0.25, rs.counter[2], 'roadshop', 'path');
@@ -607,7 +629,7 @@ export function buildCampus(scene) {
   for (const [x, z, r] of [[-10, -31.5, 0], [0, -31.5, 0], [44, -15, Math.PI / 2], [44, 0, Math.PI / 2], [-32.5, 20, -Math.PI / 2]]) bench(B, x, 0, z, r, 2.2);
   trashBins(B, 22, 0, -31.5, 0);
   trashBins(B, -32, 0, 14, Math.PI / 2);
-  bulletinBoard(B, 46.5, 0, -8, Math.PI / 2, 'ประกาศ', ['สอบกลางภาค', 'ส่งงานครูทุกวันศุกร์', 'ชมรมฟุตบอล', 'เย็นนี้ 16:00']);
+  bulletinBoard(B, 45.7, 0, -9, -Math.PI / 2, 'ประกาศ', ['สอบกลางภาค', 'ส่งงานครูทุกวันศุกร์', 'ชมรมฟุตบอล', 'เย็นนี้ 16:00']);
   waterCooler(B, -33.2, 0.25, -2, Math.PI / 2);
 
   // Road blocks at the edge of the beta map
@@ -642,7 +664,7 @@ export function buildCampus(scene) {
   veg.plantation('rubber', 225, -100, 380, 30, 6, 7, 0.0, blocked);
   // (trees are set on the ground once all are placed — see below)
   // school trees: พญาสัตบรรณ around the plaza and drive
-  for (const [x, z] of [[-34, -36], [6, -36], [46, -36], [48, 15], [-36, 33], [40, 20], [52, 30], [-70, -32], [-72, 18], [-60, 40], [86, -45], [86, 30]]) veg.add('alstonia', x, z, 1.0);
+  for (const [x, z] of [[-34, -36], [6, -36], [46, -36], [-36, 33], [40, 20], [52, 30], [-70, -32], [-72, 18], [-60, 40], [86, -45], [86, 30]]) veg.add('alstonia', x, z, 1.0);
   // trees along the track's east edge (satellite) and between track + road
   for (let i = 0; i < 9; i++) veg.add('round', 60 + R.range(-1.5, 1.5), 18 + i * 6.5, R.range(0.7, 1.0));
   for (let x = -40; x < 60; x += 11) veg.add('round', x + R.range(-2, 2), roadZAt(x) - 14 + R.range(-1, 1), R.range(0.6, 0.9));
@@ -686,14 +708,14 @@ export function buildCampus(scene) {
     const m = 0.6 + it.cr * 0.5;
     if (roadNearest(it.x, it.z).dist < 3.6 + 1.4 + m) return true;
     if (onTrack(it.x, it.z, 1.2 + m)) return true;
-    return [plaza, drive, ramp, lane, parking, world.spots.petanque.poly, world.spots.oldwc.poly, station].some((pts) => inPoly(it.x, it.z, pts));
+    return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.petanque.poly, world.spots.backwc.poly, station].some((pts) => inPoly(it.x, it.z, pts));
   };
   veg.items = veg.items.filter((it) => !insideBuilding(it) && !onPaving(it));
   for (const it of veg.items) it.y = TR.h(it.x, it.z) - 0.05;
   veg.build(scene);
 
   // -------------------------------------------------- outdoor nav -------
-  buildOutdoorNav(world, { main, admin, ws, white, canteen, dome, ringNodes, gIn, gOut });
+  buildOutdoorNav(world, { main, admin, ws, deputy, canteen, dome, ringNodes, gIn, gOut });
 
   // ----------------------------------------- distant hills (Khao Luang) --
   buildHills(scene);
@@ -710,7 +732,7 @@ function buildOutdoorNav(world, h) {
   const add = (name, x, z, y = 0) => nav.add(x, y, z, name, 'path');
   // plaza grid
   const pg = [];
-  for (const x of [-26, -12, 2, 16, 30, 42]) for (const z of [-28, -16, -4, 6]) pg.push(add(`pz${x},${z}`, x === 42 && z === -4 ? 46.2 : x, z)); // (the open pavilion stands on that spot)
+  for (const x of [-26, -12, 2, 16, 30, 42]) for (const z of [-28, -16, -4, 6]) pg.push(add(`pz${x},${z}`, x === 42 && z === -4 ? 45.1 : x, z)); // (the open pavilion stands on that spot)
   const id = (x, z) => nav.id(`pz${x},${z}`);
   const xs = [-26, -12, 2, 16, 30, 42], zs = [-28, -16, -4, 6];
   for (let i = 0; i < xs.length; i++) for (let j = 0; j < zs.length; j++) {
@@ -725,37 +747,38 @@ function buildOutdoorNav(world, h) {
   // lane north to teacher houses
   const ln = [add('lane1', 69.7, -60), add('lane2', 69, -78), add('houses', 56, -78)];
   nav.chain([dr[dr.length - 1], ...ln]);
-  // shed / parking
-  const shedN = add('shed', 92, 38);
-  nav.link(shedN, 'drive32');
-  nav.link(shedN, 'drive48');
+  // the yard in front of the deputy director's room
+  const yard = add('deputyYard', 92, 39.5);
+  nav.link(yard, 'drive32');
+  nav.link(yard, 'drive48');
   // recycle
   const rc = add('recycle', P.recycle[0], P.recycle[1] - 3.4);
   nav.link(rc, 'drive16');
   // court
-  const ct = add('court', 57, -7);
+  const ct = add('court', P.court.x, P.court.z);
+  nav.link(ct, 'drive0'); nav.link(ct, 'drive-16');
   // the road up from the lower road, between the canteen and the futsal court
-  const rampB = add('rampBot', 69.7, -25), rampM = add('rampMid', 60.5, -25), rampT = add('rampTop', 52.5, -25), rampW = add('rampWest', 47.6, -25);
+  const rampB = add('rampBot', 69.7, -25), rampM = add('rampMid', 60, -25), rampT = add('rampTop', 52, -25), rampW = add('rampWest', 44, -25);
   nav.chain([rampB, rampM, rampT, rampW]);
   nav.link(rampB, 'drive-16'); nav.link(rampB, 'drive-32');
   nav.link(rampW, id(42, -28)); nav.link(rampW, id(42, -16));
-  const ctW = add('courtW', 47.2, -7.4);
-  nav.link(ct, ctW); nav.link(ctW, id(42, -4)); nav.link(ctW, id(42, -16)); nav.link(ctW, rampW); nav.link(ctW, id(42, 6));
-  // a footpath up the bank south of the court
-  const fpB = add('pathBot', 66, 12), fpT = add('pathTop', 54, 12);
-  nav.chain(['drive16', fpB, fpT]); nav.link(fpB, 'drive0'); nav.link(fpT, id(42, 6)); nav.link(fpT, ctW); nav.link(rc, fpB);
-  // round the ends of อาคารศรีธรรมโศก to the alley in front of อาคาร 4 behind it
+  // the walk south of the court, and the steps up from it to the plaza
+  const wk = [66.8, 58, 49.8].map((x, i) => add('walk' + i, x, 9.95)), stT = add('walkTop', 45.7, 9.95);
+  nav.chain([...wk, stT]);
+  nav.link(wk[0], 'drive16'); nav.link(wk[0], 'drive0'); nav.link(wk[0], rc); nav.link(ct, wk[1]);
+  nav.link(stT, id(42, 6)); nav.link(stT, id(42, -4));
+  nav.link('room:salas', wk[1]);
+  // round the ends of อาคารศรีธรรมโศก to the alley behind it
   const srtN = add('srtN', -47, -34), srtS = add('srtS', -38.6, 11.4);
   nav.link(srtN, id(-26, -28));
-  nav.link('backwc', srtN); // the toilet beside the gym
+  // the toilet beside the gym: along its front and round both ends to the back
+  const bw = (lx, lz) => localToWorld(P.backWc.x, P.backWc.z, P.backWc.rot, lx, lz);
+  const wcRing = [[8.7, 4.9], [8.7, -1], [8.7, -5.2], [-8.7, -5.2], [-8.7, -1], [-8.7, 4.9], [0, 4.9]].map(([lx, lz], i) => { const [x, z] = bw(lx, lz); return add(i === 6 ? 'backwc' : 'gymwc' + i, x, z); });
+  nav.chain([wcRing[6], ...wcRing]);
+  nav.link('room:backwc', wcRing[2]); nav.link('room:backwc', wcRing[3]);
+  nav.link(wcRing[6], srtN); nav.link(wcRing[0], srtN); nav.link(wcRing[5], srtN);
   const alley = [[-54.4, -30], [-53.3, -18], [-51.7, -6], [-50, 6]].map(([x, z], i) => add('alley' + i, x, z));
   nav.chain([srtN, ...alley, srtS]);
-  // behind the closed toilets, where nobody comes by: round both ends of the block
-  const wc = (lx, lz) => localToWorld(P.oldWc.x, P.oldWc.z, P.oldWc.rot, lx, lz);
-  const back = [[-22, -8.8], [-22, 0], [-22, 9.6], [-14, 9.6], [-6.4, 9.6], [6.4, 9.6], [14, 9.6], [22, 9.6], [22, 0], [22, -8.8]].map(([lx, lz], i) => { const [x, z] = wc(lx, lz); return add('oldwc' + i, x, z); });
-  nav.chain(back);
-  for (const n of [back[0], back[9]]) for (const a of alley) nav.link(n, a);
-  nav.link('room:oldwc', back[4]); nav.link('room:oldwc', back[5]);
   // the green building: a path along the top of the bank in front of its corridor
   const mb = (lx, lz) => localToWorld(P.mainBld.x, P.mainBld.z, P.mainBld.rot, lx, lz);
   const bankPath = [-40, -27, -13, 0, 13, 27, 40].map((lx, i) => { const [x, z] = mb(lx, -7.0); return add('bank' + i, x, z); });
@@ -766,11 +789,11 @@ function buildOutdoorNav(world, h) {
   nav.link(mbE, bankPath[0]); nav.link(mbW, bankPath[bankPath.length - 1]);
   nav.link(mbE, id(30, 6)); nav.link(mbE, id(42, 6)); nav.link(mbW, id(-26, 6));
   const ptE = add('petanque', -36.6, 21); nav.link(ptE, 'srtS'); nav.link(ptE, mbW);
-  // east of the canteen: round the long white building
+  // the track round อาคารการงาน, past the motorcycle garage
   const wbN = add('wbN', 90, -36), wbS = add('wbS', 90, 23);
   const east = [[95.5, -30], [95.5, -14], [95.5, 2], [95.5, 16]].map(([x, z], i) => add('wbE' + i, x, z));
   nav.chain([wbN, ...east, wbS]);
-  nav.link(wbN, 'drive-32'); nav.link(wbS, 'drive32'); nav.link(wbS, 'shed');
+  nav.link(wbN, 'drive-32'); nav.link(wbS, 'drive32'); nav.link(wbS, 'deputyYard');
   // flagpole + west
   const fp = add('flag', -26, -12);
   nav.link(fp, id(-26, -16)); nav.link(fp, id(-26, -4));
@@ -947,10 +970,12 @@ function marbleTable(B, x, y, z) {
   for (const [dx, dz] of [[0.95, 0], [-0.95, 0], [0, 0.95], [0, -0.95]]) B.collider(x + dx, y + 0.23, z + dz, dx ? 0.36 : 0.7, 0.46, dx ? 0.7 : 0.36, { tag: 'furn' });
 }
 
-// The road from the gate runs level, about two metres below the canteen and the
-// futsal court (user). Concrete walls hold up both terraces, along the road and
-// along the way up between them, with a railing wherever there is a drop.
-const LOW_ROAD = -2.15, ROAD_X = 69.7;
+// The road from the gate, the canteen and the futsal court lie at one level, about
+// two metres below the other buildings (user). A concrete wall with a railing
+// holds up the plaza behind them; low walls run beside the way up between the
+// two, and steps lead up from the walk south of the court.
+const LOW_ROAD = -2.15, ROAD_X = 69.7, RAMP = [44, 60];
+const rampY = (x) => LOW_ROAD * Math.min(1, Math.max(0, (x - RAMP[0]) / (RAMP[1] - RAMP[0])));
 function retainingWalls(B) {
   const slab = (x0, x1, z0, z1, top) => {
     B.setFrame((x0 + x1) / 2, 0, (z0 + z1) / 2, 0);
@@ -964,18 +989,27 @@ function retainingWalls(B) {
     for (let i = 0; i <= n; i++) B.box(MT.white, -len / 2 + (i / n) * len, q + 0.5, 0, 0.08, 1.0, 0.08, { cast: true });
     B.collider(0, q + 0.5, 0, len, 1.0, 0.1, { walkable: false });
   };
-  const edge = 67.95; // (the ground is a 2 m grid: the step falls between x 66 and 68)
-  slab(65.2, edge, -61, -28.05, 0.03);   // in front of the canteen
-  slab(55, 65.2, -29.1, -28.05, 0.03);   // its south end, along the way up
-  slab(66.3, edge, -21.95, 7.2, COURT_Y + 0.03);  // beside the futsal court
-  slab(56.6, 66.3, -21.95, -20.3, COURT_Y + 0.03); // and along the way up
-  rail(edge - 0.12, -60.9, edge - 0.12, -28.2, 0.03);
-  rail(56.6, -28.17, edge - 0.12, -28.17, 0.03);
-  rail(edge - 0.12, -21.8, edge - 0.12, 7.1, COURT_Y + 0.03);
-  rail(59, -21.83, edge - 0.12, -21.83, COURT_Y + 0.03);
+  // (the ground is a 2 m grid: the drops fall between x 46 and 48, and 50 and 52)
+  const s0 = 8.2, s1 = 11.7; // the steps
+  slab(46, 47, -21.6, s0, 0.03); rail(46.85, -21.5, 46.85, s0 - 0.1, 0.03);
+  slab(46, 47, s1, 16, 0.03); rail(46.85, s1 + 0.1, 46.85, 15.9, 0.03);
+  slab(50.6, 52, -62, -28.1, 0.03); rail(51.85, -61.9, 51.85, -28.3, 0.03);
+  // beside the way up
+  for (let x = 46; x < RAMP[1]; x += 2) {
+    slab(x, x + 2, -21.95, -21.6, rampY(x) + 0.5);
+    slab(x, x + 2, -28.45, -28.1, x < 52 ? 0.5 : rampY(x) + 0.5);
+  }
+  const n = 11, x0 = 46, run = 3.4 / n;
+  for (let i = 0; i < n; i++) slab(x0 + i * run, x0 + (i + 1) * run + 0.01, s0, s1, 0.03 + (LOW_ROAD * i) / n);
+  B.setFrame(x0, 0, (s0 + s1) / 2, 0);
+  const g0 = B.frameGround();
+  for (const z of [-1.67, 1.67]) {
+    B.geo(MT.steel, beamGeo([0, 1 - g0, z], [3.4, LOW_ROAD + 1 - g0, z], 0.06, 0.06), { lx: 0, ly: 0, lz: 0 });
+    for (const t of [0, 0.5, 1]) B.box(MT.steel, 3.4 * t, LOW_ROAD * t + 0.5 - g0, z, 0.06, 1.0, 0.06);
+  }
 }
 
-const TRACK_Y = -2.5, CANTEEN_Y = 0, COURT_Y = -0.4;
+const TRACK_Y = -2.5;
 function campusPads(TR) {
   const pad = (x, z, hx, hz, rot = 0, h = null, f = 10) => TR.addPad({ x, z, hx, hz, rot, h, f });
   // a pad that slopes from h (at `a`) to h1 (at `b`) along x or z
@@ -988,20 +1022,22 @@ function campusPads(TR) {
   TR.addPad({ x: P.track.x, z: P.track.z, hx: P.track.L / 2 + P.track.r1 + 1, hz: P.track.r1 + 1, rot: P.track.rot, h: TRACK_Y, f: 3.5, capsule: true });
   pad(P.admin.x, P.admin.z, 23, 11, 0, 0, 10);
   pad(P.workshop.x, P.workshop.z, 32, 7, P.workshop.rot, null, 7);
-  pad(P.whiteBld.x, P.whiteBld.z, 18.5, 3.5, P.whiteBld.rot, null, 5);
-  pad(96, 37, 14, 17, 0, null, 9); // bike shed + car park
+  pad(P.garage.x, P.garage.z, 18.5, 3.5, P.garage.rot, null, 5);
+  pad(96, 37, 14, 17, 0, null, 9); // the deputy director's room + yard
   pad(59, -85, 24, 7, 0, null, 8); // teacher houses
   pad(300, 72, 10, 16, -0.1, null, 10); // temple
   pad(180, 58, 32, 26, -0.05, null, 10); // Wat Mai Riang primary school
-  pad(P.recycle[0], P.recycle[1], 3.2, 2.6, 0, null, 3);
-  // The futsal court and the canteen stand level with the plaza; the road past
-  // them lies about two metres lower, level across (user), and climbs only
-  // gently from the gate. A second road goes up between the two.
-  pad(P.court.x - 0.4, P.court.z, 9.5, 13.6, 0, COURT_Y, 1.8);
-  pad(P.canteen.x, P.canteen.z - 1.4, 7.6, 16.4, 0, CANTEEN_Y, 0.9);
+  pad(P.recycle[0], P.recycle[1], 3.2, 2.6, 0, LOW_ROAD, 3);
+  // The canteen and the futsal court lie level with the road past them, about two
+  // metres below the plaza (user). Grass banks at the north and south ends, walls
+  // (see retainingWalls) on the plaza side, a road up between the two.
+  pad(62, -64.5, 5, 1.5, 0, LOW_ROAD, 6);
+  pad(59, 12, 8.5, 4, 0, LOW_ROAD, 4);
+  pad(57.65, -2, 9.65, 18, 0, LOW_ROAD, 0.9);
+  pad(59.65, -45.8, 7.65, 16.2, 0, LOW_ROAD, 0.9);
   const zs = [14, 22, 30, 38, 46, 54, 62], hs = zs.map((z, i) => (i === 0 ? LOW_ROAD : Math.min(LOW_ROAD, (TR.withRoad(68, z) + TR.withRoad(ROAD_X, z) + TR.withRoad(71.5, z)) / 3)));
-  slope('x', 55, 67, 12, 3.2, -0.3, LOW_ROAD, 2);   // footpath up the bank south of the court
-  slope('x', 54, 67.3, -25, 3.15, 0, LOW_ROAD);     // the way up
+  slope('x', RAMP[1], 67.3, -25, 3.15, LOW_ROAD, LOW_ROAD); // the way up
+  slope('x', RAMP[0], RAMP[1], -25, 3.15, 0, LOW_ROAD);
   slope('z', -78, -62, ROAD_X, 2.6, -2.6, LOW_ROAD);
   slope('z', -62, 14, ROAD_X, 2.6, LOW_ROAD, LOW_ROAD);
   for (let i = 1; i < zs.length; i++) slope('z', zs[i - 1], zs[i], ROAD_X, 2.6, hs[i - 1], hs[i], 2.2);

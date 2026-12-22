@@ -427,7 +427,7 @@ if (o.skirt) {
     const moving = clamp(sp / 1.2, 0, 1);
     this.phase += dt * sp * 4.4 / (H / 1.7);
     const ph = this.phase;
-    const run = clamp((sp - 2.2) / 2.5, 0, 1);
+    const run = clamp((sp - 2.5) / 2.3, 0, 1);
     const air = this.blend.air;
     const amp = (0.38 + run * 0.4) * moving * (1 - air);
     const sit = this.blend.sit, ride = this.blend.ride, fall = this.blend.fall, crouch = this.blend.crouch;

@@ -318,7 +318,7 @@ export class HUD {
     // labels
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const labels = [...G.world.map.labels];
-    for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'shed', 'roadshop', 'temple', 'futsal', 'sala'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
+    for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'garage', 'roadshop', 'temple', 'futsal', 'sala'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
     // each name goes as near its place as it can without covering another name
     // or an icon; one that had to move gets a thin line back to the place
     const seen = new Set(), fs = clamp(7 * sc, 11 * cv.width / (cv.clientWidth || cv.width), 13 * cv.width / (cv.clientWidth || cv.width)), h = fs * 1.25, taken = [];

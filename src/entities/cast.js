@@ -1,7 +1,6 @@
 // The school's staff: only the people on the list the student council wrote
 // for the game. Each entry: who they are, what they wear, where they spend the
-// day and what they say. `safe` marks the two whose names are also on the real
-// school's staff page: those cannot be punched or run over (see npc.js).
+// day and what they say.
 import { SKIN } from './humanoid.js';
 
 const KHAKI = { shirt: '#b9a57a', pants: '#a8956a', shirtStyle: 'long', emb: '#7a6a45' };
@@ -21,9 +20,9 @@ const STOUT = { build: 1.2, belly: 1 }, PLUMP = { build: 1.15, belly: 0.6 }, THI
 export const CAST = [
   { id: 'dir', type: 'director', name: 'ผอ.แอ๊ด', title: 'ผู้อำนวยการโรงเรียน', look: F({ ...KHAKI, skirt: '#a8956a', height: 1.6, ...PLUMP, hairStyle: 'bob' }),
     say: ['สวัสดีจ้ะ เรียนสนุกม้ายลูก?', 'มีอะไรให้โรงเรียนช่วย บอก ผอ. ได้เสมอนะ', 'ช่วยกันดูแลโรงเรียนของเรานะลูก'] },
-  { id: 'dep', name: 'รอง ผอ.ชำนาญ', title: 'รองผู้อำนวยการ', room: 'office', seat: 1, look: M({ ...KHAKI, height: 1.69 }),
+  { id: 'dep', name: 'รอง ผอ.ชำนาญ', title: 'รองผู้อำนวยการ', room: 'deputy', seat: 0, look: M({ ...KHAKI, height: 1.69 }),
     say: ['สวัสดีครับ ตั้งใจเรียนนะ', 'ช่วงนี้งานโรงเรียนเยอะ แต่สนุกดี', 'มีอะไรปรึกษารองได้นะ'] },
-  { id: 'somkid', name: 'ครูศรีธรรมสิทธิ์', title: 'ครู', safe: true, wander: true, look: M({ ...ARMY, hairStyle: 'crew', height: 1.72 }),
+  { id: 'somkid', name: 'ครูศรีธรรมโศกราช', title: 'ครู', wander: true, look: M({ ...ARMY, hairStyle: 'crew', height: 1.72 }),
     say: ['ยืดอกหน่อย เดินให้สง่า!', 'มีวินัยในตัวเอง ไปได้ไกลนะ', 'วันนี้อากาศดี เหมาะกับฝึกแถว'] },
   { id: 'd0', type: 'discipline', name: 'ครูออย', title: 'ครูฝ่ายปกครอง', walk: 1.45, look: M({ ...KHAKI, height: 1.74, hairStyle: 'crew' }),
     say: ['แต่งกายเรียบร้อยดีมาก', 'เดินในอาคาร อย่าวิ่งนะ', 'มีเรื่องอะไรมาบอกครูได้'] },
@@ -73,13 +72,13 @@ export const CAST = [
     say: ['สวัสดีครับ', 'การบ้านส่งวันนี้นะ', 'ตั้งใจเรียนนะพวกเรา'] },
   { id: 't8', type: 'teacher', name: 'ครูธร', title: 'ครูภาษาอังกฤษ', subj: ['ภาษาอังกฤษ', 'กิจกรรม 3R'], own: 'eng2', room: 'eng2', desk: true, look: M({ shirt: '#f6f6f2', shirtStyle: 'short', pants: '#17171b', emb: '#d8d8d2', amulet: true, hairStyle: 'crew' }),
     say: ['คิดดี ทำดีนะลูก', 'เดินทางปลอดภัยนะ', 'ไหว้พระก่อนสอบ แล้วต้องอ่านหนังสือด้วยนะ'] },
-  { id: 'orawan', name: 'ครูอรวรรณ', title: 'ครู', safe: true, room: 'meeting', seat: 0, look: F(dress('#7a2f55', { ...PLUMP, print: ['#e0b84a', '#c98f3a'], hem: '#e0b84a', hairStyle: 'bun' })),
+  { id: 'orawan', name: 'ครูอ้อย', title: 'ครู', room: 'meeting', seat: 0, look: F(dress('#7a2f55', { ...PLUMP, print: ['#e0b84a', '#c98f3a'], hem: '#e0b84a', hairStyle: 'bun' })),
     say: ['ลายไทยชุดนี้สวยใช่ม้าย?', 'เดินทางกลับบ้านดี ๆ นะลูก', 'สวัสดีจ้ะ'] },
   { id: 'janitor', type: 'janitor', name: 'นักการภารโรง 1', title: 'นักการภารโรง', walk: 1.0, look: M({ shirt: '#17171a', shirtStyle: 'long', pants: '#141416', cap: '#17171a', trimmer: true, height: 1.66, emb: '#17171a' }),
     say: ['เพิ่งตัดหญ้าเสร็จ สวยม้าย?', 'ทิ้งขยะลงถังด้วยนะหู', 'ระวังเศษหญ้ากระเด็นนะ'] },
   { id: 'janitor2', type: 'janitor', name: 'นักการภารโรง 2', title: 'นักการภารโรง', walk: 1.05, look: M({ shirt: '#17171a', shirtStyle: 'long', pants: '#141416', trimmer: true, height: 1.7, emb: '#17171a', skin: SKIN.brown }),
     say: ['หญ้าโตไวจัง หน้าฝนนี่', 'เครื่องนี้หนักเอาเรื่องอยู่', 'เดี๋ยวไปตัดข้างสนามต่อ'] },
-  { id: 'nakob', type: 'driver', name: 'น้ากบรถตู้', title: 'คนขับรถตู้', post: [51.4, -67.2, Math.PI], look: M({ shirt: '#c8202a', shirtStyle: 'tee', emb: '#c8202a', emblem: 'bull', pants: '#131316', slim: 0.8, belt: null, shoes: '#e8e8e8', skin: SKIN.brown }),
+  { id: 'nakob', type: 'driver', name: 'น้ากบรถตู้', title: 'คนขับรถตู้', post: [45.4, -67, Math.PI], look: M({ shirt: '#c8202a', shirtStyle: 'tee', emb: '#c8202a', emblem: 'bull', pants: '#131316', slim: 0.8, belt: null, shoes: '#e8e8e8', skin: SKIN.brown }),
     say: ['ขึ้นรถตู้กับน้าม้าย?', 'มอไซคันแดงนั่น น้าแต่งเองกับมือ', 'คาดเข็มขัดก่อนนะหู'] }
 ];
 

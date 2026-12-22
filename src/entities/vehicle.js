@@ -184,14 +184,14 @@ export class Vehicles {
 
   spawnAll() {
     const R = this.R;
-    // parked student motorbikes + bicycles in the parking shed
+    // parked student motorbikes + bicycles in the garage behind อาคารการงาน
     const colors = ['#c0392b', '#1d3fa8', '#111111', '#e8e8e8', '#27ae60', '#8e44ad', '#f39c12'];
-    for (let i = 0; i < 9; i++) this.add(new Vehicle('bike', R.pick(colors), 89 + (i % 5) * 1.3, 30 + Math.floor(i / 5) * 4.5, Math.PI + R.range(-0.1, 0.1)));
-    for (let i = 0; i < 5; i++) this.add(new Vehicle('bicycle', R.pick(['#2c7be5', '#e74c3c', '#7ed957', '#ffd21f']), 98 + i * 1.0, 44, Math.PI));
+    for (let i = 0; i < 9; i++) this.add(new Vehicle('bike', R.pick(colors), 89.9, -29.6 + i * 2.1 + Math.floor(i / 3) * 1.1, Math.PI / 2 + R.range(-0.1, 0.1)));
+    for (let i = 0; i < 5; i++) this.add(new Vehicle('bicycle', R.pick(['#2c7be5', '#e74c3c', '#7ed957', '#ffd21f']), 89.9, -5.4 + i * 1.25, Math.PI / 2));
     // teacher cars near the admin building / houses
-    this.add(new Vehicle('pickup', '#e8e8e8', 54, -64, Math.PI / 2));
+    this.add(new Vehicle('pickup', '#e8e8e8', 45, -61.4, Math.PI / 2));
     this.add(new Vehicle('pickup', '#7f8c8d', 46, -72, -Math.PI / 2));
-    this.add(new Vehicle('bike', '#111', 78, 66, 0.3));       // guard's bike
+    this.add(new Vehicle('bike', '#111', 89.6, 44.6, -Math.PI / 2)); // guard's bike, by the deputy's room
     this.add(new Vehicle('bicycle', '#ffd21f', 74, 14, 0));    // near 3R station
     // traffic on the road (keeps left)
     const L = roadLength();
@@ -220,8 +220,8 @@ export class Vehicles {
   // and waits beside them the rest of the day
   spawnNakob() {
     const n = G.npcs.get('nakob');
-    this.van = this.add(new Vehicle('van', '#eceef0', 53.4, -68.6, Math.PI / 2));
-    this.redbike = this.add(new Vehicle('redbike', '#c8202a', 49.6, -65.2, Math.PI * 0.8));
+    this.van = this.add(new Vehicle('van', '#eceef0', 47.4, -68.4, Math.PI / 2));
+    this.redbike = this.add(new Vehicle('redbike', '#c8202a', 43.6, -65, Math.PI * 0.8));
     for (const v of [this.van, this.redbike]) {
       v.home = [v.pos.x, v.pos.y, v.pos.z, v.heading];
       v.crew = new Humanoid(n.def.look);
@@ -300,7 +300,7 @@ export class Vehicles {
     if (player.mode === 'fp') player.pitch = -0.2; // see the handlebars
     G.audio.click();
     if (v.spec.engine) G.audio.engineStart(v.id, v.spec.engine);
-    G.hud.notify(`ขึ้น${v.spec.name} — <kbd>F</kbd> ลงจากรถ`, '', 3);
+    G.hud.notify(`ขึ้น${v.spec.name}${G.touch ? '' : ' — <kbd>F</kbd> ลงจากรถ'}`, '', 3);
     G.emit('enterVehicle', v);
   }
 
@@ -359,8 +359,10 @@ export class Vehicles {
     const inp = G.input, S = v.spec;
     const ctrl = G.player.control && !G.ui.modal;
     if (ctrl && inp.pressed('vehicle')) { inp.consume('vehicle'); this.exit(G.player); return; }
-    const throttle = ctrl ? inp.move.y : 0;
-    const steerIn = ctrl ? -inp.move.x : 0;
+    // keys and buttons are either down or up: steering is full even with the throttle on
+    const axis = (plus, minus, v) => { const k = (inp.held(plus) ? 1 : 0) - (inp.held(minus) ? 1 : 0); return k || v; };
+    const throttle = ctrl ? axis('forward', 'back', inp.move.y) : 0;
+    const steerIn = ctrl ? -axis('right', 'left', inp.move.x) : 0;
     const boost = ctrl && inp.held('sprint') ? 1.15 : 1;
     if (throttle > 0.05) {
       if (v.speed < -0.3) v.speed += S.brake * dt;

@@ -3,7 +3,7 @@
 // block that has been closed for years.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { gableRoofGeo } from './builder.js';
+import { gableRoofGeo, hipRoofGeo } from './builder.js';
 import { MT, signMat, bench } from './props.js';
 import { rng } from '../core/util.js';
 
@@ -136,10 +136,10 @@ function squat(B, x, y, z) {
   B.cylinder(MT.blue, x + 0.4, y + 0.16, z - 0.45, 0.14, 0.11, 0.32, 10);
 }
 
-// ห้องน้ำข้างโรงยิม: open, used and not very clean. Doors face local +z, with a
-// low wall in front where students sit and eat.
+// ห้องน้ำข้างโรงยิม: open, used and dirty. Doors face local +z; behind it the
+// students sit and eat บ๊วยจอมพลัง (user).
 export function dirtyToilet(B, spec) {
-  const w = spec.w ?? 8.4, d = spec.d ?? 4.4, n = 6, h = 2.5, P = 0.15;
+  const w = spec.w ?? 14, d = spec.d ?? 5.4, n = 10, h = 2.7, P = 0.15;
   B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
   B.chunkOverride = 'b:' + spec.id;
   const R = rng(17), world = G.world;
@@ -154,7 +154,7 @@ export function dirtyToilet(B, spec) {
     B.box(MT.grime, cx, P + 2.0 + (h - 2.0) / 2, zf, dw, h - 2.0, 0.12);
     squat(B, cx, P, zb + 0.75);
     // some doors are shut, some hang open, one is gone
-    const open = [1.9, 0, 0.35, null, 0, 1.25][i];
+    const open = [1.9, 0, 0.35, null, 0, 1.25, 0, null, 0.2, 1.6][i];
     if (open != null) {
       const g = new THREE.BoxGeometry(dw - 0.04, 1.75, 0.035); g.translate((dw - 0.04) / 2, 0, 0); g.rotateY(-open);
       B.geo(MT.doorOld, g, { lx: cx - dw / 2, ly: P + 1.0, lz: zf + 0.03, cast: true });
@@ -165,38 +165,23 @@ export function dirtyToilet(B, spec) {
   const g = new THREE.BoxGeometry(w + 0.7, 0.05, d + 1.0), up = g.attributes.uv; g.rotateX(-0.09);
   for (let i = 0; i < up.count; i++) up.setXY(i, up.getX(i) * w / 1.4, up.getY(i) * d / 1.4);
   B.geo(MT.roofAsb, g, { lx: 0, ly: P + h + 0.24, lz: 0.1, cast: true });
-  for (const x of [-w / 2 + 0.1, 0, w / 2 - 0.1]) B.box(MT.metal, x, P + 1.3, d / 2 + 0.1, 0.07, 2.6, 0.07, { collide: 'wall' });
+  for (let i = 0; i <= 4; i++) B.box(MT.metal, (i / 4 - 0.5) * (w - 0.2), P + 1.3, d / 2 + 0.1, 0.07, 2.6, 0.07, { collide: 'wall' });
   // a tiled water trough with one dripping tap at the end of the walk
   B.box(MT.grime, w / 2 - 0.45, P + 0.4, zf + 0.85, 0.7, 0.8, 1.3, { collide: true });
   B.box(MT.puddle, w / 2 - 0.45, P + 0.805, zf + 0.85, 0.54, 0.01, 1.14);
   B.box(MT.steel, w / 2 - 0.12, P + 1.05, zf + 0.85, 0.16, 0.04, 0.04);
   // wet floor, leaves and rubbish
-  for (const [x, z, r] of [[-2.6, zf + 0.7, 0.55], [0.4, zf + 1.0, 0.75], [2.2, zf + 0.5, 0.45], [-1.0, d / 2 + 0.9, 0.6]]) { const p = new THREE.CircleGeometry(r, 18); p.scale(1, 0.6, 1); p.rotateX(-Math.PI / 2); B.geo(MT.puddle, p, { lx: x, ly: P + 0.008, lz: z }); }
+  for (const [x, z, r] of [[-2.6, zf + 0.7, 0.55], [0.4, zf + 1.0, 0.75], [2.2, zf + 0.5, 0.45], [-1.0, d / 2 + 0.9, 0.6], [-5.4, zf + 0.9, 0.7], [4.6, zf + 0.8, 0.65]]) { const p = new THREE.CircleGeometry(r, 18); p.scale(1, 0.6, 1); p.rotateX(-Math.PI / 2); B.geo(MT.puddle, p, { lx: x, ly: P + 0.008, lz: z }); }
   const bits = [MT.white, MT.red, MT.yellow, MT.blue];
-  for (let i = 0; i < 16; i++) B.box(bits[i % 4], R.range(-w / 2, w / 2), P + 0.015, R.range(zf + 0.2, d / 2 + 1.8), R.range(0.05, 0.12), 0.02, R.range(0.05, 0.1), { rot: R() * 3 });
+  for (let i = 0; i < 34; i++) B.box(bits[i % 4], R.range(-w / 2, w / 2), P + 0.015, R.range(zf + 0.2, d / 2 + 1.8), R.range(0.05, 0.12), 0.02, R.range(0.05, 0.1), { rot: R() * 3 });
   B.cylinder(MT.trashGreen, -w / 2 - 0.55, 0.42, d / 2 + 1.0, 0.28, 0.24, 0.84, 12, { collide: true });
   for (let i = 0; i < 7; i++) B.box(bits[(i * 3) % 4], -w / 2 - 0.55 + R.range(-0.6, 0.5), i < 3 ? 0.87 : 0.03, d / 2 + 1.0 + R.range(-0.3, 0.7), 0.1, 0.05, 0.08, { rot: R() * 3 });
   B.plane(signMat('ห้องน้ำ', { bg: '#c9c6b4', fg: '#4a4a3c', w: 256, h: 96, border: '#8a8672' }), 0, P + 2.3, zf + 0.075, 0.95, 0.35);
-  // low walls to sit on, facing each other across the front
-  const rec = {
-    id: 'backwc', name: spec.name, label: spec.name, type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: {},
-    bounds: { x: 0, z: 0, hx: w / 2, hz: 1.4, rot: spec.rot || 0, y0: B.frameGround(), y1: B.frameGround() + 2.4 }
-  };
-  const z1 = d / 2 + 1.55, z2 = d / 2 + 3.5;
-  B.box(MT.grime, -0.9, P + 0.22, z1, 5.2, 0.44, 0.36, { collide: true, tag: 'furn' });
-  B.box(MT.concrete, -0.9, 0.22, z2, 4.2, 0.44, 0.36, { collide: true, tag: 'furn' });
-  for (let i = 0; i < 4; i++) rec.seats.push(seatAt(B, -2.9 + i * 1.3, 0, z2 - 0.02 , Math.PI));
-  for (let i = 0; i < 4; i++) rec.seats.push(seatAt(B, -3.0 + i * 1.35, P, z1 + 0.02, 0));
-  // packets of บ๊วยจอมพลัง lying about where they sit
-  for (let i = 0; i < 9; i++) { const near = i % 2, z = near ? z1 : z2; B.box(i % 3 ? MT.plumPack : MT.yellow, -3.0 + i * 0.52, near ? P + 0.45 : 0.45, z + R.range(-0.1, 0.1), 0.09, 0.018, 0.13, { rot: R() * 3 }); }
-  for (let i = 0; i < 8; i++) B.box(MT.plumPack, R.range(-3.4, 2.2), 0.02 , R.range(z1 + 0.4, z2 - 0.3), 0.09, 0.02, 0.13, { rot: R() * 3 });
-  [rec.bounds.x, , rec.bounds.z] = B.toWorld(-0.9, 0, (z1 + z2) / 2);
-  rec.center = B.toWorld(-0.9, 0, (z1 + z2) / 2);
-  const nav = world.nav, [nx, , nz] = B.toWorld(-0.9, 0, (z1 + z2) / 2), [ox, , oz] = B.toWorld(-4.6, 0, (z1 + z2) / 2 + 0.4);
-  const c = nav.add(nx, 0, nz, 'room:backwc', 'path'), o = nav.add(ox, 0, oz, 'backwc', 'path');
-  nav.link(c, o);
-  rec.nodes = { corr: o, door: o, center: c };
-  world.rooms.set(rec.id, rec);
+  // the back wall: vents, stains and weeds, and the students' place
+  for (let x = -w / 2 + 0.7; x < w / 2; x += 1.4) B.plane(MT.darkHole, x, P + h - 0.5, zb - 0.012, 0.6, 0.3, { rot: Math.PI });
+  for (const x of [-5.2, 5.6]) B.plane(MT.creeper, x, P + 1.3, zb - 0.02, 2.4, 2.4, { rot: Math.PI });
+  for (let k = 0; k < 26; k++) { const g = new THREE.PlaneGeometry(0.8, 0.6).translate(0, 0.3, 0).rotateY(R() * 3); B.geo(MT.weed, g, k < 16 ? { lx: (k % 2 ? 1 : -1) * (w / 2 + R.range(0.3, 0.7)), ly: 0, lz: R.range(-d / 2, d / 2) } : { lx: (k % 2 ? 1 : -1) * R.range(5.2, w / 2), ly: 0, lz: -d / 2 - R.range(0.3, 0.6) }); }
+  hideout(B, spec, w, d, R);
   world.map.labels.push({ x: spec.x, z: spec.z, text: 'ห้องน้ำข้างโรงยิม' });
   B.chunkOverride = null;
 }
@@ -204,7 +189,7 @@ export function dirtyToilet(B, spec) {
 // ห้องน้ำร้าง: the long block behind อาคารศรีธรรมโศก, shut for years. Nothing
 // opens: boarded doors, tin sheets, stains, weeds. Doors face local -z.
 export function oldToilet(B, spec) {
-  const { w, d } = spec, h = 3.3, P = 0.25, walk = 1.9;
+  const { w, d } = spec, h = 2.9, P = 0.25, walk = 1.7;
   B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
   B.chunkOverride = 'b:' + spec.id;
   const R = rng(31), world = G.world;
@@ -235,8 +220,8 @@ export function oldToilet(B, spec) {
   B.plane(signMat('ปิดใช้งาน', { bg: '#c9c2a8', fg: '#a8201a', w: 512, h: 200, sub: 'ห้องน้ำชำรุด ห้ามเข้า', border: '#a8201a' }), 0, P + 1.12, zf - 0.11, 1.5, 0.6, { rot: Math.PI });
   for (const s of [-1, 1]) B.plane(signMat(s < 0 ? 'ชาย' : 'หญิง', { bg: '#8f8c7c', fg: '#4f4c40', w: 192, h: 96, border: '#6f6c5e' }), s * 4.2, P + 2.12, zf - 0.03, 0.6, 0.3, { rot: Math.PI });
   // roof: dark old sheets, two of them slipped
-  B.geo(MT.roofRust, gableRoofGeo(w + 1.0, d + 1.2, 2.0, 1.5), { lx: 0, ly: P + h, lz: 0, cast: true });
-  for (const [x, a] of [[-w / 2 + 5, 0.09], [w / 2 - 8, -0.07]]) { const g = new THREE.BoxGeometry(0.9, 0.03, 2.4); g.rotateX(-Math.atan2(2.0, d / 2 + 0.6)); g.rotateY(a); B.geo(MT.roofAsb, g, { lx: x, ly: P + h + 0.52, lz: -d / 4 - 0.7 }); }
+  B.geo(MT.roofRust, gableRoofGeo(w + 1.0, d + 1.2, 1.6, 1.5), { lx: 0, ly: P + h, lz: 0, cast: true });
+  for (const [x, a] of [[-w / 2 + 5, 0.09], [w / 2 - 8, -0.07]]) { const g = new THREE.BoxGeometry(0.9, 0.03, 2.4); g.rotateX(-Math.atan2(1.6, d / 2 + 0.6)); g.rotateY(a); B.geo(MT.roofAsb, g, { lx: x, ly: P + h + 0.52, lz: -d / 4 - 0.7 }); }
   // what is left lying on the walk and round the walls
   for (let k = 0; k < 10; k++) { const g = new THREE.BoxGeometry(R.range(0.5, 1.5), 0.05, 0.14); g.rotateY(R() * 3); B.geo(MT.wood, g, { lx: R.range(-w / 2 + 1, w / 2 - 1), ly: P + 0.03 + (k % 3) * 0.03, lz: -d / 2 + R.range(0.5, 1.3) }); }
   for (const x of [-9.5, 6.4]) { B.cylinder(MT.white, x, P + 0.2, -d / 2 + 1.0, 0.2, 0.13, 0.4, 12); B.box(MT.white, x, P + 0.34, -d / 2 + 1.3, 0.4, 0.62, 0.17); }
@@ -248,24 +233,23 @@ export function oldToilet(B, spec) {
   for (let k = 0; k < 7; k++) tuft(R.range(-w / 2 + 1, w / 2 - 1), P, -d / 2 + R.range(0.2, 0.5), R.range(0.4, 0.7));
   for (const [x, z, r] of [[-w / 2 + 2.6, zf - 0.02, Math.PI], [w / 2 - 4.5, zf - 0.02, Math.PI], [-6, zb + 0.02, 0], [7, zb + 0.02, 0]]) B.plane(MT.creeper, x, P + 1.45, z, 2.6, 2.9, { rot: r });
   for (const s of [-1, 1]) B.plane(MT.creeper, s * (w / 2 + 0.02), P + 1.45, 1.4, 3.2, 2.9, { rot: s * Math.PI / 2 });
-  hideout(B, spec, R);
   world.map.labels.push({ x: spec.x, z: spec.z, text: 'ห้องน้ำร้าง' });
   B.chunkOverride = null;
 }
 
-// The place behind the closed toilets where students hide all day to eat
+// The place behind the toilet beside the gym where students hide all day to eat
 // บ๊วยจอมพลัง (user): planks on concrete blocks in two rows facing each other,
-// trodden earth, wrappers.
-function hideout(B, spec, R) {
-  const { w, d } = spec, world = G.world, z1 = d / 2 + 1.15, z2 = d / 2 + 4.0, zm = (z1 + z2) / 2;
+// trodden earth, wrappers. The first row stands along the back wall (local -z).
+function hideout(B, spec, w, d, R) {
+  const world = G.world, z1 = -d / 2 - 1.15, z2 = -d / 2 - 4.0, zm = (z1 + z2) / 2;
   const corner = (x, z) => { const [a, , b] = B.toWorld(x, 0, z); return [a, b]; };
   const ground = new THREE.CircleGeometry(1, 28); ground.scale(6.6, 2.7, 1); ground.rotateX(-Math.PI / 2);
   B.geo(MT.gravel, ground, { lx: 0, ly: 0.03, lz: zm, cast: false });
   const rec = {
-    id: 'oldwc', name: 'หลังห้องน้ำร้าง', label: 'หลังห้องน้ำร้าง', type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: {},
+    id: 'backwc', name: 'หลังห้องน้ำข้างโรงยิม', label: 'หลังห้องน้ำข้างโรงยิม', type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: {},
     bounds: { x: 0, z: 0, hx: 6, hz: 2.4, rot: spec.rot || 0, y0: B.frameGround(), y1: B.frameGround() + 2.4 }
   };
-  for (const [z, face] of [[z1, 0], [z2, Math.PI]]) for (const x of [-2.7, 2.7]) {
+  for (const [z, face] of [[z1, Math.PI], [z2, 0]]) for (const x of [-2.7, 2.7]) {
     for (const s of [-1.6, 0, 1.6]) B.box(MT.concrete, x + s, 0.2, z, 0.34, 0.4, 0.3, { rot: s * 0.1 });
     B.box(MT.wood, x, 0.425, z, 4.2, 0.05, 0.34, { rot: R.range(-0.02, 0.02), cast: true });
     B.collider(x, 0.225, z, 4.2, 0.45, 0.36, { tag: 'furn' });
@@ -273,16 +257,60 @@ function hideout(B, spec, R) {
   }
   // packets on the planks and on the ground, a crate for a table
   for (let i = 0; i < 12; i++) B.box(i % 4 ? MT.plumPack : MT.yellow, R.range(-4.4, 4.4), 0.46, (i % 2 ? z1 : z2) + R.range(-0.1, 0.1), 0.09, 0.018, 0.13, { rot: R() * 3 });
-  for (let i = 0; i < 18; i++) B.box(i % 5 ? MT.plumPack : MT.white, R.range(-4.6, 4.6), 0.045, R.range(z1 + 0.35, z2 - 0.35), 0.09, 0.02, 0.13, { rot: R() * 3 });
+  for (let i = 0; i < 18; i++) B.box(i % 5 ? MT.plumPack : MT.white, R.range(-4.6, 4.6), 0.045, R.range(z2 + 0.35, z1 - 0.35), 0.09, 0.02, 0.13, { rot: R() * 3 });
   // (the crate stands between the planks, out of the way of anyone walking in)
   B.box(MT.wood, 0, 0.2, z1, 0.6, 0.4, 0.45, { rot: 0.3, collide: true, tag: 'furn', cast: true });
   for (let i = 0; i < 3; i++) B.box(MT.plumPack, -0.15 + i * 0.15, 0.42, z1 + (i - 1) * 0.08, 0.09, 0.03, 0.13, { rot: i });
   [rec.bounds.x, , rec.bounds.z] = B.toWorld(0, 0, zm);
   rec.center = B.toWorld(0, 0, zm);
-  const nav = world.nav, [nx, , nz] = B.toWorld(1.2, 0, zm), c = nav.add(nx, 0, nz, 'room:oldwc', 'path');
+  const nav = world.nav, [nx, , nz] = B.toWorld(1.2, 0, zm), c = nav.add(nx, 0, nz, 'room:backwc', 'path');
   rec.nodes = { corr: c, door: c, center: c };
   world.rooms.set(rec.id, rec);
-  world.spots.oldwc = { poly: [corner(-w / 2 - 3, -d / 2 - 2), corner(w / 2 + 3, -d / 2 - 2), corner(w / 2 + 3, d / 2 + 5.4), corner(-w / 2 - 3, d / 2 + 5.4)] };
+  world.spots.backwc = { poly: [corner(-w / 2 - 3, d / 2 + 3), corner(w / 2 + 3, d / 2 + 3), corner(w / 2 + 3, -d / 2 - 5.4), corner(-w / 2 - 3, -d / 2 - 5.4)] };
+}
+
+// Five old pavilions in a row along the walk south of the futsal court (user):
+// bare concrete floor, thin posts, rusty roofs, plank benches on three sides.
+// The open side faces the walk (-z).
+export function oldSalas(B, spec) {
+  const w = 2.7, d = 2.6, y0 = 0.16, eave = 2.25, n = 5, gap = 3.8, world = G.world;
+  const rec = {
+    id: 'salas', name: 'ศาลาเก่าข้างสนามบอล', label: 'ศาลาเก่าข้างสนามบอล', type: 'yard', building: 'salas', buildingName: 'ศาลาเก่าข้างสนามบอล', floor: 0, seats: [], teacher: null, nodes: {},
+    bounds: { x: spec.x, z: spec.z, hx: gap * 2 + w / 2 + 0.3, hz: d / 2 + 0.3, rot: 0, y0: 0, y1: 0 }
+  };
+  B.chunkOverride = 'b:salas';
+  for (let i = 0; i < n; i++) {
+    const x = spec.x + (i - 2) * gap, R = rng(60 + i);
+    B.setFrame(x, 0, spec.z, 0);
+    world.buildings.push({ id: 'salas' + i, name: 'ศาลาเก่า', x, z: spec.z, rot: 0, hx: w / 2, hz: d / 2, floors: 1, color: '#9a6b4a', rooms: [] });
+    B.box(MT.concreteDark, 0, y0 / 2 - 0.1, 0, w, y0 + 0.2, d, { collide: true, tag: 'floor' });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      B.box(MT.grime, sx * (w / 2 - 0.12), y0 + eave / 2, sz * (d / 2 - 0.12), 0.15, eave, 0.15, { collide: 'wall', cast: true });
+    }
+    for (const s of [-1, 1]) { B.box(MT.wood, 0, y0 + eave, s * (d / 2 - 0.12), w, 0.12, 0.1); B.box(MT.wood, s * (w / 2 - 0.12), y0 + eave, 0, 0.1, 0.12, d); }
+    B.geo(i === 3 ? MT.roofAsb : MT.roofRust, hipRoofGeo(w + 0.75, d + 0.75, 0.95, 1.4), { lx: 0, ly: y0 + eave + 0.05, lz: 0, cast: true });
+    // planks on posts; the odd one has lost a board from its back
+    const seat = (cx, cz, len, rot, face) => {
+      const c = Math.cos(rot), s = Math.sin(rot);
+      B.box(MT.wood, cx, y0 + 0.43, cz, len, 0.05, 0.36, { rot: rot + R.range(-0.015, 0.015), cast: true });
+      for (const t of [-1, 1]) B.box(MT.concrete, cx + t * (len / 2 - 0.2) * c, y0 + 0.2, cz - t * (len / 2 - 0.2) * s, 0.14, 0.4, 0.28, { rot });
+      B.collider(cx, y0 + 0.225, cz, len, 0.45, 0.36, { rot, tag: 'furn' });
+      rec.seats.push(seatAt(B, cx, y0, cz, face));
+    };
+    seat(0, d / 2 - 0.35, w - 0.6, 0, Math.PI);
+    if (i !== 2) seat(-w / 2 + 0.35, -0.2, 1.5, Math.PI / 2, Math.PI / 2);
+    if (i !== 4) seat(w / 2 - 0.35, -0.2, 1.5, Math.PI / 2, -Math.PI / 2);
+    if (i === 2) { const g = new THREE.BoxGeometry(1.5, 0.05, 0.3); g.rotateY(0.5); B.geo(MT.wood, g, { lx: -0.7, ly: y0 + 0.03, lz: -0.2 }); }
+    for (let k = 0; k < 9; k++) B.geo(MT.weed, new THREE.PlaneGeometry(0.5, 0.4).translate(0, 0.2, 0).rotateY(R() * 3), { lx: (k % 2 ? 1 : -1) * (w / 2 + R.range(0.02, 0.3)), ly: 0, lz: R.range(-d / 2, d / 2 + 0.3) });
+  }
+  const gy = B.frameGround();
+  rec.bounds.y0 = gy; rec.bounds.y1 = gy + 2.4;
+  rec.center = [spec.x, gy + y0, spec.z];
+  const c = world.nav.add(spec.x, 0, spec.z - 0.4, 'room:salas', 'path');
+  rec.nodes = { corr: c, door: c, center: c };
+  world.rooms.set(rec.id, rec);
+  world.map.labels.push({ x: spec.x, z: spec.z, text: 'ศาลาเก่า 5 หลัง' });
+  B.chunkOverride = null;
 }
 
 // ครูด้วง's folding chair on the grass beside the track: crossed steel legs,
