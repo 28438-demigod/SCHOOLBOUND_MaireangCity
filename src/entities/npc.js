@@ -33,13 +33,23 @@ const REACT = ['chase', 'angry', 'scared', 'thanks', 'staffHit']; // said by any
 // Subject teachers: the people in cast.js with a subject, t0 to t9 and tb.
 const TEACHERS = CAST.filter((o) => o.type === 'teacher').sort((a, b) => (a.id < b.id ? -1 : 1));
 const STAFF = ['teacher', 'discipline', 'director', 'nurse', 'office'];
+const PUPILS = ['student', 'athlete', 'barber', 'barberpal'];
+// Pairs of rooms the classes go round (see lessons)
+const TRACKS = [
+  ['math1', 'physics'], ['math2', 'art'], ['math3', 'science'], // white building
+  ['thai1', 'thai2'], ['social2', 'thai3'], ['eng4', 'health'], // blue building
+  ['eng1', 'lab'], ['biolab', 'eng2'], ['eng3', 'computer'], ['dance', 'music'], // green building
+  ['home-ec', 'career1'], ['library', 'career2']
+];
+// staff in the line at assembly, one behind another beside the classes
+const LINE = CAST.filter((o) => o.type === 'discipline' || (o.type === 'teacher' && !o.stay) || (!o.type && (o.lunch || o.route || o.slides || o.breaks))).map((o) => o.id);
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 const LIFE = 10; // punches, kicks and stamps somebody takes before they stay down for the day
 export const PLAYER_CLASS = 6;
 export const PLAYER_SEAT = 7;
 
 const HANGOUTS = [
-  [-6, -20], [10, -4], [24, -24], [-18, 6], [36, -10], [-26, -24], [44, -14], [62, 40], [44, -33], [-30, -32], [16, 8], [-4, 2], [57, 3], [55, 9.8], [22, -49],
+  [-6, -20], [10, -4], [24, -24], [-18, 6], [36, -10], [-26, -24], [44, -14], [62, 40], [44, -33], [-30, -32], [16, 8], [-4, 2], [57, 3], [55, 9.8], [45, -49.6],
   [-55.2, 26], [-45, 14.3], [-47.6, 24.6] // the pétanque courts
 ];
 const DEN_SAY = ['บ๊วยจอมพลังม้าย? เปรี้ยวจี๊ดเลย', 'นั่งตรงนี้แหละ ลมเย็นดี', 'ชู่ว์... อย่าบอกครูนะว่าอยู่หลังนี้', 'ห้องน้ำเหม็นจัง แต่ที่นั่งดี', 'กินบ๊วยอีกซองม้าย?', 'เดี๋ยวเข้าคาบแล้ว กินให้หมดก่อน'];
@@ -79,9 +89,9 @@ class NPC {
 
   setPose(p) {
     const m = this.model;
-    for (const k of ['sit', 'eat', 'play', 'phone', 'cheer', 'wave', 'point', 'crouch']) m.set(k, false);
+    for (const k of ['sit', 'eat', 'play', 'game', 'cut', 'phone', 'cheer', 'wave', 'point', 'crouch']) m.set(k, false);
     if (p) m.set(p, true);
-    if (p === 'eat' || p === 'play') m.set('sit', true);
+    if (p === 'eat' || p === 'play' || p === 'game') m.set('sit', true);
     this.pose = p;
   }
 
@@ -127,11 +137,12 @@ export class NPCs {
     // ---- students: 5 per class, 9 in the player's class
     let mi = 0, fi = 0;
     let dens = 0, gyms = 0, hoopers = 0;
+    const rm = (id) => world.rooms.get(id), tables = [];
+    for (let i = 0; i < 9; i++) tables.push([rm('smallsalas'), (i * 5) % 16], [rm(i % 2 ? 'b2-under1' : 'b2-under2'), (i * 5) % 16]);
     const crowd = new Map(), queue = [0, 0, 0, 0, 0]; // (canteen stalls)
     CLASSES.forEach((cls, ci) => {
       const n = ci === PLAYER_CLASS ? 9 : 5;
       let lineK = 0;
-      const room = this.classRoom(ci);
       for (let k = 0; k < n; k++) {
         // the eight who sit eating บ๊วยจอมพลัง behind the toilet beside the gym all day are
         // boys, and so (see footballGoal) are the ones who play football (user)
@@ -141,7 +152,8 @@ export class NPCs {
         const look = npcLook({ type: 'student', female, junior: ci < 6 }, R);
         const def = { id: `s${ci}_${k}`, type: 'student', name, cls: ci, look, k, title: cls };
         const npc = this.add(def, R);
-        npc.seatIdx = this.seatIndexFor(room, ci, k);
+        npc.seatIdx = k * 7 + ci * 3; // in any classroom (7: no two of a class in one seat)
+        if (ci === PLAYER_CLASS) npc.ownSeat = this.seatIndexFor(world.rooms.get('m41'), ci, k);
         npc.arrive = 410 + R() * 52;
         npc.stays = R() < (female ? 0.3 : 0.6);
         npc.leave = npc.stays ? 1000 + R() * 40 : 922 + R() * 25;
@@ -159,6 +171,8 @@ export class NPCs {
         if (den) npc.den = ++dens;
         // four more boys join them there at breaks
         else if (!female && ci !== PLAYER_CLASS && k === 2 && gyms < 4) { npc.gymWc = ++gyms; npc.breakOut = true; npc.lunchStay = false; }
+        // some have their usual seats in the little salas and at the tables under the white building
+        else if (npc.breakOut && tables.length) npc.table = tables.shift();
       }
     });
     // ---- teachers and office staff: the council's list, nobody else
@@ -210,56 +224,52 @@ export class NPCs {
   }
   get(id) { return this.byId.get(id); }
 
-  classRoom(ci) {
-    // homerooms: ม.4/1 downstairs in อาคาร 1, the others in อาคารศรีธรรมโศก
-    for (const r of G.world.rooms.values()) if (r.type === 'class' && r.name === CLASSES[ci]) return r;
-    return null;
-  }
-  seatIndexFor(room, ci, k) {
-    if (!room) return 0;
-    const n = room.seats.length;
-    const order = [];
+  seatIndexFor(room, ci, k) { // in ม.4/1's own room, never the player's seat
+    const n = room.seats.length, order = [];
     for (let i = 0; i < n; i++) order.push((i * 7 + ci * 3) % n);
-    const filtered = order.filter((i) => !(ci === PLAYER_CLASS && i === PLAYER_SEAT));
-    return filtered[k % filtered.length];
+    return order.filter((i) => i !== PLAYER_SEAT)[k];
   }
-  playerSeat() { const r = this.classRoom(PLAYER_CLASS); return r ? r.seats[PLAYER_SEAT] : null; }
+  playerSeat() { return G.world.rooms.get('m41').seats[PLAYER_SEAT]; }
 
   // ---------------------------------------------------- schedule logic --
   // Who teaches whom, and where, in one period of today: { teacher: id → room,
-  // cls: class → room }. The player's class follows its own timetable. Teachers
-  // with a room of their own (`own`) teach three periods in five, each time
-  // another class, which walks over to them; the rest go round the homerooms.
+  // cls: class → room }. Classes go round the subject rooms (TRACKS): for two
+  // periods running a class keeps to one pair of rooms near each other, the first
+  // in one period, the second in the next. So a teacher has a class every other
+  // period or so, and is in the staff room in between. The player's class follows
+  // its own timetable; whoever was to have that room, or that teacher, takes the
+  // room the player's class leaves free. The `rare` teachers come now and then; at
+  // other times their class works by itself.
   lessons(period) {
-    const clock = G.clock, day = clock.day, key = day + ':' + period;
+    const clock = G.clock, day = clock.day, first = !!(G.missions && G.missions.active && G.missions.active.def.id === 'first_day'), key = day + ':' + period + first;
     if (this._lk === key) return this._lessons;
-    const L = { teacher: new Map(), cls: new Map() }, dow = clock.dow;
-    const home = (ci) => this.classRoom(ci)?.id;
-    const subj = clock.subject(period), sr = clock.subjectRoom(period);
-    if (subj) {
-      const t = this.list.find((n) => n.type === 'teacher' && n.def.subj.includes(subj)), rid = sr === 'm41' ? home(PLAYER_CLASS) : sr;
-      L.cls.set(PLAYER_CLASS, rid);
-      if (t) L.teacher.set(t.id, rid);
+    const L = { teacher: new Map(), cls: new Map() }, dow = clock.dow, room = (rid) => G.world.rooms.get(rid);
+    const subj = clock.subject(period), mine = first ? 'm41' : clock.subjectRoom(period), who = mine && this.subjectTeacher(first ? 'โฮมรูม' : subj);
+    const odd = (period + dow) % 2, block = (period - 1) >> 1, draw = (day * 7 + period * 3) % 5;
+    const visit = mine === 'health' ? null : draw === 0 ? 'health' : draw === 1 ? 'social1' : draw === 2 ? 'boxing' : null; // where a rare one goes this time
+    const roomAt = (ci) => {
+      const rid = TRACKS[(ci * 5 + block * 7 + dow * 3) % 12][odd ? 0 : 1];
+      if (rid === 'health' && (visit === 'social1' || mine === 'health' || (visit !== 'health' && period % 4 < 2))) return 'social1';
+      return rid === 'career1' && visit === 'boxing' ? 'boxing' : rid;
+    };
+    const pe = this.peClass(period), taken = new Set([mine, ...(who ? who.def.teach : [])]);
+    if (mine) { L.cls.set(PLAYER_CLASS, mine); if (who) L.teacher.set(who.id, mine); }
+    for (let ci = 0; ci < 12; ci++) {
+      if (ci === PLAYER_CLASS && mine) continue;
+      let rid = ci === pe ? 'field' : roomAt(ci);
+      if (rid !== 'field' && taken.has(rid)) rid = roomAt(PLAYER_CLASS);
+      if (rid !== 'field' && !room(rid)) continue;
+      L.cls.set(ci, rid);
+      const t = this.list.find((n) => n.def.teach && n.def.teach.includes(rid));
+      if (t && !L.teacher.has(t.id) && (!t.def.rare || rid === visit)) L.teacher.set(t.id, rid);
     }
-    L.cls.set(this.peClass(period), 'field');
-    TEACHERS.filter((t) => t.own).forEach((t, i) => {
-      if (L.teacher.has(t.id) || (i * 3 + period * 2 + dow) % 5 >= 3) return;
-      const ci = (i * 2 + period * 5 + dow * 7) % 12;
-      if (L.cls.has(ci) || ci === PLAYER_CLASS) return;
-      L.cls.set(ci, t.own); L.teacher.set(t.id, t.own);
-    });
-    TEACHERS.filter((t) => !t.own && !t.only && !t.stay).forEach((t, i) => {
-      const ci = (i * 5 + period * 3 + dow * 7) % 12;
-      if (L.teacher.has(t.id) || L.cls.has(ci) || ci === PLAYER_CLASS) return;
-      const rid = home(ci);
-      if (rid) { L.cls.set(ci, rid); L.teacher.set(t.id, rid); }
-    });
     this._lk = key; this._lessons = L;
     return L;
   }
+  subjectTeacher(subj) { return this.list.find((n) => n.def.subj && n.def.subj.includes(subj)) || null; }
   peClass(period) {
     const clock = G.clock;
-    if (clock.subject(period) === 'พลศึกษา') return PLAYER_CLASS;
+    if (clock.subjectRoom(period) === 'field') return PLAYER_CLASS;
     const c = (period * 5 + clock.dow * 3) % 12;
     return c === PLAYER_CLASS ? (c + 1) % 12 : c;
   }
@@ -271,16 +281,33 @@ export class NPCs {
     const room = (rid) => world.rooms.get(rid);
     const seatGoal = (r, idx, pose = 'sit') => {
       if (!r || !r.seats.length) return null;
-      let s = r.seats[((idx % r.seats.length) + r.seats.length) % r.seats.length];
-      if (s.taken && s.taken !== n) { s = r.seats.find((q) => !q.taken) || null; }
+      const f = r.first || 0, len = r.seats.length - f; // (`first`: the seats before it are kept free)
+      let s = r.seats[f + ((idx % len) + len) % len];
+      if (s.taken && s.taken !== n) { s = r.seats.find((q, i) => i >= f && !q.taken) || null; }
       if (!s) return { key: 'in:' + r.id, type: 'spot', x: r.center[0] + this.R.range(-2, 2), y: r.center[1], z: r.center[2] + this.R.range(-1.5, 1.5), h: n.heading, node: r.nodes.center, pose: null };
-      return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: r.nodes.center, pose };
+      return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: s.node ?? r.nodes.center, pose };
     };
     const deskGoal = (rid, pose = 'play') => ({ key: 'seat:' + rid + ':desk', type: 'seat', seat: room(rid).desk, node: room(rid).nodes.center, pose });
-    const place = () => (n.def.desk ? deskGoal(n.def.room, 'sit') : seatGoal(room(n.def.room), n.def.seat));
+    const place = () => {
+      if (n.def.desk) return deskGoal(n.def.room, 'sit');
+      const r = room(n.def.room), s = r.seats[n.def.seat];
+      return { key: 'seat:' + r.id + ':' + n.def.seat, type: 'seat', seat: s, node: r.nodes.center, pose: 'sit' };
+    };
+    // with a class, in whichever of their rooms it is this period
+    const teaching = () => {
+      const rid = this.lessons(ph.period).teacher.get(n.id), r = rid && room(rid);
+      if (!rid) return null;
+      if (rid === 'field') return spot('pe', sp.fieldCenter[0], 0.05, sp.fieldCenter[2], 0);
+      if (rid === 'recycle') return spot('recycle', sp.recycle[0] + 2, 0, sp.recycle[1] - 3, Math.PI);
+      if (n.def.plays || n.def.stay) return deskGoal(rid, n.def.plays ? 'play' : 'sit');
+      const q = r.teacher, node = r.nodes.center; // (by the room's own door, not from the stairs on the other side of the wall)
+      return { ...(q ? spot('teach:' + rid, q.x, q.y, q.z, q.h) : spot('teach:' + rid, r.center[0], r.center[1], r.center[2], 0)), node };
+    };
     const spot = (key, x, y, z, h, pose = null) => ({ key, type: 'spot', x, y, z, h, pose });
+    const lineZ = -25.6 + LINE.indexOf(n.id) * 1.25;
     const hideGoal = (key, node) => ({ key: 'hide:' + key, type: 'hide', node });
     const t = n.type;
+    if (ph.period && n.def.teach && !weekend) { const g = teaching(); if (g) return g; }
 
     if (t === 'student') {
       if (weekend || min < n.arrive || min >= n.leave || id === 'night' || id === 'dawn' || id === 'late' || id === 'evening') return hideGoal(n.leaveNode || 'roadW', n.leaveNode || 'roadW');
@@ -293,17 +320,14 @@ export class NPCs {
         return spot('line', p[0], 0.03, p[1], -Math.PI / 2);
       }
       if (ph.period) {
-        if (this.peClass(ph.period) === ci) return this.peGoal(n, ph.period);
-        let r = this.classRoom(ci);
-        if (ci === PLAYER_CLASS) {
-          const sr = clock.subjectRoom(ph.period);
-          if (sr && sr !== 'm41' && sr !== 'field' && room(sr)) r = room(sr);
-          if (sr === 'recycle') return spot('recycle', sp.recycle[0] + Math.cos(n.hangA) * 2.4, 0, sp.recycle[1] - 0.6 + Math.sin(n.hangA) * 1.2, 0, 'crouch');
-        }
-        else { const rid = this.lessons(ph.period).cls.get(ci); if (rid && room(rid)) r = room(rid); }
-        return seatGoal(r, r === this.classRoom(ci) ? n.seatIdx : n.def.k);
+        const rid = this.lessons(ph.period).cls.get(ci), r = room(rid);
+        if (rid === 'recycle') return spot('recycle', sp.recycle[0] + Math.cos(n.hangA) * 2.4, 0, sp.recycle[1] - 0.6 + Math.sin(n.hangA) * 1.2, 0, 'crouch');
+        return r ? seatGoal(r, rid === 'm41' ? n.ownSeat : n.seatIdx) : this.peGoal(n, ph.period);
       }
-      if (id === 'break') return n.breakOut ? this.hangGoal(n) : seatGoal(this.classRoom(ci), n.seatIdx);
+      if (id === 'break') { // out to friends, or still in the room of the lesson before
+        const rid = this.lessons(2).cls.get(ci), r = room(rid);
+        return n.breakOut || !r ? this.hangGoal(n) : seatGoal(r, rid === 'm41' ? n.ownSeat : n.seatIdx);
+      }
       if (id === 'lunch') {
         const c = room('canteen');
         if (!n.lunchStay) return this.hangGoal(n, true);
@@ -331,28 +355,17 @@ export class NPCs {
       if (weekend || min < n.arrive || min >= n.leave || !['morning', 'assembly', 'break', 'lunch', 'after'].includes(id) && !ph.period) return hideGoal('home', 'houses');
       const hi = TEACHERS.findIndex((x) => x.id === n.id);
       if (n.def.stay) return place();
-      if (id === 'assembly') return spot('line', -24, 0.03, -24 + hi * 2.4, Math.PI / 2);
+      if (id === 'assembly') return spot('line', -24, 0.03, lineZ, Math.PI / 2);
       if (n.id === 't5') return { key: 'chair', type: 'seat', seat: sp.coachSeat, node: world.nav.nearest(sp.coachSeat.x, sp.coachSeat.y, sp.coachSeat.z, 2.5), pose: 'sit' }; // his folding chair by the track
-      if (ph.period) {
-        const rid = this.lessons(ph.period).teacher.get(n.id);
-        if (rid === n.def.room && n.def.plays) return deskGoal(rid);
-        if (rid === 'field') return spot('pe', sp.fieldCenter[0], 0.05, sp.fieldCenter[2], 0);
-        if (rid === 'recycle') return spot('recycle', sp.recycle[0] + 2, 0, sp.recycle[1] - 3, Math.PI);
-        const r = rid && room(rid);
-        if (r && r.teacher) return spot('teach:' + rid, r.teacher.x, r.teacher.y, r.teacher.z, r.teacher.h);
-        if (r) return spot('teach:' + rid, r.center[0], r.center[1], r.center[2], 0);
-      }
       if (n.def.feeds && !ph.period) { const d = sp.dogs; return spot('feed', d.x, d.y, d.z, 0, 'crouch'); }
       if (id === 'lunch') return seatGoal(room('canteen'), 200 + hi * 4, 'eat');
-      if (n.def.wander && !ph.period) return { key: 'wander', type: 'wander', area: 'plaza' };
-      if (n.def.route) return { key: 'patrol', type: 'patrol', route: TRACK_ROUTE };
       if (n.def.plays) return deskGoal(n.def.room);
       return place();
     }
     if (t === 'discipline') {
       if (weekend || min < 410 || min > 1000) return hideGoal('home', 'houses');
-      if (id === 'assembly') return spot('line', -24 + (n.id === 'd0' ? 0 : 0.5), 0.03, n.id === 'd0' ? -27 : 3, Math.PI / 2);
-      if (n.def.room && ph.period && (ph.period + clock.dow) % 2) return place(); // every other period at his desk
+      if (id === 'assembly') return spot('line', -24, 0.03, lineZ, Math.PI / 2);
+      if (ph.period && ((ph.period + clock.dow) >> 1) % 2) return place(); // at his desk, or on his rounds
       return { key: 'patrol', type: 'patrol', route: n.id === 'd0' ? PATROL_A : this.patrolB() };
     }
     if (t === 'director') {
@@ -362,10 +375,10 @@ export class NPCs {
     }
     if (t === 'office') {
       if (weekend || min < 430 || min > 1000) return hideGoal('home', 'houses');
-      if (id === 'assembly' && (n.def.wander || n.def.lunch || n.def.route || n.def.slides)) return spot('line', -24, 0.03, -22.8 + (n.castK % 9) * 2.4, Math.PI / 2);
+      if (id === 'assembly' && LINE.includes(n.id)) return spot('line', -24, 0.03, lineZ, Math.PI / 2);
       if (id === 'lunch' && n.def.lunch) return seatGoal(room('canteen'), 220 + n.castK * 3, 'eat');
       if (n.def.slides) return { key: 'slide', type: 'slide' };
-      if (n.def.wander) return { key: 'wander', type: 'wander', area: 'plaza' };
+      if (n.def.breaks && !ph.period) return { key: 'wander', type: 'wander', area: 'plaza' };
       if (n.def.route && !(n.def.room && ph.period && (ph.period + clock.dow) % 2 === 0)) return { key: 'patrol', type: 'patrol', route: PATROL_COURT };
       return place();
     }
@@ -379,7 +392,13 @@ export class NPCs {
     if (t === 'nurse') {
       if (weekend || min < 440 || min > 990) return hideGoal('home', 'houses');
       const r = room('nurse');
-      return spot('nurse', r.center[0], r.center[1], r.center[2], 0);
+      return { ...spot('nurse', r.center[0], r.center[1], r.center[2], 0), node: r.nodes.center };
+    }
+    if (t === 'barber' || t === 'barberpal') { // กอล์ฟ and his friends at their table: eating, playing on the phone
+      if (min < 420 || min > 1080) return hideGoal('home', 'roadE');
+      const r = room('barber'), b = sp.barber.golf, s = r.seats[n.def.seat];
+      if (t === 'barber' && r.seats[0].taken) return spot('barber:cut', b[0], b[1], b[2], b[3], 'cut'); // somebody took the place beside him
+      return { key: 'barber', type: 'seat', seat: s, node: s.node, pose: n.def.pose };
     }
     if (t === 'guard') {
       if (min > 400 && min < 1080) return spot('gate', 69.5, 0, 63.5, Math.PI);
@@ -419,6 +438,7 @@ export class NPCs {
 
   hangGoal(n, lunch = false) {
     if (n.den || n.gymWc) { const r = G.world.rooms.get('backwc'), i = (n.den || n.gymWc + 8) - 1; return { key: 'backwc' + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
+    if (n.table) { const [r, i] = n.table, q = r.seats[i]; if (!q.taken || q.taken === n) return { key: 'table' + r.id + i, type: 'seat', seat: q, node: q.node ?? r.nodes.center, pose: 'sit' }; }
     let [cx, cz] = n.hang, i = n.hangI;
     if (lunch && n.def.k % 3 === 0) { const c = G.world.spots.hoops[0]; cx = c[0] + 3; cz = c[2] + 4; i = n.hoopI; }
     // rings of 6, 12, 18... people around the spot, about a metre apart
@@ -446,7 +466,7 @@ export class NPCs {
     n.goalKey = goal ? goal.key : '';
     if (!goal) return;
     n.releaseSeat();
-    if (n.pose === 'sit' || n.pose === 'eat' || n.pose === 'play') n.setPose(null);
+    if (['sit', 'eat', 'play', 'game', 'cut'].includes(n.pose)) n.setPose(null);
     n.patrolI = 0;
     if (!n.present) {
       if (goal.type === 'hide') return;
@@ -467,6 +487,14 @@ export class NPCs {
     n.path = null;
     if (!this.queue.includes(n)) this.queue.push(n);
     n.fromNode = fromNode;
+  }
+
+  // On the way to a lesson people walk briskly; out of the player's sight they make
+  // up the distance, so that a class on the far side of the school begins in time.
+  hurry(n, player) {
+    if (!n.goal || (n.goal.type !== 'seat' && n.goal.type !== 'spot') || !G.clock.inClass()) return 1;
+    const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z, d = Math.hypot(dx, dz), a = player.mode === 'fp' || player.mode === 'tp' ? player.yaw : 0;
+    return d > 55 || (d > 12 && dx * Math.sin(a) + dz * Math.cos(a) < 0) ? 3 : 1.45;
   }
 
   goalTarget(n) {
@@ -503,12 +531,15 @@ export class NPCs {
     if (!this._missing.has(name)) { this._missing.add(name); console.warn('nav node missing:', name, 'for', n.id); }
   }
 
+  // the point of the paths they stand by; not the stairs half a storey below the corridor
+  nodeAt(n) { const nav = G.world.nav, i = nav.nearest(n.pos.x, n.pos.y, n.pos.z, 1.2); return i >= 0 ? i : nav.nearest(n.pos.x, n.pos.y, n.pos.z, 1.8); }
+
   computePath(n) {
     const nav = G.world.nav;
     const tgt = this.goalTarget(n);
     n.target = tgt;
     if (!tgt) { n.state = 'idle'; return; }
-    const from = n.fromNode != null ? n.fromNode : nav.nearest(n.pos.x, n.pos.y, n.pos.z, 1.8);
+    const from = n.fromNode != null ? n.fromNode : this.nodeAt(n);
     n.fromNode = null;
     let p = nav.path(from, tgt.node);
     if (!p) p = [];
@@ -536,6 +567,15 @@ export class NPCs {
       this.arrive(n);
       if (g.type === 'wander' || g.type === 'patrol') n.waitT = this.R.range(0, 6);
     }
+  }
+
+  // straight to where they should be now, without the walk
+  goNow(n) {
+    n.releaseSeat(); n.setPose(null); n.path = null;
+    n.goal = this.decide(n); n.goalKey = n.goal.key;
+    this.goalTarget(n);
+    this.arrive(n);
+    if (n.goal.h != null) n.heading = n.goal.h;
   }
 
   arrive(n) {
@@ -656,7 +696,7 @@ export class NPCs {
         speed = this.chaseStep(n, dt);
       } else if (n.state === 'walk' && n.path) {
         const run = n.goal && n.goal.run;
-        const sp = run ? n.goal.sp || 3.2 : n.walk;
+        const sp = run ? n.goal.sp || 3.2 : n.walk * this.hurry(n, player);
         let tx, ty, tz;
         const nav = G.world.nav;
         if (n.pathI < n.path.length) { const nd = nav.nodes[n.path[n.pathI]]; tx = nd.x; ty = nd.y; tz = nd.z; }
@@ -738,7 +778,7 @@ export class NPCs {
     if (stars >= 2) want.push('thong', 'd0');
     if (stars >= 3) want.push('guard', 't5');
     if (stars >= 4) want.push('t1', 't8');
-    if (stars >= 5) for (const t of TEACHERS) if (!t.only && !want.includes(t.id)) want.push(t.id);
+    if (stars >= 5) for (const t of TEACHERS) if (!t.stay && !t.plays && !want.includes(t.id) && want.length < 14) want.push(t.id);
     // release
     for (const n of this.pursuers) {
       if (!want.includes(n.id)) { if (n.state === 'chase') n.state = 'idle'; n.goalKey = ''; n.scripted = false; n.model.set('guard', false); n.hitPending = 0; n.striker = false; n.canSee = false; }
@@ -832,7 +872,7 @@ export class NPCs {
     const nav = G.world.nav;
     if (!n.path || n.repath <= 0) {
       n.repath = 1.5;
-      const from = nav.nearest(n.pos.x, n.pos.y, n.pos.z, 1.8);
+      const from = this.nodeAt(n);
       const to = nav.nearest(tgt.x, tgt.y, tgt.z, 2.5);
       const cur = n.path && n.path[n.pathI]; // where they are heading now
       n.path = nav.path(from, to) || [];
@@ -904,7 +944,7 @@ export class NPCs {
     // how they take it: students and villagers fight back or run;
     // staff leave it to the discipline system (stars + chase)
     if (!staff && !chasing && !n.scripted && n.state !== 'brawl' && n.state !== 'flee') {
-      const tough = n.type === 'student' ? (n.def.look && n.def.look.female ? 0.25 : 0.55) : n.type === 'guard' ? 0.9 : 0.3;
+      const tough = PUPILS.includes(n.type) ? (n.def.look && n.def.look.female ? 0.25 : 0.55) : n.type === 'guard' ? 0.9 : 0.3;
       n.after = n.def.squad || Math.random() < tough ? 'brawl' : 'flee';
     }
     if ((n.state === 'brawl' || n.state === 'flee') && !n.scripted) { n.after = n.state; n.fightT = Math.max(n.fightT, 6); }
@@ -931,7 +971,7 @@ export class NPCs {
   }
   // tell the conduct system. Staff who get hit know exactly who did it: no other witness needed
   blame(n, chasing) {
-    const staff = STAFF.includes(n.type), adult = !staff && n.type !== 'student' && n.type !== 'athlete';
+    const staff = STAFF.includes(n.type), adult = !staff && !PUPILS.includes(n.type);
     G.conduct && G.conduct.report(staff || chasing ? (chasing ? 'resist' : 'hitTeacher') : adult ? 'hitAdult' : 'fight', n.pos, staff || chasing ? { seen: n } : { victim: n });
   }
   // one blow less to take; true when that was the last. A minute's peace and they have recovered.

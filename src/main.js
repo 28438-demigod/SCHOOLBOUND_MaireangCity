@@ -10,6 +10,7 @@ import { setAniso } from './world/textures.js';
 import { setMaterialTier } from './world/builder.js';
 import { Render } from './core/render.js';
 import { buildCampus, roadZAt } from './world/campus.js';
+import { paintPosters } from './world/posters.js';
 import { Sky } from './world/sky.js';
 import { wind } from './world/trees.js';
 import { Player } from './entities/player.js';
@@ -121,6 +122,7 @@ async function boot() {
   await nextFrame();
   G.npcs = new NPCs(scene);
   G.npcs.spawnAll();
+  paintPosters(renderer);
   G.vehicles = new Vehicles(scene);
   G.vehicles.spawnAll();
   G.dogs = new Dogs(scene);

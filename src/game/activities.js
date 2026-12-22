@@ -5,6 +5,7 @@ import { litMat } from '../world/builder.js';
 import { G } from '../core/game.js';
 import { fmtMoney, rng, clamp } from '../core/util.js';
 import { runQuiz } from './quiz.js';
+import { OUTFIT_SHOP } from './rings.js';
 import { inRoom } from './conduct.js';
 import { OUTFITS } from '../entities/humanoid.js';
 import { PLAYER_CLASS, PLAYER_SEAT } from '../entities/npc.js';
@@ -14,7 +15,6 @@ import { roadZAt } from '../world/campus.js';
 
 const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
 const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['บ๊วยจอมพลัง', 5, 3], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
-const OUTFIT_SHOP = [['activity', 180], ['scout', 350], ['casual', 500]];
 
 export class Activities {
   constructor(scene) {
@@ -44,15 +44,12 @@ export class Activities {
     const coop = W.rooms.get('coop');
     if (coop) I.add({ x: coop.center[0], y: coop.center[1], z: coop.center[2], r: 3.2, dy: 1, label: 'ซื้อของ: สหกรณ์โรงเรียน', when: () => G.clock.minute > 450 && G.clock.minute < 960 && !G.clock.weekend, run: () => this.coopMenu() });
     // ---------- water coolers (free drink)
-    for (const [x, y, z] of [[-33.2, 0.25, -2], [-34, 0.25, -26]]) I.add({ x, y, z, r: 1.8, label: 'ดื่มน้ำเย็น (ฟรี)', run: () => {
+    for (const [x, y, z] of [[-33.2, 0.25, -2], [64.2, canteen.center[1], -58.6]]) I.add({ x, y, z, r: 1.8, label: 'ดื่มน้ำเย็น (ฟรี)', run: () => {
       G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3); G.audio.drink(); G.hud.notify('ชื่นใจ! แรงเต็ม 💧');
     } });
-    // ---------- toilets: wash face + change outfit
-    for (const id of ['toiletM', 'toiletT']) { // (not through the wall of a small one)
-      const r = W.rooms.get(id);
-      if (!r) continue;
-      I.add({ x: r.center[0], y: r.center[1], z: r.center[2], r: id === 'toiletM' ? 1.3 : 3.5, dy: 1, label: 'เปลี่ยนชุด / ล้างหน้า', run: () => this.wardrobe() });
-    }
+    // ---------- the green building's toilet (stepping on the red ring there does the same)
+    const wash = W.rooms.get('toiletM');
+    I.add({ x: wash.center[0], y: wash.center[1], z: wash.center[2], r: 1.3, dy: 1, label: 'เปลี่ยนชุด / ล้างหน้า', run: () => G.missions.rings.wardrobe() });
     // ---------- nurse
     const nurse = W.rooms.get('nurse');
     I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูบุ๋มทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
@@ -169,7 +166,7 @@ export class Activities {
           else { G.state.inventory[name] = (G.state.inventory[name] || 0) + 1; G.hud.notify(`ได้${name}แล้ว`); }
         } })),
         ...OUTFIT_SHOP.map(([id, price]) => ({ label: '👕 ' + OUTFITS[id].label, price: owned.includes(id) ? null : price, right: owned.includes(id) ? 'มีแล้ว' : null, disabled: owned.includes(id) || G.state.money < price,
-          desc: 'ปลดล็อกชุดใหม่ — เปลี่ยนชุดได้ที่ห้องน้ำ', onSelect: () => { G.state.money -= price; owned.push(id); G.audio.cash(); G.hud.notify('ปลดล็อกชุด ' + OUTFITS[id].label); } }))
+          desc: 'ปลดล็อกชุดใหม่ — เปลี่ยนชุดได้ที่ห้องน้ำอาคารเขียว', onSelect: () => { G.state.money -= price; owned.push(id); G.audio.cash(); G.hud.notify('ปลดล็อกชุด ' + OUTFITS[id].label); } }))
       ]
     });
   }
@@ -215,7 +212,7 @@ export class Activities {
     const clock = G.clock, ph = clock.phase();
     const subj = clock.subject();
     this.attended.add(clock.day + ':' + ph.id);
-    const t = G.npcs.list.find((n) => n.type === 'teacher' && n.def.subj.includes(subj));
+    const t = G.npcs.subjectTeacher(subj);
     G.hud.subtitle(t ? t.name : 'ครู', `เอาล่ะ เปิดหนังสือวิชา${subj}... ทำแบบฝึกหัดกันหน่อย`, 3);
     G.player.seatLocked = true;
     const res = await runQuiz({ subject: subj, count: 3, teacher: t ? t.name : 'ครู' });
@@ -283,21 +280,6 @@ export class Activities {
     }, 1500);
   }
 
-  wardrobe() {
-    const owned = G.state.outfitsOwned;
-    G.ui.menu({
-      title: 'เปลี่ยนชุด', sub: 'ล้างหน้าแล้ว สดชื่น! (แรงเต็ม)',
-      items: owned.map((id) => ({ label: OUTFITS[id].label, right: G.state.look.outfit === id ? 'ใส่อยู่' : '', onSelect: () => {
-        G.state.look.outfit = id;
-        G.player.setLook(G.state.look);
-        G.audio.select();
-        G.hud.notify('เปลี่ยนเป็น ' + OUTFITS[id].label);
-      } }))
-    });
-    G.player.stamina = 100;
-    G.audio.splash();
-  }
-
   // ------------------------------------------------------- going home --
   goHome() {
     const p = G.player;
@@ -357,7 +339,7 @@ export class Activities {
     const roomPos = (id, dx = 0, dz = 0) => { const r = W.rooms.get(id); return r ? [r.center[0] + dx, r.center[1] + 0.9, r.center[2] + dz] : null; };
     const spots = [
       roomPos('music'), roomPos('library', 2, 1), roomPos('computer'), roomPos('lab', -0.6, -2.1), roomPos('director'),
-      roomPos('guidance'), roomPos('supply'), roomPos('scout'), roomPos('home-ec'), roomPos('coop', 1.4),
+      roomPos('art'), roomPos('supply'), roomPos('boxing'), roomPos('home-ec'), roomPos('coop'),
       ...[[-51, 20, 0.5], [80.8, 54.6], [76, 64, 0.5], [34, -17.5], [-36, -9, 0.5], [-15, -61.5, 1.6], // outdoors: [x, z, floor above the ground]
         [96, 46], [49, -86], [60, 90], [301.3, 59.1, 1.4]].map(([x, z, f = 0]) => [x, G.physics.groundAt(x, z, G.terrain.h(x, z) + f + 0.2, 0.05) + 0.9, z])
     ].filter(Boolean);

@@ -316,7 +316,7 @@ const faceWarp = (t) => { const s = t * 2 - 1, a = Math.abs(s); return 0.5 + 0.5
 
 function buildHead(M, o, hi, HC) {
   const f = o.female, kids = !o.adult, wide = o.belly || o.build > 1.12 ? 1.06 : o.build < 0.9 ? 0.96 : 1;
-  const k = Math.abs(Math.round(o.height * 1000) + (o.hairStyle || '').length) % 2;
+  const k = o.face ?? Math.abs(Math.round(o.height * 1000) + (o.hairStyle || '').length) % 2; // (`face`: the player keeps theirs whatever the haircut)
   const kind = f ? (kids ? (k ? 'girlA' : 'girlB') : 'woman') : kids ? (k ? 'boyA' : 'boyB') : 'man';
   const known = SKINS.includes(o.skin), tile = faceTile(kind, known ? o.skin : SKIN.tan), W = 'head';
   const at = (th, y, off = 0) => { const p = headPoint(th, y, f, wide), q = HEAD(y); const nx = Math.sin(th), nz = Math.cos(th), ny = y / 0.066 * 0.9 * ss(0, 0.066, y), l = Math.hypot(nx, ny, nz); return [p[0] + nx / l * off, HC + y + ny / l * off, p[2] + nz / l * off]; };
@@ -418,6 +418,43 @@ function buildHair(M, o, hi, HC, at) {
     shell(H1(line(0.039, -0.006, -0.04)), (a, s) => top(a, s, 0.006, 0.0135), { bumpy: 0.003 });
     const n = hi ? 9 : 5; for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1; lock(Math.PI + t * 1.0, -0.014, 0.004, [Math.sin(t) * -0.15, -1, -0.12], 0.05 - Math.abs(t) * 0.012, 0.0105, [0, 0, -0.005], 0.5); }
     fringe(hi ? 6 : 3, 0.045, 0.019, 0.0085, (t) => 0.2 + t * 0.4);
+  } else if (st === 'fade' || st === 'vintage' || st === 'samurai' || st === 'lines') {
+    // กอล์ฟ's own cuts: clippers from the skin up, the stubble darker towards the top
+    const scalp = mix(o.skin, o.hair, 0.22), skin = mix(o.skin, '#ffffff', 0.1);
+    const stubble = (lo, up) => (i, j, q) => mix(scalp, col, ss(lo, up, q[1] - HC));
+    // lines shaved with the corner of the blade: a fine patch over the clipped hair,
+    // skin-coloured along the paths ([angle, height] points)
+    const shave = (t0, t1, lo, up, thick, paths, w, n = 44, m = 20) => {
+      if (!hi) return;
+      const R0 = 0.062, near = (th, y) => { let d = 1; for (const p of paths) for (let k = 0; k + 1 < p.length; k++) { const ax = p[k][0] * R0, ay = p[k][1], bx = p[k + 1][0] * R0 - ax, by = p[k + 1][1] - ay, u = Math.min(1, Math.max(0, ((th * R0 - ax) * bx + (y - ay) * by) / (bx * bx + by * by))); d = Math.min(d, Math.hypot(th * R0 - ax - bx * u, y - ay - by * u)); } return d; };
+      const pt = (i, j) => { const th = lerp(t0, t1, j / n); return [th, lerp(lo(A(th)), up, i / m)]; };
+      M.grid(m + 1, n + 1, (i, j) => { const [th, y] = pt(i, j); return at(th, y, thick(A(th), y) + (i === 0 || i === m || j === 0 || j === n ? -0.0005 : 0.0007)); }, { out: [Math.sin((t0 + t1) / 2), 0.1, Math.cos((t0 + t1) / 2)], tile: TILE.hair, weight: W, color: (i, j) => { const [th, y] = pt(i, j); return mix(skin, col, ss(w * 0.7, w * 1.25, near(th, y))); }, uv: (i, j) => [j / n, i / m] });
+    };
+    if (st === 'fade') {
+      shell(H1(line(0.043, 0, -0.03)), (a, s, th, y) => 0.002 + 0.004 * ss(0.0, 0.04, y), { color: stubble(-0.022, 0.03), rows: hi ? 9 : 5 });
+      shell((a) => 0.038 + 0.004 * ss(0.8, 1.6, a), (a, s) => top(a, s, 0.0075, 0.0135), { bumpy: 0.0045 });
+      const n = hi ? 12 : 6; for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1; lock(t * 0.62, 0.05 - (i % 2) * 0.003, 0.0085, [t * 0.5 + jit[i] * 0.7, -0.75, 0.55], 0.0165, 0.0082, [0, -0.003, 0], 0.55); }
+    } else if (st === 'vintage') {
+      const hl = H1(line(0.043, 0, -0.03)), low = (a, y) => 0.002 + 0.0045 * ss(-0.005, 0.035, y);
+      shell(hl, (a, s, th, y) => low(a, y), { color: stubble(-0.03, 0.02), rows: hi ? 9 : 5 });
+      shave(-2.4, -0.97, (a) => Math.max(hl(a) + 0.0005, 0.029), 0.0405, low, [[[-0.9, 0.0345], [-1.3, 0.0345], [-2.25, 0.034]]], 0.0019, 24, 10); // the parting
+      // combed up and back from the forehead in one smooth wave, heavier away from the parting
+      shell((a) => 0.037 + 0.003 * ss(0.8, 1.6, a), (a, s, th) => top(a, s, 0.0075, 0.014) + 0.0165 * gauss(th, 0.12, 0.72) * ss(0.02, 0.5, s) * (1 - 0.7 * ss(0.7, 1, s)) + 0.0045 * ss(-0.5, 0.7, Math.sin(th)) * s + 0.0008 * Math.sin(th * 16 + s * 5) * (1 - ss(0.85, 1, s)), { cols: hi ? 36 : 14, rows: hi ? 9 : 5 });
+    } else if (st === 'samurai') {
+      shell(H1(line(0.044, 0.001, -0.029)), () => 0.0024, { color: stubble(-0.06, 0.07), rows: hi ? 9 : 5 });
+      shell((a) => 0.038 + 0.002 * ss(0.8, 1.6, a), (a, s, th) => top(a, s, 0.0055, 0.0085) + 0.001 * Math.sin(th * 14), { cols: hi ? 36 : 14 });
+      const y = HC + 0.0745, z = -0.044;
+      M.tube([[0, y - 0.017, z + 0.012, 0.0155], [0, y - 0.004, z + 0.002, 0.0115]], hi ? 8 : 5, { tile: TILE.hair, color: col, weight: W });
+      M.tube([[0, y - 0.0065, z + 0.005, 0.0132], [0, y - 0.0015, z + 0.0005, 0.0128]], hi ? 8 : 5, { color: '#c8202a', weight: W });
+      M.grid(hi ? 7 : 5, hi ? 11 : 7, (i, j) => { const n = hi ? 6 : 4, c = hi ? 10 : 6, p = i / n * Math.PI, t = j / c * Math.PI * 2, r = 1 + 0.09 * Math.sin(t * 3 + p * 5) * Math.sin(p); return [Math.sin(p) * Math.sin(t) * 0.0215 * r, y + 0.0095 + Math.cos(p) * 0.0155 * r, z - 0.005 + Math.sin(p) * Math.cos(t) * 0.0215 * r]; }, { wrap: true, tile: TILE.hair, color: col, weight: W, uv: (i, j) => [j / 10, i / 6] });
+    } else {
+      const hl = H1(line(0.042, -0.002, -0.03)), T0 = 0.0665, crew = (a, s) => top(a, s, 0.0028, 0.0075), of = (a, y) => crew(a, Math.asin(Math.min(1, Math.max(0, (y - hl(a)) / (T0 - hl(a))))) * 2 / Math.PI);
+      shell(hl, crew, { rows: hi ? 9 : 5 });
+      for (const s of [1, -1]) shave(s * 0.86, s * 2.95, (a) => hl(a) + 0.001, 0.048, of, [
+        [[0.9, 0.026], [1.34, 0.044], [1.3, 0.029], [1.78, 0.045], [1.72, 0.028], [2.4, 0.042]].map(([a, y]) => [s * a, y]), // a flash of lightning
+        ...[0.014, 0.004].map((y) => [[1.8, y + 0.003], [2.3, y], [2.92, y - 0.006]].map(([a, v]) => [s * a, v]))
+      ], 0.002, 64, 26);
+    }
   } else if (st === 'mohawk') {
     shell(H1(line(0.042, 0.002, -0.03)), () => 0.0016, {});
     const n = hi ? 11 : 6; for (let i = 0; i < n; i++) { const t = i / (n - 1), back = t > 0.42, y = back ? 0.065 - (t - 0.42) * 0.115 : 0.046 + t * 0.045, l = 0.046 - Math.abs(t - 0.4) * 0.03; lock(back ? Math.PI : 0, y, -0.001, [0, back ? 1.15 - t : 1, back ? -0.55 - t : 0.5 - t], l, 0.0125, [0, 0, -0.008], 0.62); }

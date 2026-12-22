@@ -1,0 +1,116 @@
+// The red rings on the ground: step into one and something is offered. Flat, no
+// beam (user). ไข่โอ้ต's is started by missions.js; here are the two that change how
+// the player looks: clothes in the green building's toilet, hair at กอล์ฟ's table.
+import * as THREE from 'three';
+import { G } from '../core/game.js';
+import { fmtMoney } from '../core/util.js';
+import { HAIR_CHOICES, HAIR_GOLF, OUTFITS } from '../entities/humanoid.js';
+import { saveGame } from './state.js';
+
+const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+const disc = (r0, r1) => new THREE.RingGeometry(r0, r1, 48).rotateX(-Math.PI / 2);
+
+// a red disc with a white edge and a red rim, `r` metres across the middle
+export function makeRing(scene, x, y, z, r = 1.2) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(disc(0.001, r * 0.8), flat(0xff1a1a, 0.55)), new THREE.Mesh(disc(r * 0.8, r * 0.92), flat(0xffffff, 1)), new THREE.Mesh(disc(r * 0.92, r), flat(0xff1a1a, 0.95)));
+  g.children.forEach((m, i) => { m.position.y = 0.06 + i * 0.002; /* over the running track, 4.5 cm above its ground */ m.renderOrder = 5; });
+  g.position.set(x, G.physics ? G.physics.groundAt(x, z, y + 0.6) : y, z);
+  scene.add(g);
+  return g;
+}
+export const pulse = (ring) => { ring.children[0].material.opacity = 0.5 + Math.sin(G.time * 3) * 0.16; };
+
+export const OUTFIT_SHOP = [['activity', 180], ['scout', 350], ['casual', 500]];
+
+export class Rings {
+  constructor(scene) {
+    const W = G.world, wc = W.rooms.get('toiletM').center, b = W.spots.barber;
+    this.items = [
+      { id: 'wardrobe', pos: wc, r: 0.55, icon: '👕', color: '#ff4a4a', open: () => true, run: () => this.wardrobe() },
+      { id: 'barber', pos: b.ring, r: 0.75, icon: '💈', color: '#ff4a4a', open: () => { const n = G.npcs.get('golf'); return n.present && n.state === 'sit' && n.goalKey === 'barber'; }, run: () => this.barber() }
+    ];
+    for (const it of this.items) { it.mesh = makeRing(scene, ...it.pos, it.r); it.pos = it.mesh.position.toArray(); }
+  }
+
+  // each asks once, and again after the player has stepped out
+  update(blips) {
+    const p = G.player;
+    for (const it of this.items) {
+      const open = it.open(), d = Math.hypot(p.pos.x - it.pos[0], p.pos.z - it.pos[2]), level = Math.abs(p.pos.y - it.pos[1]) < 1;
+      it.mesh.visible = open;
+      if (p.control && (d > it.r + 0.45 || !level)) it.asked = false; // (not while having their hair cut)
+      if (!open) continue;
+      pulse(it.mesh);
+      blips.push({ x: it.pos[0], y: it.pos[1], z: it.pos[2], color: it.color, icon: it.icon });
+      if (it.asked || d > it.r || !level || !p.control || p.vehicle || p.seat || p.down || G.ui.modal || G.conduct.busy || G.conduct.stars) continue;
+      it.asked = true;
+      it.run();
+    }
+  }
+
+  // The player seen from outside while choosing; `done` puts everything back.
+  pose(cam, look) {
+    const p = G.player;
+    p.control = false; p.forceShowHead = true; p.seatLocked = true;
+    G.cutCam = { pos: cam, look, snap: true };
+    return () => { G.cutCam = null; p.forceShowHead = false; p.seatLocked = false; p.control = true; };
+  }
+
+  // Try each choice on as the selection moves; keep the one that is confirmed.
+  // `field`: what changes in the look; [id, { label, price? }]
+  tryOn({ title, sub, field, choices, done, onChosen }) {
+    const st = G.state, old = st.look[field];
+    let kept = old, timer = 0;
+    const wear = (id) => { if (G.player.look[field] !== id) { const seat = G.player.seat; G.player.setLook({ ...st.look, [field]: id }); if (seat) G.player.model.set('sit', true); } };
+    G.ui.menu({
+      title, sub, name: 'tryon', start: Math.max(0, choices.findIndex(([id]) => id === old)),
+      onFocus: (it) => { clearTimeout(timer); timer = setTimeout(() => { if (G.ui.modal === 'tryon') wear(it.id); }, 90); },
+      items: choices.map(([id, c]) => ({
+        id, label: c.label, price: c.price ?? null, right: id === old ? 'ใช้อยู่' : null, desc: c.desc || '', disabled: c.price != null && st.money < c.price,
+        onSelect: () => {
+          if (c.price != null) { st.money -= c.price; st.outfitsOwned.push(id); G.audio.cash(); }
+          kept = id;
+        }
+      })),
+      onClose: () => {
+        clearTimeout(timer);
+        st.look[field] = kept;
+        wear(kept);
+        done();
+        if (kept !== old) { G.audio.success(); onChosen(choices.find(([id]) => id === kept)[1].label); saveGame(st); }
+      }
+    });
+  }
+
+  wardrobe() {
+    const p = G.player, [x, y, z] = this.items[0].pos, door = G.world.nav.nodes[G.world.rooms.get('toiletM').nodes.corr];
+    const h = Math.atan2(door.x - x, door.z - z), ux = Math.sin(h), uz = Math.cos(h);
+    p.spawn(x - ux * 0.25, y, z - uz * 0.25, h);
+    const done = this.pose([x + ux * 1.15, y + 1.45, z + uz * 1.15], [x - ux * 0.25, y + 0.98, z - uz * 0.25]);
+    p.stamina = 100;
+    G.audio.splash();
+    const owned = G.state.outfitsOwned, shop = new Map(OUTFIT_SHOP);
+    this.tryOn({
+      title: 'เปลี่ยนชุด', sub: `ล้างหน้าแล้ว สดชื่น! · เงินของคุณ ${fmtMoney(G.state.money)}`, field: 'outfit', done,
+      choices: Object.keys(OUTFITS).filter((id) => owned.includes(id) || shop.has(id)).map((id) => [id, owned.includes(id) ? { label: OUTFITS[id].label } : { label: '🔒 ' + OUTFITS[id].label, price: shop.get(id), desc: 'ซื้อครั้งเดียว ใส่ได้ตลอด' }]),
+      onChosen: (label) => G.hud.notify('เปลี่ยนเป็น ' + label.replace('🔒 ', ''))
+    });
+  }
+
+  // กอล์ฟ, a student, gets up from his lunch and cuts his friend's hair at the table (free of charge)
+  barber() {
+    const p = G.player, N = G.npcs, golf = N.get('golf'), b = G.world.spots.barber, seat = G.world.rooms.get('barber').seats[0], ring = this.items[1].pos;
+    p.sitAt(seat);
+    p.model.set('sit', true);
+    N.goNow(golf);
+    const back = this.pose([b.cam[0], seat.y + 1.42, b.cam[2]], [b.look[0], seat.y + 1.14, b.look[2]]);
+    G.hud.subtitle('กอล์ฟ', 'นั่งเลยเพื่อน วันนี้เอาทรงไหน?', 3);
+    this.tryOn({
+      title: 'กอล์ฟบาร์เบอร์', sub: 'เพื่อนกัน ตัดฟรี · ⭐ = ทรงเด็ด มีที่กอล์ฟที่เดียว', field: 'hair',
+      choices: [...Object.entries(HAIR_GOLF).map(([id, label]) => [id, { label: '⭐ ' + label, desc: 'ทรงเด็ดของกอล์ฟ มีที่นี่ที่เดียว' }]), ...Object.entries(HAIR_CHOICES).map(([id, label]) => [id, { label }])],
+      done: () => { p.stand(); back(); p.spawn(ring[0], ring[1], ring[2], seat.h + Math.PI); },
+      onChosen: (label) => G.hud.subtitle('กอล์ฟ', `ทรง${label.replace('⭐ ', '')} เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด`, 3)
+    });
+  }
+}

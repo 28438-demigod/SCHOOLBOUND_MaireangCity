@@ -2,10 +2,10 @@
 // story/side missions.
 import * as THREE from 'three';
 import { litMat } from '../world/builder.js';
-import { FONT } from '../world/textures.js';
 import { G } from '../core/game.js';
 import { fmtMoney, clamp, rng } from '../core/util.js';
 import { runQuiz } from './quiz.js';
+import { makeRing, pulse, Rings } from './rings.js';
 import { inRoom } from './conduct.js';
 import { saveGame } from './state.js';
 import { PLAYER_CLASS } from '../entities/npc.js';
@@ -34,26 +34,6 @@ function makeMarker(scene, x, y, z, color = 0xffd21f, scale = 1) {
   return g;
 }
 
-// ไข่โอ้ต's training ring must be found from anywhere on the campus: the track
-// is red too, so a white-edged disc, a tall beam of light and a sign above it.
-function makeTrainRing(scene, x, y, z) {
-  const g = makeMarker(scene, x, y, z, 0xff1a1a, 1.4);
-  const flat = (color, opacity, o = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false, ...o });
-  g.children[0].material = flat(0xff1a1a, 0.5); g.children[1].material = flat(0xffffff, 1);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.72, 32).rotateX(-Math.PI / 2), flat(0xff1a1a, 0.75)); disc.position.y = 0.05;
-  const c = document.createElement('canvas'); c.width = 8; c.height = 64;
-  let q = c.getContext('2d'); const gr = q.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); q.fillStyle = gr; q.fillRect(0, 0, 8, 64);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 26, 12, 1, true), flat(0xff2a2a, 0.6, { map: new THREE.CanvasTexture(c) })); beam.position.y = 13;
-  const s = document.createElement('canvas'); s.width = 512; s.height = 160; q = s.getContext('2d');
-  q.fillStyle = '#d81414'; q.strokeStyle = '#fff'; q.lineWidth = 10; q.beginPath(); q.roundRect ? q.roundRect(8, 8, 496, 144, 40) : q.rect(8, 8, 496, 144); q.fill(); q.stroke();
-  q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 66px ${FONT}`; q.fillText('🏃 ซ้อมวิ่ง', 256, 84);
-  const t = new THREE.CanvasTexture(s); t.colorSpace = THREE.SRGBColorSpace;
-  const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); sign.position.y = 2.5; sign.renderOrder = 9;
-  g.add(disc, beam, sign);
-  g.userData.sign = sign; g.userData.beam = beam;
-  return g;
-}
-
 const isSchoolDay = (c) => !c.weekend;
 const phaseIn = (c, ...ids) => ids.includes(c.phase().id);
 
@@ -65,8 +45,8 @@ export const DEFS = [
     run: tutorial
   },
   {
-    id: 'lunch', title: 'ข้าวเที่ยงหรอยจังหู', icon: '🍛', desc: 'พาเพื่อนไปกินข้าวที่โรงอาหาร', where: 'โรงอาหาร', whenText: 'พักเที่ยง 11:50–12:50 (วันเรียน)',
-    pos: [-35.5, 0.25, -4], when: (c) => isSchoolDay(c) && c.minute >= 705 && c.minute < 765, reward: 40, run: lunchMission
+    id: 'lunch', title: 'ข้าวเที่ยงหรอยจังหู', icon: '🍛', desc: 'พาเพื่อนไปกินข้าวที่โรงอาหาร', where: 'หน้าโรงอาหาร', whenText: 'พักเที่ยง 11:50–12:50 (วันเรียน)',
+    pos: [CP.canteen.x + 9.4, -2.1, CP.canteen.z], when: (c) => isSchoolDay(c) && c.minute >= 705 && c.minute < 765, reward: 40, run: lunchMission
   },
   {
     id: 'notebook', title: 'สมุดการบ้านหาย', icon: '📒', desc: 'ช่วยครูตาตามหาสมุดการบ้าน', where: 'ห้องวิชาการ (อาคาร 1 ชั้น 2)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
@@ -77,7 +57,7 @@ export const DEFS = [
     pos: [CP.recycle[0], 0.12, CP.recycle[1] - 3], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, run: recycleMission
   },
   {
-    id: 'snack', title: 'ภารกิจลับ: ขนมร้านป้าจิ๊บ', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1', whenText: 'ระหว่างคาบเรียน 2–6',
+    id: 'snack', title: 'ภารกิจลับ: ขนมร้านป้าจิ๊บ', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1 (อาคารขาว ชั้น 3)', whenText: 'ระหว่างคาบเรียน 2–6',
     pos: null, room: 'm41', when: (c) => isSchoolDay(c) && phaseIn(c, 'p2', 'p3', 'p4', 'p5', 'p6') && c.minute < c.phase().end - 12, reward: 80, run: snackMission
   },
   {
@@ -93,8 +73,8 @@ export const DEFS = [
     pos: [40, 0.05, 27], when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1100, reward: 80, run: raceMission
   },
   {
-    id: 'letter', title: 'จดหมายด่วนถึงลุงยาม', icon: '✉', desc: 'นำจดหมายจากห้องธุรการไปให้ลุงยามให้ทันเวลา', where: 'ห้องธุรการ (อาคารอำนวยการ)', whenText: '08:00–16:00 วันเรียน',
-    pos: null, room: 'office', when: (c) => isSchoolDay(c) && c.minute >= 480 && c.minute < 960, reward: 40, run: letterMission
+    id: 'letter', title: 'จดหมายด่วนถึงลุงยาม', icon: '✉', desc: 'นำจดหมายจากฝ่ายทะเบียนไปให้ลุงยามให้ทันเวลา', where: 'ห้องพักครู (ตึกฟ้า ชั้น 2)', whenText: '08:00–16:00 วันเรียน',
+    pos: null, room: 'office', atDoor: true, when: (c) => isSchoolDay(c) && c.minute >= 480 && c.minute < 960, reward: 40, run: letterMission
   }
 ];
 
@@ -119,7 +99,7 @@ export class Missions {
   init() {
     const W = G.world;
     for (const d of this.defs) {
-      if (d.room && !d.pos) { const r = W.rooms.get(d.room); if (r) d.pos = [r.center[0], r.center[1], r.center[2]]; }
+      if (d.room && !d.pos) { const r = W.rooms.get(d.room); const q = r && d.atDoor && W.nav.nodes[r.nodes.door]; if (r) d.pos = q ? [q.x, q.y, q.z] : [...r.center]; }
       if (d.id === 'penalty') { const ps = W.spots.penalty[0]; d.pos = [ps[0] - 2, 0.05, ps[2] + 2]; }
       if (!d.pos) continue;
       if (d.story) d.pos[1] = G.physics.footing(d.pos[0], 0, d.pos[2]);
@@ -127,7 +107,8 @@ export class Missions {
       this.starts.push({ def: d, mesh: m });
     }
     TRAIN.pos[1] = W.spots.coachSeat.y;
-    this.trainRing = makeTrainRing(this.scene, ...TRAIN.pos);
+    this.trainRing = makeRing(this.scene, ...TRAIN.pos, 1.33);
+    this.rings = new Rings(this.scene);
     G.npcs.get('eggoat').onTalk = () => (this.canTrain() ? (this.askTrain(), true) : false);
   }
 
@@ -139,7 +120,7 @@ export class Missions {
   excused(type) { return this.excuseSet.has(type); }
 
   phoneList() {
-    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต ริมลู่วิ่ง (มีเสาแสงสีแดง)', when: '05:30–20:00 ทุกวัน', done: false, pos: TRAIN.pos };
+    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต ริมลู่วิ่ง', when: '05:30–20:00 ทุกวัน', done: false, pos: TRAIN.pos };
     return [train, ...this.defs.filter((d) => !d.story || !this.isDone(d.id)).map((d) => ({
       title: (d.icon ? d.icon + ' ' : '') + d.title, desc: d.desc + (d.reward ? ` · รางวัล ${fmtMoney(d.reward)}` : ''), where: d.where, when: d.whenText,
       done: this.isDone(d.id), pos: d.pos
@@ -178,11 +159,7 @@ export class Missions {
     const can = this.canTrain(), away = Math.hypot(p.pos.x - TRAIN.pos[0], p.pos.z - TRAIN.pos[2]);
     const open = !this.active && G.clock.minute >= TRAIN.from && G.clock.minute < TRAIN.to;
     this.trainRing.visible = open;
-    if (open) { // the sign keeps a readable size from far away; the ring breathes
-      const k = clamp(away / 14, 0.75, 5); this.trainRing.userData.sign.scale.set(1.5 * k, 0.47 * k, 1); this.trainRing.userData.sign.position.y = 1.9 + 0.55 * k;
-      this.trainRing.children[0].material.opacity = 0.4 + Math.sin(G.time * 3) * 0.12;
-      this.trainRing.userData.beam.material.opacity = 0.6 * clamp((away - 3) / 12, 0.15, 1);
-    }
+    if (open) pulse(this.trainRing);
     if (away > 2.8) this.trainAsked = false;
     if (open) {
       blips.push({ x: TRAIN.pos[0], y: TRAIN.pos[1], z: TRAIN.pos[2], color: '#ff4a4a', icon: '🏃' });
@@ -191,8 +168,9 @@ export class Missions {
         else { this.trainAsked = true; G.conduct.stars || G.conduct.busy ? G.hud.subtitle('ไข่โอ้ต', 'ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ') : G.hud.subtitle('', 'รอไข่โอ้ตกลับมาที่ลู่วิ่งก่อนนะ'); }
       }
     }
+    this.rings.update(blips);
     // shops as permanent blips
-    blips.push({ x: -50, z: -9, color: '#ff8a3d', icon: '🍛' });
+    blips.push({ x: CP.canteen.x, z: CP.canteen.z, color: '#ff8a3d', icon: '🍛' });
     blips.push({ x: G.world.spots.roadShop.counter[0], z: G.world.spots.roadShop.counter[2], color: '#6fe07a', icon: '฿' });
     blips.push({ x: 70, z: 14, color: '#3aa655', icon: '♻' });
     G.hud.blips = blips;
@@ -440,12 +418,14 @@ async function tutorial(c) {
   }
   c.control(true);
   const room = G.world.rooms.get('m41');
-  c.obj('ไปห้องเรียน <b>ม.4/1</b> · อาคาร 1 (ตึกเขียว) ชั้น 1 · อยู่ถัดจากห้องสมุด');
+  c.obj('ไปห้องเรียน <b>ม.4/1</b> · <b>อาคารขาว</b> ชั้น 3 ห้องกลาง · ขึ้นบันไดฝั่งซ้ายข้างโรงยิม');
   await c.go(room.center[0], room.center[1], room.center[2], { r: 3.4, dy: 1.2, marker: false });
   const seat = G.npcs.playerSeat();
   if (seat.taken && seat.taken !== 'player' && seat.taken.releaseSeat) { const n = seat.taken; n.releaseSeat(); n.state = 'idle'; n.goalKey = ''; }
   c.obj('นั่งที่โต๊ะของคุณ (วงสีเหลือง)');
+  const swap = c.every(() => { if (p.seat && p.seat !== seat && p.room === room) { p.stand(); p.sitAt(seat); } }); // sat down at another desk: moved to their own
   await c.go(seat.x, seat.y, seat.z, { r: 0.8, dy: 1 });
+  swap();
   p.sitAt(seat); p.room = room; p.seatLocked = true;
   c.control(false);
   const t = room.teacher;
@@ -470,7 +450,7 @@ async function tutorial(c) {
 
 async function lunchMission(c) {
   const p = G.player;
-  const friend = c.bring('s6_0', -36.5, 0.25, -5.5, -Math.PI / 2);
+  const friend = c.bring('s6_0', CP.canteen.x + 8.6, -2.1, CP.canteen.z - 1.6, Math.PI / 2);
   friend.name = friend.def.name;
   c.control(false);
   c.faceEachOther(friend);
@@ -787,12 +767,12 @@ async function letterMission(c) {
   const r = G.world.rooms.get('office');
   c.control(false);
   await c.talk([
-    ['ครูแจง', 'น้อง ๆ ช่วยเอาจดหมายด่วนนี้ไปให้ลุงยามที่หน้าประตูหน่อย'],
-    ['ครูแจง', 'บุรุษไปรษณีย์รออยู่ ต้องถึงภายใน 60 วินาทีนะ!']
+    ['นายทะเบียนเบิ้ม', 'น้อง ๆ ช่วยเอาจดหมายด่วนนี้ไปให้ลุงยามที่หน้าประตูหน่อย'],
+    ['นายทะเบียนเบิ้ม', 'บุรุษไปรษณีย์รออยู่ ต้องถึงภายใน 80 วินาทีนะ!']
   ]);
   c.control(true);
   const guard = c.bring('guard', 69.5, 0, 63.5, Math.PI);
-  c.timer(60);
+  c.timer(80);
   c.obj('วิ่งเอาจดหมายไปให้ <b>ลุงยาม</b> ที่ประตูโรงเรียน' + (G.touch ? '' : ' (กด <kbd>Shift</kbd> ค้าง)'));
   await c.go(guard.pos.x, 0, guard.pos.z, { r: 2.6, follow: guard, marker: false });
   c.stopTimer();

@@ -2,7 +2,7 @@
 // something the player does to somebody (hitting, running over, snatching a
 // vehicle, speeding on after a warning), never from missing a class or being
 // somewhere. Teachers chase and fight; break line of sight to cool off. Health
-// 0 with a teacher there = BUSTED (ห้องฝ่ายปกครอง), otherwise ห้องพยาบาล.
+// 0 with a teacher there = BUSTED (ครูออย's staff room in อาคารการงาน), otherwise ห้องพยาบาล.
 import { G } from '../core/game.js';
 import { clamp } from '../core/util.js';
 import { pointInPoly } from '../entities/player.js';
@@ -137,7 +137,7 @@ export class Conduct {
     const sr = G.clock.subjectRoom();
     if (sr === 'field') return 'สนามฟุตบอล (วิชาพละ)';
     if (sr === 'recycle') return 'ธนาคารขยะ 3R';
-    const r = G.world.rooms.get(sr === 'm41' ? 'm41' : sr);
+    const r = G.world.rooms.get(sr);
     return !r ? 'ห้องเรียน' : short ? r.name.replace(/^ม\./, 'ห้อง ม.') : `${r.name} (${r.buildingName} ชั้น ${r.floor + 1})`;
   }
 
@@ -169,12 +169,12 @@ export class Conduct {
     const extra = 3 + this.stars * 2;
     G.state.conduct = Math.max(0, G.state.conduct - extra);
     G.audio.fail();
-    G.hud.banner('โดนจับ!', `${by ? by.name : 'ครู'} พาไปห้องฝ่ายปกครอง  −${extra} คะแนน`, { fail: true, time: 3.2 });
+    G.hud.banner('โดนจับ!', `${by ? by.name : 'ครู'} พาไปพบครูออยที่ห้องพักครู  −${extra} คะแนน`, { fail: true, time: 3.2 });
     if (G.missions) G.missions.fail('โดนครูจับได้');
     setTimeout(() => G.hud.fade(true), 2200);
     setTimeout(() => {
       this.stars = 0; this.unseen = 0;
-      const r = G.world.rooms.get('discipline');
+      const r = G.world.rooms.get('staff4');
       const n = G.world.nav.nodes[r.nodes.corr];
       p.spawn(n.x, n.y, n.z, Math.PI);
       p.health = 100; p.stamina = 100;

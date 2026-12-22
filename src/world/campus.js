@@ -11,7 +11,7 @@ import {
   MT, initMaterials, signMat, texMat, bench, lampPost, powerPole, spiritHouse, goldenStatue, bulletinBoard, goal, hoop,
   fenceRun, trashBins, pottedPlant, waterCooler, acUnit, picnicTable
 } from './props.js';
-import { shrineSala, petanqueGround, dirtyToilet, oldToilet, oldSalas, foldingChair } from './places.js';
+import { shrineSala, petanqueGround, dirtyToilet, oldToilet, oldSalas, smallSalas, foldingChair } from './places.js';
 import { classroomBlock, hall, shed, openSala, futsalDome, house, roadShop, waterTower } from './buildings.js';
 import { beamGeo } from './builder.js';
 import { Vegetation } from './trees.js';
@@ -116,6 +116,7 @@ export const P = {
   deputy: { x: 99, z: 36, rot: Math.PI / 2 }, // ห้องท่านรองชำนาญ, near the fence (user)
   phra2: { x: 88.5, z: 32.6, rot: -Math.PI / 2 }, // the second ศาลาพระ, in front of it (user)
   salas: { x: 58, z: 13.7 },          // five old pavilions along the walk south of the court (user)
+  smallSalas: { x: 10, at: [[-58.4, 1], [-54.2, 1], [-45.8, -1], [-41.6, -1]] }, // between the gym and the white building, clear of the gym's door (user)
   recycle: [63.4, 19.6], // beside the road, not on it
   roadShop: null,
   home: [66.5, 90]
@@ -371,59 +372,68 @@ export function buildCampus(scene) {
   }
 
   // -------------------------------------------------------- buildings --
-  const cls = (name, label) => ({ w: 8, name, label, type: 'class' });
   const eng = (n) => ({ w: 8, name: 'ห้องภาษาอังกฤษ ' + n, type: 'class', id: 'eng' + n, own: true, ac: true });
   const com = (n) => ({ w: 8, name: 'ห้องคอมพิวเตอร์ ' + n, type: 'computer', id: n > 1 ? 'computer' + n : 'computer', ac: true });
   // อาคาร 1 — the green building (user photos + the user's room list): two
   // storeys, the open corridor faces the track. Rooms run east → west, from the
   // ศาลาพระ end. That end of the ground floor is open, with stairs up, a toilet
-  // behind them and murals; then the library. Upstairs the order is the user's;
-  // the ground floor west of the library is only partly known (dance, music).
+  // behind them and murals; then the library, which has taken over the classroom
+  // next to it and has computers at its far end; then a way through to the plaza,
+  // the Thai dance room and the music room. Upstairs the order is the user's.
   const main = classroomBlock(B, {
     id: 'b1', name: 'อาคาร 1', ...P.mainBld, floors: 2, wall: 'lime', roofMat: MT.roofGray, colMat: MT.green,
     corW: 3.0, roomD: 9, overhang: 2.4, roofH: 1.8, shoeRacks: true,
     stairs: { left: 'open', right: true }, ownWidths: true,
     rooms: [
-      [{ w: 8, type: 'open' }, { w: 16, name: 'ห้องสมุด', type: 'library', id: 'library', desk: true, bigSign: ['ห้องสมุด', 'โรงเรียนไม้เรียงประชาสรรค์'] },
-        { ...cls('ม.4/1'), id: 'm41' }, { w: 8, name: 'ห้องศิลปะ', type: 'class', id: 'art' }, { w: 8, name: 'ห้องประชาสัมพันธ์', type: 'office', id: 'pr' },
-        { w: 8, name: 'ห้องนาฏศิลป์', type: 'music', id: 'dance' }, { w: 8, name: 'ห้องดนตรี', type: 'music', id: 'music' }],
+      [{ w: 8, type: 'open' }, { w: 32, name: 'ห้องสมุด', type: 'library', id: 'library', desk: true, doors: [14.5, 29.6], bigSign: ['ห้องสมุด', 'โรงเรียนไม้เรียงประชาสรรค์'] },
+        { w: 8, type: 'passage' }, { w: 8, name: 'ห้องนาฏศิลป์', type: 'music', id: 'dance' }, { w: 8, name: 'ห้องดนตรี', type: 'music', id: 'music' }],
       [{ w: 8, name: 'ห้องวิชาการ', type: 'teachers', id: 'academic', ac: true }, eng(1), com(1), com(2), eng(2),
         { w: 8, name: 'ห้องเคมี', type: 'lab', id: 'lab', own: true }, { w: 8, name: 'ห้องชีววิทยา', type: 'lab', id: 'biolab', own: true }, eng(3)]
     ]
   });
   dressGreenBuilding(B, main);
-  // the white building beside the canteen (user): four storeys, the ground floor open
-  // and empty but for benches on its right-hand side as you face it. (The offices on
-  // the floors above, and the shared classrooms at the top, are placed by the game.)
+  // the white building beside the gym (user): four storeys, three rooms on each. The
+  // ground floor is open; the stairs are at the gym's end (its left as you face it),
+  // with wooden tables and benches next to them. The rooms are listed here from the
+  // far end to the stairs, so the user's "first room" is the last of each row.
+  const math = (id, who) => ({ w: 34 / 3, name: 'ห้องคณิตศาสตร์ ' + who, type: 'class', id, own: true });
   const admin = classroomBlock(B, {
-    id: 'b2', name: 'อาคารอำนวยการ', ...P.admin, floors: 4, wall: 'white', roofMat: MT.roofGray, colMat: MT.white, mapColor: '#f4f4f0',
-    stairs: { left: true, right: false }, ownWidths: true,
+    id: 'b2', name: 'อาคารขาว', ...P.admin, floors: 4, wall: 'white', roofMat: MT.roofGray, colMat: MT.white, mapColor: '#f4f4f0',
+    stairs: { left: false, right: true }, ownWidths: true, colW: Array(6).fill(34 / 6),
     rooms: [
-      [{ w: 8.5, type: 'under', benches: true }, { w: 8.5, type: 'under', benches: true }, { w: 8.5, type: 'under' }, { w: 8.5, type: 'under' }],
-      [{ w: 7, name: 'ห้องผู้อำนวยการ', type: 'director', id: 'director' }, { w: 7, name: 'ห้องธุรการ', type: 'office', id: 'office' }, { w: 6, name: 'ห้องพยาบาล', type: 'nurse', id: 'nurse' }, { w: 8, name: 'ห้องพักครู', type: 'teachers', id: 'teachers' }, { w: 6, name: 'ห้องฝ่ายปกครอง', type: 'discipline', id: 'discipline' }],
-      [{ w: 8, name: 'ห้องแนะแนว', type: 'office', id: 'guidance' }, { w: 8, name: 'ห้องประชุม', type: 'class', id: 'meeting' }, { w: 10, name: 'ห้องพักครู 2', type: 'teachers', id: 'teachers2' }, { w: 8, name: 'ห้องพัสดุ', type: 'store', id: 'supply' }],
-      [1, 2, 3, 4].map((n) => ({ w: 8.5, name: 'ห้องเรียนรวม ' + n, type: 'class', id: 'shared' + n }))
+      [{ w: 34 / 3, type: 'under' }, { w: 34 / 3, type: 'under', tables: true }, { w: 34 / 3, type: 'under', tables: true }],
+      [math('math1', 'ครูกบ'), { w: 34 / 3, name: 'ห้องพักครู', label: 'ห้องพักครู (อาคารขาว)', type: 'office', id: 'staff2', names: ['ครูกบ', 'ครูพิณ', 'ครูอ้อย', 'ครูพัช'] }, { w: 34 / 3, name: 'ห้องพยาบาล', type: 'nurse', id: 'nurse' }],
+      [math('math2', 'ครูตี่'), { w: 34 / 3, name: 'ม.4/1', type: 'class', id: 'm41', medals: true }, { w: 34 / 3, name: 'ห้องฟิสิกส์ ครูพิณ', type: 'lab', id: 'physics', physics: true, own: true }],
+      [math('math3', 'ครูวะ'), { w: 34 / 3, name: 'ห้องวิทยาศาสตร์ ครูออย', type: 'lab', id: 'science', own: true }, { w: 34 / 3, name: 'ห้องศิลปะ ครูอ้อย', type: 'class', id: 'art', art: true, own: true }]
     ]
   });
-  // อาคารศรีธรรมโศก: 3-storey block behind the flagpole, corridors facing the
-  // plaza, Thai hip-and-gable roof, light blue walls with yellow trim (user, 2018 video)
-  classroomBlock(B, { // (the user gave the subject rooms of อาคาร 1, so the upper classes are placed here)
-    id: 'b6', name: 'อาคารศรีธรรมโศก', ...P.srt, floors: 3, wall: 'sky', colMat: MT.skyPlain, mapColor: '#6fb0ea',
+  // อาคารศรีธรรมโศก, the blue building behind the flagpole: corridors facing the
+  // plaza, Thai hip-and-gable roof, light blue walls with yellow trim (user, 2018
+  // video). The ground floor is one open hall with a stage at its far end; the
+  // stairs are on the right as you face it, and the rooms run from them (user).
+  const room = (w, id, name, o = {}) => ({ w, name, type: 'class', id, own: true, ...o });
+  classroomBlock(B, {
+    id: 'b6', name: 'อาคารศรีธรรมโศก', ...P.srt, floors: 4, wall: 'sky', colMat: MT.skyPlain, mapColor: '#6fb0ea',
     roofType: 'thai', roofMat: MT.roofMaroonTile, bandMat: MT.turquoise, gableMat: MT.turquoise, trimMat: MT.yellowPlain,
     railMat: MT.yellowPlain, endMat: MT.yellowPlain, emblem: true, frontSign: true, corW: 2.8, roomD: 8,
-    stairs: { left: true, right: true },
+    stairs: { left: true, right: false }, ownWidths: true, colW: Array(4).fill(7.95),
     rooms: [
-      [{ ...cls('ม.1/1'), w: 7 }, { ...cls('ม.1/2'), w: 7 }, { ...cls('ม.2/1'), w: 7 }, { w: 7, name: 'ห้องน้ำ', type: 'toilet' }],
-      [{ ...cls('ม.2/2'), w: 7 }, { ...cls('ม.3/1'), w: 7 }, { ...cls('ม.3/2'), w: 7 }, { ...cls('ม.6/2'), w: 7 }],
-      [{ ...cls('ม.4/2'), w: 7 }, { ...cls('ม.5/1'), w: 7 }, { ...cls('ม.5/2'), w: 7 }, { ...cls('ม.6/1'), w: 7 }]
+      [{ w: 7.95, type: 'under' }, { w: 7.95, type: 'under' }, { w: 7.95, type: 'under' }, { w: 7.95, type: 'under', stage: true }],
+      [{ w: 6.6, name: 'ห้องผู้อำนวยการ', type: 'director', id: 'director', ac: true }, { w: 9.6, name: 'ห้องพักครู', label: 'ห้องพักครู (ตึกฟ้า)', type: 'teachers', id: 'office', names: ['ครูแจง', 'ครูแต๋น', 'ครูดล', 'ครูจ๊ะ', 'ทะเบียน · เบิ้ม', 'ทะเบียน · บิ๊ก'] },
+        room(7.8, 'thai1', 'ห้องภาษาไทย ครูแต๋น'), room(7.8, 'thai2', 'ห้องภาษาไทย ครูดล')],
+      [room(10.6, 'thai3', 'ห้องภาษาไทย ครูจ๊ะ'), room(10.6, 'health', 'ห้องสุขศึกษา ครูปอ'), room(10.6, 'social1', 'ห้องสังคมศึกษา ครูธง')],
+      [room(10.6, 'social2', 'ห้องสังคมศึกษา ครูบุ๋ม'), room(10.6, 'eng4', 'ห้องภาษาอังกฤษ ครูแจง'), { w: 10.6, name: 'ห้องเก็บของ', type: 'store', id: 'supply' }]
     ]
   });
   // the long single-storey block behind it: toilets that have been closed for years (user)
   oldToilet(B, { id: 'b3', name: 'ห้องน้ำร้าง', ...P.oldWc, w: 35, d: 11 });
-  // อาคารการงาน (user): the green single-storey block beside the entrance drive
+  // อาคารการงาน (user): the green single-storey block beside the entrance drive; its
+  // rooms are listed from the right as you face it
+  const work = (n) => ({ w: 10, name: 'ห้องการงานอาชีพ ' + n, type: 'workshop', id: 'career' + n });
   const ws = classroomBlock(B, {
     id: 'b4', name: 'อาคารการงาน', ...P.workshop, floors: 1, wall: 'lime', roofMat: MT.roofGray, colMat: MT.green,
-    rooms: [[{ w: 10, name: 'ห้องเกษตร', type: 'workshop', id: 'agri' }, { w: 10, name: 'ห้องงานช่าง', type: 'workshop', id: 'shop1' }, { w: 10, name: 'ห้องลูกเสือ', type: 'class', id: 'scout' }, { w: 8, name: 'ห้องน้ำครู', type: 'toilet', id: 'toiletT' }, { w: 10, name: 'ห้องคหกรรม', type: 'workshop', id: 'home-ec' }, { w: 8, name: 'สหกรณ์โรงเรียน', type: 'shop', id: 'coop' }]]
+    rooms: [[{ w: 10, name: 'ห้องการงาน ครูศรีธรรมโศกราช', type: 'workshop', id: 'home-ec', own: true }, { w: 8, name: 'ห้องพักครู', label: 'ห้องพักครู (ตึกการงาน)', type: 'office', id: 'staff4', names: ['ครูศรีธรรมฯ', 'ครูเอฟ', 'ครูออย'] },
+      { w: 10, name: 'ห้องชกมวย ครูปอ', type: 'boxing', id: 'boxing' }, { w: 8, name: 'ห้องเก็บอุปกรณ์กีฬา', type: 'sports', id: 'sports' }, work(1), work(2)]]
   });
   // โรงอาหาร: the old blue building beside the futsal court (user), level with
   // the road: blue back wall with doors, asbestos roof
@@ -458,6 +468,8 @@ export function buildCampus(scene) {
   dirtyToilet(B, { id: 'backwc', name: 'ห้องน้ำข้างโรงยิม', ...P.backWc });
   petanqueGround(B, P.petanque);
   oldSalas(B, P.salas);
+  // four little salas in the gap between the gym and the white building (user)
+  const small = smallSalas(B, P.smallSalas);
   foldingChair(B, 26.8, 36.8, Math.PI - 0.15);
   // ศาลา: open sitting pavilion east of the plaza (what used to be drawn as toilets)
   openSala(B, { id: 'sala', name: 'ศาลา', ...P.sala, w: 12, d: 5, roofMat: MT.roofRed, table: true });
@@ -715,7 +727,7 @@ export function buildCampus(scene) {
   veg.build(scene);
 
   // -------------------------------------------------- outdoor nav -------
-  buildOutdoorNav(world, { main, admin, ws, deputy, canteen, dome, ringNodes, gIn, gOut });
+  buildOutdoorNav(world, { main, admin, ws, deputy, canteen, dome, ringNodes, gIn, gOut, small });
 
   // ----------------------------------------- distant hills (Khao Luang) --
   buildHills(scene);
@@ -823,6 +835,12 @@ function buildOutdoorNav(world, h) {
   nav.chain(adm);
   nav.link(adm[0], id(16, -28)); nav.link(adm[2], id(30, -28)); nav.link(adm[3], id(42, -28)); nav.link(adm[4], id(42, -28));
   nav.link(adm[0], id(2, -28));
+  // the lane between the gym and the white building, past the four little salas
+  const gapX = 12.1, gz = [-60.6, ...h.small.map((q) => q.front), -39.4].sort((a, b) => a - b), gap = gz.map((z, i) => add('gap' + i, gapX, z));
+  nav.chain(gap);
+  h.small.forEach((q) => { const f = nav.add(P.smallSalas.x, 0, q.front, null, 'path'); nav.link(f, gap[gz.indexOf(q.front)]); nav.link(f, q.node); });
+  nav.link(gap[gap.length - 1], adm[0]);
+  if (h.admin.apron) nav.link(gap[gap.length - 1], h.admin.apron[h.admin.apron.length - 1]);
   // drop outdoor links that run through walls (e.g. a grid node inside the toilet block)
   const isPath = (n) => n.tag === 'path';
   // Can someone walk straight from A to B? Follow the ground: no ledge higher

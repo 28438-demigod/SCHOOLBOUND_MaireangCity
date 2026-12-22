@@ -192,7 +192,7 @@ export class Vehicles {
     this.add(new Vehicle('pickup', '#e8e8e8', 45, -61.4, Math.PI / 2));
     this.add(new Vehicle('pickup', '#7f8c8d', 46, -72, -Math.PI / 2));
     this.add(new Vehicle('bike', '#111', 89.6, 44.6, -Math.PI / 2)); // guard's bike, by the deputy's room
-    this.add(new Vehicle('bicycle', '#ffd21f', 74, 14, 0));    // near 3R station
+    this.add(new Vehicle('bicycle', '#ffd21f', 74.4, 16.2, 0));    // near 3R station, clear of the way in
     // traffic on the road (keeps left)
     const L = roadLength();
     this.roadMin = this.roadS(BOUNDS.x0 + 20); this.roadMax = this.roadS(BOUNDS.x1 - 20);

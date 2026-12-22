@@ -52,7 +52,7 @@ export class UI {
   }
 
   // ------------------------------------------------------- list menu --
-  menu({ title, sub = '', items, onClose, footer = '', name = 'menu' }) {
+  menu({ title, sub = '', items, onClose, footer = '', name = 'menu', start = 0, onFocus = null }) {
     const node = el('div', 'menu');
     node.appendChild(el('div', 'mhead', title));
     if (sub) node.appendChild(el('div', 'msub', sub));
@@ -64,7 +64,7 @@ export class UI {
     closeBtn.style.margin = '6px 16px 12px';
     closeBtn.onclick = () => { G.audio.back(); this.close(); };
     node.appendChild(closeBtn);
-    let sel = 0;
+    let sel = start, seen = start;
     const rows = items.map((it, i) => {
       const r = el('div', 'mitem' + (it.disabled ? ' dis' : ''), `<span>${it.label}</span>${it.price != null ? `<span class="price">${it.price === 0 ? 'ฟรี' : fmtMoney(it.price)}</span>` : it.right ? `<span class="price">${it.right}</span>` : ''}`);
       r.onclick = () => { if (sel === i) activate(); else { sel = i; render(); G.audio.click(); } };
@@ -75,6 +75,8 @@ export class UI {
       rows.forEach((r, i) => r.classList.toggle('sel', i === sel));
       desc.innerHTML = items[sel] ? (items[sel].desc || '') : '';
       rows[sel] && rows[sel].scrollIntoView({ block: 'nearest' });
+      if (onFocus && sel !== seen) onFocus(items[sel]);
+      seen = sel;
     };
     const activate = () => {
       const it = items[sel];
@@ -337,7 +339,7 @@ export class UI {
           const now = c.phase().id === p.id;
           rows.push({ html: `${now ? '▶ ' : ''}<b>คาบ ${p.period}</b> ${fmtTime(p.start)}–${fmtTime(p.end)}<br>${subj} · ${rn}`, onClick: () => { const r = G.world.rooms.get(room); if (r) { G.hud.waypoint = { x: r.center[0], z: r.center[2], y: r.center[1] }; G.hud.routeT = 0; } } });
         });
-        rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.4/1 (อาคาร 1 ชั้น 1)<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
+        rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.4/1 (อาคารขาว ชั้น 3)<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
         list('ตารางเรียน', rows);
       } else if (id === 'stats') {
         const s = G.state, st = s.stats, gr = s.grades;

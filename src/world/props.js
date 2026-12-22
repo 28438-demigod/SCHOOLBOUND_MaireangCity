@@ -85,6 +85,7 @@ export function initMaterials() {
     orange: M('orange', { color: 0xe67e22 }),
     blue: M('blue', { color: 0x1d3fa8 }),
     yellow: M('yellow', { color: 0xffd21f }),
+    bronze: M('bronze', { color: 0xb8723a, rough: 0.35, metal: 0.9 }),
     gold: M('gold', { color: 0xe8b630, emissive: 0x3a2800, emissiveIntensity: 0.25, rough: 0.28, metal: 1 }),
     greenDark: M('greenDark', { color: 0x1f6d3a }),
     teal: M('teal', { color: 0x2c8f84 }),
@@ -94,6 +95,7 @@ export function initMaterials() {
     whiteboard: M('whiteboard', { map: T.blackboard(['คณิตศาสตร์  x² + 2x + 1 = 0', 'วิทยาศาสตร์  F = ma', 'English: Where is the canteen?'], false) }),
     books: M('books', { map: T.books() }),
     screen: M('screen', { color: 0x1b2b44, emissive: 0x1d4f8a, emissiveIntensity: 0.6, rough: 0.15 }),
+    mirror: M('mirror', { color: 0xd3e2ea, rough: 0.04, metal: 0.95, envI: 1.7 }),
     glass: M('glass', { color: 0x9fc3d8, transparent: true, opacity: 0.35, rough: 0.05, envI: 1.5 }),
     glassDoor: M('glassDoor', { color: 0x9fbfd4, emissive: 0x2f5f86, emissiveIntensity: 0.25, rough: 0.08, envI: 1.6 }),
     bark: M('barkProp', { map: T.bark(), tile: [1, 2], normalMap: normalOf(T.bark(), 3) }),
@@ -400,6 +402,31 @@ export function picnicTable(B, x, y, z, rot = 0) {
     part(B, MT.black, x, z, rot, s * 0.75, y + 0.21, -s * 0.6, 0.05, 0.42, 0.05);
   }
   B.collider(x, y + 0.4, z, 1.8, 0.8, 1.5, { rot, tag: 'furn' });
+}
+// A plain wooden table (ใต้อาคารขาว, user)
+export function woodTable(B, x, y, z, rot = 0, len = 2.2, w = 0.8) {
+  part(B, MT.wood, x, z, rot, 0, y + 0.73, 0, len, 0.06, w, { cast: true });
+  for (const s of [-1, 1]) {
+    part(B, MT.woodDark, x, z, rot, s * (len / 2 - 0.25), y + 0.35, 0, 0.08, 0.7, w - 0.16);
+    part(B, MT.woodDark, x, z, rot, s * (len / 2 - 0.25), y + 0.04, 0, 0.12, 0.08, w - 0.04);
+  }
+  part(B, MT.woodDark, x, z, rot, 0, y + 0.3, 0, len - 0.5, 0.08, 0.05);
+  B.collider(x, y + 0.38, z, len, 0.76, w, { rot, tag: 'furn' });
+}
+// a punch bag on a chain from the ceiling
+export function punchBag(B, x, y, z, ceil, color = MT.red) {
+  B.cylinder(MT.steel, x, (y + 1.65 + ceil) / 2, z, 0.015, 0.015, ceil - y - 1.65, 5);
+  B.cylinder(MT.black, x, y + 1.6, z, 0.17, 0.19, 0.1, 14);
+  B.cylinder(color, x, y + 1.05, z, 0.19, 0.19, 1.0, 14, { cast: true });
+  B.cylinder(MT.black, x, y + 0.52, z, 0.19, 0.17, 0.06, 14);
+  B.collider(x, y + 1.05, z, 0.34, 1.1, 0.34, { walkable: false });
+}
+// One athlete's poster (the picture is painted from the game's own figure, see
+// world/posters.js) in a thin frame; (x, y, z) is its middle, against a wall.
+export function medalPoster(B, x, y, z, rot, tex, w = 0.92, h = 1.3) {
+  part(B, MT.gold, x, z, rot, 0, y, 0.008, w + 0.06, h + 0.06, 0.016);
+  const [dx, dz] = rotXZ(0, 0.022, rot);
+  B.plane(texMat('medal' + tex.uuid, tex), x + dx, y, z + dz, w, h, { rot });
 }
 export function goal(B, x, y, z, rot = 0, w = 5, h = 2.1) {
   part(B, MT.white, x, z, rot, -w / 2, y + h / 2, 0, 0.1, h, 0.1, { collide: 'wall', cast: true });

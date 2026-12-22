@@ -7,9 +7,11 @@ import { hipRoofGeo, gableRoofGeo, thaiRoofGeo, beamGeo } from './builder.js';
 import {
   MT, signMat, texMat, studentDesk, teacherDesk, officeDesk, shelf, cabinet, canteenTable, stall,
   bed, sink, toiletStalls, labBench, computerDesk, fridge, productShelf, sofaSet, ceilingFan, flagStand,
-  pottedPlant, bench, waterCooler, bulletinBoard, trashBins, shoeRack, goal
+  pottedPlant, bench, waterCooler, bulletinBoard, trashBins, shoeRack, goal, woodTable, punchBag, medalPoster
 } from './props.js';
 import { T } from './textures.js';
+import { posterTexture } from './posters.js';
+import { ATHLETES } from '../entities/cast.js';
 
 const WALLS = {
   lime: ['limeWin', 'limePlain', 'limeVent'],
@@ -34,7 +36,7 @@ export function classroomBlock(B, spec) {
   // `ownWidths`: every floor divided its own way (same total); the columns
   // follow the floor with the most rooms
   const widthsAt = (L) => (spec.ownWidths ? spec.rooms[L].map((r) => r.w) : widths);
-  const colW = spec.ownWidths ? spec.rooms.reduce((a, b) => (b.length > a.length ? b : a)).map((r) => r.w) : widths;
+  const colW = spec.colW ? spec.colW : spec.ownWidths ? spec.rooms.reduce((a, b) => (b.length > a.length ? b : a)).map((r) => r.w) : widths;
   const roomsLen = widths.reduce((a, b) => a + b, 0);
   const sL = spec.stairs && spec.stairs.left ? stairW : 0;
   const sR = spec.stairs && spec.stairs.right ? stairW : 0;
@@ -130,29 +132,33 @@ export function classroomBlock(B, spec) {
       }
       if (room.type === 'under') {
         // open ground under a building on columns; `benches`: rows of them, facing the front
-        const last = i === rooms.length - 1;
-        for (const px of last ? [rx0, cx, rx1 - 0.18] : [rx0, cx]) B.box(mCol, px, y0 + wallH / 2, zBack - 0.18, 0.36, wallH, 0.36, { collide: 'wall', cast: true });
-        for (const px of last ? [cx, rx1 - 0.15] : [cx]) B.box(mPlain, px, y0 + wallH - 0.2, cz, 0.3, 0.4, roomD);
+        const last = i === rooms.length - 1, end = last && !sR;
+        for (const px of end ? [rx0, cx, rx1 - 0.18] : [rx0, cx]) B.box(mCol, px, y0 + wallH / 2, zBack - 0.18, 0.36, wallH, 0.36, { collide: 'wall', cast: true });
+        for (const px of end ? [cx, rx1 - 0.15] : [cx]) B.box(mPlain, px, y0 + wallH - 0.2, cz, 0.3, 0.4, roomD);
+        if (last && sR) B.box(mPlain, rx1, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
         B.box(mPlain, cx, y0 + wallH - 0.22, zBack - 0.15, w, 0.44, 0.3);
         if (i === 0 && sL) B.box(mPlain, rx0, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' }); // (the side of the stairs)
         else B.box(mPlain, rx0, y0 + wallH - 0.2, cz, 0.3, 0.4, roomD);
         const at = (lx, lz) => { const [x, , z] = B.toWorld(lx, 0, lz); return nav.addAt(x, y0 + B.frameGround(), z, null, 'corr'); };
-        const px = rx0 + 2.4, pc = at(px, zFront + corW / 2 + 0.2), pm = at(px, cz);
+        const px = rx0 + (room.tables || room.stage ? 1.5 : 2.4), pc = at(px, zFront + corW / 2 + 0.2), pm = at(px, cz);
         const [bx, , bz] = B.toWorld(px, 0, zBack + 1.6), [ax, , az] = B.toWorld(px, 0, zFront - 1.6);
         const pb = nav.add(bx, 0, bz, null, 'apron'), pa = nav.add(ax, 0, az, null, 'apron');
         nav.chain([pa, pc, pm, pb]);
         corrNodes.push({ x: px, id: pc });
         apron.push({ x: px, id: pa });
-        if (room.benches) {
+        if (room.stage) hallStage(B, rx1, y0, zf, zBack, wallH, mPlain);
+        if (room.tables) { // wooden tables, each with a bench on either side
           const rec = {
             id: `${spec.id}-under${i}`, name: 'ใต้' + spec.name, label: 'ใต้' + spec.name, type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: { corr: pc, door: pc, center: pm },
             bounds: { x: 0, z: 0, hx: w / 2 - 0.1, hz: roomD / 2 - 0.1, rot: spec.rot, y0: y0 + B.frameGround(), y1: y0 + wallH + B.frameGround() }, center: B.toWorld(px, y0, cz)
           };
           [rec.bounds.x, , rec.bounds.z] = B.toWorld(cx, 0, cz);
-          for (let k = 0; k < 4; k++) {
-            const lz = zf + 1.1 + k * 1.65;
-            bench(B, rx0 + 5.8, y0, lz, 0, 3.0);
-            for (const q of [-0.9, 0, 0.9]) rec.seats.push(seatRecord(B, rx0 + 5.8 + q, y0, lz, Math.PI));
+          for (const lx of [rx0 + 4.4, rx0 + 8.2]) for (const lz of [zf + 1.9, zf + 5.1]) {
+            woodTable(B, lx, y0, lz, 0, 2.2);
+            for (const s of [-1, 1]) {
+              bench(B, lx, y0, lz + s * 0.8, 0, 2.1);
+              for (const q of [-0.5, 0.5]) rec.seats.push(seatRecord(B, lx + q, y0, lz + s * 0.8, s > 0 ? Math.PI : 0));
+            }
           }
           world.rooms.set(rec.id, rec);
         }
@@ -170,22 +176,26 @@ export function classroomBlock(B, spec) {
         const pm = nav.addAt(mx, y0 + B.frameGround(), mz, null, 'corr');
         const [bx, , bz] = B.toWorld(cx, 0, zBack + 1.6);
         const pb = nav.add(bx, 0, bz, null, 'apron');
-        nav.chain([pc, pm, pb]);
+        const [ax, , az] = B.toWorld(cx, 0, zFront - 1.6), pa = nav.add(ax, 0, az, null, 'apron');
+        nav.chain([pa, pc, pm, pb]);
         corrNodes.push({ x: cx, id: pc });
+        apron.push({ x: cx, id: pa });
         if (!bld.passages) bld.passages = [];
         bld.passages.push({ rx0, rx1, L, back: pb });
         rx0 = rx1;
         return;
       }
-      const doorX0 = rx1 - 1.5, doorX1 = rx1 - 0.4, doorC = (doorX0 + doorX1) / 2;
-      // front wall (corridor side) with door gap
-      const fz = zf + 0.075;
-      const lenA = doorX0 - rx0;
-      const nWin = Math.max(1, Math.round(lenA / 3.2));
-      B.box(room.type === 'toilet' ? mPlain : mWin, (rx0 + doorX0) / 2, y0 + wallH / 2, fz, lenA, wallH, 0.15, { collide: 'wall', uv: [lenA / nWin, 3.2] });
-      B.box(mPlain, (doorX1 + rx1) / 2, y0 + wallH / 2, fz, rx1 - doorX1, wallH, 0.15, { collide: 'wall' });
-      B.box(mPlain, doorC, y0 + 2.25 + (wallH - 2.25) / 2, fz, doorX1 - doorX0, wallH - 2.25, 0.15, { collide: 'wall' });
-      B.box(MT.woodDark, doorC, y0 + 2.2, fz, doorX1 - doorX0 + 0.1, 0.1, 0.2);
+      // front wall (corridor side) with its door, or doors (`doors`: metres from the left end)
+      const fz = zf + 0.075, doors = (room.doors || [w - 1.5]).map((q) => rx0 + q), doorX0 = doors[0], doorX1 = doorX0 + 1.1, doorC = doorX0 + 0.55;
+      for (let k = 0; k <= doors.length; k++) {
+        const a = k ? doors[k - 1] + 1.1 : rx0, b = k < doors.length ? doors[k] : rx1, len = b - a, nWin = Math.max(1, Math.round(len / 3.2));
+        const win = len > 1.6 && room.type !== 'toilet';
+        B.box(win ? mWin : mPlain, (a + b) / 2, y0 + wallH / 2, fz, len, wallH, 0.15, win ? { collide: 'wall', uv: [len / nWin, 3.2] } : { collide: 'wall' });
+      }
+      for (const q of doors) {
+        B.box(mPlain, q + 0.55, y0 + 2.25 + (wallH - 2.25) / 2, fz, 1.1, wallH - 2.25, 0.15, { collide: 'wall' });
+        B.box(MT.woodDark, q + 0.55, y0 + 2.2, fz, 1.2, 0.1, 0.2);
+      }
       // back wall (exterior)
       const nB = Math.max(1, Math.round(w / 3.4));
       B.box(room.type === 'toilet' ? mVent : mWin, cx, y0 + wallH / 2, zBack - 0.075, w, wallH, 0.15, { collide: 'wall', uv: [w / nB, 3.2] });
@@ -218,6 +228,13 @@ export function classroomBlock(B, spec) {
       nav.chain([cn, di, rc]);
       rec.nodes = { corr: cn, door: di, center: rc };
       corrNodes.push({ x: doorC, id: cn });
+      if (doors[1] != null) { // a second door: along the free strip behind the front wall to the first
+        const at = (lx, lz, tag) => { const [x, , z] = B.toWorld(lx, 0, lz); return nav.addAt(x, y0 + B.frameGround(), z, null, tag); };
+        const c2 = at(doors[1] + 0.55, zFront + corW / 2 + 0.2, 'corr'), d2 = at(doors[1] + 0.55, zf + 0.9, 'door');
+        nav.link(c2, d2); nav.link(d2, di);
+        corrNodes.push({ x: doors[1] + 0.55, id: c2 });
+        for (const s of rec.seats) if (s.far) s.node = d2;
+      }
       if (L === 0) {
         const [ax, , az] = B.toWorld(doorC, 0, zFront - 1.6);
         const an = nav.add(ax, 0, az, null, 'apron');
@@ -373,6 +390,34 @@ export function classroomBlock(B, spec) {
   return bld;
 }
 
+// The stage at the closed end of an open ground floor (ใต้อาคารศรีธรรมโศก, user):
+// a wooden platform with steps, a curtain behind it, a lectern and loudspeakers.
+function hallStage(B, x1, y0, zf, zBack, wallH, mWall) {
+  const cz = (zf + zBack) / 2, d = zBack - zf - 0.7, w = 4.6, top = 0.75, cx = x1 - 0.25 - w / 2, x0 = cx - w / 2;
+  B.box(mWall, x1 - 0.1, y0 + wallH / 2, cz, 0.2, wallH, zBack - zf, { collide: 'wall' });
+  B.box(MT.woodDark, cx, y0 + top / 2, cz, w, top, d, { collide: true, tag: 'floor', cast: true });
+  B.box(MT.wood, cx, y0 + top + 0.01, cz, w + 0.06, 0.03, d + 0.06, { cast: false });
+  B.box(MT.yellowPlain, x0 - 0.015, y0 + top - 0.12, cz, 0.03, 0.14, d);
+  for (const q of [-1, 1]) for (let s = 0; s < 2; s++) { // steps at both ends of the front edge
+    const h = (s + 1) * top / 3;
+    B.box(MT.wood, x0 - 0.45 + s * 0.3, y0 + h / 2, cz + q * (d / 2 - 0.75), 0.3, h, 1.3, { collide: true, tag: 'stair' });
+  }
+  B.box(MT.curtain, x1 - 0.27, y0 + top + 1.12, cz, 0.08, 2.2, d - 0.2);
+  B.box(MT.gold, x1 - 0.3, y0 + top + 2.26, cz, 0.12, 0.1, d - 0.1);
+  B.plane(signMat('โรงเรียนไม้เรียงประชาสรรค์', { bg: '#1338a8', fg: '#ffd21f', w: 1024, h: 128, border: '#ffd21f' }), x1 - 0.33, y0 + top + 1.75, cz, 4.4, 0.55, { rot: -Math.PI / 2 });
+  B.plane(MT.emblem, x1 - 0.33, y0 + top + 1.0, cz, 0.8, 0.8, { rot: -Math.PI / 2 });
+  // lectern, microphone, loudspeakers, flag
+  const lz = cz - d / 2 + 1.1, lx = x0 + 0.9;
+  B.box(MT.woodDark, lx, y0 + top + 0.55, lz, 0.42, 1.1, 0.6, { collide: true });
+  B.box(MT.wood, lx, y0 + top + 1.12, lz, 0.5, 0.04, 0.7);
+  B.cylinder(MT.black, lx - 0.1, y0 + top + 1.28, lz, 0.01, 0.01, 0.28, 6); B.cylinder(MT.black, lx - 0.1, y0 + top + 1.44, lz, 0.03, 0.025, 0.07, 8);
+  for (const q of [-1, 1]) {
+    B.box(MT.black, x0 + 0.35, y0 + top + 0.5, cz + q * (d / 2 - 0.35), 0.4, 1.0, 0.45, { collide: true });
+    for (const k of [0.3, 0.7]) B.geo(MT.darkGray, new THREE.CircleGeometry(k > 0.5 ? 0.1 : 0.16, 14), { lx: x0 + 0.145, ly: y0 + top + k, lz: cz + q * (d / 2 - 0.35), rot: -Math.PI / 2 });
+  }
+  flagStand(B, x1 - 0.7, y0 + top, cz + d / 2 - 0.9, -Math.PI / 2);
+}
+
 // The toilet behind an open flight of stairs (อาคาร 1, user's photo): a wall of
 // vent blocks set back from the front, door on the open ground beside it.
 function stairToilet(B, spec, bld, b, { y0, wallH, zL, zBack, mPlain, mVent }) {
@@ -421,7 +466,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     if (room.own) { officeDesk(B, rx0 + 1.4, y0, cz + 1.6, Math.PI / 2); rec.desk = seatRecord(B, rx0 + 0.75, y0, cz + 1.6, Math.PI / 2); }
     else teacherDesk(B, rx0 + 1.4, y0, cz + 1.6, Math.PI / 2);
     rec.teacher = seatRecord(B, rx0 + 1.2, y0, cz, Math.PI / 2);
-    const rows = Math.max(3, Math.floor((rx1 - rx0 - 2.6) / 0.95));
+    const rows = Math.min(6, Math.max(3, Math.floor((rx1 - rx0 - 2.6) / 0.95)));
     for (let r = 0; r < rows; r++) for (let c = 0; c < 5; c++) {
       const dx = rx0 + 2.6 + r * 0.95, dz = zf + 1.0 + c * 1.25;
       if (dz > zBack - 0.6 || (c === 0 && dx > rx1 - 1.5)) continue; // (keep the doorway clear)
@@ -429,20 +474,23 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
       rec.seats.push(seatRecord(B, dx + 0.48, y0, dz, -Math.PI / 2));
     }
     // timetable + poster on back partition
-    B.plane(texMat('tt', T.poster('ตารางเรียน', '#7ed957', ['คาบ 1  08:20', 'คาบ 2  09:10', 'คาบ 3  10:10', 'คาบ 4  11:00', 'พักเที่ยง 11:50'])), rx1 - 0.09, y0 + 1.6, cz, 0.9, 1.25, { rot: -Math.PI / 2 });
+    if (room.medals) medalWall(B, rx0, rx1, y0, zf, zBack);
+    else if (room.art) artCorner(B, rx1, y0, zf, zBack);
+    else B.plane(texMat('tt', T.poster('ตารางเรียน', '#7ed957', ['คาบ 1  08:20', 'คาบ 2  09:10', 'คาบ 3  10:10', 'คาบ 4  11:00', 'พักเที่ยง 11:50'])), rx1 - 0.09, y0 + 1.6, cz, 0.9, 1.25, { rot: -Math.PI / 2 });
     fans();
   } else if (type === 'office' || type === 'teachers') {
     const n = type === 'teachers' ? 6 : 4;
-    const cols = rx1 - rx0 < 7.4 ? 2 : 3;
+    const cols = rx1 - rx0 < 7.4 ? 2 : 3, gap = Math.min(2.9, Math.max(2.2, (rx1 - rx0 - 2.6) / cols));
     for (let i = 0; i < Math.min(n, cols * 2); i++) {
-      const dx = rx0 + 1.4 + (i % cols) * 2.2, dz = zf + 1.6 + Math.floor(i / cols) * (zBack - zf > 8.5 ? 3.8 : 2.6);
+      const dx = rx0 + 1.4 + (i % cols) * gap, dz = zf + 1.6 + Math.floor(i / cols) * (zBack - zf > 8.5 ? 3.8 : 2.6);
       officeDesk(B, dx, y0, dz, Math.PI);
       rec.seats.push(seatRecord(B, dx, y0, dz + 0.65, Math.PI));
+      if (room.names && room.names[i]) B.plane(signMat(room.names[i], { bg: '#1338a8', fg: '#fff', w: 256, h: 64, border: '#ffd21f' }), dx, y0 + 0.58, dz - 0.34, 0.72, 0.18, { rot: Math.PI });
     }
     cabinet(B, rx1 - 0.5, y0, zBack - 0.5, Math.PI);
     cabinet(B, rx1 - 1.5, y0, zBack - 0.5, Math.PI);
     shelf(B, rx0 + 1.2, y0, zBack - 0.3, Math.PI, 2, 2);
-    pottedPlant(B, rx1 - 0.5, y0, zf + 0.6);
+    pottedPlant(B, rx1 - 0.5, y0, cz); // (clear of the door)
     fans();
   } else if (type === 'director') {
     officeDesk(B, cx, y0, zBack - 1.6, 0);
@@ -457,14 +505,11 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     B.plane(MT.emblem, cx, y0 + 2.3, zBack - 0.09, 0.9, 0.9, { rot: Math.PI });
     cabinet(B, rx1 - 0.35, y0, cz + 0.5, -Math.PI / 2); // against the side wall, clear of the door
     fans();
-  } else if (type === 'discipline') {
-    officeDesk(B, cx, y0, zBack - 1.8, 0, false);
-    rec.seats.push(seatRecord(B, cx, y0, zBack - 1.2, Math.PI));
-    bench(B, cx, y0, zf + 1.4, 0, 2.4);
-    B.plane(texMat('rules', T.poster('กฎระเบียบ ม.ป.', '#e5383b', ['แต่งกายให้ถูกระเบียบ', 'ไม่ขับรถในโรงเรียน', 'ไม่หนีเรียน', 'เคารพครู', 'รักษาความสะอาด'])), cx, y0 + 1.6, zBack - 0.09, 1.2, 1.7, { rot: Math.PI });
-    fans();
   } else if (type === 'library') {
-    for (let i = 0; i < Math.floor((rx1 - rx0 - 0.6) / 2.1); i++) shelf(B, rx0 + 1.3 + i * 2.1, y0, zBack - 0.3, Math.PI, 2, 2.1);
+    // the first 16 m are the reading room; a longer library goes on past them (below)
+    const all = rx1, cx = Math.min((rx0 + rx1) / 2, rx0 + 8);
+    rx1 = Math.min(rx1, rx0 + 16);
+    for (let i = 0; i < Math.floor((all - rx0 - 0.6) / 2.1); i++) shelf(B, rx0 + 1.3 + i * 2.1, y0, zBack - 0.3, Math.PI, 2, 2.1);
     shelf(B, rx0 + 0.3, y0, cz, Math.PI / 2, 3, 2.1);
     for (let i = 0; i < 2; i++) {
       const tx = cx - 1.5 + i * 3, tz = cz - 0.4;
@@ -484,11 +529,13 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
       B.plane(signMat('บรรณารักษ์', { bg: '#1b2a6b', fg: '#fff', w: 320, h: 80, border: '#e6e6f0' }), rx1 - 2.4, y0 + 0.5, zBack - 2.63, 0.9, 0.22, { rot: Math.PI });
       rec.desk = seatRecord(B, rx1 - 2.4, y0, zBack - 1.65, Math.PI);
     }
+    if (all - rx1 > 14) libraryWing(B, rec, rx1, all, y0, zf, zBack, ceil);
     B.plane(signMat('เงียบ ๆ นะ', { bg: '#fff', fg: '#c0392b', w: 256, h: 96 }), cx, y0 + 2.4, zBack - 0.09, 1.0, 0.36, { rot: Math.PI });
-    fans();
+    for (let x = rx0 + 4; x < all; x += 8) ceilingFan(B, x, ceil, cz);
   } else if (type === 'lab') {
-    for (let i = 0; i < 3; i++) labBench(B, rx0 + 2.2 + i * 2.2, y0, cz, Math.PI / 2, 3);
-    for (const dz of [0, -1, 1]) for (let i = 0; i < 3; i++) {
+    const nb = rx1 - rx0 > 10 ? 4 : 3;
+    for (let i = 0; i < nb; i++) labBench(B, rx0 + 2.2 + i * 2.2, y0, cz, Math.PI / 2, 3);
+    for (const dz of [0, -1, 1]) for (let i = 0; i < nb; i++) {
       const sx = rx0 + 2.2 + i * 2.2 + 0.85;
       rec.seats.push(seatRecord(B, sx, y0, cz + dz, -Math.PI / 2));
       B.cylinder(MT.wood, sx, y0 + 0.21, cz + dz, 0.16, 0.17, 0.42, 10);
@@ -496,6 +543,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     rec.teacher = seatRecord(B, rx0 + 0.8, y0, cz, Math.PI / 2);
     if (room.own) { officeDesk(B, rx0 + 1.4, y0, cz + 2.6, Math.PI / 2, false); rec.desk = seatRecord(B, rx0 + 0.75, y0, cz + 2.6, Math.PI / 2); }
     cabinet(B, rx1 - 0.5, y0, zBack - 0.5, Math.PI);
+    if (room.physics) physicsBench(B, rx1, y0, cz);
     B.box(MT.white, rx0 + 0.1, y0 + 1.55, cz, 0.06, 1.2, 3.6);
     B.plane(MT.whiteboard, rx0 + 0.14, y0 + 1.55, cz, 3.4, 1.1, { rot: Math.PI / 2 });
     fans();
@@ -551,26 +599,136 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
   } else if (type === 'toilet') {
     toiletStalls(B, cx, y0, zBack - 0.95, Math.PI, Math.max(2, Math.floor((rx1 - rx0 - 0.6) / 1.1)));
     sink(B, cx, y0, zf + 0.6, Math.PI, 3);
-  } else if (type === 'shop') {
-    B.box(MT.wood, cx, y0 + 0.5, zf + 1.6, rx1 - rx0 - 1.6, 1.0, 0.7, { collide: true });
-    productShelf(B, cx - 1.6, y0, zBack - 0.4, Math.PI);
-    productShelf(B, cx + 0.6, y0, zBack - 0.4, Math.PI);
-    fridge(B, rx1 - 0.6, y0, zBack - 0.6, Math.PI);
-    rec.seats.push(seatRecord(B, cx, y0, zf + 2.4, Math.PI));
-    fans();
   } else if (type === 'workshop') {
-    for (let i = 0; i < 2; i++) {
-      B.box(MT.wood, cx - 1.6 + i * 3.2, y0 + 0.85, cz, 2.4, 0.08, 1.2, { collide: true });
-      B.box(MT.metal, cx - 1.6 + i * 3.2, y0 + 0.42, cz, 2.2, 0.84, 1.0);
-      rec.seats.push(seatRecord(B, cx - 1.6 + i * 3.2, y0, cz - 0.9, 0));
+    // work tables with stools, a vice and tools; the teacher stands in front
+    for (let i = 0; i < 3; i++) {
+      const tx = cx + (i - 1) * 3.0;
+      B.box(MT.wood, tx, y0 + 0.75, cz + 0.5, 2.1, 0.08, 1.1, { cast: true });
+      B.box(MT.metal, tx, y0 + 0.36, cz + 0.5, 1.9, 0.72, 0.9);
+      B.collider(tx, y0 + 0.4, cz + 0.5, 2.1, 0.8, 1.1, { tag: 'furn' });
+      B.box(MT.steel, tx + 0.75, y0 + 0.87, cz + 0.2, 0.2, 0.16, 0.14); B.box(MT.red, tx - 0.3, y0 + 0.83, cz + 0.6, 0.34, 0.08, 0.2);
+      for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) {
+        rec.seats.push(seatRecord(B, tx + q, y0, cz + 0.5 + s * 0.85, s > 0 ? Math.PI : 0));
+        B.cylinder(MT.wood, tx + q, y0 + 0.21, cz + 0.5 + s * 0.85, 0.16, 0.18, 0.42, 10);
+      }
     }
+    rec.teacher = seatRecord(B, cx - 1.5, y0, zf + 1.1, 0);
     shelf(B, rx0 + 1.3, y0, zBack - 0.3, Math.PI, 2, 1.8);
+    fans();
+  } else if (type === 'boxing') {
+    // ห้องชกมวย: a low ring with ropes, open at the corner by the door; bags along the back
+    const rw = 4.4, x = rx0 + 0.7 + rw / 2, z = zf + 1.5 + rw / 2, top = 0.3;
+    B.box(MT.black, x, y0 + top / 2, z, rw, top, rw, { collide: true, tag: 'floor' });
+    B.box(MT.blue, x, y0 + top + 0.008, z, rw - 0.5, 0.016, rw - 0.5);
+    B.plane(MT.emblem, x, y0 + top + 0.02, z, 1.4, 1.4, { flat: true });
+    const q = rw / 2 - 0.18;
+    for (const [sx, sz, m] of [[-1, -1, MT.red], [1, 1, MT.blue], [-1, 1, MT.white], [1, -1, MT.white]]) {
+      B.box(m, x + sx * q, y0 + top + 0.62, z + sz * q, 0.12, 1.24, 0.12, { collide: 'wall', cast: true });
+      B.box(m, x + sx * (q - 0.09), y0 + top + 0.75, z + sz * (q - 0.09), 0.1, 0.8, 0.22, { rot: sx * sz * Math.PI / 4 });
+    }
+    for (const [dx, dz, lx, lz] of [[0, -q, 2 * q, 0], [0, q, 2 * q, 0], [-q, 0, 0, 2 * q], [q, -0.55, 0, 2 * q - 1.1]]) {
+      const w = lx || 0.035, d = lz || 0.035;
+      [0.42, 0.78, 1.14].forEach((h, i) => B.box([MT.red, MT.white, MT.blue][i], x + dx, y0 + top + h, z + dz, w, 0.035, d));
+      B.collider(x + dx, y0 + top + 0.6, z + dz, lx || 0.08, 1.2, lz || 0.08, { walkable: false });
+    }
+    punchBag(B, rx1 - 2.6, y0, zBack - 1.3, ceil); punchBag(B, rx1 - 1.1, y0, zBack - 1.3, ceil, MT.black);
+    bench(B, rx1 - 0.45, y0, zf + 3.4, Math.PI / 2, 2.4);
+    for (const dz of [-0.8, 0, 0.8]) rec.seats.push(seatRecord(B, rx1 - 0.45, y0, zf + 3.4 + dz, -Math.PI / 2));
+    // gloves on hooks over the bench
+    B.box(MT.wood, rx1 - 0.1, y0 + 1.75, zf + 3.4, 0.04, 0.12, 2.4);
+    for (let i = 0; i < 6; i++) { const m = i % 2 ? MT.blue : MT.red, gz = zf + 2.4 + i * 0.4; B.geo(m, new THREE.SphereGeometry(0.1, 10, 8).scale(0.75, 1.2, 1), { lx: rx1 - 0.18, ly: y0 + 1.55, lz: gz }); B.box(MT.white, rx1 - 0.18, y0 + 1.68, gz, 0.1, 0.05, 0.12); }
+    B.plane(texMat('box', T.poster('ห้องชกมวย', '#e5383b', ['ครูปอ', 'วอร์มก่อนชกทุกครั้ง', 'ใส่นวมเสมอ', 'เคารพคู่ซ้อม'])), rx0 + 0.09, y0 + 1.9, zBack - 1.3, 0.9, 1.25, { rot: Math.PI / 2 });
+    rec.teacher = seatRecord(B, rx1 - 1.9, y0, zf + 3.4, Math.PI / 2);
+    fans();
+  } else if (type === 'sports') {
+    // ห้องเก็บอุปกรณ์กีฬา: racks of balls, cones, hoops, mats, hurdles
+    const balls = [MT.orange, MT.white, MT.yellow, MT.blue];
+    for (const [lx, w] of [[rx0 + 1.5, 2.4], [rx0 + 4.2, 2.4]]) {
+      for (const h of [0.35, 0.95, 1.55]) {
+        B.box(MT.steel, lx, y0 + h, zBack - 0.45, w, 0.04, 0.5);
+        for (let i = 0; i < 8; i++) B.geo(balls[(i + Math.round(h * 2)) % 4], new THREE.SphereGeometry(0.115, 10, 8), { lx: lx - w / 2 + 0.17 + i * 0.295, ly: y0 + h + 0.135, lz: zBack - 0.45 });
+      }
+      for (const s of [-1, 1]) B.box(MT.metal, lx + s * w / 2, y0 + 0.95, zBack - 0.45, 0.04, 1.9, 0.5);
+      B.collider(lx, y0 + 0.95, zBack - 0.45, w, 1.9, 0.55, { tag: 'furn' });
+    }
+    for (let i = 0; i < 5; i++) { // cones and hoops against the left wall
+      B.cylinder(MT.orange, rx0 + 0.5, y0 + 0.02, zf + 1.4 + i * 0.5, 0.17, 0.17, 0.04, 10); B.cylinder(MT.orange, rx0 + 0.5, y0 + 0.2, zf + 1.4 + i * 0.5, 0.03, 0.13, 0.36, 10);
+      B.geo(balls[(i + 2) % 4], new THREE.TorusGeometry(0.42, 0.016, 6, 24).rotateY(Math.PI / 2), { lx: rx0 + 0.12 + i * 0.035, ly: y0 + 1.75, lz: zBack - 2.6 });
+    }
+    for (let i = 0; i < 4; i++) B.box(i % 2 ? MT.blue : MT.fabricBlue, rx1 - 1.1, y0 + 0.08 + i * 0.16, cz + 0.6, 1.9, 0.15, 1.3, i ? {} : { collide: true }); // gym mats
+    B.collider(rx1 - 1.1, y0 + 0.36, cz + 0.6, 1.9, 0.72, 1.3, { tag: 'furn' });
+    for (let i = 0; i < 3; i++) { // hurdles for the runners
+      const x = cx - 0.6 + i * 0.35, z = cz - 0.4;
+      B.box(i % 2 ? MT.white : MT.red, x, y0 + 0.82, z, 0.03, 0.1, 1.1); for (const s of [-1, 1]) B.box(MT.steel, x, y0 + 0.4, z + s * 0.5, 0.04, 0.8, 0.04);
+    }
+    B.collider(cx - 0.25, y0 + 0.43, cz - 0.4, 0.8, 0.86, 1.1, { tag: 'furn' });
+    B.plane(texMat('sport', T.poster('อุปกรณ์กีฬา', '#3aa655', ['ยืมแล้วคืนที่เดิม', 'นับให้ครบ', 'เก็บให้เรียบร้อย'])), rx1 - 0.09, y0 + 1.8, zBack - 1.0, 0.8, 1.1, { rot: -Math.PI / 2 });
     fans();
   } else if (type === 'store') {
     for (let i = 0; i < 6; i++) B.box(MT.wood, rx0 + 1 + (i % 3) * 1.1, y0 + 0.3 + Math.floor(i / 3) * 0.6, zBack - 0.8, 0.9, 0.55, 0.7, { collide: true });
   }
   if (room.ac) airCon(B, cx, ceil - 0.35, zBack - 0.15);
   rec.center = B.toWorld(cx, y0, cz);
+}
+
+// Every athlete who has won a medal, on the back wall of the room upstairs in the
+// white building (user), with the cups on a shelf under them.
+function medalWall(B, rx0, rx1, y0, zf, zBack) {
+  const x = rx1 - 0.08, n = ATHLETES.length, d = zBack - zf - 0.7, gap = d / n;
+  B.plane(signMat('นักกีฬาเหรียญรางวัล ม.ป.', { bg: '#7a1420', fg: '#ffd21f', w: 1024, h: 128, border: '#ffd21f' }), x - 0.02, y0 + 2.85, (zf + zBack) / 2, 4.6, 0.56, { rot: -Math.PI / 2 });
+  ATHLETES.forEach((o, i) => medalPoster(B, x, y0 + 1.86, zf + 0.5 + (i + 0.5) * gap, -Math.PI / 2, posterTexture(o)));
+  B.box(MT.woodDark, x - 0.16, y0 + 0.62, (zf + zBack) / 2 + 0.7, 0.32, 0.05, 4.4, { collide: true });
+  for (let i = 0; i < 9; i++) {
+    const z = (zf + zBack) / 2 - 1.2 + i * 0.47, m = [MT.gold, MT.steel, MT.gold, MT.bronze][i % 4], k = 0.8 + (i * 0.37) % 0.5;
+    B.box(MT.black, x - 0.16, y0 + 0.68, z, 0.12, 0.07, 0.12);
+    B.cylinder(m, x - 0.16, y0 + 0.715 + 0.07 * k, z, 0.02, 0.035, 0.14 * k, 8);
+    B.cylinder(m, x - 0.16, y0 + 0.715 + 0.2 * k, z, 0.075 * k, 0.03, 0.13 * k, 12);
+    for (const s of [-1, 1]) B.geo(m, new THREE.TorusGeometry(0.035 * k, 0.008, 5, 12).rotateY(Math.PI / 2), { lx: x - 0.16, ly: y0 + 0.715 + 0.21 * k, lz: z + s * 0.08 * k });
+  }
+}
+// ห้องศิลปะ: pictures on the back wall, two easels and pots of brushes
+function artCorner(B, rx1, y0, zf, zBack) {
+  for (let i = 0; i < 6; i++) B.plane(texMat('art' + i, T.painting(i)), rx1 - 0.09, y0 + (i % 2 ? 1.45 : 2.25), zf + 1.0 + Math.floor(i / 2) * 1.5, 1.05, 0.72, { rot: -Math.PI / 2 });
+  for (let i = 0; i < 2; i++) {
+    const x = rx1 - 1.0, z = zBack - 0.9 - i * 1.5;
+    for (const s of [-1, 1]) B.geo(MT.wood, beamGeo([x, y0, z + s * 0.32], [x + 0.18, y0 + 1.7, z], 0.035, 0.035), { lx: 0, ly: 0, lz: 0 });
+    B.geo(MT.wood, beamGeo([x + 0.55, y0, z], [x + 0.18, y0 + 1.65, z], 0.035, 0.035), { lx: 0, ly: 0, lz: 0 });
+    B.plane(texMat('art' + (i + 2), T.painting(i + 2)), x + 0.06, y0 + 1.2, z, 0.78, 0.56, { rot: -Math.PI / 2 });
+    B.collider(x + 0.25, y0 + 0.8, z, 0.6, 1.6, 0.65, { walkable: false });
+  }
+}
+// ห้องฟิสิกส์: a side table with a pendulum, a ramp with a trolley, weights and a globe
+function physicsBench(B, rx1, y0, cz) {
+  const x = rx1 - 0.45, z = cz - 0.4;
+  B.box(MT.wood, x, y0 + 0.78, z, 0.7, 0.05, 2.8, { collide: true });
+  for (const s of [-1, 1]) B.box(MT.metal, x, y0 + 0.38, z + s * 1.25, 0.6, 0.76, 0.05);
+  B.collider(x, y0 + 0.4, z, 0.7, 0.8, 2.8, { tag: 'furn' });
+  for (const s of [-1, 1]) B.box(MT.steel, x, y0 + 1.1, z - 0.95 + s * 0.24, 0.02, 0.6, 0.02);
+  B.box(MT.steel, x, y0 + 1.4, z - 0.95, 0.02, 0.02, 0.5);
+  for (let i = 0; i < 5; i++) { const q = z - 0.95 + (i - 2) * 0.06; B.box(MT.black, x, y0 + 1.24, q, 0.004, 0.32, 0.004); B.geo(MT.steel, new THREE.SphereGeometry(0.03, 10, 8), { lx: x, ly: y0 + 1.07, lz: q }); }
+  B.geo(MT.wood, beamGeo([x, y0 + 0.83, z - 0.4], [x, y0 + 1.05, z + 0.45], 0.16, 0.02), { lx: 0, ly: 0, lz: 0 });
+  B.box(MT.red, x, y0 + 1.06, z + 0.3, 0.1, 0.06, 0.16);
+  B.cylinder(MT.black, x, y0 + 0.86, z + 1.05, 0.03, 0.09, 0.1, 10); B.geo(MT.blue, new THREE.SphereGeometry(0.16, 16, 12), { lx: x, ly: y0 + 1.06, lz: z + 1.05 });
+}
+// The rest of a long library (user: it took over the classroom next door, and the
+// art room beyond is now its computer zone): more tables, then rows of computers.
+function libraryWing(B, rec, x0, x1, y0, zf, zBack, ceil) {
+  const cz = (zf + zBack) / 2, x2 = x1 - 8;
+  for (const tx of [x0 + 2.6, x0 + 5.6]) for (const tz of [cz - 1.0, cz + 1.7]) {
+    B.box(MT.wood, tx, y0 + 0.74, tz, 2.0, 0.05, 1.0, { collide: true });
+    B.box(MT.metal, tx, y0 + 0.37, tz, 1.8, 0.7, 0.05);
+    for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) rec.seats.push(seatRecord(B, tx + q, y0, tz + s * 0.8, s > 0 ? Math.PI : 0));
+  }
+  rec.first = 8; // visiting classes start from these seats, not at the tables by the door
+  shelf(B, x2 - 0.2, y0, zBack - 2.0, Math.PI / 2, 2.6, 1.2);
+  B.box(MT.white, x2 - 0.2, y0 + 0.62, zf + 3.6, 0.08, 1.2, 1.8, { collide: 'wall' });
+  B.box(MT.white, x2 - 0.2, y0 + 2.75, cz, 0.1, 0.5, zBack - zf - 0.4);
+  for (const s of [-1, 1]) B.plane(signMat('โซนคอมพิวเตอร์', { bg: '#0b1d4a', fg: '#7ed957', w: 768, h: 128, border: '#7ed957' }), x2 - 0.2 + s * 0.06, y0 + 2.75, cz - 0.6, 2.6, 0.44, { rot: s * Math.PI / 2 });
+  for (const dz of [2.7, 4.7, 6.7]) {
+    computerDesk(B, x2 + 4.2, y0, zf + dz, 0, 4.8, 4);
+    for (let i = 0; i < 4; i++) rec.seats.push(Object.assign(seatRecord(B, x2 + 4.2 + (i - 1.5) * 1.2, y0, zf + dz - 0.55, 0), { far: true }));
+  }
+  airCon(B, x2 + 4, ceil - 0.35, zBack - 0.15);
 }
 
 // --------------------------------------------------------------- halls ----
@@ -680,7 +838,8 @@ export function hall(B, spec) {
   }
   // nav: four corner-ish nodes + centre
   const ids = [];
-  for (const [lx, lz] of [[-w / 2 + 2, -d / 2 + 2], [w / 2 - 2, -d / 2 + 2], [w / 2 - 2, d / 2 - 2], [-w / 2 + 2, d / 2 - 2], [0, 0]]) {
+  const nw = spec.kind === 'canteen' ? 4.4 : 2; // (in the canteen: down the aisle, not through กอล์ฟ's table)
+  for (const [lx, lz] of [[-w / 2 + nw, -d / 2 + 2], [w / 2 - 2, -d / 2 + 2], [w / 2 - 2, d / 2 - 2], [-w / 2 + nw, d / 2 - 2], [0, 0]]) {
     const [x, , z] = B.toWorld(lx, 0, lz);
     ids.push(nav.addAt(x, P + B.frameGround(), z, ids.length === 4 ? 'room:' + spec.id : null, 'hall'));
   }
@@ -722,7 +881,7 @@ function furnishCanteen(B, rec, w, d, P) {
   const n = STALLS.length;
   rec.stalls = [];
   for (let i = 0; i < n; i++) {
-    const t = -L / 2 + 4 + i * ((L - 8) / (n - 1));
+    const t = (i / (n - 1) - 0.5) * (alongX ? L - 8 : L - 13); // (a long hall keeps its two far corners for a last table and the co-op)
     let x, z, rot;
     if (alongX) { x = t; z = d / 2 - 2.6; rot = Math.PI; }
     else { x = -w / 2 + 2.6; z = t; rot = Math.PI / 2; }
@@ -756,6 +915,65 @@ function furnishCanteen(B, rec, w, d, P) {
   // over the open front as well, where the road goes by
   if (!alongX) B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), w / 2 + 0.25, P + 3.75, 0, 5, 1.1, { rot: Math.PI / 2 });
   sink(B, alongX ? -w / 2 + 2 : w / 2 - 1, P, alongX ? -d / 2 + 1 : d / 2 - 5, alongX ? 0 : -Math.PI / 2, 4);
+  if (!alongX) { golfTable(B, w, d, P); coopCorner(B, rec, w, d, P); }
+}
+
+// กอล์ฟบาร์เบอร์ (user): nothing that looks like a shop. One more dining table in the
+// back row, the one furthest from the road, where กอล์ฟ sits with two friends eating
+// and playing on their phones. Only from close by: a mirror propped against a school
+// bag, clippers on a towel, some hair on the floor. The place beside him is kept free;
+// step into the red ring and he gets up and cuts there (see game/rings.js).
+function golfTable(B, w, d, P) {
+  const x0 = -w / 2 + 0.31, rot = B.frame.rot, H = Math.PI / 2, O = { lx: 0, ly: 0, lz: 0 };
+  const tx = -3.2, tz = -d / 2 + 3.5, top = P + 0.76, mz = tz + 0.5; // in line with the back row; mz: who has their hair cut
+  canteenTable(B, tx, P, tz, H);
+  // lunch: a plate each, half eaten, and glasses
+  for (const [x, z] of [[tx - 0.2, tz + 0.36], [tx - 0.08, tz - 0.62], [tx + 0.14, tz - 0.3]]) { B.cylinder(MT.white, x, top + 0.014, z, 0.12, 0.085, 0.028, 16); B.cylinder(MT.yellow, x, top + 0.034, z + 0.01, 0.07, 0.09, 0.022, 10); B.box(MT.orange, x + 0.03, top + 0.046, z - 0.03, 0.05, 0.016, 0.04); B.box(MT.steel, x + 0.07, top + 0.034, z + 0.06, 0.014, 0.006, 0.15); }
+  for (const [x, z] of [[tx + 0.02, tz + 0.08], [tx + 0.24, tz - 0.72], [tx - 0.26, tz - 0.34]]) { B.cylinder(MT.glass, x, top + 0.06, z, 0.036, 0.03, 0.12, 10); B.cylinder(MT.red, x, top + 0.04, z, 0.031, 0.028, 0.075, 8); }
+  // the school bag at the end of the table and the mirror leaning on it
+  B.geo(MT.fabricBlue, new THREE.BoxGeometry(0.15, 0.36, 0.3).rotateZ(0.05), { lx: tx - 0.13, ly: top + 0.18, lz: tz + 0.73, cast: true }); B.box(MT.black, tx - 0.045, top + 0.12, tz + 0.73, 0.03, 0.17, 0.22);
+  const lean = (g) => g.rotateZ(0.2);
+  B.geo(MT.red, lean(new THREE.BoxGeometry(0.018, 0.37, 0.27)), { lx: tx + 0.025, ly: top + 0.183, lz: tz + 0.73 });
+  B.geo(MT.mirror, lean(new THREE.BoxGeometry(0.008, 0.33, 0.23)), { lx: tx + 0.036, ly: top + 0.185, lz: tz + 0.73 });
+  // on a folded towel: clippers, comb, scissors; a spray bottle; and what this is, on a scrap of a box
+  B.box(MT.blue, tx + 0.23, top + 0.008, tz + 0.72, 0.24, 0.016, 0.28);
+  B.box(MT.black, tx + 0.17, top + 0.036, tz + 0.7, 0.05, 0.042, 0.15); B.box(MT.steel, tx + 0.17, top + 0.036, tz + 0.79, 0.045, 0.026, 0.035);
+  B.box(MT.black, tx + 0.25, top + 0.02, tz + 0.72, 0.026, 0.008, 0.16); B.box(MT.steel, tx + 0.31, top + 0.02, tz + 0.75, 0.02, 0.007, 0.15); B.box(MT.red, tx + 0.31, top + 0.021, tz + 0.66, 0.055, 0.01, 0.05);
+  B.cylinder(MT.potGreen, tx - 0.3, top + 0.07, tz + 0.66, 0.036, 0.04, 0.14, 10); B.cylinder(MT.white, tx - 0.3, top + 0.16, tz + 0.66, 0.011, 0.018, 0.045, 6);
+  B.geo(texMat('cardgolf', T.cardboard(['กอล์ฟบาร์เบอร์', 'เพื่อนกัน ตัดฟรี'])), new THREE.PlaneGeometry(0.34, 0.12).rotateX(-H).rotateY(H - 0.12), { lx: tx + 0.27, ly: top + 0.004, lz: tz + 0.4 });
+  // swept up, nearly: hair behind the bench; the canteen's own broom and bin by the wall
+  for (let i = 0; i < 18; i++) { const a = i * 2.4, r = 0.1 + (i % 6) * 0.075; B.geo(MT.black, new THREE.SphereGeometry(0.026 + (i % 4) * 0.01, 6, 4).scale(1.3, 0.14, 0.8).rotateY(a), { lx: tx + 1.0 + Math.cos(a) * r * 0.7, ly: P + 0.005, lz: mz + Math.sin(a) * r * 1.2 }); }
+  B.geo(MT.wood, beamGeo([x0 + 0.36, P + 0.1, tz + 0.25], [x0 + 0.06, P + 1.42, tz + 0.2], 0.03, 0.03), O); B.geo(MT.yellow, new THREE.BoxGeometry(0.1, 0.24, 0.34).rotateZ(0.25), { lx: x0 + 0.37, ly: P + 0.12, lz: tz + 0.25 });
+  B.cylinder(MT.blue, x0 + 0.3, P + 0.17, tz - 0.35, 0.15, 0.12, 0.34, 12); B.collider(x0 + 0.3, P + 0.2, tz - 0.35, 0.3, 0.4, 0.3, { tag: 'furn' });
+  B.box(MT.black, tx - 1.0, P + 0.17, tz + 0.72, 0.17, 0.34, 0.3); // another bag, on the floor
+  const nav = G.world.nav, at = (lx, z) => B.toWorld(lx, P, z), hall = nav.nearest(...at(-w / 2 + 4.4, -d / 2 + 2), 6);
+  const back = nav.addAt(...at(tx - 1.25, -d / 2 + 2), null, 'hall'); nav.link(hall, back); // round the end of the table to the bench by the wall
+  const seat = (lx, z, h, node) => ({ ...seatRecord(B, lx, P, z, h), node });
+  G.world.rooms.set('barber', {
+    id: 'barber', name: 'กอล์ฟบาร์เบอร์', label: 'โต๊ะของกอล์ฟ (แถวหลังโรงอาหาร)', type: 'yard', building: 'canteen', buildingName: 'โรงอาหาร', floor: 0, teacher: null,
+    // the free place, กอล์ฟ beside it, two friends across the table
+    seats: [seat(tx + 0.65, mz, -H, hall), seat(tx + 0.65, tz - 0.5, -H, hall), seat(tx - 0.65, tz - 0.5, H, back), seat(tx - 0.65, mz, H, back)],
+    nodes: { corr: hall, door: hall, center: hall }, center: at(tx + 1.6, tz)
+  });
+  // golf: where he stands to cut, behind the bench. cam: over the table, looking back at them
+  G.world.spots.barber = { ring: at(tx + 0.35, -d / 2 + 1.4), golf: [...at(tx + 1.24, mz), rot - H], cam: at(tx - 0.24, mz - 0.06), look: at(tx + 0.65, mz - 0.17) };
+}
+
+// สหกรณ์โรงเรียน in the other far corner: a counter with shelves and a fridge
+function coopCorner(B, hallRec, w, d, P) {
+  const x0 = -w / 2 + 0.31, z1 = d / 2 - 0.5, cz = z1 - 1.9;
+  B.box(MT.wood, x0 + 2.4, P + 0.5, cz, 0.6, 1.0, 3.4, { collide: true });
+  B.box(MT.marble, x0 + 2.4, P + 1.02, cz, 0.68, 0.05, 3.5);
+  B.box(MT.blue, x0 + 2.71, P + 0.5, cz, 0.02, 0.7, 3.4);
+  productShelf(B, x0 + 0.35, P, cz - 0.75, Math.PI / 2); productShelf(B, x0 + 0.35, P, cz + 1.05, Math.PI / 2, 1.5);
+  fridge(B, x0 + 1.2, P, z1 + 0.05, Math.PI);
+  const sign = signMat('สหกรณ์โรงเรียน', { bg: '#1338a8', fg: '#ffd21f', w: 768, h: 160, border: '#ffd21f' });
+  B.box(MT.steel, x0 + 2.55, P + 2.5, cz, 0.05, 0.64, 3.0); for (const s of [-1, 1]) { B.plane(sign, x0 + 2.55 + s * 0.04, P + 2.5, cz, 2.9, 0.6, { rot: s * Math.PI / 2 }); B.box(MT.steel, x0 + 2.55, P + 3.1, cz + s * 1.2, 0.03, 0.6, 0.03); B.box(MT.metal, x0 + 2.4, P + 1.6, cz + s * 1.62, 0.05, 1.2, 0.05); }
+  const node = hallRec.hallNodes[3];
+  G.world.rooms.set('coop', {
+    id: 'coop', name: 'สหกรณ์โรงเรียน', label: 'สหกรณ์โรงเรียน (โรงอาหาร)', type: 'yard', building: hallRec.building, buildingName: hallRec.name, floor: 0, seats: [], teacher: null,
+    nodes: { corr: node, door: node, center: node }, center: B.toWorld(x0 + 3.4, P, cz)
+  });
 }
 
 function furnishDome(B, rec, w, d, P, eave) {

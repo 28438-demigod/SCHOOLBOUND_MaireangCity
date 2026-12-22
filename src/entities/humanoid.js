@@ -17,9 +17,13 @@ export const OUTFITS = {
 };
 
 // what the player can choose from
-export const HAIR_CHOICES = { short: 'สั้นเรียบ', crew: 'เกรียน', shaved: 'โกน', spiky: 'ตั้งชี้', up: 'เจลตั้ง', bowl: 'หน้าม้า', side: 'ปัดข้าง', middle: 'แสกกลาง', twoblock: 'ทูบล็อก', curly: 'หยิก', mullet: 'รากไทร', mohawk: 'โมฮอว์ก' };
+export const HAIR_CHOICES = { short: 'สั้นเรียบ', crew: 'เกรียน', shaved: 'โกน', spiky: 'ตั้งชี้', up: 'เจลตั้ง', bowl: 'หน้าม้า', side: 'ปัดข้าง', middle: 'แสกกลาง', curly: 'หยิก', mullet: 'รากไทร', mohawk: 'โมฮอว์ก' };
+// only กอล์ฟ cuts these: not offered when the player is made
+export const HAIR_GOLF = { twoblock: 'ทูบล็อก', fade: 'สกินเฟด', vintage: 'วินเทจปาดเรียบ', lines: 'แกะลายสายฟ้า', samurai: 'ซามูไรมัดจุก' };
 
 const PARENT = { hips: 'root', spine: 'hips', head: 'spine', armL: 'spine', foreL: 'armL', armR: 'spine', foreR: 'armR', thighL: 'hips', shinL: 'thighL', footL: 'shinL', thighR: 'hips', shinR: 'thighR', footR: 'shinR', fistL: 'foreL', fistR: 'foreR', lapL: 'thighL', lapR: 'thighR' };
+
+const PROP = { phone: new THREE.BoxGeometry(0.155, 0.075, 0.009), clippers: new THREE.BoxGeometry(0.036, 0.15, 0.042), black: new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.45 }), screen: new THREE.MeshBasicMaterial({ color: 0x4f8fd8 }) };
 
 export class Humanoid {
   constructor(o = {}, far = false) {
@@ -27,7 +31,7 @@ export class Humanoid {
       height: 1.68, female: false, skin: SKIN.tan, hair: '#141414', hairStyle: 'short',
       shirt: '#f4f5f2', shirtStyle: 'short', pants: '#1f2747', pantsStyle: 'long', skirt: false,
       shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', build: 1, glasses: false, tie: null, belt: '#1a1a1a', cap: null, apron: null,
-      slim: 1, belly: 0, long: false, print: null, adult: false
+      hunch: 0, slim: 1, belly: 0, long: false, print: null, adult: false
     }, o);
     const H = o.height;
     this.H = H;
@@ -53,7 +57,7 @@ export class Humanoid {
     mesh.frustumCulled = true;
     this.mesh = mesh;
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0 };
     this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
     this.target = { ...this.blend };
     this.speed = 0;
@@ -71,6 +75,17 @@ export class Humanoid {
   }
   // forget the full surface of someone far away
   slim() { if (this.lod === 1 && this.geo[0]) { this.geo[0].dispose(); this.geo[0] = null; } }
+  // what is in the right hand, made when first needed
+  hold(what) {
+    if (what === this.held) return;
+    this.held = what;
+    if (this.prop) { this.prop.removeFromParent(); this.prop = null; }
+    if (!what) return;
+    const y = 0.432 * this.H - this.J.elbow;
+    this.prop = what === 'phone' ? new THREE.Mesh(PROP.phone, [PROP.black, PROP.black, PROP.black, PROP.black, PROP.screen, PROP.black]) : new THREE.Mesh(PROP.clippers, PROP.black);
+    if (what === 'phone') this.prop.position.set(0.062, y, 0.03); else this.prop.position.set(0.012, y - 0.025, 0.012);
+    this.bones.foreR.add(this.prop);
+  }
   dispose() { for (const g of this.geo) if (g) g.dispose(); this.mesh.skeleton.dispose(); }
 
   set(mode, on = true) { this.target[mode] = on ? 1 : 0; }
@@ -129,6 +144,23 @@ export class Humanoid {
       aL = lerp(aL, -0.62, play); aR = lerp(aR, -0.62, play);
       fL = lerp(fL, -0.95 + Math.sin(this.t * 7) * 0.09, play); fR = lerp(fR, -0.95 + Math.sin(this.t * 9 + 1) * 0.09, play);
       zL = lerp(zL, 0.12 + Math.sin(this.t * 1.3) * 0.1, play); zR = lerp(zR, -0.12 + Math.sin(this.t * 1.7) * 0.1, play);
+    }
+    // a game on the phone: both hands round it over the table, thumbs going, eyes down
+    const game = this.blend.game;
+    let inL = 0, inR = 0;
+    if (game > 0.01) {
+      const j = Math.sin(this.t * 0.7) > 0.8 ? Math.sin(this.t * 17) * 0.05 : 0; // (a close fight)
+      aL = lerp(aL, -0.5 + j, game); aR = lerp(aR, -0.5 + j, game); fL = lerp(fL, -1.5 + Math.sin(this.t * 11) * 0.02, game); fR = lerp(fR, -1.5 + Math.sin(this.t * 13) * 0.02, game);
+      zL = lerp(zL, -0.12, game); zR = lerp(zR, 0.12, game); inL = -0.36 * game; inR = 0.36 * game;
+      headX = lerp(headX, 0.42, game); spX = lerp(spX, 0.14, game);
+    }
+    // cutting somebody's hair: both hands at the head in front, the right one working
+    const cut = this.blend.cut;
+    if (cut > 0.01) {
+      const w = Math.sin(this.t * 1.1);
+      aL = lerp(aL, -1.12 + w * 0.05, cut); fL = lerp(fL, -0.42, cut); zL = lerp(zL, -0.2, cut);
+      aR = lerp(aR, -1.08 + Math.sin(this.t * 8) * 0.035 - w * 0.09, cut); fR = lerp(fR, -0.5 + Math.sin(this.t * 8 + 1) * 0.07, cut); zR = lerp(zR, 0.16 + w * 0.12, cut);
+      headX = lerp(headX, 0.24, cut); spX = lerp(spX, 0.06, cut);
     }
     aR = lerp(aR, -0.5, phone); fR = lerp(fR, -1.75, phone); zR = lerp(zR, 0.2, phone); aL = lerp(aL, -0.35, phone); fL = lerp(fL, -1.6, phone); zL = lerp(zL, -0.2, phone);
     aR = lerp(aR, -1.5, point); fR = lerp(fR, 0, point);
@@ -219,6 +251,10 @@ export class Humanoid {
       const reach = (th, kn) => (J.hip - J.knee) * Math.cos(th) + (J.knee - J.ankle) * Math.cos(th + kn);
       hipY = lerp(hipY, Math.max(reach(thL, shL), reach(thR, shR), J.hip - J.ankle - (0.03 + 0.012 * run) * H) + J.ankle + run * Math.abs(c) * 0.015 * H, step * (1 - crouch) * (this.landDip > 0.001 || this.climbT != null || this.punch ? 0.4 : 1));
     }
+    if (this.o.hunch) { // a rounded back: the chest forward, the head up again, the arms hanging straight
+      const k = this.o.hunch * (1 - fall) * (1 - ride);
+      spX += k; headX -= k * 0.62; aL -= k * 0.85; aR -= k * 0.85;
+    }
     b.hips.rotation.set(0, -s * (0.09 + run * 0.08) * step, c * 0.035 * step);
     b.hips.position.x = c * 0.008 * H * step;
     b.hips.position.y = hipY;
@@ -226,15 +262,16 @@ export class Humanoid {
     b.head.rotation.set(headX, this.lookYaw || 0, 0);
     b.armL.rotation.set(aL, 0, zL);
     b.armR.rotation.set(aR, 0, zR);
-    b.foreL.rotation.set(fL, 0, 0);
-    b.foreR.rotation.set(fR, 0, 0);
+    b.foreL.rotation.set(fL, 0, inL);
+    b.foreR.rotation.set(fR, 0, inR);
+    this.hold(game > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : null);
     // knocked down: lie on the back
     // hands: open and relaxed, or closed to run, hold on and hit
     const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
     // a skirt lies flat over the lap
     const lap = 1 - 0.5 * Math.max(sit, ride, crouch); b.lapL.scale.set(lap, 1, lap); b.lapR.scale.set(lap, 1, lap);
-    b.fistL.rotation.set(0, 0, -2.3 * grip);
-    b.fistR.rotation.set(0, 0, 2.3 * Math.max(grip, this.o.stick ? 1 : 0, this.blend.phone * 0.6, eat * 0.7));
+    b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45));
+    b.fistR.rotation.set(0, 0, 2.3 * Math.max(grip, this.o.stick ? 1 : 0, this.blend.phone * 0.6, eat * 0.7, game * 0.45, cut * 0.6));
     b.root.rotation.set(-fall * Math.PI / 2, 0, 0);
     b.root.position.set(0, fall * 0.15, -fall * 0.2);
   }

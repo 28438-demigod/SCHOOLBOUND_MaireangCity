@@ -313,6 +313,48 @@ export function oldSalas(B, spec) {
   B.chunkOverride = null;
 }
 
+// Four little salas in the gap between the gym and the white building (user): a
+// step, four posts, a low hip roof, benches on three sides round a small table. The
+// two on either side of the gym's door open towards it. `spec.at`: [z, side open].
+export function smallSalas(B, spec) {
+  const w = 2.7, d = 2.7, y0 = 0.14, eave = 2.2, world = G.world, out = [];
+  const zs = spec.at.map((q) => q[0]), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const rec = {
+    id: 'smallsalas', name: 'ศาลาข้างโรงยิม', label: 'ศาลาข้างโรงยิม', type: 'yard', building: 'smallsalas', buildingName: 'ศาลาข้างโรงยิม', floor: 0, seats: [], teacher: null, nodes: {},
+    bounds: { x: spec.x, z: (z0 + z1) / 2, hx: w / 2 + 0.2, hz: (z1 - z0) / 2 + d / 2 + 0.2, rot: 0, y0: 0, y1: 0 }
+  };
+  B.chunkOverride = 'b:smallsalas';
+  spec.at.forEach(([z, open], i) => {
+    B.setFrame(spec.x, 0, z, 0);
+    world.buildings.push({ id: 'smallsala' + i, name: 'ศาลา', x: spec.x, z, rot: 0, hx: w / 2, hz: d / 2, floors: 1, color: '#c96a4a', rooms: [] });
+    B.box(MT.concrete, 0, y0 / 2 - 0.1, 0, w, y0 + 0.2, d, { collide: true, tag: 'floor' });
+    B.box(MT.corridorTile, 0, y0 + 0.004, 0, w - 0.1, 0.01, d - 0.1, { cast: false });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(MT.white, sx * (w / 2 - 0.13), y0 + eave / 2, sz * (d / 2 - 0.13), 0.16, eave, 0.16, { collide: 'wall', cast: true });
+    for (const s of [-1, 1]) { B.box(MT.white, 0, y0 + eave, s * (d / 2 - 0.13), w, 0.14, 0.12); B.box(MT.white, s * (w / 2 - 0.13), y0 + eave, 0, 0.12, 0.14, d); }
+    B.geo(i % 2 ? MT.roofBlue : MT.roofRed, hipRoofGeo(w + 0.6, d + 0.6, 0.85, 1.4), { lx: 0, ly: y0 + eave + 0.06, lz: 0, cast: true });
+    const seat = (cx, cz, len, rot, face, at) => {
+      B.box(MT.wood, cx, y0 + 0.43, cz, len, 0.06, 0.36, { rot, cast: true });
+      const c = Math.cos(rot), s = Math.sin(rot);
+      for (const t of [-1, 1]) B.box(MT.white, cx + t * (len / 2 - 0.18) * c, y0 + 0.2, cz - t * (len / 2 - 0.18) * s, 0.12, 0.4, 0.28, { rot });
+      B.collider(cx, y0 + 0.23, cz, len, 0.46, 0.36, { rot, tag: 'furn' });
+      for (const q of at) rec.seats.push(seatAt(B, cx + q * c, y0, cz - q * s, face));
+    };
+    seat(0, -open * (d / 2 - 0.36), w - 0.62, 0, open > 0 ? 0 : Math.PI, [-0.45, 0.45]);
+    for (const s of [-1, 1]) seat(s * (w / 2 - 0.36), open * 0.12, 1.3, Math.PI / 2, -s * Math.PI / 2, [0]);
+    B.cylinder(MT.marble, 0, y0 + 0.62, 0, 0.36, 0.35, 0.06, 16, { cast: true });
+    B.cylinder(MT.marble, 0, y0 + 0.3, 0, 0.1, 0.16, 0.6, 10);
+    B.collider(0, y0 + 0.33, 0, 0.6, 0.66, 0.6, { tag: 'furn' });
+    const gy = B.frameGround(), front = z + open * (d / 2 + 0.6), node = world.nav.add(spec.x + 0.6, 0, z + open * 0.75, i ? null : 'room:smallsalas', 'path');
+    for (const q of rec.seats) if (q.node == null) q.node = node;
+    out.push({ front, node });
+    if (!i) { rec.nodes = { corr: node, door: node, center: node }; rec.bounds.y0 = gy; rec.bounds.y1 = gy + 2.4; rec.center = [spec.x, gy + y0, z]; }
+  });
+  world.rooms.set(rec.id, rec);
+  world.map.labels.push({ x: spec.x, z: (z0 + z1) / 2, text: 'ศาลา 4 หลัง' });
+  B.chunkOverride = null;
+  return out;
+}
+
 // ครูด้วง's folding chair on the grass beside the track: crossed steel legs,
 // canvas seat and back. Faces local +z.
 export function foldingChair(B, x, z, rot) {

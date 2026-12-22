@@ -450,6 +450,37 @@ export const T = {
     lines.forEach((l, i) => x.fillText(l, 128, 130 + i * 34));
     return texFromCanvas(c, { repeat: false });
   }),
+  // a torn piece of a cardboard box, written on with a marker
+  cardboard: (lines) => cached('card' + lines.join('|'), () => {
+    const c = canvas(512, lines.length > 1 ? 180 : 190), x = c.getContext('2d'), r = rng(lines[0].length * 31 + lines.length), h = c.height;
+    x.fillStyle = '#b98f5c'; x.fillRect(0, 0, 512, h);
+    for (let i = 0; i < 512; i += 7) { x.fillStyle = `rgba(90,60,25,${0.05 + r() * 0.07})`; x.fillRect(i, 0, 3, h); }
+    x.strokeStyle = 'rgba(80,50,20,.35)'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, h * 0.52); x.lineTo(512, h * 0.5); x.stroke();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    lines.forEach((t, i) => {
+      let fs = lines.length > 1 ? (i ? 46 : 78) : 74; x.font = `bold ${fs}px ${FONT}`; while (x.measureText(t).width > 470) { fs -= 2; x.font = `bold ${fs}px ${FONT}`; }
+      x.save(); x.translate(256 + r.range(-8, 8), lines.length > 1 ? (i ? h * 0.78 : h * 0.33) : h / 2); x.rotate(r.range(-0.045, 0.045)); x.transform(1, 0, -0.12, 1, 0, 0);
+      for (let k = 0; k < 3; k++) { x.fillStyle = i ? 'rgba(170,20,24,.6)' : 'rgba(16,16,20,.6)'; x.fillText(t, r.range(-2.4, 2.4), r.range(-2, 2)); }
+      x.restore();
+    });
+    return texFromCanvas(c, { repeat: false });
+  }),
+  // the class's pictures in ห้องศิลปะ
+  painting: (i) => cached('painting' + i, () => {
+    const c = canvas(256, 176), x = c.getContext('2d'), r = rng(900 + i * 17);
+    const sky = [['#ff9a5a', '#ffd89a'], ['#8fd0f2', '#e8f6ff'], ['#bfe3b0', '#f4f8d8'], ['#f7c6d9', '#fff2e0'], ['#5a6fc0', '#c9b6ea'], ['#7fc8c0', '#f6e6b8']][i % 6];
+    const g = x.createLinearGradient(0, 0, 0, 176); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
+    x.fillStyle = g; x.fillRect(0, 0, 256, 176);
+    const hill = (y, col, a) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, 176); for (let k = 0; k <= 32; k++) x.lineTo(k * 8, y + Math.sin(k * a + i) * 12 + Math.sin(k * a * 2.3) * 5); x.lineTo(256, 176); x.fill(); };
+    if (i === 0) { x.fillStyle = '#ffe9a0'; x.beginPath(); x.arc(170, 92, 26, 0, 7); x.fill(); hill(112, '#2a6f8f', 0.2); hill(142, '#174a66', 0.5); x.fillStyle = '#3a2418'; x.beginPath(); x.moveTo(50, 128); x.lineTo(110, 128); x.lineTo(98, 142); x.lineTo(62, 142); x.fill(); x.fillRect(78, 92, 3, 36); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(82, 94); x.lineTo(106, 124); x.lineTo(82, 124); x.fill(); }
+    else if (i === 1) { hill(110, '#7fb069', 0.3); for (let k = 0; k < 9; k++) { const u = 14 + k * 28; x.fillStyle = '#7a5a3c'; x.fillRect(u, 62, 5, 90); x.fillStyle = k % 2 ? '#3f7d3a' : '#5a9a48'; x.beginPath(); x.ellipse(u + 2, 52 + r() * 10, 19, 26, 0, 0, 7); x.fill(); } }
+    else if (i === 2) { for (let k = 0; k < 16; k++) { const u = r.range(16, 240), v = r.range(24, 120), col = ['#e0567a', '#f2a03d', '#c94f9b', '#f2d03d'][k % 4]; x.strokeStyle = '#3f7d3a'; x.lineWidth = 3; x.beginPath(); x.moveTo(u, v); x.lineTo(u + 6, 176); x.stroke(); x.fillStyle = col; for (let q = 0; q < 6; q++) { x.beginPath(); x.arc(u + Math.cos(q * 1.05) * 9, v + Math.sin(q * 1.05) * 9, 7, 0, 7); x.fill(); } x.fillStyle = '#7a4a10'; x.beginPath(); x.arc(u, v, 5, 0, 7); x.fill(); } }
+    else if (i === 3) { hill(128, '#8fb87a', 0.25); x.fillStyle = '#b2dc5c'; x.fillRect(44, 70, 168, 66); x.fillStyle = '#7a8a90'; x.beginPath(); x.moveTo(32, 72); x.lineTo(60, 48); x.lineTo(196, 48); x.lineTo(224, 72); x.fill(); x.fillStyle = '#35506a'; for (let q = 0; q < 6; q++) { x.fillRect(54 + q * 26, 78, 16, 16); x.fillRect(54 + q * 26, 108, 16, 18); } x.fillStyle = '#ddd'; x.fillRect(234, 26, 3, 114); x.fillStyle = '#c8202a'; x.fillRect(208, 28, 26, 16); x.fillStyle = '#fff'; x.fillRect(208, 32, 26, 8); x.fillStyle = '#22338a'; x.fillRect(208, 34, 26, 4); }
+    else if (i === 4) { x.fillStyle = '#fff'; for (let k = 0; k < 40; k++) x.fillRect(r() * 256, r() * 110, 2, 2); x.fillStyle = '#fdf6d0'; x.beginPath(); x.arc(196, 44, 20, 0, 7); x.fill(); hill(118, '#2d3a78', 0.22); hill(142, '#1a2350', 0.4); }
+    else for (let k = 0; k < 22; k++) { x.globalAlpha = 0.75; x.fillStyle = ['#e5383b', '#ffd21f', '#1f5fbf', '#3aa655', '#7b46b8'][k % 5]; x.beginPath(); x.ellipse(r() * 256, r() * 176, 10 + r() * 30, 8 + r() * 22, r() * 3, 0, 7); x.fill(); }
+    x.globalAlpha = 1; x.strokeStyle = '#fbf8ee'; x.lineWidth = 10; x.strokeRect(0, 0, 256, 176);
+    return texFromCanvas(c, { repeat: false });
+  }),
   menuBoard: (title, items) => cached('menu' + title, () => {
     const c = canvas(512, 384), x = c.getContext('2d');
     x.fillStyle = '#fff6d8'; x.fillRect(0, 0, 512, 384);

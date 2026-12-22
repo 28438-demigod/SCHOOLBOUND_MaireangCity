@@ -12,7 +12,7 @@ export function playerLookOpts(look = {}) {
   const o = OUTFITS[look.outfit] || OUTFITS.white;
   const uniform = look.outfit === 'pe' || look.outfit === 'white';
   return {
-    height: PLAYER_HEIGHT, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
+    height: PLAYER_HEIGHT, face: 1, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
     ...o, pantsStyle: uniform ? (look.pants === 'shorts' ? 'shorts' : 'long') : o.pantsStyle, build: 1.0, glasses: !!look.glasses
   };
 }
