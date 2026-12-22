@@ -39,7 +39,8 @@ const phaseIn = (c, ...ids) => ids.includes(c.phase().id);
 // --------------------------------------------------------------- defs ---
 export const DEFS = [
   {
-    id: 'first_day', title: 'วันแรกที่ ม.ป.', icon: '★', desc: 'วันแรกในฐานะนักเรียนใหม่ ม.4/1', where: 'ประตูโรงเรียน', whenText: 'เริ่มเกมใหม่', story: true,
+    id: 'first_day', title: 'วันแรกที่ ม.ป.', icon: '★', desc: 'เนื้อเรื่องเสริม: วันแรกของนักเรียนใหม่ ม.4/1 (ไม่ทำก็ได้)', where: 'ข้างลุงยามที่ประตูโรงเรียน', whenText: '06:00–14:30 (วันเรียน)', story: true,
+    pos: [72.8, 0, 62], when: (c) => isSchoolDay(c) && c.minute >= 360 && c.minute < 870,
     run: tutorial
   },
   {
@@ -76,7 +77,7 @@ export const DEFS = [
   }
 ];
 
-// not in the phone's list: started from the red ring beside ไข่โอ้ต, any number of times
+// a basic of the open world, no mission needed first: started from the red ring beside ไข่โอ้ต, any number of times
 const TRAIN = { id: 'train', title: 'ซ้อมวิ่งกับไข่โอ้ต', training: true, pos: [31, 0, 31.2], reward: 0, run: trainRun };
 export const MAX_FITNESS = 8;
 
@@ -100,6 +101,7 @@ export class Missions {
       if (d.room && !d.pos) { const r = W.rooms.get(d.room); if (r) d.pos = [r.center[0], r.center[1], r.center[2]]; }
       if (d.id === 'penalty') { const ps = W.spots.penalty[0]; d.pos = [ps[0] - 2, 0.05, ps[2] + 2]; }
       if (!d.pos) continue;
+      if (d.story) d.pos[1] = G.physics.footing(d.pos[0], 0, d.pos[2]);
       const m = makeMarker(this.scene, d.pos[0], d.pos[1], d.pos[2]);
       this.starts.push({ def: d, mesh: m });
     }
@@ -111,22 +113,22 @@ export class Missions {
 
   isDone(id) { return G.state.missions.done.includes(id); }
   available(d) {
-    if (d.story) return false;
-    if (!G.state.tutorialDone) return false;
+    if (d.story && this.isDone(d.id)) return false; // (the story is an extra: nothing waits for it)
     return d.when ? d.when(G.clock) : true;
   }
   excused(type) { return this.excuseSet.has(type); }
 
   phoneList() {
-    return this.defs.filter((d) => !d.story || !this.isDone(d.id)).map((d) => ({
+    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต ริมลู่วิ่ง', when: '06:40–18:10 ทุกวัน', done: false, pos: TRAIN.pos };
+    return [train, ...this.defs.filter((d) => !d.story || !this.isDone(d.id)).map((d) => ({
       title: (d.icon ? d.icon + ' ' : '') + d.title, desc: d.desc + (d.reward ? ` · รางวัล ${fmtMoney(d.reward)}` : ''), where: d.where, when: d.whenText,
       done: this.isDone(d.id), pos: d.pos
-    }));
+    }))];
   }
 
   canTrain() {
     const n = G.npcs.get('eggoat');
-    return !this.active && G.state.tutorialDone && !G.conduct.stars && !G.conduct.busy && n.present && n.state === 'idle' && n.goalKey === 'warmup';
+    return !this.active && !G.conduct.stars && !G.conduct.busy && n.present && n.state === 'idle' && n.goalKey === 'warmup';
   }
   askTrain() {
     this.trainAsked = true;
@@ -346,6 +348,7 @@ class Ctx {
 async function tutorial(c) {
   const p = G.player, sp = G.world.spots, name = G.state.name;
   c.excuse('late', 'skip', 'escape', 'borrow');
+  c.onCleanup(() => { G.activities.flagOverride = null; G.hud.fade(false); }); // (it can be called off half way)
   c.control(false);
   c.cut([62, 22, 128], [40, 2, 20]);
   await c.say('', '<b>โรงเรียนไม้เรียงประชาสรรค์</b> · ต.ไม้เรียง อ.ฉวาง จ.นครศรีธรรมราช', 4.2);

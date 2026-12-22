@@ -297,7 +297,7 @@ export class Vehicles {
     v.parked = false;
     player.seat = null;
     player.crouching = false;
-    if (player.mode === 'fp') player.pitch = -0.2; // see the handlebars
+    player.faceAhead();
     G.audio.click();
     if (v.spec.engine) G.audio.engineStart(v.id, v.spec.engine);
     G.hud.notify(`ขึ้น${v.spec.name}${G.touch ? '' : ' — <kbd>F</kbd> ลงจากรถ'}`, '', 3);
@@ -323,7 +323,7 @@ export class Vehicles {
     G.physics.resolveCircle(player.pos, 0.3, player.pos.y + 0.45, player.pos.y + 1.7);
     player.vel.set(v.speed * Math.sin(v.heading) * 0.5, 0, v.speed * Math.cos(v.heading) * 0.5);
     player.yaw = player.heading = v.heading;
-    player.lookOffset = 0;
+    player.lookOffset = 0; player.recentering = false;
     player.model.set('ride', false);
     G.emit('exitVehicle', v);
   }

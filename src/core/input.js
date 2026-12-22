@@ -16,6 +16,7 @@ const KEYMAP = {
   map: ['KeyM', 'Tab'],
   pause: ['Escape', 'KeyP'],
   camera: ['KeyV'],
+  recenter: ['KeyB'], // driving: look ahead again
   horn: ['KeyH'],
   action: ['KeyR'],
   confirm: ['Enter', 'NumpadEnter'],

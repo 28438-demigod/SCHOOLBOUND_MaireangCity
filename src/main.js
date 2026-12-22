@@ -18,7 +18,7 @@ import { Vehicles } from './entities/vehicle.js';
 import { Dogs } from './entities/dogs.js';
 import { Clock } from './game/clock.js';
 import { Conduct } from './game/conduct.js';
-import { Missions, DEFS } from './game/missions.js';
+import { Missions } from './game/missions.js';
 import { Activities } from './game/activities.js';
 import { Sports } from './game/sports.js';
 import { Interactions } from './game/interact.js';
@@ -242,10 +242,11 @@ function startGame(state, isNew) {
   else requestFullscreenLandscape();
   if (isNew) {
     saveGame(G.state);
-    G.missions.start(DEFS.find((d) => d.id === 'first_day'));
+    // free to go anywhere from the first step; the story waits beside the guard
+    G.hud.banner('ยินดีต้อนรับสู่ ม.ป.', `วัน${G.clock.dayName} ${G.clock.hhmm} · ไปไหนก็ได้ตามใจ`, { time: 4 });
+    G.hud.subtitle('', '🏃 บนแผนที่ = ซ้อมวิ่งกับไข่โอ้ต · ★ ข้างลุงยาม = เนื้อเรื่องวันแรก (ไม่ทำก็ได้)', 9);
   } else {
     G.hud.banner(`วัน${G.clock.dayName} ${G.clock.hhmm}`, `ยินดีต้อนรับกลับ ${G.state.name}`, { time: 3 });
-    if (!G.state.tutorialDone) G.missions.start(DEFS.find((d) => d.id === 'first_day'));
   }
 }
 

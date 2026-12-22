@@ -40,7 +40,7 @@ export class Player {
     this.bobPhase = 0; this.bob = 0;
     this.stepAcc = 0;
     this.fallStartY = 0; this.minVy = 0;
-    this.lookOffset = 0;
+    this.lookOffset = 0; this.recentering = false;
     this.camPos = new THREE.Vector3();
     this.shake = 0;
     this.setLook(look);
@@ -116,13 +116,18 @@ export class Player {
     const inp = G.input;
     const canLook = !G.ui.modal && !G.cutCam;
     if (canLook) {
-      if (this.vehicle && this.mode === 'fp') this.lookOffset = clamp(this.lookOffset - inp.look.x, -2.2, 2.2);
-      else this.yaw -= inp.look.x;
+      if (this.vehicle) {
+        const o = this.lookOffset - inp.look.x;
+        this.lookOffset = this.mode === 'fp' ? clamp(o, -2.2, 2.2) : Math.atan2(Math.sin(o), Math.cos(o));
+        if (inp.look.x || inp.look.y) this.recentering = false;
+        if (inp.pressed('recenter')) this.recentering = true;
+      } else this.yaw -= inp.look.x;
       this.pitch = clamp(this.pitch - inp.look.y, -1.45, 1.45);
     }
     if (inp.pressed('camera') && !G.ui.modal) {
       this.mode = this.mode === 'fp' ? 'tp' : 'fp';
       this.forceShowHead = false;
+      if (this.vehicle) this.faceAhead();
       G.hud.setVisible(true);
       G.hud && G.hud.notify(this.mode === 'fp' ? 'มุมมองบุคคลที่ 1' : 'มุมมองบุคคลที่ 3');
     }
@@ -166,7 +171,7 @@ export class Player {
     if (this.stamina <= 0) this.staminaLock = 1.5;
     this.staminaLock -= dt;
     this.sprinting = wantSprint && this.staminaLock <= 0 && this.stamina > 0;
-    if (this.sprinting) { this.stamina = Math.max(0, this.stamina - dt * 13 / (1 + 0.2 * (G.state.fitness || 0))); this.staminaRegenDelay = 1; G.state.stats.sprint += dt; }
+    if (this.sprinting) { this.stamina = Math.max(0, this.stamina - dt * 5 / (1 + 0.2 * (G.state.fitness || 0))); this.staminaRegenDelay = 1; G.state.stats.sprint += dt; }
     else {
       this.staminaRegenDelay = (this.staminaRegenDelay || 0) - dt;
       if (this.staminaRegenDelay <= 0) this.stamina = Math.min(100, this.stamina + dt * (this.hunger > 20 ? 20 : 8));
@@ -415,6 +420,12 @@ export class Player {
   }
 
   // ---- camera ----
+  // Driving, the view stays locked ahead of the vehicle. Looking around holds the
+  // new direction until the player asks for the road again (`recenter`).
+  get ridePitch() { return this.mode === 'fp' ? -0.2 : -0.12; } // (first person: the handlebars in view)
+  get lookedAway() { return !!this.vehicle && !this.recentering && (Math.abs(this.lookOffset) > 0.12 || Math.abs(this.pitch - this.ridePitch) > 0.3); }
+  faceAhead() { this.lookOffset = 0; this.pitch = this.ridePitch; this.recentering = false; }
+
   updateCamera(dt, cam) {
     if (G.cutCam) {
       const c = G.cutCam;
@@ -427,8 +438,11 @@ export class Player {
     const sh = this.shake * 0.05;
     const v = this.vehicle;
     let yaw = this.yaw;
-    if (v && this.mode === 'fp') {
-      if (Math.abs(v.speed) > 2) this.lookOffset = damp(this.lookOffset, 0, 1.2, dt);
+    if (v) {
+      if (this.recentering) {
+        this.lookOffset = damp(this.lookOffset, 0, 12, dt); this.pitch = damp(this.pitch, this.ridePitch, 12, dt);
+        if (Math.abs(this.lookOffset) < 0.01 && Math.abs(this.pitch - this.ridePitch) < 0.01) this.faceAhead();
+      } else if (!this.lookedAway) this.lookOffset = damp(this.lookOffset, 0, 3, dt); // a slight nudge is not a turn
       yaw = v.heading + this.lookOffset;
       this.yaw = yaw;
     }

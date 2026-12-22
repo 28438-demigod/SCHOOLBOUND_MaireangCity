@@ -136,6 +136,9 @@ export class HUD {
     if ((cur || ball) && !G.touch) {
       this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${ball === 'shoot' ? 'ชู้ตบาส' : 'เตะบอล'}` : `<kbd>E</kbd> ${cur.label}`;
       this.promptEl.classList.remove('hidden');
+    } else if (p.lookedAway && !G.touch) {
+      this.promptEl.innerHTML = '<kbd>B</kbd> มองไปข้างหน้า';
+      this.promptEl.classList.remove('hidden');
     } else this.promptEl.classList.add('hidden');
     this.cross.style.display = p.mode === 'fp' && !p.vehicle && !G.cutCam ? '' : 'none';
 

@@ -111,6 +111,7 @@ export class Touch {
     btn('brake', 'เบรก', 'back', 124, 24, 'drive brake');
     btn('getoff', 'ลงรถ', 'vehicle', 30, 134);
     btn('horn', '📢<br>แตร', 'horn', 128, 126);
+    btn('recenter', '🎥<br>มองหน้า', 'recenter', 226, 40, 'ctx'); // only while looking away from the road
     // small system buttons sit left of the clock/money block
     btn('camera', '👁', 'camera', 196, -8, 'sm');
     btn('map', '🗺', 'map', 246, -8, 'sm');
@@ -130,8 +131,9 @@ export class Touch {
   setDriving(on) {
     this.driving = on;
     this.dropJoy();
-    for (const a of ['forward', 'back', 'left', 'right', 'horn', 'jump', 'action']) G.input.setVirtual(a, false);
+    for (const a of ['forward', 'back', 'left', 'right', 'horn', 'recenter', 'jump', 'action']) G.input.setVirtual(a, false);
     for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
+    this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
     for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
   }
 
@@ -146,7 +148,7 @@ export class Touch {
       const lab = cur.label.replace(/\s*\(F\)/, '');
       if (ib._l !== lab) { ib.innerHTML = lab.length > 14 ? lab.slice(0, 13) + '…' : lab; ib._l = lab; }
     } else ib.classList.add('hidden');
-    if (this.driving) return;
+    if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
     this.btns.vehicle.classList.toggle('hidden', !(G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8)));
     this.btns.jump.innerHTML = p.seat ? 'ลุก' : 'กระโดด';
     const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[G.sports && G.sports.canUse(p)] || '👊<br>ต่อย';

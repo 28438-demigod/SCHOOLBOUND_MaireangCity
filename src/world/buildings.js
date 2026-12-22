@@ -57,6 +57,14 @@ export function classroomBlock(B, spec) {
 
   // plinth + ground finish
   B.box(MT.concreteDark, 0, P / 2, 0, Lx + 0.6, P, D + 0.6, { collide: true, tag: 'floor' });
+  // where the ground falls away beside it, the foundation goes down to meet it
+  const below = (lx, lz) => { const [x, y, z] = B.toWorld(lx, 0, lz); return y - G.terrain.h(x, z); };
+  let drop = 0;
+  for (let i = 0; i <= 60; i++) for (const q of [-1, 1]) {
+    const u = i / 30 - 1;
+    drop = Math.max(drop, below(u * (Lx / 2 + 0.4), q * (D / 2 + 0.4)), below(q * (Lx / 2 + 0.4), u * (D / 2 + 0.4)));
+  }
+  if (drop > 0.04) B.box(MT.concreteDark, 0, -(drop + 0.3) / 2, 0, Lx + 0.6, drop + 0.3, D + 0.6, { collide: true, tag: 'floor', cast: false });
   const bays = [];
   if (sL) bays.push({ bx0: x0, bx1: x0 + stairW, side: 'L', open: spec.stairs.left === 'open' });
   if (sR) bays.push({ bx0: xr1, bx1: x1, side: 'R' });
@@ -91,6 +99,9 @@ export function classroomBlock(B, spec) {
       // end railings at the corridor ends
       B.box(mPlain, x0 + 0.07, y0 + 0.5, (zFront + zf) / 2, 0.14, 1.0, corW, { collide: 'wall' });
       B.box(mPlain, x1 - 0.07, y0 + 0.5, (zFront + zf) / 2, 0.14, 1.0, corW, { collide: 'wall' });
+    }
+    else for (const q of [-1, 1]) { // a parapet where the corridor ends above a drop
+      if (below(q * (Lx / 2 + 0.4), (zFront + zf) / 2) > 0.8) B.box(mPlain, q * (Lx / 2 - 0.12), y0 + 0.5, (zFront + zf) / 2 + 0.19, 0.14, 1.0, corW - 0.38, { collide: 'wall' });
     }
     // back exterior columns
     for (const cx of [x0 + 0.15, x1 - 0.15]) B.box(mCol, cx, y0 + wallH / 2, zBack - 0.15, 0.3, wallH, 0.3);
