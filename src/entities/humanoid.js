@@ -26,8 +26,9 @@ const skinMat = () => sharedMat || (sharedMat = litMat({ vertexColors: true }, {
 
 function part(list, bone, color, sx, sy, sz, cx, cy, cz, opts = {}) {
   let g;
-  if (opts.sphere) g = new THREE.SphereGeometry(0.5, 10, 8);
-  else if (opts.cyl) g = new THREE.CylinderGeometry(0.5 * (opts.top ?? 1), 0.5, 1, opts.seg || 8);
+  if (opts.dome) g = new THREE.SphereGeometry(0.5, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+  else if (opts.sphere) g = new THREE.SphereGeometry(0.5, 10, 8);
+  else if (opts.cyl) g = new THREE.CylinderGeometry(0.5 * (opts.top ?? 1), 0.5, 1, opts.seg || 8, opts.rows || 1);
   else g = new THREE.BoxGeometry(1, 1, 1);
   g = g.index ? g.toNonIndexed() : g;
   g.deleteAttribute('uv');
@@ -45,6 +46,16 @@ function part(list, bone, color, sx, sy, sz, cx, cy, cz, opts = {}) {
     const k = opts.flat ? 1 : 0.92 + 0.08 * (g.attributes.normal.getY(i) * 0.5 + 0.5);
     col[i * 3] = c.r * k; col[i * 3 + 1] = c.g * k; col[i * 3 + 2] = c.b * k;
     si[i * 4] = BI[bone]; sw[i * 4] = 1;
+    if (opts.drape) {
+      // skirts hang from the hips but follow the thighs (and shins, if long),
+      // so they fold over the lap when sitting and swing when walking
+      const d = opts.drape, y = g.attributes.position.getY(i), x = g.attributes.position.getX(i);
+      const leg = clamp((d.top - y) / (d.top - d.knee), 0, 1), low = clamp((d.knee - y) / 0.12, 0, 1);
+      const left = clamp(0.5 + x / d.w, 0, 1);
+      const w = [1 - leg, leg * left, leg * (1 - left)];
+      si.set([BI.hips, BI[low > 0.5 ? 'shinL' : 'thighL'], BI[low > 0.5 ? 'shinR' : 'thighR'], 0], i * 4);
+      sw.set([w[0], w[1], w[2], 0], i * 4);
+    }
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
@@ -57,7 +68,8 @@ export class Humanoid {
     this.o = o = Object.assign({
       height: 1.68, female: false, skin: SKIN.tan, hair: '#141414', hairStyle: 'short',
       shirt: '#f4f5f2', shirtStyle: 'short', pants: '#1f2747', pantsStyle: 'long', skirt: false,
-      shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', build: 1, glasses: false, tie: null, belt: '#1a1a1a', cap: null, apron: null
+      shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', build: 1, glasses: false, tie: null, belt: '#1a1a1a', cap: null, apron: null,
+      slim: 1, belly: 0, long: false, print: null
     }, o);
     const H = o.height, f = o.female;
     this.H = H;
@@ -86,10 +98,10 @@ export class Humanoid {
     for (const side of [1, -1]) {
       const th = side > 0 ? 'thighL' : 'thighR', sh = side > 0 ? 'shinL' : 'shinR';
       const x = side * J.hx;
-      const legW = 0.075 * H * W, legD = 0.08 * H * W;
+      const legW = 0.075 * H * W * o.slim, legD = 0.08 * H * W * o.slim;
       const shortsLen = (J.hip - J.knee) * 0.55;
       if (o.skirt) {
-        part(P, th, o.skin, legW * 0.85, J.hip - J.knee, legD * 0.85, x, (J.hip + J.knee) / 2, 0);
+        part(P, th, o.skirt, legW * 0.85, J.hip - J.knee, legD * 0.85, x, (J.hip + J.knee) / 2, 0); // under the skirt: cloth-coloured, so it never pokes through
       } else if (o.pantsStyle === 'shorts') {
         part(P, th, o.pants, legW * 1.1, shortsLen, legD * 1.1, x, J.hip - shortsLen / 2, 0);
         part(P, th, o.skin, legW * 0.8, J.hip - J.knee - shortsLen, legD * 0.8, x, J.knee + (J.hip - J.knee - shortsLen) / 2, 0);
@@ -108,48 +120,133 @@ export class Humanoid {
     }
     // --- pelvis + skirt
     const hipW = (f ? 0.2 : 0.19) * H * W, bodyD = 0.115 * H * W;
-    part(P, 'hips', o.skirt ? o.skirt : o.pants, hipW, J.waist - J.hip + 0.04 * H, bodyD, 0, (J.hip + J.waist) / 2 - 0.02 * H, 0);
-    if (o.skirt) part(P, 'hips', o.skirt, hipW * 1.25, J.waist - J.knee - 0.02 * H, bodyD * 1.45, 0, (J.waist + J.knee) / 2 + 0.03 * H, 0, { cyl: true, top: 0.72, seg: 10 });
+    part(P, 'hips', o.skirt ? o.skirt : o.pants, hipW * (o.skirt ? 0.8 : 1), J.waist - J.hip + 0.04 * H, bodyD * (o.skirt ? 0.8 : 1), 0, (J.hip + J.waist) / 2 - 0.02 * H, 0);
+if (o.skirt) {
+      const top = J.waist + 0.01 * H, hem = o.long ? J.ankle + 0.05 * H : J.knee - 0.01 * H, len = top - hem;
+      const sw = hipW * (o.long ? 1.16 : 1.25), sd = bodyD * 1.45, topK = o.long ? 0.82 : 0.72;
+      const drape = { top: J.hip + 0.01 * H, knee: J.knee, w: hipW * 0.7 };
+      part(P, 'hips', o.skirt, sw, len, sd, 0, (top + hem) / 2, 0, { cyl: true, top: topK, seg: 12, rows: 5, drape });
+      // small motifs lying on the cloth: t = 0 at the waist, 1 at the hem
+      const motif = (color, a, t, w, h) => {
+        const r = 0.5 * (topK + (1 - topK) * t) * 1.02;
+        part(P, 'hips', color, w, h, 0.006, Math.sin(a) * r * sw, top - t * len, Math.cos(a) * r * sd, { ry: Math.atan2(Math.sin(a) / sd, Math.cos(a) / sw), flat: true, drape });
+      };
+      if (o.print) for (let k = 0; k < 26; k++) motif(o.print[k % o.print.length], k * 2.4, 0.08 + ((k * 0.37) % 0.84), 0.021 * H, 0.018 * H);
+      if (o.hem) for (const [t, h] of [[0.96, 0.03], [0.86, 0.008]]) for (let k = 0; k < 12; k++) motif(o.hem, (k + 0.5) / 12 * Math.PI * 2, t, sw * 0.27, h * H);
+    }
     if (o.belt && !o.skirt && o.shirtStyle !== 'tee') part(P, 'hips', o.belt, hipW * 1.02, 0.022 * H, bodyD * 1.02, 0, J.waist - 0.01 * H, 0);
     // --- torso
     const chestW = (f ? 0.2 : 0.235) * H * W;
     part(P, 'spine', o.shirt, hipW * 0.98, J.chest - J.waist + 0.02, bodyD * 0.98, 0, (J.waist + J.chest) / 2 - J.waist, 0);
     part(P, 'spine', o.shirt, chestW, J.shoulder - J.chest + 0.035 * H, bodyD * 1.05, 0, (J.chest + J.shoulder) / 2 - J.waist + 0.012 * H, 0);
     if (f) part(P, 'spine', o.shirt, chestW * 0.75, 0.05 * H, 0.03 * H, 0, J.chest - J.waist + 0.02 * H, bodyD * 0.5);
+    const bf = bodyD * (o.belly ? 0.5 * (1.1 + 0.2 * o.belly) * 0.96 + 0.015 : 0.53);
     // shirt details: placket buttons, collar, pocket + embroidery
     if (o.shirtStyle !== 'tee') {
-      part(P, 'spine', shirtDark, 0.012 * H, J.shoulder - J.waist - 0.02 * H, 0.004, 0, (J.shoulder - J.waist) / 2, bodyD * 0.53, { flat: true });
+      part(P, 'spine', shirtDark, 0.012 * H, J.shoulder - J.waist - 0.02 * H, 0.004, 0, (J.shoulder - J.waist) / 2, bf, { flat: true });
       for (const s of [1, -1]) part(P, 'spine', o.shirt, 0.06 * H, 0.025 * H, 0.05 * H, s * 0.03 * H, J.shoulder - J.waist + 0.025 * H, bodyD * 0.38, { rz: s * 0.5, ry: s * 0.35 });
     }
     if (o.shirtStyle === 'short' || o.shirtStyle === 'polo') {
       // pocket on wearer's left (+x), initials on wearer's right (-x)
-      part(P, 'spine', shirtDark, 0.055 * H, 0.06 * H, 0.004, 0.06 * H, J.chest - J.waist + 0.02 * H, bodyD * 0.53, { flat: true });
-      part(P, 'spine', o.emb, 0.05 * H, 0.012 * H, 0.004, -0.06 * H, J.chest - J.waist + 0.05 * H, bodyD * 0.535, { flat: true });
-      part(P, 'spine', o.emb, 0.04 * H, 0.008 * H, 0.004, 0.06 * H, J.chest - J.waist + 0.065 * H, bodyD * 0.535, { flat: true });
+      part(P, 'spine', shirtDark, 0.055 * H, 0.06 * H, 0.004, 0.06 * H, J.chest - J.waist + 0.02 * H, bf, { flat: true });
+      part(P, 'spine', o.emb, 0.05 * H, 0.012 * H, 0.004, -0.06 * H, J.chest - J.waist + 0.05 * H, (bf + bodyD * 0.005), { flat: true });
+      part(P, 'spine', o.emb, 0.04 * H, 0.008 * H, 0.004, 0.06 * H, J.chest - J.waist + 0.065 * H, (bf + bodyD * 0.005), { flat: true });
     }
-    if (o.shirtStyle === 'tee') part(P, 'spine', o.emb, 0.09 * H, 0.06 * H, 0.004, 0, J.chest - J.waist + 0.01 * H, bodyD * 0.54, { flat: true });
-    if (o.tie) part(P, 'spine', o.tie, 0.045 * H, 0.04 * H, 0.02 * H, 0, J.shoulder - J.waist - 0.01 * H, bodyD * 0.56);
+    if (o.shirtStyle === 'tee') part(P, 'spine', o.emb, 0.09 * H, 0.06 * H, 0.004, 0, J.chest - J.waist + 0.01 * H, (bf + bodyD * 0.010), { flat: true });
+    if (o.tie) part(P, 'spine', o.tie, 0.045 * H, 0.04 * H, 0.02 * H, 0, J.shoulder - J.waist - 0.01 * H, (bf + bodyD * 0.030));
     if (o.apron) part(P, 'spine', o.apron, hipW * 1.02, J.shoulder - J.hip, 0.01, 0, (J.hip + J.shoulder) / 2 - J.waist - 0.05 * H, bodyD * 0.56);
+    // fuller figures: a rounded torso instead of the flat box
+    if (o.belly) part(P, 'spine', o.shirt, hipW * (1.04 + 0.06 * o.belly), J.shoulder - J.waist - 0.02 * H, bodyD * (1.1 + 0.2 * o.belly), 0, (J.shoulder - J.waist) / 2 - 0.012 * H, 0.004 * H, { cyl: true, top: 0.86, seg: 16 });
+    const front = bodyD * (o.belly ? 0.5 * (1.1 + 0.2 * o.belly) * 0.96 + 0.02 : 0.535), chestY = J.chest - J.waist;
+    const spine = (color, w, h, x, y, z = front, opt = {}) => part(P, 'spine', color, w * H, h * H, 0.005, x * H, y, z, { flat: true, ...opt });
+    if (o.print) for (let k = 0; k < 16; k++) {
+      const back = k % 2 ? 1 : -1;
+      spine(o.print[k % o.print.length], 0.02, 0.017, ((k * 0.61) % 1 - 0.5) * 0.15 * W, (0.12 + (k * 0.29) % 0.8) * (J.shoulder - J.waist), back > 0 ? front : -front);
+    }
+    if (o.camo) {
+      // army print: blotches on the shirt, sleeves and trousers
+      const r = (k, m) => ((k * 0.618 + m * 0.37) % 1);
+      for (let k = 0; k < 18; k++) spine(o.camo[k % o.camo.length], 0.03 + r(k, 1) * 0.03, 0.02 + r(k, 2) * 0.02, (r(k, 3) - 0.5) * 0.17 * W, r(k, 4) * (J.shoulder - J.waist) * 0.95, (k % 2 ? 1 : -1) * front);
+      for (const side of [1, -1]) for (let k = 0; k < 8; k++) {
+        const up = k < 4, y = up ? J.knee + r(k, 1) * (J.hip - J.knee) : J.ankle + 0.04 * H + r(k, 1) * (J.knee - J.ankle - 0.05 * H);
+        part(P, (up ? 'thigh' : 'shin') + (side > 0 ? 'L' : 'R'), o.camo[k % o.camo.length], 0.032 * H, 0.03 * H, 0.004, side * J.hx + (r(k, 2) - 0.5) * 0.03 * H, y, (k % 2 ? 1 : -1) * 0.041 * H * W, { flat: true });
+        if (k < 6) part(P, (k < 3 ? 'arm' : 'fore') + (side > 0 ? 'L' : 'R'), o.camo[(k + 1) % o.camo.length], 0.004, 0.028 * H, 0.03 * H, side * (J.sx + 0.012 * H + 0.0375 * H * W), (k < 3 ? J.shoulder - 0.03 * H - k * 0.045 * H : J.elbow - 0.03 * H - (k - 3) * 0.04 * H), (r(k, 3) - 0.5) * 0.03 * H, { flat: true });
+      }
+    }
+    if (o.suit) {
+      // open jacket: white shirt in the V, lapels
+      spine('#f7f7f4', 0.06, 0.13, 0, J.shoulder - J.waist - 0.055 * H, front * 1.0);
+      for (const sd of [1, -1]) part(P, 'spine', o.suit, 0.03 * H, 0.14 * H, 0.012, sd * 0.034 * H, J.shoulder - J.waist - 0.06 * H, (front + bodyD * 0.015), { rz: sd * -0.22, flat: true });
+      part(P, 'spine', o.tieColor || '#8c1d2f', 0.018 * H, 0.12 * H, 0.008, 0, J.shoulder - J.waist - 0.06 * H, (front + bodyD * 0.020), { flat: true });
+    }
+    if (o.race) {
+      // racing shirt: side stripes and a chequered band
+      for (const sd of [1, -1]) { spine(o.race[0], 0.018, 0.2, sd * 0.085 * W, chestY - 0.01 * H, (front + bodyD * 0.010)); spine(o.race[0], 0.018, 0.2, sd * 0.085 * W, chestY - 0.01 * H, -(front + bodyD * 0.010)); }
+      for (let c = 0; c < 8; c++) for (let q = 0; q < 2; q++) spine((c + q) % 2 ? '#111111' : '#f4f4f4', 0.017, 0.017, (c - 3.5) * 0.017, chestY + 0.035 * H + q * 0.017 * H, (front + bodyD * 0.015));
+      spine(o.race[1], 0.09, 0.022, 0, chestY + 0.006 * H, (front + bodyD * 0.015));
+    }
+    if (o.amulet) {
+      for (const sd of [1, -1]) part(P, 'spine', '#d9b23a', 0.006 * H, 0.1 * H, 0.006, sd * 0.022 * H, J.shoulder - J.waist - 0.03 * H, (front + bodyD * 0.015), { rz: sd * -0.42, flat: true });
+      part(P, 'spine', '#d9b23a', 0.026 * H, 0.034 * H, 0.012, 0, chestY + 0.028 * H, (front + bodyD * 0.025), { flat: true });
+      part(P, 'spine', '#6b4a24', 0.016 * H, 0.022 * H, 0.014, 0, chestY + 0.028 * H, (front + bodyD * 0.030), { flat: true });
+    }
+    if (o.sash) {
+      // Thai dress: sabai across the chest, gold belt
+      for (const z of [1, -1]) part(P, 'spine', o.sash, 0.075 * H, 0.27 * H, 0.01, 0.01 * H, (J.shoulder - J.waist) * 0.52, z * (front + bodyD * 0.010), { rz: z * -0.62 * z, flat: true });
+      for (const z of [1, -1]) part(P, 'spine', '#e0b84a', 0.01 * H, 0.27 * H, 0.012, 0.045 * H, (J.shoulder - J.waist) * 0.5, z * (front + bodyD * 0.013), { rz: -0.62, flat: true });
+      part(P, 'spine', '#e0b84a', hipW * 1.06, 0.026 * H, bodyD * 1.1, 0, 0.005 * H, 0);
+    }
+    if (o.emblem === 'bull') {
+      // bull-fighting shirt: a bull's head on the chest
+      const y = chestY + 0.012 * H, z = (front + bodyD * 0.010);
+      spine('#141414', 0.045, 0.05, 0, y, z); spine('#141414', 0.03, 0.03, 0, y - 0.034 * H, z);
+      for (const sd of [1, -1]) { spine('#141414', 0.03, 0.012, sd * 0.034, y + 0.016 * H, z); part(P, 'spine', '#f4e9c8', 0.01 * H, 0.04 * H, 0.006, sd * 0.045 * H, y + 0.04 * H, z, { rz: sd * 0.35, flat: true }); spine('#ffffff', 0.007, 0.007, sd * 0.012, y + 0.008 * H, z + 0.002); }
+      spine('#f4e9c8', 0.13, 0.012, 0, chestY - 0.055 * H, z);
+    }
+    if (o.catSuit) {
+      // blue cat costume: round white tummy, red collar, yellow bell
+      part(P, 'spine', o.catSuit === true ? '#f7f7f4' : o.catSuit, hipW * 0.72, 0.14 * H, 0.09, 0, chestY * 0.72, front - 0.008, { sphere: true });
+      part(P, 'spine', '#9fb0bc', hipW * 0.42, 0.005 * H, 0.006, 0, chestY * 0.8, front + 0.037, { flat: true });
+      part(P, 'spine', '#d8262e', 0.1 * H, 0.018 * H, 0.1 * H, 0, J.shoulder - J.waist + 0.03 * H, 0, { cyl: true, seg: 12 });
+      part(P, 'spine', '#ffd21f', 0.03 * H, 0.03 * H, 0.03 * H, 0, J.shoulder - J.waist + 0.016 * H, 0.056 * H, { sphere: true });
+    }
+    if (o.whistle) {
+      for (const sd of [1, -1]) part(P, 'spine', '#1a1a1a', 0.005 * H, 0.1 * H, 0.005, sd * 0.02 * H, J.shoulder - J.waist - 0.03 * H, (front + bodyD * 0.010), { rz: sd * -0.38, flat: true });
+      part(P, 'spine', '#ffd21f', 0.024 * H, 0.014 * H, 0.014 * H, 0, chestY + 0.03 * H, (front + bodyD * 0.025));
+    }
+    if (o.trimmer) {
+      // brush cutter slung on the back: engine, tank, long shaft, guard
+      const z = -bodyD * 0.5 - 0.075 * H;
+      part(P, 'spine', '#e2561f', 0.12 * H, 0.1 * H, 0.09 * H, 0, chestY + 0.03 * H, z);
+      part(P, 'spine', '#f2f2ee', 0.1 * H, 0.05 * H, 0.08 * H, 0, chestY - 0.05 * H, z);
+      part(P, 'spine', '#2a2a2a', 0.05 * H, 0.05 * H, 0.03 * H, 0.03 * H, chestY + 0.03 * H, z - 0.055 * H);
+      part(P, 'spine', '#c9ccd0', 0.016 * H, 0.86 * H, 0.016 * H, -0.05 * H, chestY + 0.02 * H, z - 0.01 * H, { rz: 0.72, cyl: true, seg: 6 });
+      part(P, 'spine', '#e2561f', 0.11 * H, 0.02 * H, 0.1 * H, 0.235 * H, chestY - 0.31 * H, z - 0.01 * H, { rz: 0.5 });
+      for (const sd of [1, -1]) part(P, 'spine', '#e2561f', 0.018 * H, J.shoulder - J.waist + 0.01 * H, 0.006, sd * 0.055 * H, (J.shoulder - J.waist) / 2, (front + bodyD * 0.015), { flat: true });
+    }
     // --- arms
     for (const side of [1, -1]) {
       const a = side > 0 ? 'armL' : 'armR', fo = side > 0 ? 'foreL' : 'foreR';
       const x = side * (J.sx + 0.012 * H);
       const armW = 0.058 * H * W;
       const up = J.shoulder - J.elbow;
-      const sleeve = o.shirtStyle === 'long' ? up + 0.01 : up * 0.55;
+      const longArm = o.shirtStyle === 'long' || o.longSleeve;
+      const sleeve = longArm ? up + 0.01 : up * 0.55;
       part(P, a, o.shirt, armW * 1.25, sleeve + 0.02 * H, armW * 1.25, x, J.shoulder - sleeve / 2 + 0.01 * H, 0);
       if (sleeve < up) part(P, a, o.skin, armW, up - sleeve, armW, x, J.elbow + (up - sleeve) / 2, 0);
       const low = J.elbow - J.wrist;
-      if (o.shirtStyle === 'long') {
+      if (longArm) {
         part(P, fo, o.shirt, armW * 1.05, low, armW * 1.05, x, J.elbow - low / 2, 0);
       } else part(P, fo, o.skin, armW * 0.9, low, armW * 0.9, x, J.elbow - low / 2, 0);
-      part(P, fo, o.skin, armW * 0.85, 0.065 * H, armW * 0.55, x, J.wrist - 0.03 * H, 0.005 * H);
+      part(P, fo, o.glove || o.skin, armW * (o.glove ? 1.15 : 0.85), 0.065 * H, armW * (o.glove ? 1.15 : 0.55), x, J.wrist - 0.03 * H, 0.005 * H, { sphere: !!o.glove });
+      if (o.stick && side < 0) part(P, fo, '#a9783f', 0.014 * H, 0.014 * H, 0.42 * H, x, J.wrist - 0.035 * H, 0.15 * H, { cyl: false });
     }
     // --- neck + head
     const hb = J.neck - J.waist; // head bone local origin is at neck
     part(P, 'head', o.skin, 0.05 * H, 0.05 * H, 0.05 * H, 0, hb + 0.012 * H, 0, { cyl: true, seg: 8 });
     const hw = 0.092 * H, hh = 0.12 * H, hd = 0.108 * H;
     const hc = hb + (J.headC - J.neck);
+    if (o.mascot) this.mascotHead(P, o, H, hc);
     part(P, 'head', o.skin, hw, hh, hd, 0, hc, 0.004 * H, { sphere: true });
     part(P, 'head', o.skin, hw * 0.92, hh * 0.55, hd * 0.85, 0, hc - hh * 0.2, 0.008 * H);
     // ears
@@ -159,16 +256,25 @@ export class Humanoid {
     for (const s of [1, -1]) {
       part(P, 'head', '#f8f8f4', 0.017 * H, 0.009 * H, 0.004, s * 0.021 * H, hc + 0.008 * H, fz - 0.006 * H, { flat: true });
       part(P, 'head', '#2a1a10', 0.008 * H, 0.009 * H, 0.004, s * 0.021 * H, hc + 0.008 * H, fz - 0.004 * H, { flat: true });
-      part(P, 'head', o.hair, 0.022 * H, 0.0045 * H, 0.006, s * 0.021 * H, hc + 0.02 * H, fz - 0.007 * H, { flat: true, rz: s * 0.08 });
+      part(P, 'head', o.hair, 0.022 * H, 0.0045 * H, 0.006, s * 0.021 * H, hc + 0.02 * H, fz - 0.007 * H, { flat: true, rz: -s * 0.1 });
     }
     part(P, 'head', new THREE.Color(o.skin).multiplyScalar(0.92).getStyle(), 0.014 * H, 0.022 * H, 0.012 * H, 0, hc - 0.006 * H, fz - 0.002 * H);
     part(P, 'head', f ? '#b8505a' : '#8a4a40', 0.022 * H, 0.004 * H, 0.004, 0, hc - 0.03 * H, fz - 0.009 * H, { flat: true });
     if (o.glasses) {
       for (const s of [1, -1]) part(P, 'head', '#111', 0.026 * H, 0.016 * H, 0.004, s * 0.022 * H, hc + 0.008 * H, fz + 0.002 * H, { flat: true });
     }
+    if (o.mask) {
+      part(P, 'head', o.mask, hw * 0.86, hh * 0.4, 0.022 * H, 0, hc - hh * 0.27, fz - 0.004 * H);
+      for (const s of [1, -1]) part(P, 'head', o.mask, 0.004 * H, 0.006 * H, hd * 0.5, s * hw * 0.5, hc - hh * 0.12, hd * 0.24, { flat: true });
+    }
     // hair styles
     const hairTop = hc + hh * 0.5;
-    if (o.hairStyle === 'short' || o.hairStyle === 'spiky' || o.hairStyle === 'crew') {
+    if (o.helmet || o.hood || o.mascot) {
+      if (o.helmet && o.female) { // hair showing below the helmet
+        part(P, 'head', o.hair, hw * 1.12, hh * 0.62, hd * 0.5, 0, hc - hh * 0.12, -hd * 0.28);
+        for (const s of [1, -1]) part(P, 'head', o.hair, 0.012 * H, hh * 0.55, hd * 0.5, s * hw * 0.55, hc - hh * 0.1, -0.012 * H);
+      }
+    } else if (o.hairStyle === 'short' || o.hairStyle === 'spiky' || o.hairStyle === 'crew') {
       const vol = o.hairStyle === 'spiky' ? 0.03 * H : o.hairStyle === 'crew' ? 0.012 * H : 0.02 * H;
       part(P, 'head', o.hair, hw * 1.06, vol + 0.03 * H, hd * 1.04, 0, hairTop - 0.01 * H + vol / 2, 0, { sphere: false });
       part(P, 'head', o.hair, hw * 1.08, hh * 0.45, hd * 0.5, 0, hc + hh * 0.12, -hd * 0.3);
@@ -187,8 +293,52 @@ export class Humanoid {
       part(P, 'head', o.hair, hw * 1.0, 0.03 * H, 0.022 * H, 0, hc + hh * 0.34, hd * 0.45);
       if (o.hairStyle === 'pony') part(P, 'head', o.hair, 0.035 * H, 0.12 * H, 0.035 * H, 0, hc - 0.02 * H, -hd * 0.65, { rx: 0.3 });
       if (o.bow) part(P, 'head', o.bow, 0.06 * H, 0.025 * H, 0.02 * H, 0, hc + hh * 0.1, -hd * 0.62);
+    } else if (o.hairStyle === 'ear') {
+      // cut straight at the ear lobes
+      const len = hh * 0.56;
+      part(P, 'head', o.hair, hw * 1.12, 0.042 * H, hd * 1.08, 0, hairTop, 0);
+      part(P, 'head', o.hair, hw * 1.16, len, hd * 0.58, 0, hc + hh * 0.38 - len / 2, -hd * 0.28);
+      for (const s of [1, -1]) part(P, 'head', o.hair, 0.018 * H, len, hd * 0.8, s * hw * 0.56, hc + hh * 0.38 - len / 2, 0.004 * H);
+      part(P, 'head', o.hair, hw * 1.02, 0.03 * H, 0.022 * H, 0, hc + hh * 0.33, hd * 0.45);
+    } else if (o.hairStyle === 'bun') {
+      // swept back into a bun
+      part(P, 'head', o.hair, hw * 1.08, 0.036 * H, hd * 1.04, 0, hairTop, -0.004 * H);
+      part(P, 'head', o.hair, hw * 1.1, hh * 0.62, hd * 0.55, 0, hc + hh * 0.1, -hd * 0.29);
+      for (const s of [1, -1]) part(P, 'head', o.hair, 0.012 * H, hh * 0.4, hd * 0.6, s * hw * 0.53, hc + hh * 0.2, -0.012 * H);
+      part(P, 'head', o.hair, 0.062 * H, 0.062 * H, 0.055 * H, 0, hc + hh * 0.34, -hd * 0.66, { sphere: true });
+      if (o.sash) part(P, 'head', '#e0b84a', 0.07 * H, 0.012 * H, 0.012 * H, 0, hc + hh * 0.48, -hd * 0.62);
+    } else if (o.hairStyle === 'up') {
+      // gelled straight up
+      part(P, 'head', o.hair, hw * 1.05, 0.03 * H, hd * 1.02, 0, hairTop - 0.004 * H, 0);
+      part(P, 'head', o.hair, hw * 1.08, hh * 0.5, hd * 0.5, 0, hc + hh * 0.12, -hd * 0.3);
+      for (const s of [1, -1]) part(P, 'head', o.hair, 0.01 * H, hh * 0.35, hd * 0.7, s * hw * 0.52, hc + hh * 0.18, -0.01 * H);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) part(P, 'head', o.hair, 0.02 * H, (0.07 + ((i * 3 + r * 2) % 4) * 0.008) * H, 0.022 * H, (i - 2) * 0.018 * H, hairTop + 0.035 * H, (1 - r) * 0.03 * H, { cyl: true, top: 0.15, seg: 5, rz: (2 - i) * 0.13, rx: (1 - r) * 0.16 });
+    } else if (o.hairStyle === 'thin') {
+      // short back and sides, thinner on top
+      part(P, 'head', o.hair, hw * 1.06, hh * 0.42, hd * 0.45, 0, hc + hh * 0.12, -hd * 0.3);
+      for (const s of [1, -1]) part(P, 'head', o.hair, 0.008 * H, hh * 0.3, hd * 0.62, s * hw * 0.51, hc + hh * 0.16, -0.012 * H);
+      for (let i = 0; i < 5; i++) part(P, 'head', o.hair, 0.007 * H, 0.012 * H, hd * 0.8, (i - 2) * 0.015 * H, hairTop - 0.003 * H - Math.abs(i - 2) * 0.004 * H, -0.006 * H);
     } else if (o.hairStyle === 'bald') {
       part(P, 'head', o.hair, hw * 1.02, 0.01 * H, hd * 1.0, 0, hairTop - 0.012 * H, -0.01 * H);
+    }
+    if (o.helmet) {
+      part(P, 'head', o.helmet, hw * 1.46, hh * 1.05, hd * 1.42, 0, hc + hh * 0.18, -0.004 * H, { dome: true });
+      part(P, 'head', o.helmet, hw * 1.36, hh * 0.34, hd * 0.72, 0, hc + hh * 0.06, -hd * 0.33);
+      part(P, 'head', '#20242a', hw * 1.05, 0.01 * H, 0.05 * H, 0, hc + hh * 0.22, hd * 0.72, { flat: true });
+      for (const s of [1, -1]) part(P, 'head', '#20242a', 0.006 * H, hh * 0.6, 0.01 * H, s * hw * 0.52, hc - hh * 0.22, 0.012 * H, { flat: true });
+    }
+    if (o.hood) {
+      part(P, 'head', o.hood, hw * 1.36, hh * 1.0, hd * 1.36, 0, hc + hh * 0.22, -0.006 * H, { dome: true });
+      part(P, 'head', o.hood, hw * 1.3, hh * 0.62, hd * 0.75, 0, hc - hh * 0.04, -hd * 0.3);
+      for (const s of [1, -1]) {
+        part(P, 'head', '#f7f7f4', 0.03 * H, 0.036 * H, 0.012 * H, s * 0.016 * H, hc + hh * 0.46, hd * 0.6, { sphere: true });
+        part(P, 'head', '#111111', 0.009 * H, 0.012 * H, 0.006 * H, s * 0.009 * H, hc + hh * 0.45, hd * 0.665, { sphere: true });
+      }
+    }
+    if (o.beret) {
+      part(P, 'head', o.beret, hw * 1.14, 0.016 * H, hd * 1.1, 0, hairTop - 0.012 * H, 0);
+      part(P, 'head', o.beret, hw * 1.42, 0.05 * H, hd * 1.24, -0.012 * H, hairTop - 0.006 * H, -0.004 * H, { dome: true, rz: 0.16 });
+      part(P, 'head', '#e0b84a', 0.018 * H, 0.018 * H, 0.004, 0.026 * H, hairTop + 0.004 * H, hd * 0.58, { flat: true });
     }
     if (o.cap) {
       part(P, 'head', o.cap, hw * 1.15, 0.035 * H, hd * 1.12, 0, hairTop + 0.008 * H, 0);
@@ -213,6 +363,19 @@ export class Humanoid {
     this.target = { ...this.blend };
     this.speed = 0;
     this.t = Math.random() * 10;
+  }
+
+  // a big round bear head worn over the performer's own
+  mascotHead(P, o, H, hc) {
+    const c = o.mascot, r = 0.235 * H, y = hc + 0.03 * H;
+    part(P, 'head', c, r, r * 0.95, r, 0, y, 0, { sphere: true });
+    for (const s of [1, -1]) {
+      part(P, 'head', c, 0.075 * H, 0.075 * H, 0.04 * H, s * 0.085 * H, y + 0.1 * H, 0, { sphere: true });
+      part(P, 'head', '#e9c79a', 0.045 * H, 0.045 * H, 0.03 * H, s * 0.085 * H, y + 0.1 * H, 0.012 * H, { sphere: true });
+      part(P, 'head', '#111111', 0.024 * H, 0.03 * H, 0.014 * H, s * 0.045 * H, y + 0.025 * H, 0.105 * H, { sphere: true });
+    }
+    part(P, 'head', '#e9c79a', 0.1 * H, 0.075 * H, 0.06 * H, 0, y - 0.03 * H, 0.1 * H, { sphere: true });
+    part(P, 'head', '#111111', 0.032 * H, 0.022 * H, 0.016 * H, 0, y - 0.008 * H, 0.13 * H, { sphere: true });
   }
 
   set(mode, on = true) { this.target[mode] = on ? 1 : 0; }

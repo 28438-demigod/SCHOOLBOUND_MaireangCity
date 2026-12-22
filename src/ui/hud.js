@@ -257,7 +257,7 @@ export class HUD {
     if (G.npcs) for (const n of G.npcs.list) {
       if (!n.present) continue;
       const pursuer = n.state === 'chase';
-      const staff = n.type === 'teacher' || n.type === 'discipline' || n.type === 'director';
+      const staff = n.type === 'teacher' || n.type === 'discipline' || n.type === 'director' || n.type === 'office';
       if (!pursuer && !staff) continue;
       const [rx, ry] = toR(n.pos.x, n.pos.z);
       if ((rx - R) ** 2 + (ry - R) ** 2 > (R - 6) ** 2) continue;

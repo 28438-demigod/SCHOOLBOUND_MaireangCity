@@ -15,6 +15,7 @@ import { wind } from './world/trees.js';
 import { Player } from './entities/player.js';
 import { NPCs } from './entities/npc.js';
 import { Vehicles } from './entities/vehicle.js';
+import { Dogs } from './entities/dogs.js';
 import { Clock } from './game/clock.js';
 import { Conduct } from './game/conduct.js';
 import { Missions, DEFS } from './game/missions.js';
@@ -122,6 +123,8 @@ async function boot() {
   G.npcs.spawnAll();
   G.vehicles = new Vehicles(scene);
   G.vehicles.spawnAll();
+  G.dogs = new Dogs(scene);
+  { const [x, z] = G.npcs.get('ray').def.post; G.dogs.spawnAll(x, z); }
   G.conduct = new Conduct();
   G.missions = new Missions(scene);
   G.missions.init();
@@ -293,6 +296,7 @@ function loop(now) {
     G.dtGame = dt;
     G.npcs.update(dt);
     G.vehicles.update(dt);
+    G.dogs.update(dt);
     G.sky.update(dt, G.clock.minute, cam.position);
     G.render.render(dt, G.time);
     return;
@@ -318,6 +322,7 @@ function loop(now) {
     G.clock.update(dt);
     G.player.update(dt);
     G.vehicles.update(dt);
+    G.dogs.update(dt);
     G.npcs.update(dt);
     G.sports.update(dt);
     G.conduct.update(dt);

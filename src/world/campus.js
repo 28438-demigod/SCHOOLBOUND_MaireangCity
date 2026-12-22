@@ -277,25 +277,44 @@ export function buildCampus(scene) {
   const railR = tk.r1 + 0.6;
   const onOutline = (lx, lz) => { // nearest point + outward normal on the railing outline
     const cx = Math.max(-tk.L / 2, Math.min(tk.L / 2, lx)), dx = lx - cx, d = Math.hypot(dx, lz) || 1;
-    return { x: cx + dx / d * railR, z: lz / d * railR, nx: dx / d, nz: lz / d };
+    return { cx, x: cx + dx / d * railR, z: lz / d * railR, nx: dx / d, nz: lz / d };
   };
   const gaps = [];
   for (const [ax, az] of [[40, 26], [-44, 34]]) {
     const [lx, lz] = toLocal(ax, az);
     const o = onOutline(lx, lz);
     gaps.push(o);
-    // steel stair flight from the track up the bank, outward along the normal
-    const yaw = Math.atan2(o.nx, o.nz), n = 8, run = bankW + 0.3;
+    // Steel stairs up the bank, outward along the normal, fitted to the real
+    // ground: steep enough that no step is buried, then a landing to the crest.
+    const yaw = Math.atan2(o.nx, o.nz);
+    const hAt = (dist) => { const [x, , z] = B.toWorld(o.cx + o.nx * dist, 0, o.nz * dist, true); return TR.h(x, z) - TRACK_Y; };
+    let topH = 0, crest = tk.r1 + 5;
+    for (let q = tk.r1 + 0.5; q < tk.r1 + 6.5; q += 0.1) topH = Math.max(topH, hAt(q));
+    for (let q = tk.r1 + 0.5; q < tk.r1 + 6.5; q += 0.1) if (hAt(q) > topH - 0.12) { crest = q; break; }
+    const s0 = tk.r1 + 0.45;
+    let slope = topH / (crest - s0);
+    for (let q = s0 + 1.2; q < crest; q += 0.1) slope = Math.max(slope, Math.min(topH, hAt(q) + 0.32) / (q - s0));
+    const s1 = s0 + topH / slope, n = Math.ceil(topH / 0.2), run = s1 - s0;
     for (let k = 0; k < n; k++) {
-      const top = bankH * (k + 1) / n, dist = bank0 - 0.2 + (k + 0.5) * (run / n);
-      B.box(MT.steel, o.nx * dist, (top - 0.3) / 2, o.nz * dist, 1.6, top + 0.3, run / n + 0.02, { rot: yaw, collide: true, tag: 'stair' });
+      const top = topH * (k + 1) / n, dist = s0 + (k + 0.5) * (run / n);
+      B.box(MT.steel, o.cx + o.nx * dist, (top - 0.3) / 2, o.nz * dist, 1.6, top + 0.3, run / n + 0.02, { rot: yaw, collide: true, tag: 'stair' });
     }
+    const landing = crest + 0.4 - s1, mid = s1 + landing / 2;
+    B.box(MT.steel, o.cx + o.nx * mid, topH - 0.2, o.nz * mid, 1.6, 0.42, landing, { rot: yaw, collide: true, tag: 'stair' });
     for (const side of [-1, 1]) {
-      const px = -o.nz * side * 0.85, pz = o.nx * side * 0.85;
-      const a = [o.nx * (bank0 - 0.2) + px, 1.0, o.nz * (bank0 - 0.2) + pz], b = [o.nx * (bank0 + run) + px, bankH + 1.0, o.nz * (bank0 + run) + pz];
+      const px = o.cx - o.nz * side * 0.85, pz = o.nx * side * 0.85;
+      const a = [o.nx * s0 + px, 1.0, o.nz * s0 + pz], b = [o.nx * s1 + px, topH + 1.0, o.nz * s1 + pz], e = [o.nx * (crest + 0.4) + px, topH + 1.0, o.nz * (crest + 0.4) + pz];
       B.geo(MT.steel, beamGeo(a, b, 0.06, 0.06), { lx: 0, ly: 0, lz: 0 });
-      for (const t of [0, 1]) B.box(MT.steel, a[0] + (b[0] - a[0]) * t, (a[1] + (b[1] - a[1]) * t) - 0.5, a[2] + (b[2] - a[2]) * t, 0.06, 1.0, 0.06);
+      B.geo(MT.steel, beamGeo(b, e, 0.06, 0.06), { lx: 0, ly: 0, lz: 0 });
+      for (const q of [a, b, e]) B.box(MT.steel, q[0], q[1] - 0.5, q[2], 0.06, 1.0, 0.06);
     }
+    o.foot = s0 - 0.35; o.crest = crest + 0.8;
+  }
+  { // the bank beside the eastern stairs, where the mascot slides down
+    const o = gaps[0], at = (dist, side) => { const [x, , z] = B.toWorld(o.cx + o.nx * dist - o.nz * side, 0, o.nz * dist + o.nx * side, true); return [x, 0, z]; };
+    const pts = { top: at(o.crest, 2.1), bottom: at(bank0 + 0.2, 2.1), stairFoot: at(o.foot, 0), stairTop: at(o.crest, 0) };
+    for (const k in pts) pts[k][1] = TR.h ? TR.h(pts[k][0], pts[k][2]) : 0;
+    world.spots.slide = pts;
   }
   const inGap = (lx, lz) => {
     if (lz < 0 && lx > stand.x0 + 0.5 && lx < stand.x1 - 0.5 && Math.abs(lz + railR) < 1) return true;

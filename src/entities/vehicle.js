@@ -10,6 +10,8 @@ import { Humanoid, npcLook } from './humanoid.js';
 
 let vmatC = null, wheelC = null;
 const vmatF = () => vmatC || (vmatC = litMat({ vertexColors: true }, { roughness: 0.38, metalness: 0.25 }));
+// feet height that puts a rider of height H on the seat
+const rideY = (spec, H) => spec.seatY + 0.06 - 0.52 * H;
 const wheelF = () => wheelC || (wheelC = litMat({ color: 0x1b1b1d }, { roughness: 0.85 }));
 
 function colored(geo, color) {
@@ -39,7 +41,9 @@ function cyl(list, color, r, h, x, y, z, axis = 'x', seg = 10) {
 const SPECS = {
   bike: { name: 'มอเตอร์ไซค์', max: 17, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
-  pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false }
+  pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false, car: true },
+  van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', lean: false, car: true },
+  redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true }
 };
 
 function buildModel(kind, color) {
@@ -68,6 +72,38 @@ function buildModel(kind, color) {
     bx(P, '#555', 0.1, 0.1, 0.5, 0.15, 0.3, -0.35);          // exhaust
     bx(P, '#222', 0.22, 0.06, 0.3, 0, 0.32, 0.12);           // footboard
     addWheel(0, 0.3, 0.68, 0.3, 0.1); addWheel(0, 0.3, -0.58, 0.3, 0.12);
+  } else if (kind === 'redbike') {
+    // น้ากบ's customised red bike: low, stripes, gold wheels hubs, loud pipe
+    bx(P, color, 0.3, 0.26, 0.95, 0, 0.5, -0.05);
+    bx(P, '#ffffff', 0.31, 0.05, 0.7, 0, 0.55, -0.05);
+    bx(P, '#111111', 0.26, 0.09, 0.7, 0, 0.67, -0.16);
+    bx(P, color, 0.24, 0.16, 0.3, 0, 0.7, -0.62, 0.45);      // raised tail
+    bx(P, color, 0.28, 0.52, 0.16, 0, 0.74, 0.5, -0.35);
+    bx(P, '#ffd21f', 0.29, 0.05, 0.17, 0, 0.8, 0.49, -0.35);
+    bx(P, '#bfe6ff', 0.14, 0.12, 0.06, 0, 0.96, 0.62);
+    bx(P, '#111111', 0.6, 0.035, 0.035, 0, 1.0, 0.48);
+    for (const m of [-1, 1]) { bx(P, '#e0b84a', 0.02, 0.14, 0.02, m * 0.24, 1.08, 0.46); bx(P, '#c8202a', 0.1, 0.06, 0.02, m * 0.27, 1.16, 0.46); }
+    bx(P, '#e0b84a', 0.05, 0.6, 0.05, 0, 0.6, 0.6, 0.35);
+    bx(P, '#d8dce0', 0.12, 0.13, 0.62, 0.17, 0.36, -0.42, 0.18);
+    bx(P, '#111111', 0.09, 0.09, 0.04, 0.17, 0.42, -0.74, 0.18);
+    bx(P, '#ff3030', 0.16, 0.05, 0.03, 0, 0.78, -0.74);
+    for (const z of [0.68, -0.58]) cyl(P, '#e0b84a', 0.15, 0.13, 0, 0.3, z);
+    addWheel(0, 0.3, 0.68, 0.3, 0.09); addWheel(0, 0.3, -0.58, 0.3, 0.12);
+  } else if (kind === 'van') {
+    // passenger van
+    bx(P, color, 1.86, 1.0, 5.0, 0, 0.86, -0.05);            // body
+    bx(P, color, 1.78, 0.76, 4.5, 0, 1.68, -0.28);           // upper body
+    bx(P, color, 1.7, 0.1, 4.2, 0, 2.1, -0.35);              // roof
+    bx(P, '#1b2633', 1.8, 0.5, 3.9, 0, 1.68, -0.45);         // side glass
+    bx(P, '#1b2633', 1.66, 0.74, 0.05, 0, 1.66, 2.03, -0.35); // windscreen
+    bx(P, '#1b2633', 1.5, 0.5, 0.04, 0, 1.7, -2.54);
+    for (const z of [0.95, -0.35, -1.5]) bx(P, color, 1.82, 0.52, 0.09, 0, 1.68, z);
+    bx(P, '#c8202a', 1.88, 0.09, 4.9, 0, 1.02, -0.05);       // red stripe
+    bx(P, '#2a2c30', 1.88, 0.24, 0.14, 0, 0.5, 2.46); bx(P, '#2a2c30', 1.88, 0.24, 0.14, 0, 0.5, -2.56);
+    bx(P, '#3a3d42', 0.9, 0.16, 0.05, 0, 0.92, 2.46);
+    for (const m of [-1, 1]) { bx(P, '#ffffd8', 0.36, 0.2, 0.05, m * 0.68, 0.94, 2.46); bx(P, '#b01818', 0.16, 0.42, 0.05, m * 0.82, 1.1, -2.56); bx(P, '#2a2c30', 0.16, 0.22, 0.1, m * 1.02, 1.5, 1.85); }
+    bx(P, '#f4f4f0', 0.5, 0.13, 0.03, 0, 0.62, 2.54);
+    for (const m of [-1, 1]) for (const z of [1.6, -1.6]) addWheel(m * 0.84, 0.36, z, 0.36, 0.26);
   } else if (kind === 'bicycle') {
     bx(P, color, 0.05, 0.05, 0.85, 0, 0.62, 0.02, 0.0);
     bx(P, color, 0.05, 0.55, 0.05, 0, 0.55, -0.22, 0.25);
@@ -129,8 +165,8 @@ export class Vehicle {
   }
   seatWorld() {
     const s = this.spec;
-    const back = this.kind === 'pickup' ? 0.45 : -0.15;
-    const side = this.kind === 'pickup' ? 0.4 : 0; // right-hand drive (Thailand)
+    const back = this.kind === 'van' ? 1.35 : s.car ? 0.45 : -0.15;
+    const side = s.car ? 0.4 : 0; // right-hand drive (Thailand)
     const c = Math.cos(this.heading), sn = Math.sin(this.heading);
     // local (side, back) -> world
     return { x: this.pos.x + side * c + back * sn, y: this.pos.y + s.seatY, z: this.pos.z - side * sn + back * c };
@@ -170,13 +206,62 @@ export class Vehicles {
       v.group.add(v.riderModel.mesh);
       v.riderModel.set('ride', true);
       if (kind === 'pickup') v.riderModel.mesh.visible = false;
-      else v.riderModel.mesh.position.set(0, v.spec.seatY - 0.47, -0.15);
+      else v.riderModel.mesh.position.set(0, rideY(v.spec, v.riderModel.H), -0.15);
     }
+    this.spawnNakob();
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
       if (!v || v.ai) return null;
       return [{ x: v.pos.x, y: v.pos.y, z: v.pos.z, r: 2.6, any: true, label: 'ขึ้น' + v.spec.name, run: () => this.enter(G.player, v) }];
     });
+  }
+
+  // ---- น้ากบ: drives the van before and after school, the red bike at noon,
+  // and waits beside them the rest of the day
+  spawnNakob() {
+    const n = G.npcs.get('nakob');
+    this.van = this.add(new Vehicle('van', '#eceef0', 53.4, -68.6, Math.PI / 2));
+    this.redbike = this.add(new Vehicle('redbike', '#c8202a', 49.6, -65.2, Math.PI * 0.8));
+    for (const v of [this.van, this.redbike]) {
+      v.home = [v.pos.x, v.pos.y, v.pos.z, v.heading];
+      v.crew = new Humanoid(n.def.look);
+      v.crew.set('ride', true);
+      v.crew.mesh.visible = false;
+      v.crew.mesh.position.set(v.spec.car ? 0.4 : 0, rideY(v.spec, v.crew.H), v.spec.car ? 1.2 : -0.15);
+      v.group.add(v.crew.mesh);
+    }
+    this.nakobAway = null;
+    G.on('timeSkip', () => this.nakob(true));
+    this.nakob(true);
+  }
+  nakob(force = false) {
+    const c = G.clock, m = c.minute;
+    const want = c.weekend ? null : (m >= 425 && m < 480) || (m >= 930 && m < 1000) ? this.van : m >= 712 && m < 768 ? this.redbike : null;
+    if (want === this.nakobAway) return;
+    const p = G.player ? G.player.pos : null, n = G.npcs.get('nakob');
+    const seen = (v) => p && Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 70;
+    const from = this.nakobAway || want;
+    // never change over in front of the player, or while the player has the vehicle
+    if (from.driver || (want && want.driver)) return;
+    if (!force && (seen(from) || (n.present && seen(n)))) return;
+    if (this.nakobAway) { // park where it belongs
+      const v = this.nakobAway;
+      v.ai = null; v.locked = false; v.parked = true; v.speed = 0; v.crew.mesh.visible = false;
+      v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3];
+      this.nakobAway = null;
+      const g = G.npcs.decide(n); // back beside the van at once (nobody is looking)
+      n.goal = g; n.goalKey = g.key;
+      const t = g.type === 'hide' ? null : G.npcs.goalTarget(n);
+      if (t) { n.appear(t.x, t.y, t.z); G.npcs.arrive(n); } else n.hide();
+    }
+    this.nakobAway = want;
+    if (want) {
+      const s = lerp(this.roadMin, this.roadMax, 0.25), r = roadAt(s);
+      want.ai = { s, dir: 1, cruise: want.spec.car ? 10 : 11, lane: 1.7 }; want.locked = true; want.parked = false;
+      want.pos.set(r.x, G.terrain.h(r.x, r.z), r.z); want.heading = Math.atan2(r.tx, r.tz);
+      want.crew.mesh.visible = true;
+      n.hide(); n.goal = { key: 'drive', type: 'hide', node: 'houses' }; n.goalKey = 'drive';
+    }
   }
 
   roadS(x) { return roadNearest(x, roadZAt(x)).s; }
@@ -193,6 +278,7 @@ export class Vehicles {
   tryEnter(player) {
     const v = this.nearest(player.pos.x, player.pos.z, 2.8);
     if (v && !v.ai) this.enter(player, v);
+    else if (v && v.locked && Math.abs(v.speed) < 1) G.hud.subtitle('น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ', 3);
     else if (v && v.ai && Math.abs(v.speed) < 1) this.enter(player, v, true);
   }
 
@@ -231,7 +317,7 @@ export class Vehicles {
     if (v.spec.engine) G.audio.engineStop(v.id);
     // put player on the left side of the vehicle
     const c = Math.cos(v.heading), s = Math.sin(v.heading);
-    const side = v.kind === 'pickup' ? 1.5 : 0.8;
+    const side = v.spec.car ? 1.5 : 0.8;
     let x = v.pos.x + side * c, z = v.pos.z - side * s;
     player.pos.set(x, v.pos.y + 0.05, z);
     G.physics.resolveCircle(player.pos, 0.3, player.pos.y + 0.45, player.pos.y + 1.7);
@@ -247,7 +333,7 @@ export class Vehicles {
       if (v.driver === G.player) continue;
       if (Math.abs(v.pos.x - pos.x) > 4 || Math.abs(v.pos.z - pos.z) > 4 || Math.abs(v.pos.y - y) > 1.5) continue;
       for (const [cx, cz] of this.circles(v)) {
-        const dx = pos.x - cx, dz = pos.z - cz, d = Math.hypot(dx, dz), m = r + v.spec.r * (v.kind === 'pickup' ? 1 : 0.7);
+        const dx = pos.x - cx, dz = pos.z - cz, d = Math.hypot(dx, dz), m = r + v.spec.r * (v.spec.car ? 1 : 0.7);
         if (d < m && d > 1e-4) { pos.x += dx / d * (m - d); pos.z += dz / d * (m - d); }
       }
     }
@@ -259,6 +345,8 @@ export class Vehicles {
 
   update(dt) {
     const player = G.player;
+    this.nakobT = (this.nakobT || 0) - dt;
+    if (this.nakobT <= 0) { this.nakobT = 2; this.nakob(); }
     for (const v of this.list) {
       if (v.driver === player) this.drive(v, dt);
       else if (v.ai) this.traffic(v, dt);
@@ -284,7 +372,7 @@ export class Vehicles {
     if (ctrl && inp.held('jump')) v.speed = damp(v.speed, 0, 3.5, dt); // handbrake
     const maxSteer = S.steer * (1 - clamp(Math.abs(v.speed) / (S.max * 1.4), 0, 0.65));
     v.steerAng = damp(v.steerAng, steerIn * maxSteer, 8, dt);
-    if (ctrl && inp.pressed('horn')) { G.audio.horn(v.kind === 'pickup' ? 'car' : v.kind === 'bicycle' ? 'bell' : 'bike'); this.honked(v); }
+    if (ctrl && inp.pressed('horn')) { G.audio.horn(v.spec.car ? 'car' : v.kind === 'bicycle' ? 'bell' : 'bike'); this.honked(v); }
     this.move(v, dt, true);
     // engine sound
     if (S.engine) G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) * 0.9 + (throttle > 0 ? 0.1 : 0), 1);
@@ -354,7 +442,7 @@ export class Vehicles {
     G.audio.hit();
     const sp = Math.abs(v.speed);
     v.speed *= -0.25;
-    if ((v.kind === 'bike' || v.kind === 'bicycle') && sp > 9) {
+    if (!v.spec.car && sp > 9) {
       this.exit(G.player);
       G.player.vel.y = 4;
       G.player.damage(sp * 1.8, 'รถล้ม');
@@ -387,7 +475,7 @@ export class Vehicles {
     checkObs(pp.x, pp.z, 1.8);
     for (const o of this.list) if (o !== v && (o.ai || o.driver)) checkObs(o.pos.x, o.pos.z, 1.6);
     for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - v.pos.x) < 15 && Math.abs(n.pos.z - v.pos.z) < 15) checkObs(n.pos.x, n.pos.z, 1.4);
-    if (want < 1 && ai.cruise > 0) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 1.5) { ai.waitT = -4; G.audio.horn(v.kind === 'pickup' ? 'car' : 'bike'); } }
+    if (want < 1 && ai.cruise > 0) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 1.5) { ai.waitT = -4; G.audio.horn(v.spec.car ? 'car' : 'bike'); } }
     v.speed = damp(v.speed, want, want < v.speed ? 3 : 1.2, dt);
     ai.s += v.speed * dt * ai.dir;
     if (ai.s > this.roadMax || ai.s < this.roadMin) {
@@ -435,18 +523,19 @@ export class Vehicles {
     if (still) return;
     v.wheels.forEach((w, i) => {
       w.rotation.x = v.wheelRot;
-      if (v.kind !== 'pickup' && i === 0) w.rotation.y = v.steerAng * 0.6;
-      if (v.kind === 'pickup' && w.position.z > 0) w.rotation.y = v.steerAng;
+      if (!v.spec.car && i === 0) w.rotation.y = v.steerAng * 0.6;
+      if (v.spec.car && w.position.z > 0) w.rotation.y = v.steerAng;
     });
     if (v.riderModel) v.riderModel.update(dt || 0, 0);
+    if (v.crew && v.crew.mesh.visible) v.crew.update(dt || 0, 0);
     // player model rides along
     if (v.driver === G.player) {
       const m = G.player.model.mesh;
       const s = v.seatWorld();
-      m.position.set(s.x, s.y - (v.kind === 'pickup' ? 0.5 : 0.47), s.z);
+      m.position.set(s.x, s.y - S.seatY + rideY(S, G.player.model.H), s.z);
       m.rotation.set(0, v.heading, 0, 'YXZ');
       m.rotation.z = v.lean;
-      m.visible = v.kind !== 'pickup' || G.player.mode === 'tp';
+      m.visible = !v.spec.car || G.player.mode === 'tp';
     }
   }
 }

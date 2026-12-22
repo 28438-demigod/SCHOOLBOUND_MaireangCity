@@ -172,7 +172,7 @@ export class Conduct {
       G.hud.fade(false);
       p.control = true;
       this.busy = false;
-      G.hud.subtitle('ครูฝ่ายปกครอง', 'คราวหน้าอย่าทำอีกนะ! เขียนทัณฑ์บนไว้แล้ว ไปได้', 4);
+      G.hud.subtitle('ครูอนุสิทธิ์', 'คราวหน้าอย่าทำอีกนะ! เขียนทัณฑ์บนไว้แล้ว ไปได้', 4);
       this.checkPoints();
     }, 3300);
   }

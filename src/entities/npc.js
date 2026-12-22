@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
 import { Humanoid, npcLook, SKIN } from './humanoid.js';
+import { CAST, CAST_TEACHERS, MASCOT } from './cast.js';
 
 // --------------------------------------------------------------- content --
 const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นข้าว', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
@@ -27,32 +28,15 @@ export const LINES = {
   thanks: ['ขอบใจหู', 'ขอบคุณนะ', 'ใจดีจังหู']
 };
 
-// Staff listed on the school's own public staff page, added at the student
-// council's request. Real people: generic looks, neutral greetings only, and
-// `safe` means they cannot be attacked, run over, report or chase the player.
-const OFFICE = [
-  { id: 'dep', name: 'รอง ผอ.คณิศร สังข์ศรีอินทร์', female: false, title: 'รองผู้อำนวยการ', room: 'meeting', seat: 0 },
-  { id: 'hAcad', name: 'ครูเรวดี บ้างวรกุล', female: true, title: 'หัวหน้ากลุ่มงานบริหารวิชาการ', room: 'academic', seat: 0 },
-  { id: 'hGen', name: 'ครูสุลาวรรณ บุญล้อม', female: true, title: 'หัวหน้ากลุ่มงานบริหารทั่วไป', room: 'meeting', seat: 4 },
-  { id: 'hPers', name: 'ครูสุนทร รองนวล', female: false, title: 'หัวหน้ากลุ่มงานบริหารบุคลากร', room: 'meeting', seat: 8 },
-  { id: 'hFin', name: 'ครูอรวรรณ วัฒนา', female: true, title: 'หัวหน้ากลุ่มงานบริหารการเงินและงบประมาณ', room: 'office', seat: 0 },
-  { id: 'hStud', name: 'ครูอนุสิทธิ์ ฤทธิรงค์', female: false, title: 'หัวหน้างานกิจการนักเรียน', room: 'discipline', seat: 0 },
-  { id: 'hBld', name: 'ครูสมคิด ศรีธรรมสิทธิ์', female: false, title: 'หัวหน้างานอาคารสถานที่', wander: true },
-  { id: 'aFin1', name: 'คุณดรุณี สุขแก้ว', female: true, title: 'ผู้ช่วยนักวิชาการเงินและบัญชี', room: 'office', seat: 1 },
-  { id: 'aFin2', name: 'คุณศิริรัตน์ ศรีทองเอี่ยม', female: true, title: 'ผู้ช่วยเจ้าพนักงานการเงินและบัญชี', room: 'office', seat: 2 },
-  { id: 'aLib', name: 'คุณธนกร ศรพิชัย', female: false, title: 'ผู้ช่วยบรรณารักษ์', room: 'library', seat: 0 },
-  { id: 'aCom', name: 'คุณปรีชาพงษ์ รัตนะ', female: false, title: 'ผู้ช่วยนักวิชาการคอมพิวเตอร์', room: 'computer', seat: 2 },
-  { id: 'driver', name: 'คุณวีระพงศ์ ชูลี', female: false, title: 'พนักงานขับรถ', post: [51.5, -64] }
-];
-
+// Subject teachers. ครูปอ and ครูแบงค์ come from cast.js; the rest have no name.
 const TEACHERS = [
   { id: 't0', name: 'ครูประจำชั้น', female: true, subj: ['ภาษาไทย'], home: 'teachers', title: 'ครูประจำชั้น ม.4/1' },
   { id: 't1', name: 'ครูคณิต', female: false, subj: ['คณิตศาสตร์'], home: 'teachers' },
   { id: 't2', name: 'ครูวิทย์', female: true, subj: ['วิทยาศาสตร์'], home: 'teachers' },
   { id: 't3', name: 'ครูอังกฤษ', female: false, subj: ['ภาษาอังกฤษ'], home: 'teachers2' },
   { id: 't4', name: 'ครูสังคม', female: false, subj: ['สังคมศึกษา', 'ประวัติศาสตร์'], home: 'teachers2' },
-  { id: 't5', name: 'ครูพละ', female: false, subj: ['พลศึกษา', 'สุขศึกษา', 'ลูกเสือ/รด.'], home: 'teachers2' },
-  { id: 't6', name: 'ครูคอม', female: true, subj: ['คอมพิวเตอร์'], home: 'teachers2' },
+  { id: 't5', only: true, walks: true, subj: ['พลศึกษา', 'สุขศึกษา', 'ลูกเสือ/รด.'], home: 'teachers2' },
+  { id: 't6', only: true, stay: 'computer', subj: ['คอมพิวเตอร์'], home: 'teachers2' },
   { id: 't7', name: 'ครูศิลปะ', female: true, subj: ['ศิลปะ', 'ดนตรี'], home: 'teachers' },
   { id: 't8', name: 'ครูการงาน', female: false, subj: ['การงานอาชีพ', 'กิจกรรม 3R'], home: 'teachers2' },
   { id: 't9', name: 'ครูแนะแนว', female: true, subj: ['แนะแนว', 'ชุมนุม', 'พัฒนาผู้เรียน'], home: 'teachers' }
@@ -124,7 +108,7 @@ class NPC {
     this.speech = { text, t: dur };
     this.lastSay = G.time;
   }
-  sayRandom(kind) { const arr = LINES[kind]; if (arr) this.say(arr[Math.floor(Math.random() * arr.length)]); }
+  sayRandom(kind) { const arr = this.def.say && !['chase', 'angry', 'scared', 'thanks'].includes(kind) ? this.def.say : LINES[kind]; if (arr) this.say(arr[Math.floor(Math.random() * arr.length)]); }
 }
 
 // --------------------------------------------------------------- manager --
@@ -168,23 +152,21 @@ export class NPCs {
     });
     // ---- teachers
     for (const t of TEACHERS) {
-      const look = npcLook({ type: 'teacher', female: t.female }, R, 0);
-      const npc = this.add({ ...t, type: 'teacher', look, title: t.title || 'ครู' + t.subj[0] }, R);
+      const who = CAST_TEACHERS[t.id];
+      const look = who ? who.look : npcLook({ type: 'teacher', female: t.female }, R, 0);
+      const npc = this.add({ ...t, type: 'teacher', look, title: t.title || 'ครู' + t.subj[0], ...(who ? { ...who, safe: true } : {}) }, R);
       npc.arrive = 400 + R() * 40; npc.leave = 990 + R() * 60;
     }
     // ---- staff
     const staff = [
-      { id: 'd0', name: 'ครูฝ่ายปกครอง', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: npcLook({ type: 'discipline' }, R), walk: 1.45 },
-      { id: 'd1', name: 'ครูเวร', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: { ...npcLook({ type: 'discipline' }, R), shirt: '#5a4a3a', glasses: false, height: 1.72 }, walk: 1.4 },
-      { id: 'dir', name: 'ผอ.ภาวินี อำนวย', type: 'director', safe: true, title: 'ผู้อำนวยการสถานศึกษา', look: npcLook({ type: 'teacher', female: true }, R, 0), walk: 1.2 },
+      { id: 'd1', name: 'ครูเวร', type: 'discipline', title: 'ครูฝ่ายปกครอง', look: { ...npcLook({ type: 'discipline' }, R), shirt: '#5a4a3a', glasses: false, height: 1.72, build: 1.05, stick: true }, walk: 1.4 },
       { id: 'nurse', name: 'ครูห้องพยาบาล', type: 'nurse', title: 'ห้องพยาบาล', look: { ...npcLook({ type: 'teacher', female: true }, R, 1), shirt: '#ffffff', skirt: '#ffffff', shirtStyle: 'short' } },
       { id: 'guard', name: 'ลุงยาม', type: 'guard', title: 'ยามโรงเรียน', look: npcLook({ type: 'guard' }, R), walk: 1.1 },
-      { id: 'janitor', name: 'คุณวันชัย เสนา', type: 'janitor', title: 'นักการภารโรง', safe: true, look: npcLook({ type: 'janitor' }, R), walk: 1.0 },
-      { id: 'janitor2', name: 'คุณนเรศ สมหมาย', type: 'janitor', title: 'นักการภารโรง', safe: true, look: npcLook({ type: 'janitor' }, R), walk: 1.05 },
       { id: 'shopkeeper', name: 'แม่ค้าหน้าโรงเรียน', type: 'shopkeeper', title: 'ร้านหน้าโรงเรียน', look: npcLook({ type: 'vendor', female: true }, R), walk: 1.0 }
     ];
     for (const s of staff) this.add(s, R);
-    for (const o of OFFICE) this.add({ ...o, type: 'office', safe: true, look: npcLook({ type: 'teacher', female: o.female }, R, 0), walk: 1.2 }, R);
+    CAST.forEach((o, i) => { this.add({ type: 'office', walk: 1.2, ...o, safe: true }, R).castK = i; });
+    this.add({ ...MASCOT, safe: true }, R);
     const canteen = world.rooms.get('canteen');
     const vNames = ['ป้าแกง', 'ป้าขนมจีน', 'พี่ก๋วยเตี๋ยว', 'ป้าไก่ทอด', 'พี่น้ำปั่น'];
     canteen.stalls.forEach((st, i) => {
@@ -242,6 +224,7 @@ export class NPCs {
     const subj = clock.subject(period);
     const sr = clock.subjectRoom(period);
     if (subj && t.def.subj && t.def.subj.includes(subj)) return sr === 'm41' ? this.classRoom(PLAYER_CLASS)?.id : sr;
+    if (t.def.only) return null; // teaches nothing else
     // other classes: deterministic rotation
     const idx = TEACHERS.findIndex((x) => x.id === t.id);
     const slot = (idx * 5 + period * 3 + clock.dow * 7) % 14;
@@ -312,6 +295,7 @@ export class NPCs {
       if (weekend || min < n.arrive || min >= n.leave || !['morning', 'assembly', 'break', 'lunch', 'after'].includes(id) && !ph.period) return hideGoal('home', 'houses');
       const home = room(n.def.home);
       const hi = TEACHERS.findIndex((x) => x.id === n.id);
+      if (n.def.stay) return seatGoal(room(n.def.stay), 0);
       if (id === 'assembly') return spot('line', -24, 0.03, -24 + hi * 2.4, Math.PI / 2);
       if (ph.period) {
         const rid = this.teacherRoomFor(n, ph.period);
@@ -322,6 +306,7 @@ export class NPCs {
         if (r) return spot('teach:' + rid, r.center[0], r.center[1], r.center[2], 0);
       }
       if (id === 'lunch') return seatGoal(room('canteen'), 200 + hi * 4, 'eat');
+      if (n.def.walks) return { key: 'patrol', type: 'patrol', route: PATROL_PE };
       return seatGoal(home, hi);
     }
     if (t === 'discipline') {
@@ -336,9 +321,23 @@ export class NPCs {
     }
     if (t === 'office') {
       if (weekend || min < 430 || min > 1000) return hideGoal('home', 'houses');
+      if (id === 'assembly' && (n.def.wander || n.def.lunch || n.def.route)) return spot('line', -24, 0.03, -22.8 + (n.castK % 9) * 2.4, Math.PI / 2);
+      if (id === 'lunch' && n.def.lunch) return seatGoal(room('canteen'), 220 + n.castK * 3, 'eat');
       if (n.def.wander) return { key: 'wander', type: 'wander', area: 'plaza' };
-      if (n.def.post) { const [x, z] = n.def.post; return spot('post', x, G.terrain.h(x, z), z, 0); }
+      if (n.def.route) return { key: 'patrol', type: 'patrol', route: n.def.route === 'track' ? TRACK_ROUTE : PATROL_COURT };
+      if (n.def.post) { const [x, z, h] = n.def.post; return spot('post', x, G.terrain.h(x, z), z, h, n.def.feeds ? 'crouch' : null); }
       return seatGoal(room(n.def.room), n.def.seat);
+    }
+    if (t === 'driver') {
+      // away while driving; otherwise beside the van
+      if (G.vehicles && G.vehicles.nakobAway) return { key: 'drive', type: 'hide', node: 'houses' };
+      if (weekend || min < 380 || min > 1080) return hideGoal('home', 'houses');
+      const [x, z, h] = n.def.post;
+      return spot('post', x, G.terrain.h(x, z), z, h);
+    }
+    if (t === 'mascot') {
+      if (weekend || min < 500 || min > 1040) return hideGoal('home', 'houses');
+      return { key: 'slide', type: 'slide' };
     }
     if (t === 'nurse') {
       if (weekend || min < 440 || min > 990) return hideGoal('home', 'houses');
@@ -412,7 +411,7 @@ export class NPCs {
     if (!n.present) {
       if (goal.type === 'hide') return;
       // walk in from outside
-      const startName = n.type === 'student' ? this.R.pick(['roadW', 'roadMW', 'roadE', 'gateOut']) : n.type === 'teacher' || n.type === 'discipline' || n.type === 'director' || n.type === 'nurse' || n.type === 'office' ? this.R.pick(['houses', 'shed']) : 'roadE';
+      const startName = n.type === 'student' ? this.R.pick(['roadW', 'roadMW', 'roadE', 'gateOut']) : n.type === 'teacher' || n.type === 'discipline' || n.type === 'director' || n.type === 'nurse' || n.type === 'office' || n.type === 'mascot' || n.type === 'driver' ? this.R.pick(['houses', 'shed']) : 'roadE';
       const sid = G.world.nav.id(startName);
       const s = G.world.nav.nodes[sid];
       n.leaveNode = n.type === 'student' ? startName : null;
@@ -435,6 +434,7 @@ export class NPCs {
     if (!g) return null;
     if (g.type === 'seat') return { node: g.node, x: g.seat.x, y: g.seat.y, z: g.seat.z };
     if (g.type === 'spot') { g.y = G.physics.footing(g.x, g.y, g.z); if (g.node == null) g.node = nav.nearest(g.x, g.y, g.z, 1.6); return { node: g.node, x: g.x, y: g.y, z: g.z }; }
+    if (g.type === 'slide') { const s = G.world.spots.slide.top; return { node: nav.nearest(s[0], s[1], s[2], 2.5), x: s[0], y: s[1], z: s[2] }; }
     if (g.type === 'hide') {
       const id = typeof g.node === 'number' ? g.node : nav.id(g.node); const nd = nav.nodes[id];
       if (!nd) { this.missingNode(g.node, n); return null; }
@@ -502,6 +502,7 @@ export class NPCs {
     n.state = 'idle';
     if (!g) return;
     if (g.type === 'hide') { n.hide(); return; }
+    if (g.type === 'slide') { n.state = 'slide'; n.slideT = 0; n.slidK = 0; return; }
     if (g.type === 'seat') {
       const s = g.seat;
       if (s.taken && s.taken !== n) { n.state = 'idle'; n.heading = s.h; return; }
@@ -548,6 +549,7 @@ export class NPCs {
       this.decideT = 0.5;
       for (const n of this.list) {
         if (n.state === 'chase' || n.state === 'fall' || n.state === 'brawl' || n.state === 'flee' || n.scripted) continue;
+        if (n.state === 'slide' && n.slidK !== 0) continue; // finish the act first
         const g = this.decide(n);
         const key = g ? g.key : '';
         if (key !== n.goalKey) {
@@ -585,6 +587,8 @@ export class NPCs {
           if (n.after && !n.scripted) { n.state = n.after; n.fightT = n.after === 'brawl' ? 10 : 5; n.atkCd = 0.6; }
           n.after = null;
         }
+      } else if (n.state === 'slide') {
+        speed = this.slideStep(n, dt);
       } else if (n.state === 'brawl' || n.state === 'flee') {
         speed = this.fightStep(n, dt);
       } else if (n.state === 'chase') {
@@ -636,6 +640,12 @@ export class NPCs {
         if (d2 < 90 * 90) n.model.update(dt, speed);
         n.mesh.position.copy(n.pos);
         n.mesh.rotation.y = n.heading;
+        if (n.type === 'mascot') { // lie along the slope while sliding
+          let lean = 0;
+          if (n.state === 'slide' && (n.slidK === 1 || n.slidK === 2)) { const bx = n.pos.x - Math.sin(n.heading), bz = n.pos.z - Math.cos(n.heading); lean = clamp(Math.atan(G.physics.groundAt(bx, bz, n.pos.y + 1.6) - n.pos.y), 0, 0.9) * n.model.blend.fall; }
+          n.lean = damp(n.lean || 0, lean, 12, dt);
+          n.mesh.rotation.order = 'YXZ'; n.mesh.rotation.x = n.lean;
+        }
         n.mesh.castShadow = d2 < 35 * 35 && G.quality !== 'low';
       }
     }
@@ -658,9 +668,9 @@ export class NPCs {
     const want = [];
     if (stars >= 1) want.push('d0');
     if (stars >= 2) want.push('d1');
-    if (stars >= 3) want.push('guard', 't5');
+    if (stars >= 3) want.push('guard', 't2');
     if (stars >= 4) want.push('t1', 't4', 't8');
-    if (stars >= 5) for (const t of TEACHERS) want.push(t.id);
+    if (stars >= 5) for (const t of TEACHERS) if (!t.only) want.push(t.id);
     // release
     for (const n of this.pursuers) {
       if (!want.includes(n.id)) { n.state = 'idle'; n.goalKey = ''; n.scripted = false; }
@@ -803,6 +813,35 @@ export class NPCs {
   }
   tryShove(player) { return this.meleeHit(player, 'punch'); }
 
+  // The mascot's act: slip at the top of the bank, slide down on the back, get
+  // up, walk back up the stairs and do it again.
+  slideStep(n, dt) {
+    const S = G.world.spots.slide, m = n.model;
+    n.slideT += dt;
+    const go = (p, sp) => { n.segFrom = null; const d = Math.hypot(p[0] - n.pos.x, p[2] - n.pos.z); this.stepToward(n, p[0], n.pos.y, p[2], sp, dt); n.pos.y = damp(n.pos.y, G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.6), 18, dt); return d < 0.12; };
+    const next = (k) => { n.slidK = k; n.slideT = 0; };
+    const out = Math.atan2(S.top[0] - S.bottom[0], S.top[2] - S.bottom[2]);
+    if (n.slidK === 0) { // at the top: wave, look down the bank
+      n.heading = dampAngle(n.heading, out + Math.PI, 5, dt);
+      m.set('wave', n.slideT < 1.6);
+      if (n.slideT > 2.4) { next(1); m.set('fall', true); if (G.player.pos.distanceTo(n.pos) < 25) { G.audio.thud(); n.say(n.def.say[0]); } }
+      return 0;
+    }
+    if (n.slidK === 1) { // sliding on the back, feet first
+      const u = clamp((n.slideT - 0.25) / 1.3, 0, 1), k = u * u * (3 - 2 * u);
+      n.pos.x = lerp(S.top[0], S.bottom[0], k); n.pos.z = lerp(S.top[2], S.bottom[2], k);
+      n.pos.y = G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.6);
+      n.heading = out + Math.PI;
+      if (n.slideT > 3) { next(2); m.set('fall', false); if (G.player.pos.distanceTo(n.pos) < 25) n.say(n.def.say[1]); }
+      return 0;
+    }
+    if (n.slidK === 2) { if (n.slideT > 1.2) next(3); return 0; }
+    const way = [S.stairFoot, S.stairTop, S.top], p = way[n.slidK - 3];
+    if (go(p, 1.25)) next(n.slidK === 5 ? 0 : n.slidK + 1);
+    else if (n.slideT > 14) { n.pos.set(...S.top); next(0); }
+    return 1.25;
+  }
+
   // a student squaring up to the player, or running away from them
   fightStep(n, dt) {
     const p = G.player;
@@ -893,7 +932,7 @@ export class NPCs {
     const out = [];
     for (const n of this.list) {
       if (!n.present || n.state === 'fall') continue;
-      if (n.def.safe || !['teacher', 'discipline', 'guard', 'nurse'].includes(n.type)) continue;
+      if ((n.def.safe && n.type !== 'discipline') || !['teacher', 'discipline', 'guard', 'nurse'].includes(n.type)) continue;
       const dx = x - n.pos.x, dz = z - n.pos.z, d = Math.hypot(dx, dz);
       if (d > maxDist || Math.abs(y - n.pos.y) > 3) continue;
       if (d > 3) {
@@ -921,4 +960,6 @@ export class NPCs {
 }
 
 const PATROL_A = ['gateIn', 'drive32', 'drive0', 'court', 'pz30,-16', 'pz2,-28', 'flag', 'pz-26,6', 'westwalk', 'pz2,6', 'pz30,6', 'drive-16', 'drive-32', 'lane1', 'drive-32', 'pz42,-28', 'pz16,-16'];
+const PATROL_PE = ['court', 'pz30,-16', 'pz42,-28', 'pz16,-16', 'pz2,-28', 'pz2,6', 'pz30,6'];
+const PATROL_COURT = ['pz30,6', 'court', 'pz30,-16', 'pz16,-16', 'pz2,6'];
 const TRACK_ROUTE = ['track0', 'track1', 'track2', 'track3', 'track4', 'track5', 'track6', 'track7', 'track8', 'track9', 'track10', 'track11'];

@@ -365,11 +365,25 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     B.plane(signMat('+', { bg: '#fff', fg: '#e5383b', w: 128, h: 128, border: '' }), rx1 - 0.09, y0 + 2.1, cz, 0.5, 0.5, { rot: -Math.PI / 2 });
     rec.seats.push(seatRecord(B, rx0 + 1.2, y0, cz + 0.6, 0));
     fans();
+  } else if (type === 'music' && rec.id === 'dance') {
+    // Thai dance room: practice floor, long mirror, headdress stand, teacher's desk
+    const w = rx1 - rx0;
+    B.box(MT.wood, cx + 0.6, y0 + 0.03, cz + 0.5, w - 3.2, 0.06, 3.2);
+    B.box(MT.steel, cx + 0.6, y0 + 1.15, zBack - 0.12, w - 3.4, 1.7, 0.04);
+    B.box(MT.white, cx + 0.6, y0 + 1.15, zBack - 0.15, w - 3.56, 1.56, 0.02);
+    B.box(MT.wood, rx0 + 1.6, y0 + 0.37, zf + 2.0, 1.3, 0.74, 0.6, { collide: true });
+    B.box(MT.wood, rx1 - 0.6, y0 + 0.45, zf + 1.2, 0.7, 0.9, 0.7, { collide: true });
+    for (const [dy, r0, r1, h] of [[0.98, 0.15, 0.13, 0.16], [1.12, 0.12, 0.09, 0.12], [1.3, 0.07, 0.01, 0.26]]) B.cylinder(MT.gold || MT.yellow, rx1 - 0.6, y0 + dy, zf + 1.2, r1, r0, h, 12);
+    rec.seats.push(seatRecord(B, rx0 + 1.6, y0, zf + 1.3, 0));
+    for (let i = 0; i < 5; i++) rec.seats.push(seatRecord(B, rx0 + 2.9 + i * 0.75, y0, zf + 1.1, 0));
+    for (const q of [[rx0 + 1.6, 1.3], ...[0, 1, 2, 3, 4].map((i) => [rx0 + 2.9 + i * 0.75, 1.1])]) B.cylinder(MT.red, q[0], y0 + 0.21, zf + q[1], 0.17, 0.19, 0.42, 10);
+    B.plane(texMat('dance', T.poster('ห้องนาฏศิลป์', '#ff9ec7', ['รำไทย', 'โนรา', 'ตั้งวง · จีบ'])), rx1 - 1.0, y0 + 1.75, zBack - 0.09, 0.9, 1.2, { rot: Math.PI });
+    fans();
   } else if (type === 'music') {
     for (let i = 0; i < 3; i++) B.cylinder(MT.red, cx - 1 + i * 0.7, y0 + 0.3, cz + 1.5, 0.28, 0.28, 0.5, 12, { collide: true });
     B.box(MT.black, cx + 1.5, y0 + 0.8, cz, 1.4, 0.12, 0.4, { collide: true });
     B.box(MT.white, cx + 1.5, y0 + 0.87, cz + 0.1, 1.3, 0.02, 0.15);
-    for (let i = 0; i < 6; i++) rec.seats.push(seatRecord(B, rx0 + 1.5 + i * 0.9, y0, zf + 1.4, Math.PI));
+    for (let i = 0; i < 6; i++) { rec.seats.push(seatRecord(B, rx0 + 1.5 + i * 0.9, y0, zf + 1.4, 0)); B.cylinder(MT.red, rx0 + 1.5 + i * 0.9, y0 + 0.21, zf + 1.4, 0.17, 0.19, 0.42, 10); }
     B.plane(texMat('music', T.poster('ห้องดนตรี', '#ffd21f', ['♪ ♫ ♪', 'ดนตรีไทย', 'วงโยธวาทิต'])), cx, y0 + 1.7, zBack - 0.09, 1.0, 1.4, { rot: Math.PI });
     fans();
   } else if (type === 'toilet') {
