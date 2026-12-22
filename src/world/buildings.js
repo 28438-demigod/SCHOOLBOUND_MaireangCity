@@ -31,6 +31,10 @@ export function classroomBlock(B, spec) {
   const stairW = spec.stairW ?? 3.8;
   const floors = spec.floors;
   const widths = spec.rooms[0].map((r) => r.w);
+  // `ownWidths`: every floor divided its own way (same total); the columns
+  // follow the floor with the most rooms
+  const widthsAt = (L) => (spec.ownWidths ? spec.rooms[L].map((r) => r.w) : widths);
+  const colW = spec.ownWidths ? spec.rooms.reduce((a, b) => (b.length > a.length ? b : a)).map((r) => r.w) : widths;
   const roomsLen = widths.reduce((a, b) => a + b, 0);
   const sL = spec.stairs && spec.stairs.left ? stairW : 0;
   const sR = spec.stairs && spec.stairs.right ? stairW : 0;
@@ -54,7 +58,7 @@ export function classroomBlock(B, spec) {
   // plinth + ground finish
   B.box(MT.concreteDark, 0, P / 2, 0, Lx + 0.6, P, D + 0.6, { collide: true, tag: 'floor' });
   const bays = [];
-  if (sL) bays.push({ bx0: x0, bx1: x0 + stairW, side: 'L' });
+  if (sL) bays.push({ bx0: x0, bx1: x0 + stairW, side: 'L', open: spec.stairs.left === 'open' });
   if (sR) bays.push({ bx0: xr1, bx1: x1, side: 'R' });
 
   const apron = [];
@@ -74,7 +78,7 @@ export function classroomBlock(B, spec) {
     const colXs = [x0 + 0.2, x1 - 0.2];
     let acc = xr0;
     colXs.push(acc);
-    for (const w of widths) { acc += w; colXs.push(acc); }
+    for (const w of colW) { acc += w; colXs.push(acc); }
     for (const cx of colXs) {
       B.box(mCol, cx, y0 + wallH / 2, zFront + 0.2, 0.36, wallH, 0.36, { collide: 'wall', cast: true });
     }
@@ -95,7 +99,24 @@ export function classroomBlock(B, spec) {
     let rx0 = xr0;
     const corrNodes = [];
     rooms.forEach((room, i) => {
-      const w = widths[i], rx1 = rx0 + w, cx = (rx0 + rx1) / 2, cz = (zf + zBack) / 2;
+      const w = widthsAt(L)[i], rx1 = rx0 + w, cx = (rx0 + rx1) / 2, cz = (zf + zBack) / 2;
+      if (room.type === 'open') {
+        // open ground under the building, beside an open flight of stairs:
+        // floor, columns and beams only (the next room's wall closes one side)
+        for (const px of [rx0, cx]) B.box(mCol, px, y0 + wallH / 2, zBack - 0.18, 0.36, wallH, 0.36, { collide: 'wall', cast: true });
+        for (const px of [rx0 + 0.15, cx]) B.box(mPlain, px, y0 + wallH - 0.2, cz, 0.3, 0.4, roomD);
+        B.box(mPlain, (rx0 - stairW + rx1) / 2, y0 + wallH - 0.22, zBack - 0.15, w + stairW, 0.44, 0.3);
+        B.box(MT.corridorTile, cx, y0 + 0.006, cz, w, 0.02, roomD);
+        const at = (lx, lz) => { const [x, , z] = B.toWorld(lx, 0, lz); return nav.addAt(x, y0 + B.frameGround(), z, null, 'corr'); };
+        const pc = at(cx, zFront + corW / 2 + 0.2), pm = at(cx - 1, cz);
+        const [bx, , bz] = B.toWorld(cx - 1.8, 0, zBack + 1.6);
+        const pb = nav.add(bx, 0, bz, null, 'apron');
+        nav.chain([pc, pm, pb]);
+        corrNodes.push({ x: cx, id: pc });
+        bld.open = { rx0, rx1, L, back: pb, mid: pm };
+        rx0 = rx1;
+        return;
+      }
       if (room.type === 'passage') {
         // open breezeway through the ground floor (front to back), side walls only
         B.box(mPlain, rx0, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
@@ -170,6 +191,7 @@ export function classroomBlock(B, spec) {
       const laneA = b.side === 'L' ? (b.bx0 + bc) / 2 : (bc + b.bx1) / 2;
       const laneB = b.side === 'L' ? (bc + b.bx1) / 2 : (b.bx0 + bc) / 2;
       const laneW = stairW / 2 - 0.25;
+      const zL = b.open ? zB + 1.6 : zBack; // the landing stops short: a toilet stands behind the stairs
       const [fx, , fz2] = B.toWorld(bc, 0, zFront + corW / 2 + 0.2);
       const F = nav.addAt(fx, y0 + B.frameGround(), fz2, null, 'corr');
       corrNodes.push({ x: bc, id: F });
@@ -184,7 +206,15 @@ export function classroomBlock(B, spec) {
       const outerX = b.side === 'L' ? b.bx0 + 0.075 : b.bx1 - 0.075;
       B.box(spec.endMat || mVent, outerX, y0 + wallH / 2, (zf + zBack) / 2, 0.15, wallH, roomD, { collide: 'wall', uv: [3.7, 3.2] });
       if (spec.endMat) B.box(spec.endMat, outerX, y0 + H - 0.1, (zf + zBack) / 2, 0.15, 0.2, roomD);
-      B.box(mVent, bc, y0 + wallH / 2, zBack - 0.075, stairW, wallH, 0.15, { collide: 'wall', uv: [3.8, 3.2] });
+      if (!b.open) B.box(mVent, bc, y0 + wallH / 2, zBack - 0.075, stairW, wallH, 0.15, { collide: 'wall', uv: [3.8, 3.2] });
+      else {
+        if (L > 0) {
+          B.box(mWin, bc, y0 + wallH / 2, zBack - 0.075, stairW, wallH, 0.15, { collide: 'wall', uv: [3.8, 3.2] });
+          B.box(MT.ceiling, bc, y0 - 0.11, (zL + zBack) / 2, stairW, 0.18, zBack - zL, { collide: true, tag: 'floor' });
+        }
+        B.box(mPlain, bc, y0 + H / 2, zL + 0.075, stairW, H, 0.15, { collide: 'wall' });
+        if (L === 0) stairToilet(B, spec, bld, b, { y0, wallH, zL, zBack, mPlain, mVent });
+      }
       // central dividing wall between the two flights
       B.box(mPlain, bc, y0 + H / 2, (zf + zB) / 2, 0.14, H, zB - zf, { collide: 'wall' });
       if (L < floors - 1) {
@@ -196,18 +226,34 @@ export function classroomBlock(B, spec) {
         }
         // mid landing
         const my = y0 + H / 2;
-        B.box(MT.corridorTile, bc, my - 0.1, (zB + zBack) / 2, stairW - 0.2, 0.2, zBack - zB, { collide: true, tag: 'floor' });
+        B.box(MT.corridorTile, bc, my - 0.1, (zB + zL) / 2, stairW - 0.2, 0.2, zL - zB, { collide: true, tag: 'floor' });
         // flight B: lane B, from zB back down to zf (-z) rising to next floor
         for (let s = 0; s < 10; s++) {
           const top = my + (s + 1) * rise;
           B.box(MT.corridorTile, laneB, top - 0.175, zB - (s + 0.5) * tread, laneW, 0.35, tread, { collide: true, tag: 'stair', cast: false });
+        }
+        if (b.open) {
+          // seen from the side: a closed string wall with a black steel railing on it
+          const ex = b.bx1 - 0.07, end = zf + 0.02;
+          for (let s = 0; s < 10; s++) {
+            const top = my + (s + 1) * rise, z = zB - (s + 0.5) * tread;
+            B.box(mPlain, ex, (y0 + top) / 2, z, 0.12, top - y0, tread, { collide: 'wall' });
+            B.collider(ex, top + 0.5, z, 0.1, 1.0, tread, { walkable: false });
+            if (s % 2 === 0) B.box(MT.black, ex, top + 0.5, z, 0.04, 1.0, 0.04);
+          }
+          B.box(mPlain, ex, (y0 + my) / 2, (zB + zL) / 2, 0.12, my - y0, zL - zB, { collide: 'wall' });
+          B.collider(ex, my + 0.5, (zB + zL) / 2, 0.1, 1.0, zL - zB, { walkable: false });
+          for (const q of [0.5, 1.0]) {
+            B.geo(MT.black, beamGeo([ex, my + q, zB], [ex, y0 + H + q, end], 0.05, 0.05), { lx: 0, ly: 0, lz: 0 });
+            B.box(MT.black, ex, my + q, (zB + zL) / 2, 0.05, 0.05, zL - zB);
+          }
         }
         // keep ground lane B clear from walking under the flight
         if (L === 0) B.box(MT.potGreen, laneB, 0.3 + 0.45, zf + 0.6, laneW, 0.9, 0.3, { collide: 'wall' });
         // nav for the stairs
         const [abx, , abz] = B.toWorld(laneA, 0, zf - 0.5);
         const [atx, , atz] = B.toWorld(laneA, 0, zB - 0.3);
-        const [mx, , mz] = B.toWorld(bc, 0, zB + 1.0);
+        const [mx, , mz] = B.toWorld(bc, 0, zB + (b.open ? 0.8 : 1.0));
         const [bbx, , bbz] = B.toWorld(laneB, 0, zB - 0.3);
         const [btx, , btz] = B.toWorld(laneB, 0, zf - 0.5);
         const n1 = nav.addAt(abx, y0 + B.frameGround(), abz, null, 'stair');
@@ -285,6 +331,39 @@ export function classroomBlock(B, spec) {
   return bld;
 }
 
+// The toilet behind an open flight of stairs (อาคาร 1, user's photo): a wall of
+// vent blocks set back from the front, door on the open ground beside it.
+function stairToilet(B, spec, bld, b, { y0, wallH, zL, zBack, mPlain, mVent }) {
+  const nav = G.world.nav, bc = (b.bx0 + b.bx1) / 2, w = b.bx1 - b.bx0;
+  const zi = zL + 0.15, zT = zBack - 1.6, d0 = zi + 0.25, d1 = d0 + 1.0, sx = b.bx1 - 0.075;
+  B.box(mVent, bc, y0 + wallH / 2, zT - 0.075, w, wallH, 0.15, { collide: 'wall', uv: [3.8, 3.2] });
+  B.box(mPlain, sx, y0 + wallH / 2, (zi + d0) / 2, 0.15, wallH, d0 - zi, { collide: 'wall' });
+  B.box(mPlain, sx, y0 + wallH / 2, (d1 + zT) / 2, 0.15, wallH, zT - d1, { collide: 'wall' });
+  B.box(mPlain, sx, y0 + 2.15 + (wallH - 2.15) / 2, (d0 + d1) / 2, 0.15, wallH - 2.15, 1.0, { collide: 'wall' });
+  B.plane(signMat('ห้องน้ำ', { bg: '#1338a8', fg: '#fff', w: 256, h: 96, border: '#ffd21f' }), b.bx1 + 0.01, y0 + 2.4, (d0 + d1) / 2, 0.9, 0.34, { rot: Math.PI / 2 });
+  B.box(MT.floorTile, bc, y0 + 0.012, (zi + zT) / 2, w - 0.15, 0.02, zT - zi);
+  toiletStalls(B, bc, y0, zT - 0.85, Math.PI, 3, 1.15, 1.3);
+  sink(B, bc - 0.75, y0, zi + 0.32, 0, 2);
+  const rec = {
+    id: 'toiletM', name: 'ห้องน้ำ', label: 'ห้องน้ำ', type: 'toilet', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: {},
+    bounds: { x: 0, z: 0, hx: w / 2 - 0.1, hz: (zT - zi) / 2 - 0.1, rot: spec.rot, y0: y0 + B.frameGround(), y1: y0 + wallH + B.frameGround() }
+  };
+  [rec.bounds.x, , rec.bounds.z] = B.toWorld(bc, 0, (zi + zT) / 2);
+  const dz = (d0 + d1) / 2, at = (lx, name, tag) => { const [x, , z] = B.toWorld(lx, 0, dz); return nav.addAt(x, y0 + B.frameGround(), z, name, tag); };
+  const o = at(b.bx1 + 0.7, null, 'corr'), i = at(b.bx1 - 0.55, null, 'door'), c = at(bc + 0.55, 'room:toiletM', 'room');
+  nav.chain([bld.open.mid, o, i, c]);
+  rec.nodes = { corr: o, door: i, center: c };
+  rec.center = B.toWorld(bc + 0.55, y0, dz);
+  G.world.rooms.set(rec.id, rec);
+  bld.rooms.push(rec);
+}
+
+// split air-conditioner over the back windows (the condenser hangs outside)
+function airCon(B, x, y, z) {
+  B.box(MT.white, x, y, z - 0.13, 0.95, 0.3, 0.22);
+  B.box(MT.darkGray, x, y - 0.13, z - 0.245, 0.8, 0.03, 0.01);
+}
+
 // ---------------------------------------------------------- furnishing ----
 function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
   const cx = (rx0 + rx1) / 2, cz = (zf + zBack) / 2;
@@ -297,7 +376,8 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     B.plane(Math.random() < 0.5 ? MT.board : MT.whiteboard, rx0 + 0.14, y0 + 1.55, cz, 4.0, 1.2, { rot: Math.PI / 2 });
     B.plane(MT.emblem, rx0 + 0.14, y0 + 2.6, cz, 0.6, 0.6, { rot: Math.PI / 2 });
     flagStand(B, rx0 + 0.5, y0, zBack - 0.6, Math.PI / 2);
-    teacherDesk(B, rx0 + 1.4, y0, cz + 1.6, Math.PI / 2);
+    if (room.own) { officeDesk(B, rx0 + 1.4, y0, cz + 1.6, Math.PI / 2); rec.desk = seatRecord(B, rx0 + 0.75, y0, cz + 1.6, Math.PI / 2); }
+    else teacherDesk(B, rx0 + 1.4, y0, cz + 1.6, Math.PI / 2);
     rec.teacher = seatRecord(B, rx0 + 1.2, y0, cz, Math.PI / 2);
     const rows = Math.max(3, Math.floor((rx1 - rx0 - 2.6) / 0.95));
     for (let r = 0; r < rows; r++) for (let c = 0; c < 5; c++) {
@@ -313,7 +393,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     const n = type === 'teachers' ? 6 : 4;
     const cols = rx1 - rx0 < 7.4 ? 2 : 3;
     for (let i = 0; i < Math.min(n, cols * 2); i++) {
-      const dx = rx0 + 1.4 + (i % cols) * 2.2, dz = zf + 1.6 + Math.floor(i / cols) * 2.6;
+      const dx = rx0 + 1.4 + (i % cols) * 2.2, dz = zf + 1.6 + Math.floor(i / cols) * (zBack - zf > 8.5 ? 3.8 : 2.6);
       officeDesk(B, dx, y0, dz, Math.PI);
       rec.seats.push(seatRecord(B, dx, y0, dz + 0.65, Math.PI));
     }
@@ -346,24 +426,49 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
       B.box(MT.metal, tx, y0 + 0.37, tz, 1.8, 0.7, 0.05);
       rec.seats.push(seatRecord(B, tx - 0.5, y0, tz - 0.8, 0), seatRecord(B, tx + 0.5, y0, tz + 0.8, Math.PI));
     }
+    if (rx1 - rx0 > 14) for (const tx of [cx - 4.6, cx + 4.6]) { // a big library: more tables, and shelves standing across the room
+      const tz = cz - 0.4;
+      B.box(MT.wood, tx, y0 + 0.74, tz, 2.0, 0.05, 1.0, { collide: true });
+      B.box(MT.metal, tx, y0 + 0.37, tz, 1.8, 0.7, 0.05);
+      rec.seats.push(seatRecord(B, tx - 0.5, y0, tz - 0.8, 0), seatRecord(B, tx + 0.5, y0, tz + 0.8, Math.PI));
+    }
+    if (room.desk) {
+      // the librarian's desk, facing the door
+      officeDesk(B, rx1 - 2.4, y0, zBack - 2.3, Math.PI);
+      B.plane(signMat('บรรณารักษ์', { bg: '#1b2a6b', fg: '#fff', w: 320, h: 80, border: '#e6e6f0' }), rx1 - 2.4, y0 + 0.5, zBack - 2.63, 0.9, 0.22, { rot: Math.PI });
+      rec.desk = seatRecord(B, rx1 - 2.4, y0, zBack - 1.65, Math.PI);
+    }
     B.plane(signMat('เงียบ ๆ นะ', { bg: '#fff', fg: '#c0392b', w: 256, h: 96 }), cx, y0 + 2.4, zBack - 0.09, 1.0, 0.36, { rot: Math.PI });
     fans();
   } else if (type === 'lab') {
     for (let i = 0; i < 3; i++) labBench(B, rx0 + 2.2 + i * 2.2, y0, cz, Math.PI / 2, 3);
-    for (let i = 0; i < 3; i++) rec.seats.push(seatRecord(B, rx0 + 2.2 + i * 2.2 + 0.85, y0, cz, -Math.PI / 2));
+    for (const dz of [0, -1, 1]) for (let i = 0; i < 3; i++) {
+      const sx = rx0 + 2.2 + i * 2.2 + 0.85;
+      rec.seats.push(seatRecord(B, sx, y0, cz + dz, -Math.PI / 2));
+      B.cylinder(MT.wood, sx, y0 + 0.21, cz + dz, 0.16, 0.17, 0.42, 10);
+    }
+    rec.teacher = seatRecord(B, rx0 + 0.8, y0, cz, Math.PI / 2);
+    if (room.own) { officeDesk(B, rx0 + 1.4, y0, cz + 2.6, Math.PI / 2, false); rec.desk = seatRecord(B, rx0 + 0.75, y0, cz + 2.6, Math.PI / 2); }
     cabinet(B, rx1 - 0.5, y0, zBack - 0.5, Math.PI);
     B.box(MT.white, rx0 + 0.1, y0 + 1.55, cz, 0.06, 1.2, 3.6);
     B.plane(MT.whiteboard, rx0 + 0.14, y0 + 1.55, cz, 3.4, 1.1, { rot: Math.PI / 2 });
     fans();
   } else if (type === 'computer') {
-    for (let i = 0; i < 3; i++) computerDesk(B, cx, y0, zf + 1.4 + i * 1.9, 0, Math.min(6, rx1 - rx0 - 1), 4);
-    for (let i = 0; i < 3; i++) rec.seats.push(seatRecord(B, cx, y0, zf + 1.4 + i * 1.9 - 0.55, 0));
+    // three rows of four, the middle of the room left free; the teacher's desk by the wall
+    const dc = cx + 0.7;
+    for (const dz of [2.0, 3.7, 6.3]) {
+      computerDesk(B, dc, y0, zf + dz, 0, 4.8, 4);
+      for (let i = 0; i < 4; i++) rec.seats.push(seatRecord(B, dc + (i - 1.5) * 1.2, y0, zf + dz - 0.55, 0));
+    }
+    officeDesk(B, rx0 + 1.15, y0, zBack - 2.0, Math.PI / 2);
+    rec.desk = seatRecord(B, rx0 + 0.5, y0, zBack - 2.0, Math.PI / 2);
     B.plane(signMat('ห้องคอมพิวเตอร์', { bg: '#0b1d4a', fg: '#7ed957', w: 512, h: 96 }), cx, y0 + 2.4, zBack - 0.09, 2.6, 0.5, { rot: Math.PI });
     fans();
   } else if (type === 'nurse') {
     const bz = zBack - 1.25; // beds along the back wall, the middle of the room stays free
     bed(B, rx0 + 1.2, y0, bz, 0);
     bed(B, rx0 + 2.8, y0, bz, 0);
+    rec.beds = [1.2, 2.8].map((q) => ({ at: B.toWorld(rx0 + q, y0, bz - 1.35), bed: B.toWorld(rx0 + q, y0 + 0.62, bz), h: B.frame.rot }));
     cabinet(B, rx1 - 0.6, y0, zBack - 0.5, Math.PI);
     B.plane(signMat('+', { bg: '#fff', fg: '#e5383b', w: 128, h: 128, border: '' }), rx1 - 0.09, y0 + 2.1, cz, 0.5, 0.5, { rot: -Math.PI / 2 });
     bench(B, rx0 + 0.5, y0, zf + 1.5, Math.PI / 2, 1.8);
@@ -398,7 +503,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     B.plane(texMat('music', T.poster('ห้องดนตรี', '#ffd21f', ['♪ ♫ ♪', 'ดนตรีไทย', 'วงโยธวาทิต'])), cx, y0 + 1.7, zBack - 0.09, 1.0, 1.4, { rot: Math.PI });
     fans();
   } else if (type === 'toilet') {
-    toiletStalls(B, cx, y0, zBack - 1.0, 0, Math.max(2, Math.floor((rx1 - rx0 - 0.6) / 1.1)));
+    toiletStalls(B, cx, y0, zBack - 0.95, Math.PI, Math.max(2, Math.floor((rx1 - rx0 - 0.6) / 1.1)));
     sink(B, cx, y0, zf + 0.6, Math.PI, 3);
   } else if (type === 'shop') {
     B.box(MT.wood, cx, y0 + 0.5, zf + 1.6, rx1 - rx0 - 1.6, 1.0, 0.7, { collide: true });
@@ -418,6 +523,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
   } else if (type === 'store') {
     for (let i = 0; i < 6; i++) B.box(MT.wood, rx0 + 1 + (i % 3) * 1.1, y0 + 0.3 + Math.floor(i / 3) * 0.6, zBack - 0.8, 0.9, 0.55, 0.7, { collide: true });
   }
+  if (room.ac) airCon(B, cx, ceil - 0.35, zBack - 0.15);
   rec.center = B.toWorld(cx, y0, cz);
 }
 
@@ -599,6 +705,10 @@ function furnishCanteen(B, rec, w, d, P) {
   trashBins(B, sx, P, sz, alongX ? 0 : -Math.PI / 2);
   B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), 0, P + 4.5, -d / 2 - 0.25, 6, 1.4, { rot: Math.PI });
   B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), 0, P + 4.5, d / 2 + 0.25, 6, 1.4);
+  // (boards behind the signs, or they read mirrored through the open hall)
+  for (const q of [-1, 1]) B.box(MT.concreteDark, 0, P + 4.5, q * (d / 2 + 0.2), 6, 1.4, 0.05);
+  // over the open front as well, where the road goes by
+  if (!alongX) B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), w / 2 + 0.25, P + 3.75, 0, 5, 1.1, { rot: Math.PI / 2 });
   sink(B, alongX ? -w / 2 + 2 : w / 2 - 1, P, alongX ? -d / 2 + 1 : d / 2 - 5, alongX ? 0 : -Math.PI / 2, 4);
 }
 

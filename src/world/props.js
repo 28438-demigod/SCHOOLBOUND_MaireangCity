@@ -40,7 +40,6 @@ export function initMaterials() {
     creeper: M('creeper', { map: T.creeper(), alphaTest: 0.4, side: THREE.DoubleSide, rough: 0.95, envI: 0.5 }),
     plumPack: M('plumPack', { color: 0x8e1f4f, rough: 0.35 }),
     yellowPlain: M('yellowPlain', { color: 0xffd21f, map: T.plaster(), tile: [2, 2], ...PL }),
-    pinkPlain: M('pinkPlain', { color: 0xf2c7cf, map: T.plaster(), tile: [2, 2], ...PL }),
     ceiling: M('ceiling', { color: 0xfafafa, map: T.plaster(), tile: [2, 2], ...PL }),
     // floors
     floorTile: M('floorTile', { color: 0xffffff, map: T.tiles('#e8e1cf', '#c7bea6', 4), tile: [1.2, 1.2], rough: 0.32, normalMap: normalOf(T.tiles('#e8e1cf', '#c7bea6', 4), 1.5), ao: true }),
@@ -105,6 +104,7 @@ export function initMaterials() {
     paper: M('paperM', { map: T.paper() }),
     potGreen: M('potGreen', { color: 0x3f8f3a }),
     pink: M('pink', { color: 0xe05a9a }),
+    marble: M('marble', { color: 0xc4d3c8 }),
     trashBlue: M('trashBlue', { color: 0x2f62d0 }),
     trashGreen: M('trashGreen', { color: 0x3aa655 }),
     trashYellow: M('trashYellow', { color: 0xf2c418 }),

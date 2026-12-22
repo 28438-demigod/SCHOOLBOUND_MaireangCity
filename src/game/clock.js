@@ -28,15 +28,15 @@ export const SCHEDULE = [
 
 // Timetable for ม.4/1 (the player's class). Index [dow][period-1].
 export const TIMETABLE = [
-  ['คณิตศาสตร์', 'ภาษาไทย', 'วิทยาศาสตร์', 'ภาษาอังกฤษ', 'สังคมศึกษา', 'พลศึกษา', 'ชุมนุม'],
-  ['ภาษาอังกฤษ', 'คณิตศาสตร์', 'ประวัติศาสตร์', 'วิทยาศาสตร์', 'คอมพิวเตอร์', 'ศิลปะ', 'แนะแนว'],
-  ['วิทยาศาสตร์', 'วิทยาศาสตร์', 'ภาษาไทย', 'คณิตศาสตร์', 'การงานอาชีพ', 'การงานอาชีพ', 'ลูกเสือ/รด.'],
+  ['คณิตศาสตร์', 'ภาษาไทย', 'เคมี', 'ภาษาอังกฤษ', 'สังคมศึกษา', 'พลศึกษา', 'ชุมนุม'],
+  ['ภาษาอังกฤษ', 'คณิตศาสตร์', 'ประวัติศาสตร์', 'ชีววิทยา', 'คอมพิวเตอร์', 'ศิลปะ', 'แนะแนว'],
+  ['เคมี', 'เคมี', 'ภาษาไทย', 'คณิตศาสตร์', 'การงานอาชีพ', 'การงานอาชีพ', 'ลูกเสือ/รด.'],
   ['ภาษาไทย', 'ภาษาอังกฤษ', 'คณิตศาสตร์', 'สุขศึกษา', 'ดนตรี', 'สังคมศึกษา', 'กิจกรรม 3R'],
-  ['คณิตศาสตร์', 'สังคมศึกษา', 'ภาษาอังกฤษ', 'วิทยาศาสตร์', 'ภาษาไทย', 'พลศึกษา', 'พัฒนาผู้เรียน']
+  ['คณิตศาสตร์', 'สังคมศึกษา', 'ภาษาอังกฤษ', 'ชีววิทยา', 'ภาษาไทย', 'พลศึกษา', 'พัฒนาผู้เรียน']
 ];
 // Where each subject is taught (room id); default = homeroom
 export const SUBJECT_ROOM = {
-  'วิทยาศาสตร์': 'lab', 'คอมพิวเตอร์': 'computer', 'ดนตรี': 'music', 'พลศึกษา': 'field', 'ลูกเสือ/รด.': 'scout',
+  'เคมี': 'lab', 'ชีววิทยา': 'biolab', 'ภาษาอังกฤษ': 'eng1', 'คอมพิวเตอร์': 'computer', 'ดนตรี': 'music', 'พลศึกษา': 'field', 'ลูกเสือ/รด.': 'scout',
   'การงานอาชีพ': 'home-ec', 'แนะแนว': 'guidance', 'กิจกรรม 3R': 'recycle'
 };
 
@@ -72,20 +72,23 @@ export class Clock {
 
   // jump forward to a minute (same or next day)
   skipTo(min, nextDay = false) {
-    const before = this.minute;
+    const before = this.minute, day0 = this.day;
     if (nextDay || min <= this.minute) { this.day++; }
     this.minute = min;
     this.last = this.phase();
     this.lastMinute = Math.floor(min);
     G.emit('timeSkip', before, min);
+    if (this.day !== day0) G.emit('newDay', this.day);
   }
   advance(minutes) {
     let m = this.minute + minutes;
+    const day0 = this.day;
     while (m >= 1440) { m -= 1440; this.day++; }
     this.minute = m;
     this.last = this.phase();
     this.lastMinute = Math.floor(m);
     G.emit('timeSkip');
+    if (this.day !== day0) G.emit('newDay', this.day);
   }
 
   update(dt) {

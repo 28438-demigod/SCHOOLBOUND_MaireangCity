@@ -40,10 +40,10 @@ export const PLAYER_CLASS = 6;
 export const PLAYER_SEAT = 7;
 
 const HANGOUTS = [
-  [-6, -20], [10, -4], [24, -24], [-18, 6], [36, -10], [-26, -24], [48, -14], [62, 40], [46, -32], [-30, -32], [16, 8], [-4, 2], [56, 4], [70, 10],
+  [-6, -20], [10, -4], [24, -24], [-18, 6], [36, -10], [-26, -24], [44, -14], [62, 40], [46, -32], [-30, -32], [16, 8], [-4, 2], [56, 4], [52, 12],
   [-55.2, 26], [-45, 14.3], [-47.6, 24.6] // the pétanque courts
 ];
-const DEN_SAY = ['บ๊วยจอมพลังม้าย? เปรี้ยวจี๊ดเลย', 'นั่งตรงนี้แหละ ลมเย็นดี', 'ห้องน้ำเหม็นจัง แต่ที่นั่งดี', 'กินบ๊วยอีกซองม้าย?', 'เดี๋ยวเข้าคาบแล้ว กินให้หมดก่อน'];
+const DEN_SAY = ['บ๊วยจอมพลังม้าย? เปรี้ยวจี๊ดเลย', 'นั่งตรงนี้แหละ ลมเย็นดี', 'ชู่ว์... อย่าบอกครูนะว่าอยู่หลังนี้', 'ห้องน้ำเหม็นจัง แต่ที่นั่งดี', 'กินบ๊วยอีกซองม้าย?', 'เดี๋ยวเข้าคาบแล้ว กินให้หมดก่อน'];
 const tmp = new THREE.Vector3();
 
 // ------------------------------------------------------------------- NPC --
@@ -106,7 +106,7 @@ class NPC {
     this.speech = { text, t: dur };
     this.lastSay = G.time;
   }
-  sayRandom(kind) { const arr = this.den && this.pose && !REACT.includes(kind) ? DEN_SAY : this.def.say && !REACT.includes(kind) ? this.def.say : LINES[kind]; if (arr) this.say(arr[Math.floor(Math.random() * arr.length)]); }
+  sayRandom(kind) { const arr = (this.den || this.gymWc) && this.pose && !REACT.includes(kind) ? DEN_SAY : this.def.say && !REACT.includes(kind) ? this.def.say : LINES[kind]; if (arr) this.say(arr[Math.floor(Math.random() * arr.length)]); }
 }
 
 // --------------------------------------------------------------- manager --
@@ -127,19 +127,22 @@ export class NPCs {
     const world = G.world;
     // ---- students: 5 per class, 9 in the player's class
     let mi = 0, fi = 0;
-    let dens = 0;
+    let dens = 0, gyms = 0;
     CLASSES.forEach((cls, ci) => {
       const n = ci === PLAYER_CLASS ? 9 : 5;
       const room = this.classRoom(ci);
       for (let k = 0; k < n; k++) {
-        const female = R() < 0.5;
+        // the eight who sit eating บ๊วยจอมพลัง behind the closed toilets all day are
+        // boys, and so (see footballGoal) are the ones who play football (user)
+        const den = ci % 3 !== 0 && k === 4;
+        const female = R() < 0.5 && !den;
         const name = female ? NAMES_F[fi++ % NAMES_F.length] : NAMES_M[mi++ % NAMES_M.length];
         const look = npcLook({ type: 'student', female, junior: ci < 6 }, R);
         const def = { id: `s${ci}_${k}`, type: 'student', name, cls: ci, look, k, title: cls };
         const npc = this.add(def, R);
         npc.seatIdx = this.seatIndexFor(room, ci, k);
         npc.arrive = 410 + R() * 52;
-        npc.stays = R() < 0.35;
+        npc.stays = R() < (female ? 0.3 : 0.6);
         npc.leave = npc.stays ? 1000 + R() * 40 : 922 + R() * 25;
         npc.hang = HANGOUTS[Math.floor(R() * HANGOUTS.length)];
         npc.hangA = R() * Math.PI * 2;
@@ -147,8 +150,9 @@ export class NPCs {
         npc.lunchSeat = Math.floor(R() * 1000);
         npc.lunchStay = R() < 0.65;
         npc.breakOut = R() < 0.4;
-        // eight of them spend every break by the toilet beside the gym
-        if (ci % 3 !== 0 && k === 4) { npc.den = ++dens; npc.breakOut = true; npc.lunchStay = false; }
+        if (den) npc.den = ++dens;
+        // four more boys sit by the toilet beside the gym at breaks
+        else if (!female && ci !== PLAYER_CLASS && k === 2 && gyms < 4) { npc.gymWc = ++gyms; npc.breakOut = true; npc.lunchStay = false; }
       }
     });
     // ---- teachers and office staff: the council's list, nobody else
@@ -201,7 +205,7 @@ export class NPCs {
   get(id) { return this.byId.get(id); }
 
   classRoom(ci) {
-    // homerooms: ม.4-6 upstairs in อาคาร 1, ม.1-3 in อาคารศรีธรรมโศก
+    // homerooms: ม.4/1 downstairs in อาคาร 1, the others in อาคารศรีธรรมโศก
     for (const r of G.world.rooms.values()) if (r.type === 'class' && r.name === CLASSES[ci]) return r;
     return null;
   }
@@ -216,19 +220,36 @@ export class NPCs {
   playerSeat() { const r = this.classRoom(PLAYER_CLASS); return r ? r.seats[PLAYER_SEAT] : null; }
 
   // ---------------------------------------------------- schedule logic --
-  teacherRoomFor(t, period) {
-    // which room teacher t teaches in this period (null = free)
-    const clock = G.clock;
-    const subj = clock.subject(period);
-    const sr = clock.subjectRoom(period);
-    if (subj && t.def.subj && t.def.subj.includes(subj)) return sr === 'm41' ? this.classRoom(PLAYER_CLASS)?.id : sr;
-    if (t.def.only) return null; // teaches nothing else
-    // other classes: deterministic rotation
-    const idx = TEACHERS.findIndex((x) => x.id === t.id);
-    const slot = (idx * 5 + period * 3 + clock.dow * 7) % 14;
-    if (slot >= 11) return null;
-    const ci = slot >= PLAYER_CLASS ? slot + 1 : slot;
-    return this.classRoom(ci)?.id || null;
+  // Who teaches whom, and where, in one period of today: { teacher: id → room,
+  // cls: class → room }. The player's class follows its own timetable. Teachers
+  // with a room of their own (`own`) teach three periods in five, each time
+  // another class, which walks over to them; the rest go round the homerooms.
+  lessons(period) {
+    const clock = G.clock, day = clock.day, key = day + ':' + period;
+    if (this._lk === key) return this._lessons;
+    const L = { teacher: new Map(), cls: new Map() }, dow = clock.dow;
+    const home = (ci) => this.classRoom(ci)?.id;
+    const subj = clock.subject(period), sr = clock.subjectRoom(period);
+    if (subj) {
+      const t = this.list.find((n) => n.type === 'teacher' && n.def.subj.includes(subj)), rid = sr === 'm41' ? home(PLAYER_CLASS) : sr;
+      L.cls.set(PLAYER_CLASS, rid);
+      if (t) L.teacher.set(t.id, rid);
+    }
+    L.cls.set(this.peClass(period), 'field');
+    TEACHERS.filter((t) => t.own).forEach((t, i) => {
+      if (L.teacher.has(t.id) || (i * 3 + period * 2 + dow) % 5 >= 3) return;
+      const ci = (i * 2 + period * 5 + dow * 7) % 12;
+      if (L.cls.has(ci) || ci === PLAYER_CLASS) return;
+      L.cls.set(ci, t.own); L.teacher.set(t.id, t.own);
+    });
+    TEACHERS.filter((t) => !t.own && !t.only && !t.stay).forEach((t, i) => {
+      const ci = (i * 5 + period * 3 + dow * 7) % 12;
+      if (L.teacher.has(t.id) || L.cls.has(ci) || ci === PLAYER_CLASS) return;
+      const rid = home(ci);
+      if (rid) { L.cls.set(ci, rid); L.teacher.set(t.id, rid); }
+    });
+    this._lk = key; this._lessons = L;
+    return L;
   }
   peClass(period) {
     const clock = G.clock;
@@ -249,7 +270,8 @@ export class NPCs {
       if (!s) return { key: 'in:' + r.id, type: 'spot', x: r.center[0] + this.R.range(-2, 2), y: r.center[1], z: r.center[2] + this.R.range(-1.5, 1.5), h: n.heading, node: r.nodes.center, pose: null };
       return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: r.nodes.center, pose };
     };
-    const deskGoal = (rid) => ({ key: 'seat:' + rid + ':desk', type: 'seat', seat: room(rid).desk, node: room(rid).nodes.center, pose: 'play' });
+    const deskGoal = (rid, pose = 'play') => ({ key: 'seat:' + rid + ':desk', type: 'seat', seat: room(rid).desk, node: room(rid).nodes.center, pose });
+    const place = () => (n.def.desk ? deskGoal(n.def.room, 'sit') : seatGoal(room(n.def.room), n.def.seat));
     const spot = (key, x, y, z, h, pose = null) => ({ key, type: 'spot', x, y, z, h, pose });
     const hideGoal = (key, node) => ({ key: 'hide:' + key, type: 'hide', node });
     const t = n.type;
@@ -257,6 +279,7 @@ export class NPCs {
     if (t === 'student') {
       if (weekend || min < n.arrive || min >= n.leave || id === 'night' || id === 'dawn' || id === 'late' || id === 'evening') return hideGoal(n.leaveNode || 'roadW', n.leaveNode || 'roadW');
       const ci = n.def.cls;
+      if (n.den) return this.hangGoal(n); // all day
       if (id === 'morning') return this.hangGoal(n);
       if (id === 'assembly') {
         const row = world.lineup[ci].row;
@@ -269,8 +292,9 @@ export class NPCs {
         if (ci === PLAYER_CLASS) {
           const sr = clock.subjectRoom(ph.period);
           if (sr && sr !== 'm41' && sr !== 'field' && room(sr)) r = room(sr);
-          if (sr === 'recycle') return spot('recycle', 70 + Math.cos(n.hangA) * 3, 0, 14 + Math.sin(n.hangA) * 3, 0, 'crouch');
+          if (sr === 'recycle') return spot('recycle', sp.recycle[0] + Math.cos(n.hangA) * 2.4, 0, sp.recycle[1] - 0.6 + Math.sin(n.hangA) * 1.2, 0, 'crouch');
         }
+        else { const rid = this.lessons(ph.period).cls.get(ci); if (rid && room(rid)) r = room(rid); }
         return seatGoal(r, r === this.classRoom(ci) ? n.seatIdx : n.def.k);
       }
       if (id === 'break') return n.breakOut ? this.hangGoal(n) : seatGoal(this.classRoom(ci), n.seatIdx);
@@ -285,7 +309,7 @@ export class NPCs {
         return seatGoal(c, n.lunchSeat, 'eat');
       }
       if (id === 'after') {
-        if (n.stays) return n.den ? this.hangGoal(n) : this.footballGoal(n);
+        if (n.stays) return n.gymWc || n.def.look.female ? this.hangGoal(n) : this.footballGoal(n);
         return hideGoal('home', n.leaveNode || 'roadW');
       }
       return this.hangGoal(n);
@@ -299,27 +323,29 @@ export class NPCs {
     if (t === 'teacher') {
       if (weekend || min < n.arrive || min >= n.leave || !['morning', 'assembly', 'break', 'lunch', 'after'].includes(id) && !ph.period) return hideGoal('home', 'houses');
       const hi = TEACHERS.findIndex((x) => x.id === n.id);
-      if (n.def.stay) return seatGoal(room(n.def.room), 0);
+      if (n.def.stay) return place();
       if (id === 'assembly') return spot('line', -24, 0.03, -24 + hi * 2.4, Math.PI / 2);
       if (n.id === 't5') return { key: 'chair', type: 'seat', seat: sp.coachSeat, node: world.nav.nearest(sp.coachSeat.x, sp.coachSeat.y, sp.coachSeat.z, 2.5), pose: 'sit' }; // his folding chair by the track
       if (ph.period) {
-        const rid = this.teacherRoomFor(n, ph.period);
+        const rid = this.lessons(ph.period).teacher.get(n.id);
         if (rid === n.def.room && n.def.plays) return deskGoal(rid);
         if (rid === 'field') return spot('pe', sp.fieldCenter[0], 0.05, sp.fieldCenter[2], 0);
-        if (rid === 'recycle') return spot('recycle', 72, 0, 11, Math.PI);
+        if (rid === 'recycle') return spot('recycle', sp.recycle[0] + 2, 0, sp.recycle[1] - 3, Math.PI);
         const r = rid && room(rid);
         if (r && r.teacher) return spot('teach:' + rid, r.teacher.x, r.teacher.y, r.teacher.z, r.teacher.h);
         if (r) return spot('teach:' + rid, r.center[0], r.center[1], r.center[2], 0);
       }
+      if (n.def.feeds && !ph.period) { const d = sp.dogs; return spot('feed', d.x, d.y, d.z, 0, 'crouch'); }
       if (id === 'lunch') return seatGoal(room('canteen'), 200 + hi * 4, 'eat');
       if (n.def.wander && !ph.period) return { key: 'wander', type: 'wander', area: 'plaza' };
       if (n.def.route) return { key: 'patrol', type: 'patrol', route: TRACK_ROUTE };
       if (n.def.plays) return deskGoal(n.def.room);
-      return seatGoal(room(n.def.room), n.def.seat);
+      return place();
     }
     if (t === 'discipline') {
       if (weekend || min < 410 || min > 1000) return hideGoal('home', 'houses');
       if (id === 'assembly') return spot('line', -24 + (n.id === 'd0' ? 0 : 0.5), 0.03, n.id === 'd0' ? -27 : 3, Math.PI / 2);
+      if (n.def.room && ph.period && (ph.period + clock.dow) % 2) return place(); // every other period at his desk
       return { key: 'patrol', type: 'patrol', route: n.id === 'd0' ? PATROL_A : this.patrolB() };
     }
     if (t === 'director') {
@@ -333,9 +359,8 @@ export class NPCs {
       if (id === 'lunch' && n.def.lunch) return seatGoal(room('canteen'), 220 + n.castK * 3, 'eat');
       if (n.def.slides) return { key: 'slide', type: 'slide' };
       if (n.def.wander) return { key: 'wander', type: 'wander', area: 'plaza' };
-      if (n.def.route) return { key: 'patrol', type: 'patrol', route: PATROL_COURT };
-      if (n.def.post) { const [x, z, h] = n.def.post; return spot('post', x, G.terrain.h(x, z), z, h, n.def.feeds ? 'crouch' : null); }
-      return seatGoal(room(n.def.room), n.def.seat);
+      if (n.def.route && !(n.def.room && ph.period && (ph.period + clock.dow) % 2 === 0)) return { key: 'patrol', type: 'patrol', route: PATROL_COURT };
+      return place();
     }
     if (t === 'driver') {
       // away while driving; otherwise beside the van
@@ -386,7 +411,8 @@ export class NPCs {
   }
 
   hangGoal(n, lunch = false) {
-    if (n.den) { const r = G.world.rooms.get('backwc'), i = (n.den - 1) % r.seats.length; return { key: 'den' + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
+    const wc = n.den ? 'oldwc' : n.gymWc && 'backwc';
+    if (wc) { const r = G.world.rooms.get(wc), i = ((n.den || n.gymWc) - 1) % r.seats.length; return { key: wc + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
     let [cx, cz] = n.hang;
     if (lunch && n.def.k % 3 === 0) { const c = G.world.spots.hoops[0]; cx = c[0] + 3; cz = c[2] + 4; }
     const a = n.hangA;
@@ -692,7 +718,7 @@ export class NPCs {
   updatePursuit(dt) {
     const stars = G.conduct ? G.conduct.stars : 0;
     // ครูปอ comes first, with the stick; then the other PE teachers, the gate
-    // guard and the rest. ครูอนุสิทธิ์ (d0, `safe`) only follows and whistles.
+    // guard and the rest.
     const want = [];
     const up = (id) => { const n = this.byId.get(id); return n && !n.out; };
     if (stars >= 1) want.push(['d1', 'thong', 't5', 'guard', 't1', 't8'].find(up) || 'd0');

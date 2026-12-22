@@ -1,7 +1,7 @@
 // The school's staff: only the people on the list the student council wrote
 // for the game. Each entry: who they are, what they wear, where they spend the
-// day and what they say. `safe` marks the three whose names are also on the
-// real school's staff page: those cannot be punched or run over (see npc.js).
+// day and what they say. `safe` marks the two whose names are also on the real
+// school's staff page: those cannot be punched or run over (see npc.js).
 import { SKIN } from './humanoid.js';
 
 const KHAKI = { shirt: '#b9a57a', pants: '#a8956a', shirtStyle: 'long', emb: '#7a6a45' };
@@ -15,53 +15,53 @@ const M = (o) => ({ female: false, height: 1.7, skin: SKIN.tan, hairStyle: 'shor
 const STOUT = { build: 1.2, belly: 1 }, PLUMP = { build: 1.15, belly: 0.6 }, THIN = { build: 0.86 };
 
 // where: room + seat, `wander`, `post` [x, z, heading], or `route` (nav nodes).
-// Subject teachers (type 'teacher', ids t0-t9 and tb) teach `subj` and are at that
-// place when they have no class; `stay` = in that room all day;
-// `plays` = at the instrument in that room.
+// Subject teachers (type 'teacher') teach `subj` and are at that place when they
+// have no class; `own` = classes come to them in that room; `desk` = at the desk
+// of the room; `stay` = in that room all day; `plays` = at its instrument.
 export const CAST = [
   { id: 'dir', type: 'director', name: 'ผอ.แอ๊ด', title: 'ผู้อำนวยการโรงเรียน', look: F({ ...KHAKI, skirt: '#a8956a', height: 1.6, ...PLUMP, hairStyle: 'bob' }),
     say: ['สวัสดีจ้ะ เรียนสนุกม้ายลูก?', 'มีอะไรให้โรงเรียนช่วย บอก ผอ. ได้เสมอนะ', 'ช่วยกันดูแลโรงเรียนของเรานะลูก'] },
-  { id: 'dep', name: 'รอง ผอ.ชำนาญ', title: 'รองผู้อำนวยการ', room: 'academic', seat: 0, look: M({ ...KHAKI, height: 1.69 }),
+  { id: 'dep', name: 'รอง ผอ.ชำนาญ', title: 'รองผู้อำนวยการ', room: 'office', seat: 1, look: M({ ...KHAKI, height: 1.69 }),
     say: ['สวัสดีครับ ตั้งใจเรียนนะ', 'ช่วงนี้งานโรงเรียนเยอะ แต่สนุกดี', 'มีอะไรปรึกษารองได้นะ'] },
-  { id: 'somkid', name: 'ครูสมคิด', title: 'ครู', safe: true, wander: true, look: M({ ...ARMY, hairStyle: 'crew', height: 1.72 }),
+  { id: 'somkid', name: 'ครูศรีธรรมสิทธิ์', title: 'ครู', safe: true, wander: true, look: M({ ...ARMY, hairStyle: 'crew', height: 1.72 }),
     say: ['ยืดอกหน่อย เดินให้สง่า!', 'มีวินัยในตัวเอง ไปได้ไกลนะ', 'วันนี้อากาศดี เหมาะกับฝึกแถว'] },
-  { id: 'd0', type: 'discipline', name: 'ครูอนุสิทธิ์', title: 'ครูฝ่ายปกครอง', safe: true, walk: 1.45, look: M({ ...KHAKI, height: 1.74, hairStyle: 'crew' }),
+  { id: 'd0', type: 'discipline', name: 'ครูออย', title: 'ครูฝ่ายปกครอง', walk: 1.45, look: M({ ...KHAKI, height: 1.74, hairStyle: 'crew' }),
     say: ['แต่งกายเรียบร้อยดีมาก', 'เดินในอาคาร อย่าวิ่งนะ', 'มีเรื่องอะไรมาบอกครูได้'] },
-  { id: 't0', type: 'teacher', name: 'ครูตา', title: 'ครูประจำชั้น ม.4/1', subj: ['ภาษาไทย'], room: 'teachers', seat: 0, lunch: true, look: F(dress('#f3e6ea', { height: 1.6, ...PLUMP, hairStyle: 'bob', print: ['#e0567a', '#f2a03d', '#5aa36a', '#c94f9b'] })),
+  { id: 't0', type: 'teacher', name: 'ครูตา', title: 'ครูเคมี · ครูประจำชั้น ม.4/1', subj: ['เคมี'], own: 'lab', room: 'academic', seat: 0, lunch: true, look: F(dress('#f3e6ea', { height: 1.6, ...PLUMP, hairStyle: 'bob', print: ['#e0567a', '#f2a03d', '#5aa36a', '#c94f9b'] })),
     say: ['ชุดดอกไม้ตัวนี้ครูชอบมากเลย', 'กินข้าวเที่ยงให้ครบนะลูก', 'วันนี้ดอกไม้หน้าอาคารสวยจัง'] },
-  { id: 't2', type: 'teacher', name: 'ครูใหม่', title: 'ครูวิทยาศาสตร์', subj: ['วิทยาศาสตร์'], room: 'teachers', seat: 2, lunch: true, look: F({ shirt: '#1b1b1f', shirtStyle: 'long', pants: '#151518', hairStyle: 'ear', emb: '#3a3a40' }),
+  { id: 't2', type: 'teacher', name: 'ครูใหม่', title: 'ครูชีววิทยา', subj: ['ชีววิทยา'], own: 'biolab', room: 'academic', seat: 1, lunch: true, look: F({ shirt: '#1b1b1f', shirtStyle: 'long', pants: '#151518', hairStyle: 'ear', emb: '#3a3a40' }),
     say: ['สวัสดีจ้ะ', 'ส่งงานครบหรือยังเอ่ย?', 'สีดำใส่ง่ายดีนะ'] },
   { id: 't9', type: 'teacher', name: 'ครูจ๊ะ', title: 'ครูแนะแนว', subj: ['แนะแนว', 'ชุมนุม', 'พัฒนาผู้เรียน'], room: 'guidance', seat: 0, lunch: true, look: F(dress('#d977b8', { print: ['#9a5fd0', '#f0a9d6', '#7b46b8'], hem: '#8a55c8' })),
     say: ['ยิ้มเข้าไว้นะลูก', 'ชมพูกับม่วงเข้ากันดีม้าย?', 'มีเรื่องไม่สบายใจมาคุยได้นะ'] },
-  { id: 'nurse', type: 'nurse', name: 'ครูอารม', title: 'ห้องพยาบาล', look: F({ shirt: '#8fb8d8', shirtStyle: 'short', pants: '#2b2f3a', ...THIN, mask: '#dbe7f0', hairStyle: 'pony' }),
-    say: ['ล้างมือบ่อย ๆ นะ', 'ฝุ่นเยอะ ใส่แมสไว้ดีกว่า', 'ดูแลสุขภาพด้วยนะลูก'] },
+  { id: 'nurse', type: 'nurse', name: 'ครูบุ๋ม', title: 'ห้องพยาบาล', look: F({ shirt: '#f0b8a8', shirtStyle: 'short', pants: '#2b2f3a', skirt: '#3a3f55', ...THIN, hairStyle: 'long' }),
+    say: ['ล้างมือบ่อย ๆ นะ', 'ปวดหัวหรือ? มานอนพักที่เตียงได้นะ', 'ดูแลสุขภาพด้วยนะลูก'] },
   { id: 'thawi', name: 'ครูทวีพร', title: 'ครู', slides: true, look: M({ shirt: '#1f8fd6', shirtStyle: 'tee', emb: '#1f8fd6', pants: '#1f8fd6', belt: null, shoes: '#f4f4f4', glove: '#f7f7f4', catSuit: true, longSleeve: true, hood: '#1f8fd6', height: 1.68, ...STOUT }),
     say: ['ทางลาดตรงนี้ลื่นจังหู!', 'โอ๊ย... ไม่เจ็บ ๆ ชุดมันนุ่ม', 'วันนี้ใส่ชุดแมวสีฟ้ามา เด็ก ๆ ชอบกันใหญ่', 'ขออีกรอบ!'] },
   { id: 'ef', name: 'ครูเอฟ', title: 'ครู', wander: true, look: M({ ...ARMY, beret: null, cap: '#4a5538', height: 1.75 }),
     say: ['พร้อมลุยเสมอครับ', 'ซ้อมบ่อย ๆ เดี๋ยวก็เก่ง', 'ดื่มน้ำเยอะ ๆ นะ แดดแรง'] },
   { id: 'tb', type: 'teacher', name: 'ครูบอล', title: 'ครูดนตรี', subj: ['ดนตรี'], only: true, room: 'music', plays: true, look: M({ shirt: '#8a8f96', shirtStyle: 'tee', emb: '#8a8f96', race: ['#d8262e', '#ffd21f'], pants: '#26282d', shoes: '#e8e8e8', skin: SKIN.dark, ...STOUT }),
     say: ['เข้าห้องดนตรีมาเลย อยากลองเล่นอะไร?', 'ฟังจังหวะให้ดี แล้วค่อยตีกลองนะ', 'เสื้อลายรถแข่งตัวนี้ตัวโปรดเลยนะ'] },
-  { id: 't3', type: 'teacher', name: 'ครูบุ๋ม', title: 'ครูภาษาอังกฤษ', subj: ['ภาษาอังกฤษ'], room: 'teachers2', seat: 0, lunch: true, look: F({ shirt: '#f0b8a8', shirtStyle: 'short', pants: '#2b2f3a', skirt: '#3a3f55', ...THIN, hairStyle: 'long' }),
-    say: ['Good morning จ้ะ!', 'อย่าลืมกินข้าวเช้านะ', 'วันนี้ตั้งใจเรียนนะลูก'] },
-  { id: 'd1', type: 'discipline', name: 'ครูปอ', title: 'ครูเวร', walk: 1.4, look: M({ ...SPORT, shirt: '#2f9e57', height: 1.7, ...PLUMP, stick: true }),
+  { id: 't3', type: 'teacher', name: 'ครูอารมณ์', title: 'ครูภาษาอังกฤษ', subj: ['ภาษาอังกฤษ'], own: 'eng1', room: 'eng1', desk: true, lunch: true, look: F({ shirt: '#8fb8d8', shirtStyle: 'short', pants: '#2b2f3a', ...THIN, mask: '#dbe7f0', hairStyle: 'pony' }),
+    say: ['Good morning จ้ะ!', 'ฝุ่นเยอะ ใส่แมสไว้ดีกว่า', 'วันนี้ตั้งใจเรียนนะลูก'] },
+  { id: 'd1', type: 'discipline', name: 'ครูปอ', title: 'ครูเวร', walk: 1.4, room: 'academic', seat: 3, look: M({ ...SPORT, shirt: '#2f9e57', height: 1.7, ...PLUMP, stick: true }),
     say: ['เห็นไม้นี่ม้าย? เข้าเรียนให้ตรงเวลานะ!', 'เดินดี ๆ อย่าวิ่งบนระเบียง', 'ใครโดดเรียน ครูตามเจอทุกคน'] },
-  { id: 'thong', name: 'ครูธง', title: 'ครู', route: 'court', look: M({ ...SPORT, shirt: '#1f5fbf', ...THIN, hairStyle: 'thin' }),
+  { id: 'thong', name: 'ครูธง', title: 'ครู', route: 'court', room: 'academic', seat: 2, look: M({ ...SPORT, shirt: '#1f5fbf', ...THIN, hairStyle: 'thin' }),
     say: ['วอร์มร่างกายก่อนเล่นกีฬานะ', 'ไปวิ่งกับครูม้าย?', 'เล่นกีฬาแล้วสดชื่นดี'] },
   { id: 't5', type: 'teacher', name: 'ครูด้วง', title: 'ครูพลศึกษา', subj: ['พลศึกษา', 'สุขศึกษา', 'ลูกเสือ/รด.'], only: true, route: 'track', look: M({ ...SPORT, shirt: '#d9772b', ...THIN }),
     say: ['เดินรอบสนามวันละรอบ สุขภาพดี', 'สนามเพิ่งตัดหญ้า วิ่งสบายเลย', 'มาเล่นบอลกันตอนเย็นนะ'] },
-  { id: 't6', type: 'teacher', name: 'ครูแบงค์', title: 'ครูคอมพิวเตอร์', subj: ['คอมพิวเตอร์'], only: true, stay: true, room: 'computer', seat: 0, look: M({ shirt: '#4f6d8f', shirtStyle: 'polo', pants: '#26282d', ...PLUMP }),
+  { id: 't6', type: 'teacher', name: 'ครูแบงค์', title: 'ครูคอมพิวเตอร์', subj: ['คอมพิวเตอร์'], only: true, stay: true, room: 'computer', desk: true, look: M({ shirt: '#4f6d8f', shirtStyle: 'polo', pants: '#26282d', ...PLUMP }),
     say: ['เซฟงานบ่อย ๆ นะ ไฟดับขึ้นมาจะร้อง', 'ครูอยู่ห้องคอมทั้งวันแหละ', 'ลองปิดแล้วเปิดใหม่ดูหรือยัง?'] },
-  { id: 'ray', name: 'ครูเรย์', title: 'ครู', post: [46.5, -20.5, 0], feeds: true, look: F({ shirt: '#5f8f7a', shirtStyle: 'long', pants: '#2f3f55', helmet: '#e8e8ea', hairStyle: 'bob' }),
+  { id: 'ray', type: 'teacher', name: 'ครูเรย์', title: 'ครูภาษาอังกฤษ', subj: ['ภาษาอังกฤษ'], own: 'eng3', room: 'academic', seat: 4, feeds: true, look: F({ shirt: '#5f8f7a', shirtStyle: 'long', pants: '#2f3f55', helmet: '#e8e8ea', hairStyle: 'bob' }),
     say: ['น้องหมาหิวแล้ว มากินข้าวกันลูก', 'ลูบหัวได้นะ ไม่กัด', 'หมวกกันน็อกหรือ? เดี๋ยวขับรถต่อ เลยไม่ถอด'] },
-  { id: 'pin', name: 'ครูพิณ', title: 'ครู', room: 'academic', seat: 1, look: F({ ...PURPLE, ...THIN, hairStyle: 'long' }),
+  { id: 'pin', type: 'teacher', name: 'ครูพิณ', title: 'ครูการงานอาชีพ', subj: ['การงานอาชีพ'], room: 'teachers2', seat: 1, lunch: true, look: F({ ...PURPLE, ...THIN, hairStyle: 'long' }),
     say: ['สวัสดีจ้ะ', 'วันนี้ใส่สีม่วงมาคู่กับครูกบเลย', 'เอกสารต้องส่งวันนี้นะ'] },
-  { id: 'phat', name: 'ครูพัช', title: 'ครู', room: 'library', seat: 0, look: F({ shirt: '#f2d16b', shirtStyle: 'short', skirt: '#4a5a86', height: 1.47, hairStyle: 'bob' }),
-    say: ['หนังสือชั้นบนเอื้อมไม่ถึง หยิบให้ครูหน่อยลูก', 'อ่านหนังสือวันละหน้านะ', 'ห้องสมุดเย็นสบายดี'] },
-  { id: 'kob', name: 'ครูกบ', title: 'ครู', room: 'academic', seat: 2, look: F({ ...PURPLE, ...THIN, hairStyle: 'pony' }),
+  { id: 'phat', type: 'teacher', name: 'ครูพัช', title: 'ครูสังคมศึกษา', subj: ['สังคมศึกษา', 'ประวัติศาสตร์'], room: 'teachers2', seat: 2, lunch: true, look: F({ shirt: '#f2d16b', shirtStyle: 'short', skirt: '#4a5a86', height: 1.47, hairStyle: 'bob' }),
+    say: ['กระดานข้างบนเอื้อมไม่ถึง ลบให้ครูหน่อยลูก', 'อ่านหนังสือวันละหน้านะ', 'รู้จักบ้านเราให้มากกว่าในหนังสือนะ'] },
+  { id: 'kob', type: 'teacher', name: 'ครูกบ', title: 'ครูภาษาไทย', subj: ['ภาษาไทย'], room: 'teachers2', seat: 0, lunch: true, look: F({ ...PURPLE, ...THIN, hairStyle: 'pony' }),
     say: ['สีม่วงสวยใช่ม้าย?', 'สู้ ๆ นะลูก', 'เย็นนี้กลับบ้านดี ๆ นะ'] },
   { id: 'sai', name: 'ครูทราย', title: 'ห้องนาฏศิลป์', room: 'dance', seat: 0, look: F({ shirt: '#f6f1e4', shirtStyle: 'short', skirt: '#a83246', height: 1.48, ...THIN, hairStyle: 'bun' }),
     say: ['มาซ้อมรำกันม้าย?', 'ครูอยู่ห้องนี้ทั้งวันแหละ แวะมาได้', 'ตั้งวงสวย ๆ หลังตรงนะลูก'] },
-  { id: 't4', type: 'teacher', name: 'ครูAonz อริยสัจ', title: 'ครูสังคมศึกษา', subj: ['สังคมศึกษา', 'ประวัติศาสตร์'], room: 'teachers2', seat: 1, wander: true, look: M({ shirt: '#23283a', suit: '#2e3550', shirtStyle: 'long', pants: '#23283a', tieColor: '#b3202e', emb: '#23283a', hairStyle: 'up', height: 1.74 }),
+  { id: 't4', name: 'ครูAonz อริยสัจ', title: 'บรรณารักษ์', room: 'library', desk: true, look: M({ shirt: '#23283a', suit: '#2e3550', shirtStyle: 'long', pants: '#23283a', tieColor: '#b3202e', emb: '#23283a', hairStyle: 'up', height: 1.74 }),
     say: ['ทุกปัญหามีสาเหตุ และมีทางแก้เสมอ', 'ผมตั้งแบบนี้ใช้เวลาครึ่งชั่วโมงเลยนะ', 'มีสติทุกก้าวนะครับ'] },
   { id: 't7', type: 'teacher', name: 'ครูแต๋น', title: 'ครูศิลปะ', subj: ['ศิลปะ'], room: 'art', seat: 0, look: F({ ...thai('#f7ead2', '#8c2f4a', '#d95f86'), ...PLUMP }),
     say: ['ชุดไทยใส่แล้วสวยทุกคนแหละ', 'วันสำคัญแต่งไทยมาด้วยกันนะ', 'ยิ้มสวย ไหว้สวย ลูก'] },
@@ -71,7 +71,7 @@ export const CAST = [
     say: ['มาติดต่อธุรการหรือจ๊ะ?', 'ค่อย ๆ ทำ เดี๋ยวก็เสร็จ', 'พักบ้างนะลูก'] },
   { id: 't1', type: 'teacher', name: 'ครูวะ', title: 'ครูคณิตศาสตร์', subj: ['คณิตศาสตร์'], room: 'teachers', seat: 1, lunch: true, look: M({ ...KHAKI }),
     say: ['สวัสดีครับ', 'การบ้านส่งวันนี้นะ', 'ตั้งใจเรียนนะพวกเรา'] },
-  { id: 't8', type: 'teacher', name: 'ครูธร', title: 'ครูการงานอาชีพ', subj: ['การงานอาชีพ', 'กิจกรรม 3R'], room: 'teachers2', seat: 2, look: M({ shirt: '#f6f6f2', shirtStyle: 'short', pants: '#17171b', emb: '#d8d8d2', amulet: true, hairStyle: 'crew' }),
+  { id: 't8', type: 'teacher', name: 'ครูธร', title: 'ครูภาษาอังกฤษ', subj: ['ภาษาอังกฤษ', 'กิจกรรม 3R'], own: 'eng2', room: 'eng2', desk: true, look: M({ shirt: '#f6f6f2', shirtStyle: 'short', pants: '#17171b', emb: '#d8d8d2', amulet: true, hairStyle: 'crew' }),
     say: ['คิดดี ทำดีนะลูก', 'เดินทางปลอดภัยนะ', 'ไหว้พระก่อนสอบ แล้วต้องอ่านหนังสือด้วยนะ'] },
   { id: 'orawan', name: 'ครูอรวรรณ', title: 'ครู', safe: true, room: 'meeting', seat: 0, look: F(dress('#7a2f55', { ...PLUMP, print: ['#e0b84a', '#c98f3a'], hem: '#e0b84a', hairStyle: 'bun' })),
     say: ['ลายไทยชุดนี้สวยใช่ม้าย?', 'เดินทางกลับบ้านดี ๆ นะลูก', 'สวัสดีจ้ะ'] },

@@ -48,16 +48,19 @@ export class Activities {
       G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3); G.audio.drink(); G.hud.notify('ชื่นใจ! แรงเต็ม 💧');
     } });
     // ---------- toilets: wash face + change outfit
-    for (const id of ['toiletM', 'wcM', 'toiletT']) {
+    for (const id of ['toiletM', 'wcM', 'toiletT']) { // (not through the wall of a small one)
       const r = W.rooms.get(id);
       if (!r) continue;
-      I.add({ x: r.center[0], y: r.center[1], z: r.center[2], r: 3.5, dy: 1, label: 'เปลี่ยนชุด / ล้างหน้า', run: () => this.wardrobe() });
+      I.add({ x: r.center[0], y: r.center[1], z: r.center[2], r: id === 'toiletM' ? 1.3 : 3.5, dy: 1, label: 'เปลี่ยนชุด / ล้างหน้า', run: () => this.wardrobe() });
     }
     // ---------- nurse
     const nurse = W.rooms.get('nurse');
-    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูอารมทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
-      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูอารม', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
+    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูบุ๋มทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
+      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูบุ๋ม', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
     } });
+    // ---------- a bed in the nurse's room: sleep eight hours away
+    for (const b of nurse.beds) I.add({ x: b.at[0], y: b.at[1], z: b.at[2], r: 1.15, dy: 1, any: true, priority: 2, label: 'นอนบนเตียง (ข้ามไป 8 ชั่วโมง)',
+      when: () => !G.player.seat && !G.conduct.stars && !G.conduct.busy && !G.missions.active, run: () => this.sleep(b) });
     // ---------- ศาลาพระ: once a day
     const ph = W.spots.phra;
     I.add({ x: ph.front[0], y: ph.front[1], z: ph.front[2], r: 1.9, label: 'ไหว้พระ', when: () => !G.conduct.stars && this.prayed !== G.clock.day, run: () => {
@@ -68,9 +71,8 @@ export class Activities {
       G.audio.success();
       G.hud.notify('🙏 ไหว้พระแล้ว ใจสงบขึ้น · ความประพฤติ +1');
     } });
-    // ---------- the students who sit by the toilet beside the gym share their sweets
-    const wc = W.rooms.get('backwc');
-    I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => !G.conduct.stars && Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
+    // ---------- the boys behind the closed toilets (and by the gym) share their sweets
+    for (const wc of [W.rooms.get('oldwc'), W.rooms.get('backwc')]) I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => !G.conduct.stars && Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
       const n = this.plumFriend();
       this.plumAt = G.clock.minute + G.clock.day * 1440;
       G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3);
@@ -92,7 +94,9 @@ export class Activities {
       const room = this.roomAt(p.pos);
       const out = [];
       const ph = G.clock.phase(), sr = G.clock.subjectRoom();
-      if (ph.period && (sr === 'field' || sr === 'recycle') && !this.attended.has(G.clock.day + ':' + ph.id) && G.conduct.inClassPlace(p.pos)) {
+      // outdoors, or in a small room where the class has taken every seat: standing
+      const full = room && room.id === sr && room.seats.every((s) => s.taken);
+      if (ph.period && (sr === 'field' || sr === 'recycle' || full) && !this.attended.has(G.clock.day + ':' + ph.id) && G.conduct.inClassPlace(p.pos)) {
         out.push({ x: px, y: py, z: pz, r: 5, any: true, priority: 3, label: 'เรียนคาบนี้: ' + G.clock.subject(), run: () => this.attendClass() });
       }
       if (room && room.seats.length) {
@@ -108,7 +112,7 @@ export class Activities {
       return out;
     });
     // ---------- 3R recycling station
-    I.add({ x: 70, y: 0, z: 14, r: 3, label: 'ขายขยะรีไซเคิล', when: () => (G.state.inventory.litter || 0) > 0, run: () => {
+    I.add({ x: W.spots.recycle[0], y: 0, z: W.spots.recycle[1], r: 3, label: 'ขายขยะรีไซเคิล', when: () => (G.state.inventory.litter || 0) > 0, run: () => {
       const n = G.state.inventory.litter || 0;
       G.state.inventory.litter = 0;
       G.state.money += n * 2; G.state.stats.litter += n;
@@ -239,6 +243,29 @@ export class Activities {
     setTimeout(() => { G.clock.advance(60); G.player.health = 100; G.player.stamina = 100; G.hud.fade(false); }, 900);
   }
 
+  // Eight hours on the nurse's bed: the screen goes dark while the clock runs on
+  // (over midnight too), then the player gets up beside the same bed.
+  sleep(b) {
+    const p = G.player;
+    if (this.asleep) return;
+    this.asleep = true;
+    p.control = false;
+    p.spawn(b.bed[0], b.bed[1], b.bed[2], b.h);
+    p.model.set('fall', true); p.down = true;
+    G.hud.fade(true);
+    setTimeout(() => {
+      const day = G.clock.day;
+      G.clock.advance(480);
+      p.model.set('fall', false); p.down = false;
+      p.spawn(b.at[0], b.at[1], b.at[2], b.h + Math.PI);
+      p.health = 100; p.stamina = 100; p.hunger = Math.max(20, p.hunger - 25);
+      p.control = true;
+      this.asleep = false;
+      G.hud.fade(false);
+      G.hud.notify(`😴 หลับไป 8 ชั่วโมง ตอนนี้ ${G.clock.hhmm} น.${G.clock.day !== day ? ' วัน' + G.clock.dayName : ''} · แรงเต็ม เลือดเต็ม`);
+    }, 1500);
+  }
+
   wardrobe() {
     const owned = G.state.outfitsOwned;
     G.ui.menu({
@@ -312,7 +339,7 @@ export class Activities {
     const W = G.world;
     const roomPos = (id, dx = 0, dz = 0) => { const r = W.rooms.get(id); return r ? [r.center[0] + dx, r.center[1] + 0.9, r.center[2] + dz] : null; };
     const spots = [
-      roomPos('music'), roomPos('library', 2, 1), roomPos('computer'), roomPos('lab'), roomPos('director'),
+      roomPos('music'), roomPos('library', 2, 1), roomPos('computer'), roomPos('lab', -0.6, -2.1), roomPos('director'),
       roomPos('guidance'), roomPos('supply'), roomPos('scout'), roomPos('home-ec'), roomPos('coop', 1.4),
       ...[[-51, 20, 0.5], [80.8, 54.6], [76, 64, 0.5], [34, -17.5], [-36, -9, 0.5], [-15, -61.5, 1.6], // outdoors: [x, z, floor above the ground]
         [96, 46], [49, -86], [60, 90], [301.3, 59.1, 1.4]].map(([x, z, f = 0]) => [x, G.physics.groundAt(x, z, G.terrain.h(x, z) + f + 0.2, 0.05) + 0.9, z])
@@ -421,7 +448,7 @@ export class Activities {
     this.updateFans(dt);
     // forced home late at night
     const m = G.clock.minute;
-    if (m >= 1320 && !this.forced && !G.missions.active && !G.conduct.busy) {
+    if (m >= 1320 && !this.forced && !this.asleep && !G.missions.active && !G.conduct.busy && this.roomAt(p.pos)?.id !== 'nurse') { // (sleeping in the nurse's room is allowed)
       this.forced = true;
       G.hud.notify('ดึกแล้ว! ได้เวลากลับบ้านนอน 😴');
       this.goHome();

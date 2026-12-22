@@ -145,7 +145,7 @@ export class Conduct {
     const sr = G.clock.subjectRoom();
     if (!sr) return true;
     if (sr === 'field') { const s = G.world.spots; return pointInPoly(pos.x, pos.z, s.trackOuter); }
-    if (sr === 'recycle') return Math.hypot(pos.x - 70, pos.z - 14) < 10;
+    if (sr === 'recycle') return Math.hypot(pos.x - G.world.spots.recycle[0], pos.z - G.world.spots.recycle[1]) < 10;
     const r = G.world.rooms.get(sr);
     return r ? inRoom(r, pos) : true;
   }
@@ -184,7 +184,7 @@ export class Conduct {
       G.hud.fade(false);
       p.control = true;
       this.busy = false;
-      G.hud.subtitle('ครูอนุสิทธิ์', 'คราวหน้าอย่าทำอีกนะ! เขียนทัณฑ์บนไว้แล้ว ไปได้', 4);
+      G.hud.subtitle('ครูออย', 'คราวหน้าอย่าทำอีกนะ! เขียนทัณฑ์บนไว้แล้ว ไปได้', 4);
       this.checkPoints();
     }, 3300);
   }
@@ -212,7 +212,7 @@ export class Conduct {
       G.hud.fade(false);
       p.control = true;
       this.busy = false;
-      G.hud.subtitle('ครูอารม', 'ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย', 4.5);
+      G.hud.subtitle('ครูบุ๋ม', 'ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย', 4.5);
     }, 3200);
   }
 }

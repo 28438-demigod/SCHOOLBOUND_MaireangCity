@@ -47,12 +47,12 @@ export const DEFS = [
     pos: [-35.5, 0.25, -4], when: (c) => isSchoolDay(c) && c.minute >= 705 && c.minute < 765, reward: 40, run: lunchMission
   },
   {
-    id: 'notebook', title: 'สมุดการบ้านหาย', icon: '📒', desc: 'ช่วยครูตาตามหาสมุดการบ้าน', where: 'ห้องพักครู (อาคารอำนวยการ)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
-    pos: null, room: 'teachers', when: (c) => isSchoolDay(c) && phaseIn(c, 'morning', 'break', 'lunch', 'after'), reward: 50, run: notebookMission
+    id: 'notebook', title: 'สมุดการบ้านหาย', icon: '📒', desc: 'ช่วยครูตาตามหาสมุดการบ้าน', where: 'ห้องวิชาการ (อาคาร 1 ชั้น 2)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
+    pos: null, room: 'academic', when: (c) => isSchoolDay(c) && phaseIn(c, 'morning', 'break', 'lunch', 'after'), reward: 50, run: notebookMission
   },
   {
     id: 'recycle', title: '3R รักษ์โลก', icon: '♻', desc: 'เก็บขยะ 8 ชิ้นไปธนาคารขยะ', where: 'ธนาคารขยะ 3R', whenText: '07:00–18:00',
-    pos: [70, 0.12, 11], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, run: recycleMission
+    pos: [CP.recycle[0], 0.12, CP.recycle[1] - 3], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, run: recycleMission
   },
   {
     id: 'snack', title: 'ภารกิจลับ: ขนมร้านหน้าโรงเรียน', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1', whenText: 'ระหว่างคาบเรียน 2–6',
@@ -397,7 +397,7 @@ async function tutorial(c) {
       ['ผอ.แอ๊ด', 'สวัสดีนักเรียนทุกคน'],
       ['ผอ.แอ๊ด', `วันนี้เรามีเพื่อนใหม่ย้ายมาอยู่ ม.4/1 ชื่อ ${name} ฝากทุกคนช่วยกันดูแลด้วยนะ`],
       ['ผอ.แอ๊ด', 'ขอให้ยึดคติพจน์ของเรา "รักสถาบัน ยึดมั่นคุณธรรม นำวิชาการ ประสานชุมชน"'],
-      ['ครูอนุสิทธิ์', 'และจำไว้! ห้ามโดดเรียน ห้ามขับรถเร็วในโรงเรียน ห้ามทะเลาะวิวาท ครูเห็นมีโทษทุกราย!']
+      ['ครูออย', 'และจำไว้! ห้ามโดดเรียน ห้ามขับรถเร็วในโรงเรียน ห้ามทะเลาะวิวาท ครูเห็นมีโทษทุกราย!']
     ]);
     G.hud.fade(true);
     await c.wait(0.8);
@@ -408,7 +408,7 @@ async function tutorial(c) {
   }
   c.control(true);
   const room = G.world.rooms.get('m41');
-  c.obj('ไปห้องเรียน <b>ม.4/1</b> · อาคาร 1 (ตึกเขียว) ชั้น 2 · บันไดอยู่ปลายตึก');
+  c.obj('ไปห้องเรียน <b>ม.4/1</b> · อาคาร 1 (ตึกเขียว) ชั้น 1 · อยู่ถัดจากห้องสมุด');
   await c.go(room.center[0], room.center[1], room.center[2], { r: 3.4, dy: 1.2, marker: false });
   const seat = G.npcs.playerSeat();
   if (seat.taken && seat.taken !== 'player' && seat.taken.releaseSeat) { const n = seat.taken; n.releaseSeat(); n.state = 'idle'; n.goalKey = ''; }
@@ -420,7 +420,7 @@ async function tutorial(c) {
   const t0 = c.bring('t0', t.x, t.y, t.z, t.h);
   await c.wait(1.5);
   await c.talk([
-    ['ครูตา', 'สวัสดีค่ะนักเรียน ครูชื่อครูตา เป็นครูประจำชั้น ม.4/1 สอนภาษาไทยจ้ะ'],
+    ['ครูตา', 'สวัสดีค่ะนักเรียน ครูชื่อครูตา เป็นครูประจำชั้น ม.4/1 สอนเคมีจ้ะ'],
     ['ครูตา', `ยินดีต้อนรับ${name}นะ ลองตอบคำถามเกี่ยวกับโรงเรียนของเราดูหน่อย`]
   ]);
   const res = await c.quiz('โรงเรียน', 3);
@@ -480,7 +480,7 @@ async function lunchMission(c) {
 }
 
 async function notebookMission(c) {
-  const r = G.world.rooms.get('teachers');
+  const r = G.world.rooms.get('academic');
   const t0 = c.bring('t0', r.center[0] + 1, r.center[1], r.center[2], null);
   c.control(false);
   c.faceEachOther(t0);
@@ -519,7 +519,7 @@ async function notebookMission(c) {
   G.activities.scene.remove(nb);
   G.audio.pickup();
   for (const s of spots) if (s.mk) c.removeMarker(s.mk);
-  c.obj('นำสมุดไปคืน <b>ครูตา</b> ที่ห้องพักครู');
+  c.obj('นำสมุดไปคืน <b>ครูตา</b> ที่ห้องวิชาการ');
   await c.go(t0.pos.x, t0.pos.y, t0.pos.z, { r: 2.2, marker: false, follow: t0 });
   c.stopTimer();
   c.faceEachOther(t0);
@@ -529,7 +529,7 @@ async function notebookMission(c) {
 }
 
 async function recycleMission(c) {
-  const t = c.bring('t8', 72, 0.12, 11.5, Math.PI);
+  const t = c.bring('t8', CP.recycle[0] + 2, 0.12, CP.recycle[1] - 2.7, Math.PI);
   c.control(false);
   c.faceEachOther(t);
   await c.talk([
@@ -548,7 +548,7 @@ async function recycleMission(c) {
   await c.until(() => n >= 8);
   blipOff();
   c.obj('นำขยะไปส่งที่ <b>ธนาคารขยะ 3R</b>');
-  await c.go(70, 0.12, 14, { r: 2.5 });
+  await c.go(CP.recycle[0], 0.12, CP.recycle[1], { r: 2.5 });
   c.stopTimer();
   const k = G.state.inventory.litter || 0;
   G.state.inventory.litter = 0; G.state.stats.litter += k; G.state.money += k * 2;

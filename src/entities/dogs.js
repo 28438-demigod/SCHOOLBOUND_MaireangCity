@@ -49,9 +49,9 @@ const DOGS = [
 export class Dogs {
   constructor(scene) { this.scene = scene; this.list = []; this.R = rng(41); }
 
-  spawnAll(x, z) {
+  // `at`: the spot on the open ground floor of อาคาร 1 where ครูเรย์ feeds them
+  spawnAll({ x, y, z }) {
     this.home = [x, z];
-    const y = G.terrain.h(x, z);
     // food bowls in front of the teacher
     const P = [];
     for (let i = 0; i < 3; i++) { box(P, '#b8c0c8', 0.24, 0.07, 0.24, (i - 1) * 0.55, 0.035, 0.75 + (i === 1 ? 0.2 : 0), 0, false); box(P, '#8a5a2e', 0.19, 0.03, 0.19, (i - 1) * 0.55, 0.07, 0.75 + (i === 1 ? 0.2 : 0)); }
@@ -85,7 +85,7 @@ export class Dogs {
       if (d.t <= 0) {
         if (d.state === 'walk' || d.state === 'sit') { d.state = this.R() < 0.6 ? 'back' : 'walk'; }
         else d.state = 'walk';
-        if (d.state === 'walk') { const a = this.R() * Math.PI * 2, r = this.R.range(2, 5); d.to = [this.home[0] + Math.cos(a) * r, this.home[1] + Math.sin(a) * r]; } else d.to = d.bowl;
+        if (d.state === 'walk') { const a = this.R() * Math.PI * 2, r = this.R.range(1.6, 3.4); d.to = [this.home[0] + Math.cos(a) * r, this.home[1] + Math.sin(a) * r]; } else d.to = d.bowl;
         d.t = 9;
       }
       let sp = 0;

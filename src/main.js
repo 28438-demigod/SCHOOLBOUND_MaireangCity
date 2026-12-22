@@ -124,7 +124,7 @@ async function boot() {
   G.vehicles = new Vehicles(scene);
   G.vehicles.spawnAll();
   G.dogs = new Dogs(scene);
-  { const [x, z] = G.npcs.get('ray').def.post; G.dogs.spawnAll(x, z); }
+  G.dogs.spawnAll(G.world.spots.dogs);
   G.conduct = new Conduct();
   G.missions = new Missions(scene);
   G.missions.init();
@@ -164,7 +164,13 @@ async function boot() {
   document.addEventListener('pointerlockchange', () => {
     if (!document.pointerLockElement && G.running && !G.ui.modal && !G.touch && G.mode === 'play') setTimeout(() => { if (!G.ui.modal && !document.pointerLockElement) G.ui.openPause(); }, 50);
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G.running && !G.ui.modal) G.ui.openPause(); });
+  document.addEventListener('visibilitychange', () => {
+    G.audio.sleep(document.hidden); // no sound from a page nobody is looking at
+    if (document.hidden && G.running && !G.ui.modal) G.ui.openPause();
+  });
+  document.addEventListener('pointerdown', () => { if (G.audio.ctx) G.audio.init(); }, { capture: true, passive: true }); // (some phones resume sound only after a touch)
+  addEventListener('pagehide', () => G.audio.sleep(true));
+  addEventListener('pageshow', () => G.audio.sleep(document.hidden));
   // Phones drop out of fullscreen when the player switches apps (the game
   // pauses then). Going back in (เล่นต่อ, or any tap while playing) asks for
   // fullscreen again; the canvas is re-measured once the browser settles.

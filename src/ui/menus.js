@@ -26,6 +26,7 @@ export class UI {
   }
   close(silent = false) {
     if (!this.modal) return;
+    if (this.modal === 'phone') this.leaveRadio();
     const cb = this.onClose; this.onClose = null;
     this.layer.innerHTML = '';
     if (this.pausedByModal) G.paused = false;
@@ -288,6 +289,7 @@ export class UI {
       { id: 'settings', ico: '⚙️', name: 'ตั้งค่า', bg: '#7f8c8d' }
     ];
     const home = () => {
+      if (cur === 'music') this.leaveRadio();
       cur = null; sel = Math.min(sel, APPS.length - 1);
       body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>`;
       const grid = el('div', 'apps');
@@ -312,6 +314,8 @@ export class UI {
       sel = 0; render();
     };
     const render = () => items.forEach((e, i) => e.classList.toggle('sel', i === sel));
+    const radio = (on) => { G.radioOn = on; if (on) G.audio.startMusic(Math.floor(Math.random() * 99), 'radio'); else G.audio.stopMusic(); };
+    this.leaveRadio = () => { if (G.radioOn && !G.radioKeep) radio(false); };
     const openApp = (id) => {
       G.audio.click();
       cur = id;
@@ -332,7 +336,7 @@ export class UI {
           const now = c.phase().id === p.id;
           rows.push({ html: `${now ? '▶ ' : ''}<b>คาบ ${p.period}</b> ${fmtTime(p.start)}–${fmtTime(p.end)}<br>${subj} · ${rn}`, onClick: () => { const r = G.world.rooms.get(room); if (r) { G.hud.waypoint = { x: r.center[0], z: r.center[2], y: r.center[1] }; G.hud.routeT = 0; } } });
         });
-        rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.4/1 (อาคาร 1 ชั้น 2)<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
+        rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.4/1 (อาคาร 1 ชั้น 1)<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
         list('ตารางเรียน', rows);
       } else if (id === 'stats') {
         const s = G.state, st = s.stats, gr = s.grades;
@@ -351,9 +355,14 @@ export class UI {
         list('ใบยางทองคำ', [{ html: `เก็บแล้ว <b>${n}/20</b> ใบ<br>ใบยางทองคำซ่อนอยู่ทั่วโรงเรียน: บนชั้นสูง ใต้บันได หลังอาคาร ข้างสนาม... ครบ 20 ใบรับรางวัลพิเศษ!` },
           { html: `รางวัล: ใบละ ฿20 · ครบ 10 ใบ = เสื้อกิจกรรมสีเขียว · ครบ 20 ใบ = ชุดไปรเวท` }]);
       } else if (id === 'music') {
-        G.radioOn = !G.radioOn;
-        if (G.radioOn) G.audio.startMusic(Math.floor(Math.random() * 99), 'radio'); else G.audio.stopMusic();
-        list('วิทยุ', [{ html: G.radioOn ? '📻 กำลังเล่น: <b>ไม้เรียง FM 98.5</b><br>เพลงลูกทุ่งใต้ (ดนตรีสังเคราะห์)' : '📻 ปิดวิทยุแล้ว' }]);
+        // plays only while this page is open, unless "keep playing" is on
+        const page = () => list('วิทยุ', [
+          { html: G.radioOn ? '⏹️ <b>หยุดเพลง</b>' : '▶️ <b>เล่นเพลง</b>', onClick: () => { radio(!G.radioOn); page(); } },
+          { html: `${G.radioKeep ? '✅' : '⬜'} เล่นต่อหลังปิดโทรศัพท์`, onClick: () => { G.radioKeep = !G.radioKeep; page(); } },
+          { html: G.radioOn ? '📻 กำลังเล่น: <b>ไม้เรียง FM 98.5</b><br>เพลงลูกทุ่งใต้ (ดนตรีสังเคราะห์)' : '📻 วิทยุปิดอยู่' }
+        ]);
+        if (!G.radioOn) radio(true);
+        page();
       } else if (id === 'camera') {
         this.close();
         G.player.mode = 'tp';
