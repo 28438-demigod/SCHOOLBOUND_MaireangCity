@@ -55,6 +55,8 @@ export function initMaterials() {
     // corrugated metal wall cladding (อาคารอเนกประสงค์) and accent bands
     cladBlue: M('cladBlue', { color: 0x2d6ad8, map: T.cladding(), tile: [0.8, 3], rough: 0.42, metal: 0.35, normalMap: normalOf(T.cladding(), 3), normalAlways: true }),
     turquoise: M('turquoise', { color: 0x2bb3b1, map: T.plaster(), tile: [2, 2], ...PL }),
+    fabricGreen: M('fabricGreen', { color: 0x3aa864, rough: 0.92, side: THREE.DoubleSide, emissive: 0x0c3318, emissiveIntensity: 0.35 }),
+    mural: M('mural', { map: T.mural(), rough: 0.9 }),
     porthole: M('porthole', { color: 0x1b3d7a, rough: 0.12, metal: 0.2, envI: 1.6 }),
     // furniture
     wood: M('wood', { map: T.wood(), tile: [1, 1], rough: 0.6, normalMap: normalOf(T.wood(), 1) }),
@@ -354,6 +356,34 @@ export function waterCooler(B, x, y, z, rot = 0) {
   part(B, signMat('น้ำดื่ม', { bg: '#1d3fa8', fg: '#fff', w: 256, h: 96 }), x, z, rot, 0, y + 1.25, 0.26, 0.6, 0.22, 0.01);
 }
 
+// shoe rack by a classroom door (students leave shoes outside), with a pair or two on the floor
+export function shoeRack(B, x, y, z, rot = 0) {
+  part(B, MT.woodDark, x, z, rot, -0.42, y + 0.5, 0, 0.04, 1.0, 0.3);
+  part(B, MT.woodDark, x, z, rot, 0.42, y + 0.5, 0, 0.04, 1.0, 0.3);
+  for (let i = 0; i < 4; i++) part(B, MT.woodDark, x, z, rot, 0, y + 0.12 + i * 0.27, 0, 0.84, 0.03, 0.3);
+  for (let i = 0; i < 3; i++) part(B, MT.black, x, z, rot, -0.25 + i * 0.25, y + 0.2 + (i % 2) * 0.27, 0, 0.1, 0.08, 0.24);
+  for (const k of [0, 1]) part(B, MT.black, x, z, rot, 0.75 + k * 0.14, y + 0.04, 0.32, 0.1, 0.08, 0.26);
+  B.collider(x, y + 0.5, z, 0.9, 1.0, 0.32, { rot, tag: 'furn' });
+}
+// air-conditioner condenser on an outside wall
+export function acUnit(B, x, y, z, rot = 0) {
+  part(B, MT.white, x, z, rot, 0, y, 0, 0.82, 0.56, 0.28, { cast: true });
+  const [dx, dz] = rotXZ(0.08, 0.145, rot);
+  B.geo(MT.black, new THREE.CircleGeometry(0.2, 14), { lx: x + dx, ly: y, lz: z + dz, rot });
+  part(B, MT.metal, x, z, rot, 0, y - 0.3, -0.05, 0.86, 0.04, 0.36);
+}
+// wooden picnic table with black steel frame (along the green building)
+export function picnicTable(B, x, y, z, rot = 0) {
+  part(B, MT.woodDark, x, z, rot, 0, y + 0.74, 0, 1.8, 0.05, 0.75, { cast: true });
+  for (const s of [-1, 1]) part(B, MT.woodDark, x, z, rot, 0, y + 0.45, s * 0.62, 1.8, 0.04, 0.28);
+  for (const s of [-1, 1]) {
+    part(B, MT.black, x, z, rot, s * 0.75, y + 0.36, 0, 0.05, 0.72, 0.05);
+    part(B, MT.black, x, z, rot, s * 0.75, y + 0.42, 0, 0.05, 0.05, 1.4);
+    part(B, MT.black, x, z, rot, s * 0.75, y + 0.21, s * 0.6, 0.05, 0.42, 0.05);
+    part(B, MT.black, x, z, rot, s * 0.75, y + 0.21, -s * 0.6, 0.05, 0.42, 0.05);
+  }
+  B.collider(x, y + 0.4, z, 1.8, 0.8, 1.5, { rot, tag: 'furn' });
+}
 export function goal(B, x, y, z, rot = 0, w = 5, h = 2.1) {
   part(B, MT.white, x, z, rot, -w / 2, y + h / 2, 0, 0.1, h, 0.1, { collide: 'wall', cast: true });
   part(B, MT.white, x, z, rot, w / 2, y + h / 2, 0, 0.1, h, 0.1, { collide: 'wall', cast: true });

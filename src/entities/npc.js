@@ -200,10 +200,9 @@ export class NPCs {
   get(id) { return this.byId.get(id); }
 
   classRoom(ci) {
-    // classrooms of อาคาร 1: ground floor ม.1-3, first floor ม.4-6
-    const b = G.world.buildings.find((x) => x.id === 'b1');
-    const rooms = b.rooms.filter((r) => r.type === 'class' && /^ม\.\d\/\d$/.test(r.name));
-    return rooms.find((r) => r.name === CLASSES[ci]);
+    // homerooms: ม.4-6 upstairs in อาคาร 1, ม.1-3 in อาคารศรีธรรมโศก
+    for (const r of G.world.rooms.values()) if (r.type === 'class' && r.name === CLASSES[ci]) return r;
+    return null;
   }
   seatIndexFor(room, ci, k) {
     if (!room) return 0;

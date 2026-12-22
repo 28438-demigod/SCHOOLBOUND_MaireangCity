@@ -45,7 +45,7 @@ export class Sports {
     this.scene = scene;
     const fc = G.world.spots.fieldCenter;
     this.football = new Ball(scene, 'foot', fc[0], 0.11, fc[2]);
-    this.basket = new Ball(scene, 'basket', CP.court.x + 2, 0.12, CP.court.z);
+    this.basket = new Ball(scene, 'basket', CP.hoopCourt.x + 2, 0.12, CP.hoopCourt.z);
     this.balls = [this.football, this.basket];
     this.goals = G.world.spots.goals;     // world positions of the goal mouths
     this.hoops = G.world.spots.hoops;
@@ -109,7 +109,7 @@ export class Sports {
         const yaw = p.mode === 'fp' ? p.yaw : p.heading;
         b.pos.set(p.pos.x + Math.sin(yaw) * 0.45, p.pos.y + 1.05 + Math.sin(G.time * 8) * 0.03, p.pos.z + Math.cos(yaw) * 0.45);
         b.vel.set(0, 0, 0);
-        if (p.vehicle || Math.hypot(b.pos.x - CP.court.x, b.pos.z - CP.court.z) > 40) { b.held = false; }
+        if (p.vehicle || Math.hypot(b.pos.x - CP.hoopCourt.x, b.pos.z - CP.hoopCourt.z) > 40) { b.held = false; }
       } else this.simulate(b, dt);
       b.mesh.position.copy(b.pos);
       // rolling rotation

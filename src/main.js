@@ -162,6 +162,17 @@ async function boot() {
     if (!document.pointerLockElement && G.running && !G.ui.modal && !G.touch && G.mode === 'play') setTimeout(() => { if (!G.ui.modal && !document.pointerLockElement) G.ui.openPause(); }, 50);
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.running && !G.ui.modal) G.ui.openPause(); });
+  // Phones drop out of fullscreen when the player switches apps (the game
+  // pauses then). Going back in (เล่นต่อ, or any tap while playing) asks for
+  // fullscreen again; the canvas is re-measured once the browser settles.
+  G.enterFullscreen = requestFullscreenLandscape;
+  const refit = () => { resize(); setTimeout(resize, 150); setTimeout(resize, 500); };
+  document.addEventListener('fullscreenchange', refit);
+  document.addEventListener('webkitfullscreenchange', refit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(resize, 50));
+  const tapBack = () => { if (G.touch && G.running && G.mode === 'play' && !isFullscreen() && G.settings.fullscreen !== false) requestFullscreenLandscape(); };
+  document.addEventListener('touchend', tapBack, { capture: true, passive: true });
+  document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') tapBack(); }, { capture: true, passive: true });
 
   title();
   requestAnimationFrame(loop);
@@ -228,8 +239,10 @@ function startGame(state, isNew) {
   }
 }
 
+function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
 function requestFullscreenLandscape() {
   const el = document.documentElement;
+  if (isFullscreen()) { try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} return; }
   try {
     const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
     if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});

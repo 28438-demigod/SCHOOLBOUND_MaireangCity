@@ -298,6 +298,36 @@ export const T = {
     }
     return texFromCanvas(c, { repeat: false });
   }),
+  // Painted wall mural beside the breezeway of the green building: a sunset
+  // over a field with a path and a big tree, inside a torn-paper edge.
+  mural: () => cached('mural', () => {
+    const W = 512, H = 256, c = canvas(W, H), x = c.getContext('2d'), r = rng(77);
+    x.fillStyle = '#c4df58'; x.fillRect(0, 0, W, H);
+    const edge = [];
+    const jag = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const t = i / n; edge.push([x0 + (x1 - x0) * t + (r() - 0.5) * 14, y0 + (y1 - y0) * t + (r() - 0.5) * 14]); } };
+    jag(30, 34, 482, 22, 22); jag(482, 22, 492, 236, 10); jag(492, 236, 24, 230, 22); jag(24, 230, 30, 34, 10);
+    x.save(); x.beginPath(); edge.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.clip();
+    const sky = x.createLinearGradient(0, 20, 0, 140);
+    sky.addColorStop(0, '#3f8fa6'); sky.addColorStop(0.35, '#e07a3a'); sky.addColorStop(0.7, '#f4b23c'); sky.addColorStop(1, '#f7d35a');
+    x.fillStyle = sky; x.fillRect(0, 0, W, 150);
+    x.fillStyle = 'rgba(255,250,210,.95)'; x.beginPath(); x.arc(420, 112, 12, 0, 7); x.fill();
+    x.fillStyle = '#2f5a2a';
+    for (let i = 0; i < 70; i++) { const tx = i * 7.5 + r() * 4, th = 6 + r() * 16; x.beginPath(); x.ellipse(tx, 132 - th / 2, 5 + r() * 4, th / 2 + 3, 0, 0, 7); x.fill(); }
+    const fld = x.createLinearGradient(0, 130, 0, 240);
+    fld.addColorStop(0, '#9cbb34'); fld.addColorStop(1, '#4f8a22');
+    x.fillStyle = fld; x.fillRect(0, 130, W, 120);
+    for (let i = 0; i < 260; i++) { x.fillStyle = r() < 0.5 ? 'rgba(230,220,90,.6)' : 'rgba(40,90,30,.5)'; const fx = r() * W, fy = 134 + r() * 100; x.fillRect(fx, fy, 2, 6 + (fy - 130) * 0.08); }
+    x.fillStyle = '#c46a33';
+    x.beginPath(); x.moveTo(300, 134); x.bezierCurveTo(330, 160, 250, 180, 300, 205); x.lineTo(360, 240); x.lineTo(270, 240); x.bezierCurveTo(230, 200, 300, 170, 294, 134); x.closePath(); x.fill();
+    x.fillStyle = '#4a3020'; x.fillRect(118, 70, 7, 70);
+    x.fillStyle = '#244d22';
+    for (let i = 0; i < 14; i++) { x.beginPath(); x.arc(121 + (r() - 0.5) * 60, 62 + (r() - 0.5) * 34, 14 + r() * 10, 0, 7); x.fill(); }
+    x.restore();
+    x.strokeStyle = 'rgba(90,110,30,.55)'; x.lineWidth = 2;
+    x.beginPath(); edge.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.stroke();
+    for (let i = 0; i < 8; i++) { const [a, b] = edge[Math.floor(r() * edge.length)]; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (r() - 0.5) * 30, b + (r() - 0.5) * 30); x.stroke(); }
+    return texFromCanvas(c, { repeat: false });
+  }),
   thaiFlag: () => cached('thaiFlag', () => {
     const c = canvas(192, 128), x = c.getContext('2d');
     const s = 128 / 6;

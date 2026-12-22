@@ -21,6 +21,44 @@ const cr = (p0, p1, p2, p3, t) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1
 export const GROUND = { x0: -710, x1: 890, z0: -810, z1: 810 };
 const CACHE = { x0: -420, x1: 620, z0: -420, z1: 470, step: 2 };
 
+// Nearest-point queries against a polyline (bucketed segments).
+function lineIndex(pts, R, B = 32) {
+  const segs = [];
+  let acc = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const L = Math.hypot(bx - ax, bz - az);
+    segs.push({ ax, az, dx: bx - ax, dz: bz - az, L, s0: acc });
+    acc += L;
+  }
+  const buckets = new Map();
+  segs.forEach((sg, i) => {
+    const x0 = Math.min(sg.ax, sg.ax + sg.dx) - R, x1 = Math.max(sg.ax, sg.ax + sg.dx) + R;
+    const z0 = Math.min(sg.az, sg.az + sg.dz) - R, z1 = Math.max(sg.az, sg.az + sg.dz) + R;
+    for (let bx = Math.floor(x0 / B); bx <= Math.floor(x1 / B); bx++) for (let bz = Math.floor(z0 / B); bz <= Math.floor(z1 / B); bz++) {
+      const k = bx + ',' + bz;
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(i);
+    }
+  });
+  return {
+    segs, len: acc,
+    query(x, z) {
+      const list = buckets.get(Math.floor(x / B) + ',' + Math.floor(z / B));
+      if (!list) return null;
+      let best = null, bd = Infinity;
+      for (const i of list) {
+        const sg = segs[i];
+        let t = ((x - sg.ax) * sg.dx + (z - sg.az) * sg.dz) / (sg.L * sg.L);
+        t = Math.max(0, Math.min(1, t));
+        const d = Math.hypot(x - sg.ax - sg.dx * t, z - sg.az - sg.dz * t);
+        if (d < bd) { bd = d; best = sg.s0 + sg.L * t; }
+      }
+      return { d: bd, s: best };
+    }
+  };
+}
+
 export class Terrain {
   constructor() {
     const i16 = new Int16Array(unb64(DEM.data).buffer);
@@ -45,7 +83,24 @@ export class Terrain {
   // natural height, eased to 0 at the edge of the ground mesh so it meets the horizon hills
   nat(x, z) {
     const e = Math.min(x - GROUND.x0, GROUND.x1 - x, z - GROUND.z0, GROUND.z1 - z);
-    return this.natRaw(x, z) * sstep(0, 160, e);
+    return this.natRaw(x, z) * sstep(0, 160, e) + this.bias(x, z);
+  }
+  // The 30 m model smooths the school's hill away: players who know the place
+  // say the gate and main road sit well below the campus, which stands on a
+  // hill. A valley along the road (deepest at the road, fading out ~60 m away,
+  // only along the school frontage) puts that climb back.
+  setValley(pts, drop, r0, r1, xw) {
+    this.valley = { idx: lineIndex(pts, r1), drop, r0, r1, xw };
+  }
+  bias(x, z) {
+    const v = this.valley;
+    if (!v) return 0;
+    const [a, b, c, d] = v.xw;
+    const wx = sstep(a, b, x) * (1 - sstep(c, d, x));
+    if (wx <= 0) return 0;
+    const q = v.idx.query(x, z);
+    if (!q) return 0;
+    return -v.drop * wx * (1 - sstep(v.r0, v.r1, q.d));
   }
   // 0..1 bare laterite (from the satellite image of the quarry)
   bare(x, z) {
@@ -76,20 +131,19 @@ export class Terrain {
   padDist(p, x, z) {
     const dx = x - p.x, dz = z - p.z;
     const lx = dx * p.c - dz * p.s, lz = dx * p.s + dz * p.c;
+    if (p.capsule) {
+      // stadium shape: a segment of half-length hx - hz, rounded with radius hz
+      const ox = Math.max(0, Math.abs(lx) - (p.hx - p.hz));
+      return Math.max(0, Math.hypot(ox, lz) - p.hz);
+    }
     const ox = Math.max(0, Math.abs(lx) - p.hx), oz = Math.max(0, Math.abs(lz) - p.hz);
     return ox === 0 && oz === 0 ? 0 : Math.hypot(ox, oz);
   }
 
   // Road: level across, follows the smoothed natural profile along its length.
   setRoad(pts, halfW = 5.5, feather = 9) {
-    const segs = [];
-    let acc = 0;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-      const L = Math.hypot(bx - ax, bz - az);
-      segs.push({ ax, az, dx: bx - ax, dz: bz - az, L, s0: acc });
-      acc += L;
-    }
+    const idx = lineIndex(pts, halfW + feather);
+    const { segs, len: acc } = idx;
     const n = Math.ceil(acc / 4) + 1, prof = new Float32Array(n);
     let si = 0;
     for (let k = 0; k < n; k++) {
@@ -107,33 +161,10 @@ export class Terrain {
         prof[k] = s / c;
       }
     }
-    // spatial buckets of segments
-    const R = halfW + feather, B = 32, buckets = new Map();
-    segs.forEach((sg, i) => {
-      const x0 = Math.min(sg.ax, sg.ax + sg.dx) - R, x1 = Math.max(sg.ax, sg.ax + sg.dx) + R;
-      const z0 = Math.min(sg.az, sg.az + sg.dz) - R, z1 = Math.max(sg.az, sg.az + sg.dz) + R;
-      for (let bx = Math.floor(x0 / B); bx <= Math.floor(x1 / B); bx++) for (let bz = Math.floor(z0 / B); bz <= Math.floor(z1 / B); bz++) {
-        const k = bx + ',' + bz;
-        if (!buckets.has(k)) buckets.set(k, []);
-        buckets.get(k).push(i);
-      }
-    });
-    this.road = { segs, prof, halfW, feather, B, buckets, len: acc };
+    this.road = { idx, prof, halfW, feather, len: acc };
   }
   roadQuery(x, z) {
-    const r = this.road;
-    if (!r) return null;
-    const list = r.buckets.get(Math.floor(x / r.B) + ',' + Math.floor(z / r.B));
-    if (!list) return null;
-    let best = null, bd = Infinity;
-    for (const i of list) {
-      const sg = r.segs[i];
-      let t = ((x - sg.ax) * sg.dx + (z - sg.az) * sg.dz) / (sg.L * sg.L);
-      t = Math.max(0, Math.min(1, t));
-      const d = Math.hypot(x - sg.ax - sg.dx * t, z - sg.az - sg.dz * t);
-      if (d < bd) { bd = d; best = sg.s0 + sg.L * t; }
-    }
-    return { d: bd, s: best };
+    return this.road ? this.road.idx.query(x, z) : null;
   }
   roadH(s) {
     const r = this.road, f = Math.max(0, Math.min(r.prof.length - 1.001, s / 4)), i = Math.floor(f), t = f - i;
@@ -156,6 +187,14 @@ export class Terrain {
       if (d >= p.f) continue;
       const w = 1 - sstep(0, p.f, d);
       y += (p.h - y) * w;
+    }
+    // the carriageway itself always stays level across, even where a pad
+    // (the raised campus, the sunken track) comes right up to it: the ground
+    // then breaks into a short cut bank at the road edge
+    const q = this.roadQuery(x, z);
+    if (q) {
+      const r = this.road, w = 1 - sstep(r.halfW + 0.3, r.halfW + 2.5, q.d);
+      if (w > 0) y += (this.roadH(q.s) - y) * w;
     }
     return y;
   }
@@ -201,6 +240,20 @@ export class Terrain {
   }
 
   // Ground mesh: fine grid around the school, coarser towards the horizon.
+  // Height of the rendered ground mesh (its triangles interpolate between grid
+  // points, so on concave slopes it sits above h()). Decals use the higher of
+  // the two so the grass never pokes through them.
+  surf(x, z) {
+    const g = this.meshGrid, y0 = this.h(x, z);
+    if (!g || x < g.x0 || x >= g.x1 || z < g.z0 || z >= g.z1) return y0;
+    const u = (x - g.x0) / g.fine, v = (z - g.z0) / g.fine, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
+    const X0 = g.x0 + i * g.fine, Z0 = g.z0 + j * g.fine, X1 = X0 + g.fine, Z1 = Z0 + g.fine;
+    const yb = this.h(X1, Z0), yc = this.h(X0, Z1);
+    const y = fx + fz <= 1 ? (() => { const ya = this.h(X0, Z0); return ya + fx * (yb - ya) + fz * (yc - ya); })()
+      : (() => { const yd = this.h(X1, Z1); return yd + (1 - fx) * (yc - yd) + (1 - fz) * (yb - yd); })();
+    return Math.max(y0, y);
+  }
+
   buildMesh(material, fine = 4) {
     const axis = (lo, hi, f0, f1) => {
       const v = [];
@@ -214,6 +267,7 @@ export class Terrain {
     };
     const xs = axis(GROUND.x0, GROUND.x1, -300, 520);
     const zs = axis(GROUND.z0, GROUND.z1, -320, 420);
+    this.meshGrid = { fine, x0: -300, x1: 520, z0: -320, z1: 420 };
     const nx = xs.length, nz = zs.length, n = nx * nz;
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), sp = new Float32Array(n);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -261,7 +315,7 @@ export function drapeGeo(geo, terrain, lift = 0.03, maxEdge = 3) {
   const out = [];
   const m2 = maxEdge * maxEdge;
   let guard = 0;
-  while (tris.length && guard++ < 14) {
+  while (tris.length && guard++ < 24) {
     const next = [];
     for (const [a, b, c] of tris) {
       const ab = len2(a, b), bc = len2(b, c), ca = len2(c, a), mx = Math.max(ab, bc, ca);
@@ -277,7 +331,7 @@ export function drapeGeo(geo, terrain, lift = 0.03, maxEdge = 3) {
   const pos = new Float32Array(out.length * 9), uv = new Float32Array(out.length * 6);
   out.forEach((t, i) => t.forEach((v, k) => {
     const o = (i * 3 + k);
-    pos[o * 3] = v[0]; pos[o * 3 + 1] = v[1] + terrain.h(v[0], v[2]) + lift; pos[o * 3 + 2] = v[2];
+    pos[o * 3] = v[0]; pos[o * 3 + 1] = v[1] + (terrain.surf ? terrain.surf(v[0], v[2]) : terrain.h(v[0], v[2])) + lift; pos[o * 3 + 2] = v[2];
     uv[o * 2] = v[3]; uv[o * 2 + 1] = v[4];
   }));
   const g = new THREE.BufferGeometry();

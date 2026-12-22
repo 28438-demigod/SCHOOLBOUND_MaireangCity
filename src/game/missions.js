@@ -63,8 +63,8 @@ export const DEFS = [
     pos: null, when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1090, reward: 70, run: penaltyMission
   },
   {
-    id: 'hoops', title: 'ชู้ตบาสท้าเพื่อน', icon: '🏀', desc: 'ชู้ตลงห่วง 5 ลูกใน 60 วินาที', where: 'สนามบาสเกตบอล', whenText: 'พัก / พักเที่ยง / หลังเลิกเรียน',
-    pos: [CP.court.x - 6.5, 0.05, CP.court.z + 1], when: (c) => !c.isSchoolTime() && c.minute > 420 && c.minute < 1100, reward: 100, run: hoopsMission
+    id: 'hoops', title: 'ชู้ตบาสท้าเพื่อน', icon: '🏀', desc: 'ชู้ตลงห่วง 5 ลูกใน 60 วินาที', where: 'แป้นบาส ลานคอนกรีต', whenText: 'พัก / พักเที่ยง / หลังเลิกเรียน',
+    pos: [CP.hoopCourt.x - 6.5, 0.05, CP.hoopCourt.z + 1], when: (c) => !c.isSchoolTime() && c.minute > 420 && c.minute < 1100, reward: 100, run: hoopsMission
   },
   {
     id: 'race', title: 'จักรยานรอบลู่', icon: '🚲', desc: 'ปั่นจักรยาน 2 รอบลู่ให้ทันเวลา', where: 'ลู่วิ่งข้างสนาม', whenText: 'หลังเลิกเรียน / วันหยุด',
@@ -460,11 +460,12 @@ async function notebookMission(c) {
     ['ครูจันทร์เพ็ญ', 'ช่วยไปหามาให้ครูหน่อยได้ไหม ก่อนเข้าคาบหน้านะ']
   ]);
   c.control(true);
-  const lib = G.world.rooms.get('library');
+  // on the table in front of a seat
+  const onTable = (room, i, top) => { const r = G.world.rooms.get(room), st = r.seats[i] || r.seats[0]; return [st.x + Math.sin(st.h) * 0.65, st.y + top, st.z + Math.cos(st.h) * 0.65]; };
   const spots = [
     { name: 'ศาลา', p: [-26, 0.95, -27.6] },
-    { name: 'ห้องสมุด', p: [lib.center[0] + 2.5, lib.center[1] + 0.78, lib.center[2] - 0.8] },
-    { name: 'โรงอาหาร', p: (() => { const c = G.world.rooms.get('canteen'), st = c.seats[6] || c.seats[0]; return [st.x + Math.sin(st.h) * 0.65, st.y + 0.75, st.z + Math.cos(st.h) * 0.65]; })() }
+    { name: 'ห้องสมุด', p: onTable('library', 2, 0.79) },
+    { name: 'โรงอาหาร', p: onTable('canteen', 6, 0.75) }
   ];
   const pick = spots[Math.floor(Math.random() * spots.length)];
   const nb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.2), litMat({ color: 0x2f62d0, emissive: 0x112244 }));
@@ -631,7 +632,7 @@ async function penaltyMission(c) {
 
 async function hoopsMission(c) {
   const sports = G.sports, b = sports.basket;
-  const friend = c.bring('s6_2', CP.court.x - 7.5, 0.05, CP.court.z + 2, Math.PI / 2);
+  const friend = c.bring('s6_2', CP.hoopCourt.x - 7.5, 0.05, CP.hoopCourt.z + 2, Math.PI / 2);
   c.control(false);
   c.faceEachOther(friend);
   await c.talk([

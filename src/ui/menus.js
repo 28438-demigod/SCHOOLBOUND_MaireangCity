@@ -32,6 +32,7 @@ export class UI {
     this.modal = null; this.node = null; this.onKey = null;
     if (!silent && cb) cb();
     if (!silent && !G.touch && G.running) G.input.requestLock();
+    if (!silent && G.touch && G.running && G.settings.fullscreen !== false && G.enterFullscreen) G.enterFullscreen();
   }
 
   update(dt) {
@@ -175,7 +176,8 @@ export class UI {
         ${['auto', 'low', 'medium', 'high'].map((q) => `<button class="choice${s.quality === q ? ' on' : ''}" data-q="${q}">${{ auto: 'อัตโนมัติ', low: 'ต่ำ (ลื่น)', medium: 'กลาง', high: 'สูง' }[q]}</button>`).join('')}
       </div></div>
       <div class="row"><label><input type="checkbox" id="st-inv" ${s.invertY ? 'checked' : ''}> กลับแกน Y</label>
-      <label><input type="checkbox" id="st-bob" ${s.headBob ? 'checked' : ''}> กล้องโยกตอนเดิน</label></div>`;
+      <label><input type="checkbox" id="st-bob" ${s.headBob ? 'checked' : ''}> กล้องโยกตอนเดิน</label>
+      ${G.touch ? `<label><input type="checkbox" id="st-fs" ${s.fullscreen !== false ? 'checked' : ''}> เต็มจอเสมอ</label>` : ''}</div>`;
     const p = this.panel(html, { title: 'ตั้งค่า', name: 'settings', buttons: [{ label: 'บันทึก', onClick: () => { apply(); saveSettings(s); if (back) { back(); return true; } } }] });
     const $ = (id) => p.querySelector('#' + id);
     const tl = $('st-time-l');
@@ -187,6 +189,7 @@ export class UI {
       s.volume = parseFloat($('st-vol').value); s.music = parseFloat($('st-mus').value);
       s.timeScale = parseFloat($('st-time').value);
       s.invertY = $('st-inv').checked; s.headBob = $('st-bob').checked;
+      if ($('st-fs')) s.fullscreen = $('st-fs').checked;
       const q = p.querySelector('#st-q .choice.on'); if (q) s.quality = q.dataset.q;
       G.applySettings();
     };

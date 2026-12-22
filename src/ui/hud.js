@@ -322,7 +322,7 @@ export class HUD {
     // labels
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const labels = [...G.world.map.labels];
-    for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'shed', 'roadshop', 'temple'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
+    for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'shed', 'roadshop', 'temple', 'futsal', 'sala'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
     const seen = new Set();
     for (const l of labels) {
       if (seen.has(l.text + Math.round(l.x / 30))) continue;

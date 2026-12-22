@@ -7,7 +7,7 @@ import { hipRoofGeo, gableRoofGeo, thaiRoofGeo, beamGeo } from './builder.js';
 import {
   MT, signMat, texMat, studentDesk, teacherDesk, officeDesk, shelf, cabinet, canteenTable, stall,
   bed, sink, toiletStalls, labBench, computerDesk, fridge, productShelf, sofaSet, ceilingFan, flagStand,
-  pottedPlant, bench, waterCooler, bulletinBoard, trashBins
+  pottedPlant, bench, waterCooler, bulletinBoard, trashBins, shoeRack, goal
 } from './props.js';
 import { T } from './textures.js';
 
@@ -95,6 +95,24 @@ export function classroomBlock(B, spec) {
     const corrNodes = [];
     rooms.forEach((room, i) => {
       const w = widths[i], rx1 = rx0 + w, cx = (rx0 + rx1) / 2, cz = (zf + zBack) / 2;
+      if (room.type === 'passage') {
+        // open breezeway through the ground floor (front to back), side walls only
+        B.box(mPlain, rx0, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
+        if (i === rooms.length - 1) B.box(mPlain, rx1, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
+        B.box(MT.corridorTile, cx, y0 + 0.006, cz, w, 0.02, roomD);
+        const [px, , pz] = B.toWorld(cx, 0, zFront + corW / 2 + 0.2);
+        const pc = nav.add(px, y0, pz, null, 'corr');
+        const [mx, , mz] = B.toWorld(cx, 0, cz);
+        const pm = nav.add(mx, y0, mz, null, 'corr');
+        const [bx, , bz] = B.toWorld(cx, 0, zBack + 1.6);
+        const pb = nav.add(bx, 0, bz, null, 'apron');
+        nav.chain([pc, pm, pb]);
+        corrNodes.push({ x: cx, id: pc });
+        if (!bld.passages) bld.passages = [];
+        bld.passages.push({ rx0, rx1, L, back: pb });
+        rx0 = rx1;
+        return;
+      }
       const doorX0 = rx1 - 1.5, doorX1 = rx1 - 0.4, doorC = (doorX0 + doorX1) / 2;
       // front wall (corridor side) with door gap
       const fz = zf + 0.075;
@@ -110,8 +128,10 @@ export function classroomBlock(B, spec) {
       // left partition (room boundary)
       B.box(mPlain, rx0, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
       if (i === rooms.length - 1) B.box(mPlain, rx1, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' });
-      // door sign
-      if (room.name) B.plane(signMat(room.name, { bg: '#1338a8', fg: '#fff', w: 384, h: 96, border: '#ffd21f' }), doorC, y0 + 2.55, zf - 0.02, 1.2, 0.3, { rot: Math.PI });
+      // door sign (a big navy name board for rooms like the library)
+      if (room.bigSign) B.plane(signMat(room.bigSign[0], { bg: '#1b2a6b', fg: '#ffffff', w: 768, h: 224, sub: room.bigSign[1] || '', border: '#e6e6f0' }), doorC - 0.8, y0 + 2.75, zf - 0.03, 3.0, 0.88, { rot: Math.PI });
+      else if (room.name) B.plane(signMat(room.name, spec.signStyle || { bg: '#1338a8', fg: '#fff', w: 384, h: 96, border: '#ffd21f' }), doorC, y0 + 2.55, zf - 0.02, 1.2, 0.3, { rot: Math.PI });
+      if (L === 0 && spec.shoeRacks && !['toilet', 'library', 'store'].includes(room.type || 'class')) shoeRack(B, doorX0 - 0.75, y0, zf - 0.22, Math.PI);
       // interior
       const rid = room.id || `${spec.id}-${L}-${i}`;
       const rec = {
@@ -234,8 +254,18 @@ export function classroomBlock(B, spec) {
     // ช่อฟ้า-like finials at the gable peaks
     for (const sx of [-1, 1]) B.geo(MT.gold, new THREE.ConeGeometry(0.12, 0.9, 6), { lx: sx * (ow / 2 - tr.r) + sx * 0.1, ly: rTop + rh + 0.55, lz: 0 });
   } else {
-    const roofGeo = (spec.roofType === 'gable' ? gableRoofGeo : hipRoofGeo)(Lx + 1.8, D + 1.8, spec.roofH ?? 2.4, 1.6);
+    const ov = spec.overhang ?? 0.9, rw = Lx + 2 * ov, rd = D + 2 * ov, rh = spec.roofH ?? 2.4;
+    const roofGeo = (spec.roofType === 'gable' ? gableRoofGeo : hipRoofGeo)(rw, rd, rh, 1.6);
     B.geo(spec.roofMat || MT.roofTeal, roofGeo, { lx: 0, ly: rTop, lz: 0, cast: true });
+    if (ov > 1.2) B.box(MT.white, 0, rTop - 0.04, 0, rw - 0.3, 0.06, rd - 0.3); // deep white soffit under the eaves
+    if (spec.solar && spec.roofType === 'gable') {
+      const slen = Math.hypot(rh, rd / 2);
+      for (const side of [-1, 1]) {
+        const pg = new THREE.PlaneGeometry(rw - 2.4, slen - 1.2);
+        pg.rotateX(side < 0 ? Math.atan2(-(rd / 2), -rh) : -Math.atan2(-(rd / 2), -rh) - Math.PI);
+        B.geo(MT.solar, pg, { lx: 0, ly: rTop + rh / 2 + 0.08, lz: side * rd / 4, cast: false });
+      }
+    }
   }
   if (spec.emblem) {
     // school emblem high on both end walls
@@ -250,6 +280,7 @@ export function classroomBlock(B, spec) {
     if (spec.frontSign) B.plane(signMat(spec.name, { bg: '#1338a8', fg: '#ffd21f', w: 768, h: 128, border: '#ffd21f' }), 0, topY + 0.15 + (spec.bandMat ? 0.1 : 0), zFront - 0.17, Math.min(10, Lx * 0.4), 0.48, { rot: Math.PI });
   }
   B.chunkOverride = null;
+  bld.geom = { Lx, D, x0, x1, xr0, xr1, zFront, zf, zBack, H, P, floors, widths, topY, rTop };
   return bld;
 }
 
@@ -587,6 +618,77 @@ export function sala(B, spec) {
     B.plane(signMat(spec.sign, { bg: '#1338a8', fg: '#ffd21f', w: 1024, h: 256, sub: spec.sub || '', border: '#ffd21f' }), 0, 1.6, -0.07, w - 0.8, 1.05, { rot: Math.PI });
     B.plane(signMat(spec.sign, { bg: '#1338a8', fg: '#ffd21f', w: 1024, h: 256, sub: spec.sub || '', border: '#ffd21f' }), 0, 1.6, 0.07, w - 0.8, 1.05);
   }
+}
+
+// Open sitting pavilion (ศาลาไว้นั่ง): columns, gable roof, benches along both sides.
+export function openSala(B, spec) {
+  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
+  B.chunkOverride = 'b:' + spec.id;
+  const w = spec.w ?? 10, d = spec.d ?? 5, eave = spec.eave ?? 2.9;
+  G.world.buildings.push({ id: spec.id, name: spec.name, x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: spec.mapColor || '#e6c3a0', rooms: [] });
+  B.box(MT.concreteDark, 0, 0.12, 0, w + 0.6, 0.24, d + 0.6, { collide: true, tag: 'floor' });
+  B.box(MT.corridorTile, 0, 0.245, 0, w, 0.01, d);
+  const n = Math.max(1, Math.round(w / 3.2));
+  for (let i = 0; i <= n; i++) for (const sz of [-1, 1]) {
+    B.box(MT.white, -w / 2 + 0.15 + (i / n) * (w - 0.3), 0.24 + eave / 2, sz * (d / 2 - 0.15), 0.24, eave, 0.24, { collide: 'wall', cast: true });
+  }
+  for (const sz of [-1, 1]) {
+    B.box(MT.white, 0, 0.24 + eave + 0.1, sz * (d / 2 - 0.15), w, 0.2, 0.2);
+    for (let i = 0; i < n; i++) bench(B, -w / 2 + (i + 0.5) * (w / n), 0.24, sz * (d / 2 - 0.55), 0, Math.min(2.4, w / n - 0.5));
+  }
+  const roof = gableRoofGeo(w + 1.0, d + 1.4, spec.roofH ?? 1.6, 1.2);
+  B.geo(spec.roofMat || MT.roofRed, roof, { lx: 0, ly: 0.24 + eave + 0.2, lz: 0, cast: true });
+  if (spec.table) for (let i = 0; i < n; i++) B.box(MT.woodDark, -w / 2 + (i + 0.5) * (w / n), 0.24 + 0.72, 0, 1.6, 0.05, 0.8, { collide: true });
+  const [cx, , cz] = B.toWorld(0, 0, 0);
+  G.world.spots[spec.id] = [cx, 0.24 + B.frameGround(), cz];
+  B.chunkOverride = null;
+}
+
+// Futsal court under a light green fabric dome (barrel vault on steel arches).
+export function futsalDome(B, spec) {
+  const w = spec.w ?? 18, d = spec.d ?? 26, spring = spec.spring ?? 2.6, rise = spec.rise ?? 4.4;
+  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
+  B.chunkOverride = 'b:' + spec.id;
+  G.world.buildings.push({ id: spec.id, name: spec.name, x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: '#3aa864', rooms: [], open: true });
+  B.box(MT.concrete, 0, 0.04, 0, w + 1, 0.08, d + 1, { collide: true, tag: 'floor' });
+  B.plane(MT.court, 0, 0.085, 0, w - 1.6, d - 1.6, { flat: true });
+  // white lines: boundary, halfway, centre circle, penalty arcs
+  const cw = w - 3, cd = d - 3, lt = 0.08, ly = 0.09;
+  for (const s of [-1, 1]) {
+    B.box(MT.white, s * cw / 2, ly, 0, lt, 0.005, cd);
+    B.box(MT.white, 0, ly, s * cd / 2, cw, 0.005, lt);
+  }
+  B.box(MT.white, 0, ly, 0, cw, 0.005, lt);
+  const ring = new THREE.RingGeometry(2.9, 3.0, 32); ring.rotateX(-Math.PI / 2);
+  B.geo(MT.white, ring, { lx: 0, ly, lz: 0 });
+  for (const s of [-1, 1]) {
+    const arc = new THREE.RingGeometry(5.9, 6.0, 24, 1, s > 0 ? 0 : Math.PI, Math.PI); arc.rotateX(-Math.PI / 2);
+    B.geo(MT.white, arc, { lx: 0, ly, lz: s * cd / 2 });
+    goal(B, 0, 0.08, s * (cd / 2 + 0.05), s > 0 ? Math.PI : 0, 3, 2);
+  }
+  // steel arches: posts to the springing line, then an elliptical arch
+  const nA = Math.max(3, Math.round(d / 4.3));
+  const SEG = 12;
+  const pts = [];
+  for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG; pts.push([-Math.cos(a) * w / 2, spring + Math.sin(a) * rise]); }
+  for (let j = 0; j <= nA; j++) {
+    const z = -d / 2 + (j / nA) * d;
+    for (const sx of [-1, 1]) B.box(MT.steel, sx * (w / 2), spring / 2, z, 0.16, spring, 0.16, { collide: 'wall', cast: true });
+    for (let k = 0; k < SEG; k++) {
+      const [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
+      B.geo(MT.steel, beamGeo([x0, y0, z], [x1, y1, z], 0.12, 0.12), { lx: 0, ly: 0, lz: 0 });
+    }
+  }
+  // fabric skin: half-cylinder squashed into the arch profile
+  const cyl = new THREE.CylinderGeometry(w / 2, w / 2, d + 0.6, 28, 1, true, -Math.PI / 2, Math.PI);
+  cyl.rotateX(-Math.PI / 2); // axis along z, the half-shell on top
+  cyl.scale(1, rise / (w / 2), 1);
+  B.geo(MT.fabricGreen, cyl, { lx: 0, ly: spring + 0.06, lz: 0, cast: true });
+  // low net-fence along the sides behind the goals
+  for (const s of [-1, 1]) B.box(MT.metal, 0, 1.0, s * (d / 2 + 0.3), w, 0.04, 0.04);
+  const [cx, , cz] = B.toWorld(0, 0, 0);
+  G.world.spots.futsal = [cx, 0.1 + B.frameGround(), cz];
+  B.chunkOverride = null;
 }
 
 export function house(B, spec) {
