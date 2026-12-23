@@ -39,12 +39,22 @@ export function cyl(list, color, r, h, x, y, z, axis = 'x', seg = 10) {
   list.push(colored(g, color));
 }
 
+// A side view [z, y] drawn out to a width, for a car that is not a box.
+function prof(list, color, pts, w, x = 0, bevel = 0) {
+  const s = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.6, bevelOffset: -bevel * 0.6, bevelSegments: 2 });
+  g.translate(0, 0, -(w - bevel * 2) / 2); g.rotateY(-Math.PI / 2); g.translate(x, 0, 0); // (the drawing's x runs along +z)
+  list.push(colored(g, color));
+}
+
 const SPECS = {
   bike: { name: 'มอเตอร์ไซค์', max: 17, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
   pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false, car: true },
   van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', lean: false, car: true },
   redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
+  // ครูบอล's: low, wide and loud. Its film is so dark that nobody is seen inside
+  tuner: { name: 'รถแต่งครูบอล', max: 31, accel: 8.6, brake: 15, rev: 5, wheelbase: 2.56, steer: 0.55, r: 0.88, len: 1.3, seatY: 0.42, eye: 0.68, camDist: 6, wheelR: 0.32, engine: 'car', lean: false, car: true, tinted: true },
   // what the police and the army come in (game/force.js)
   police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false, car: true },
   jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', lean: false, car: true },
@@ -59,6 +69,7 @@ for (const [k, o] of Object.entries({
   police: { seat: [-0.4, 0.45], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
   jeep: { seat: [-0.42, 0.2], stand: [1.45, 0.1], mountT: 1.15, door: { x: 0.93, y: 0.62, z: 0.95, h: 1.1, w: 0.98 } },
   army: { seat: [-0.45, 2.1], stand: [1.6, 2.0], mountT: 1.3, door: { x: 1.07, y: 0.95, z: 2.65, h: 1.35, w: 1.0 } },
+  tuner: { seat: [-0.38, 0.05], stand: [1.36, 0.1], mountT: 1.15, door: { x: 0.87, y: 0.26, z: 0.72, h: 0.96, w: 1.12 } },
   van: { seat: [-0.4, 1.35], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -133,6 +144,26 @@ function buildModel(kind, color) {
     for (const m of [-1, 1]) { bx(P, '#ffffd8', 0.36, 0.2, 0.05, m * 0.68, 0.94, 2.46); bx(P, '#b01818', 0.16, 0.42, 0.05, m * 0.82, 1.1, -2.56); bx(P, '#2a2c30', 0.16, 0.22, 0.1, m * 1.02, 1.5, 1.85); }
     bx(P, '#f4f4f0', 0.5, 0.13, 0.03, 0, 0.62, 2.54);
     for (const m of [-1, 1]) for (const z of [1.6, -1.6]) addWheel(m * 0.84, 0.36, z, 0.36, 0.26);
+  } else if (kind === 'tuner') { // a red hatchback, lowered: black bonnet, lip, skirts, a big wing, gold wheels
+    const k = '#15161a', glass = '#10151c', gold = '#d9a93a', lamp = '#fff3cf';
+    prof(P, color, [[-2.0, 0.22], [2.0, 0.22], [2.1, 0.36], [2.09, 0.56], [1.98, 0.68], [0.9, 0.86], [-1.5, 0.92], [-2.0, 0.9], [-2.1, 0.64], [-2.08, 0.34]], 1.7, 0, 0.06);
+    prof(P, glass, [[0.98, 0.84], [0.2, 1.27], [-0.8, 1.3], [-1.72, 0.9]], 1.44, 0, 0.05);           // windows all round
+    prof(P, color, [[0.3, 1.24], [0.16, 1.315], [-0.82, 1.345], [-1.0, 1.24], [-0.8, 1.285], [0.18, 1.255]], 1.42, 0, 0.02); // roof
+    for (const s of [-1, 1]) {
+      prof(P, color, [[1.02, 0.84], [0.24, 1.28], [0.13, 1.28], [0.9, 0.84]], 0.04, s * 0.71); prof(P, color, [[-0.28, 0.86], [-0.3, 1.3], [-0.38, 1.3], [-0.38, 0.86]], 0.04, s * 0.71); prof(P, color, [[-0.74, 1.32], [-0.98, 1.24], [-1.76, 0.88], [-1.2, 0.88]], 0.04, s * 0.71);
+      bx(P, k, 0.08, 0.1, 2.0, s * 0.85, 0.2, 0); bx(P, k, 0.015, 0.018, 3.7, s * 0.852, 0.62, 0);                       // skirt, crease
+      bx(P, k, 0.02, 0.03, 0.16, s * 0.856, 0.74, -0.24); bx(P, color, 0.2, 0.11, 0.13, s * 0.88, 0.95, 0.62); bx(P, k, 0.17, 0.08, 0.02, s * 0.88, 0.95, 0.55); // handle, mirror
+      bx(P, lamp, 0.4, 0.1, 0.1, s * 0.58, 0.6, 2.03, 0.25); bx(P, k, 0.44, 0.025, 0.1, s * 0.58, 0.665, 2.0, 0.25); cyl(P, '#ffd86b', 0.055, 0.04, s * 0.6, 0.36, 2.1, 'z', 12); // lamps
+      for (const x of [0.46, 0.68]) { cyl(P, '#e11d1d', 0.075, 0.05, s * x, 0.72, -2.08, 'z', 14); cyl(P, '#ff8a7a', 0.03, 0.06, s * x, 0.72, -2.085, 'z', 10); }
+      cyl(P, '#d8dce2', 0.06, 0.26, s * 0.42, 0.26, -2.06, 'z', 14); cyl(P, '#0c0c0e', 0.047, 0.27, s * 0.42, 0.26, -2.07, 'z', 14);                              // two loud pipes
+      prof(P, k, [[-1.62, 0.9], [-1.72, 1.2], [-1.84, 1.2], [-1.8, 0.9]], 0.035, s * 0.56); bx(P, color, 0.03, 0.2, 0.34, s * 0.85, 1.22, -1.8);                      // the wing's legs and ends
+      for (const z of [1.28, -1.28]) { cyl(P, k, 0.37, 0.06, s * 0.836, 0.33, z, 'x', 22); cyl(P, gold, 0.215, 0.012, s * 0.906, 0.32, z, 'x', 20); cyl(P, k, 0.15, 0.014, s * 0.907, 0.32, z, 'x', 20); for (let i = 0; i < 5; i++) bx(P, gold, 0.016, 0.044, 0.4, s * 0.908, 0, 0, i * Math.PI / 5), P.at(-1).translate(0, 0.32, z); cyl(P, '#e8e8ea', 0.04, 0.02, s * 0.91, 0.32, z, 'x', 10); }
+    }
+    bx(P, k, 1.7, 0.03, 0.3, 0, 1.22, -1.8, 0.08);                                                      // the wing
+    prof(P, k, [[1.93, 0.7], [0.96, 0.862], [0.96, 0.872], [1.93, 0.712]], 1.34); bx(P, '#2a2c32', 0.42, 0.05, 0.4, 0, 0.83, 1.35, 0.165); // bonnet, scoop
+    bx(P, k, 1.0, 0.17, 0.05, 0, 0.43, 2.09); bx(P, k, 1.74, 0.035, 0.24, 0, 0.17, 2.06); bx(P, k, 1.5, 0.16, 0.06, 0, 0.3, -2.08);   // intake, lip, diffuser
+    bx(P, '#f4f4f0', 0.46, 0.12, 0.02, 0, 0.56, 2.115); bx(P, '#f4f4f0', 0.46, 0.12, 0.02, 0, 0.56, -2.11);
+    for (const m of [-1, 1]) for (const z of [1.28, -1.28]) addWheel(m * 0.79, 0.32, z, 0.32, 0.22);
   } else if (kind === 'jeep') { // a boxy four by four with a canvas roof
     const dk = '#2c3122', g2 = '#3c4430';
     bx(P, color, 1.86, 0.5, 4.1, 0, 0.92, 0); bx(P, color, 1.8, 0.2, 1.35, 0, 1.24, 1.32); bx(P, dk, 1.9, 0.12, 4.2, 0, 0.66, 0);
@@ -311,6 +342,11 @@ export class Vehicles {
     }
     G.on('timeSkip', () => { for (const v of this.list) if (v.round && !v.ai && !v.driver) this.backToTraffic(v); });
     this.spawnNakob();
+    // ครูบอล's car, in front of the pavilions by the pétanque courts (user)
+    this.tuner = this.add(new Vehicle('tuner', '#d3161f', -37.6, 9.3, Math.PI / 2 + 0.13));
+    letter(this.tuner, 'ครูบอล', '#ffffff', [[1.15, 0.862, 0.47, 0.12, Math.PI / 2], [1.15, -0.862, 0.47, 0.12, -Math.PI / 2]]);
+    this.tuner.home = [this.tuner.pos.x, this.tuner.pos.y, this.tuner.pos.z, this.tuner.heading]; this.tuner.day = G.clock.day;
+    G.on('timeSkip', () => this.tunerHome(true));
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
       if (!v || v.ai || v.route) return null;
@@ -368,6 +404,15 @@ export class Vehicles {
     }
   }
 
+  // Left somewhere: the next day it stands in its place again (put there out of the player's sight).
+  tunerHome(force = false) {
+    const v = this.tuner, p = G.player && G.player.pos;
+    if (v.day === G.clock.day || v.driver) return;
+    if (!force && p && Math.min(v.pos.distanceTo(p), Math.hypot(v.home[0] - p.x, v.home[2] - p.z)) < 60) return;
+    v.day = G.clock.day; v.speed = 0; v.steerAng = 0; v.parked = true;
+    v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; this.sync(v, 0);
+  }
+
   roadS(x) { return roadNearest(x, roadZAt(x)).s; }
 
   nearest(x, z, maxD) {
@@ -411,6 +456,7 @@ export class Vehicles {
     player.lookOffset = angleDiff(v.heading, player.yaw); player.recentering = true;
     G.audio.click();
     G.hud.notify(`ขึ้น${v.spec.name}${G.touch ? '' : ' — <kbd>F</kbd> ลงจากรถ'}`, '', 3);
+    if (v === this.tuner) { const t = G.npcs.get('tb'); if (t && t.present && !t.out && ['idle', 'walk', 'pause', 'sit'].includes(t.state) && t.pos.distanceTo(v.pos) < 22) { t.say('นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!', 3.5); G.hud.subtitle(t.name, t.speech.text, 3); } }
     G.emit('enterVehicle', v);
   }
 
@@ -565,7 +611,7 @@ export class Vehicles {
   update(dt) {
     const player = G.player;
     this.nakobT = (this.nakobT || 0) - dt;
-    if (this.nakobT <= 0) { this.nakobT = 2; this.nakob(); }
+    if (this.nakobT <= 0) { this.nakobT = 2; this.nakob(); this.tunerHome(); }
     for (const v of this.list) {
       if (v.driver === player) this.drive(v, dt);
       else if (v.ai) this.traffic(v, dt);
@@ -790,7 +836,7 @@ export class Vehicles {
       m.position.set(s.x, s.y - S.seatY + rideY(S, G.player.model.H), s.z);
       m.rotation.set(0, v.heading, 0, 'YXZ');
       m.rotation.z = v.lean;
-      m.visible = !v.spec.car || G.player.mode === 'tp';
+      m.visible = !v.spec.car || (G.player.mode === 'tp' && !v.spec.tinted);
     }
   }
 }

@@ -50,7 +50,7 @@ export class Bout {
   // ---- into the ring
   begin() {
     const p = G.player, n = this.n;
-    const r = this.ring, d1 = G.npcs.get('d1'); // (a straight cut: no fade, no wait)
+    const r = this.ring, d1 = G.npcs.get('d1'); // (at once: the screen is black for a moment while it happens)
     this.on = true; this.hp = 100; this.foe = 100; this.t = TIME; this.count = 3.6; this.down = null; this.cheerT = 1;
     this.power = (n.def.power && !n.def.knife ? n.def.power : 1) * (n.def.squad ? 1.1 : 1);
     this.tough = n.def.tough ? n.def.tough : n.def.temper ? 1.15 : n.def.look.female || n.def.look.build < 0.95 ? 0.85 : 1; // how much it takes
@@ -69,7 +69,7 @@ export class Bout {
     this.bar.querySelector('.me b').textContent = G.state.name; this.bar.querySelector('.foe b').textContent = n.name;
     this.bar.classList.remove('hidden');
     this.phase = 'count';
-    G.hud.fade(false);
+    G.hud.fade(false); G.hud.cut(0.2);
     const ref = this.crowd.find((c) => c.n === d1);
     if (ref) { d1.say('ชกกันแบบมีน้ำใจนักกีฬานะ พร้อม!', 3.4); G.hud.subtitle('ครูปอ', 'ชกกันแบบมีน้ำใจนักกีฬานะ พร้อม!', 3.2); }
   }
@@ -149,9 +149,10 @@ export class Bout {
     if (n.atkCd <= 0 && d < 1.3 && !(n.hitPending > 0)) {
       const kick = Math.random() < 0.18, combo = !kick && Math.random() < 0.4;
       n.side = -(n.side || 1);
-      m.punch = kick ? { kind: 'kick', side: 1, t: 0, dur: 0.62 } : { kind: 'punch', side: n.side, t: 0, dur: 0.44 };
-      n.hitPending = kick ? 0.26 : 0.17; n.blow = kick ? 9 : 5.5;
-      n.atkCd = combo ? 0.42 : (0.95 + Math.random() * 0.9) / (n.def.haste || 1);
+      const haste = n.def.haste || 1, quick = Math.max(1, haste / 2); // (very fast hands: the blow itself is shorter too)
+      m.punch = kick ? { kind: 'kick', side: 1, t: 0, dur: 0.62 / quick } : { kind: 'punch', side: n.side, t: 0, dur: 0.44 / quick };
+      n.hitPending = (kick ? 0.26 : 0.17) / quick; n.blow = kick ? 9 : 5.5;
+      n.atkCd = (combo ? 0.42 : 0.95 + Math.random() * 0.9) / haste + (haste > 1 ? Math.max(-dt, n.atkCd) : 0);
       G.audio.noise(0.08, { vol: 0.07, freq: 1700, q: 0.6 });
     }
     if (n.hitPending > 0) {

@@ -6,7 +6,7 @@ import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
 import { Humanoid, dressed, npcLook, SKIN } from './humanoid.js';
 import { dealAgain, pupilLook, pupilOver } from './looks.js';
 import { WEAPONS, GUNS } from './arms.js';
-import { CAST, ATHLETES, NOI, ROAMERS, SELLERS, FORCES, CLASSMATES } from './cast.js';
+import { CAST, ATHLETES, NOI, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS } from './cast.js';
 
 // --------------------------------------------------------------- content --
 const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นข้าว', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
@@ -224,8 +224,10 @@ export class NPCs {
       n.seatIdx = o.k * 7 + o.cls * 3; n.arrive = 414 + i * 2; n.stays = !o.home; n.leave = o.home ? 931 : 1002 + i * 2;
       n.hang = sit ? [-33, -20] : o.at; n.hangA = i; n.hangI = i; n.hoopI = 0; n.lineK = o.band ? 0 : ++lineEnd[o.cls];
       n.lunchSeat = 60 + i; n.lunchStay = false; n.breakOut = true;
+      if (o.rise) n.model.spring = Math.max(1, o.rise / 2.5);
       if (sit) n.table = [rm(o.at[0]), o.at[1]];
     });
+    for (const o of VILLAGERS) this.add(o, R2);
     // interaction provider (talk)
     G.interact.provider((px, py, pz, fx, fz) => {
       let best = null, bd = 2.2;
@@ -323,7 +325,7 @@ export class NPCs {
       if (!r || !r.seats.length) return null;
       const f = r.first || 0, len = r.seats.length - f; // (`first`: the seats before it are kept free)
       let s = r.seats[f + ((idx % len) + len) % len];
-      if (s.taken && s.taken !== n) { s = r.seats.find((q, i) => i >= f && !q.taken) || null; }
+      if (s.taken && s.taken !== n) { const own = r.seats.indexOf(n.seat); s = own >= f ? n.seat : r.seats.find((q, i) => i >= f && !q.taken) || null; } // (somebody has it: any free one, and stay there)
       if (!s) { const at = this.standAt(r, n); return { key: 'in:' + r.id, type: 'spot', x: at[0], y: r.center[1], z: at[1], h: at[2], node: r.nodes.center, pose: null }; }
       return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: s.node ?? r.nodes.center, pose };
     };
@@ -475,7 +477,8 @@ export class NPCs {
       return n.present && !v.driver && !v.ai && n.pos.distanceTo(v.pos) < 45 ? { key: 'bike', type: 'bike' } : hideGoal('home', 'roadE');
     }
     if (t === 'villager') {
-      if (min < 360 || min > 1200) return hideGoal('home', 'roadE');
+      if (min < 360 || min > 1200) return hideGoal('home', n.def.route ? 'roadW' : 'roadE');
+      if (n.def.route) return { key: 'road', type: 'patrol', route: n.def.route };
       return { key: 'road', type: 'patrol', route: n.loopIdx % 2 ? ['roadW', 'roadMW', 'gateOut', 'roadshopFront', 'roadE'] : ['roadE', 'roadshopFront', 'gateOut', 'roadMW', 'roadW'] };
     }
     return null;
@@ -518,6 +521,20 @@ export class NPCs {
       if (k % 4 === 2 || k === 31) A.noise(0.11, { vol: 0.17 * v, freq: 1900, q: 0.5 });
       if (k % 2) A.noise(0.035, { vol: 0.05 * v, freq: 6500, q: 1.2 });
     }
+  }
+  // ไข่ติด's loudspeaker: heard from a long way off, nearer = louder.
+  boomPlays(dt) {
+    const n = this.get('khaitit'), far = 55;
+    if (!n || !n.present || n.out || n.state === 'fall') return;
+    const d = n.pos.distanceTo(G.player.pos); if (d >= far) return;
+    this.boomT = (this.boomT || 0) - dt; if (this.boomT > 0) return;
+    this.boomT = Math.max(0.05, this.boomT + 0.155); // sixteenths, a village-fair beat
+    const k = this.boomK = ((this.boomK || 0) + 1) % 64, v = Math.pow(1 - d / far, 2), A = G.audio, s = k % 16, bar = k >> 4, root = [110, 87.3, 98, 82.4][bar];
+    if (s % 4 === 0) A.tone(66, 0.13, { vol: 0.34 * v, slide: -26 });
+    if (s === 4 || s === 12) A.noise(0.09, { vol: 0.22 * v, freq: 1700, q: 0.5 });
+    if (s % 2) A.noise(0.028, { vol: 0.075 * v, freq: 7200, q: 1.3 });
+    if ([0, 3, 6, 8, 11, 14].includes(s)) A.tone(root, 0.14, { vol: 0.24 * v, type: 'sawtooth' });
+    if ([0, 3, 6, 10, 12].includes(s)) A.tone(root * [4, 5, 6, 5, 4.5][[0, 3, 6, 10, 12].indexOf(s)] * (bar === 3 && s > 6 ? 1.2 : 1), 0.16, { vol: 0.085 * v, type: 'square' });
   }
   // More pupils than seats: the rest stand where the floor is clear, each at a place of their own.
   standAt(r, n) {
@@ -760,7 +777,7 @@ export class NPCs {
         }
       }
     }
-    this.bandPlays(dt);
+    this.bandPlays(dt); this.boomPlays(dt);
     // path budget
     let budget = 5;
     while (budget-- > 0 && this.queue.length) {
@@ -795,7 +812,7 @@ export class NPCs {
           n.outT += dt;
           if (n.outT > 60 || (n.outT > 20 && n.pos.distanceTo(player.pos) > 25)) { n.hide(); continue; }
         } else if (n.fallT <= 0) {
-          n.model.set('fall', false); n.state = 'idle'; n.goalKey = ''; n.getUpT = 0.8 / (n.def.rise || 1);
+          n.model.set('fall', false); n.state = 'idle'; n.goalKey = '';
           // back on their feet: square up to the player, or run off
           if (n.after && !n.scripted) this.square(n, n.after);
           n.after = null;
@@ -1228,7 +1245,7 @@ export class NPCs {
     // staff leave it to the discipline system (stars + chase)
     if (!staff && !chasing && !n.scripted && n.state !== 'brawl' && n.state !== 'flee') {
       const tough = PUPILS.includes(n.type) ? (n.def.look && n.def.look.female ? 0.25 : 0.55) : n.type === 'guard' ? 0.9 : 0.3;
-      n.after = n.def.squad || n.def.power || n.def.shooter || Math.random() < tough ? 'brawl' : 'flee';
+      n.after = n.def.meek ? 'flee' : n.def.squad || n.def.power || n.def.shooter || Math.random() < tough ? 'brawl' : 'flee';
     }
     if ((n.state === 'brawl' || n.state === 'flee') && !n.scripted) { n.after = n.state; n.fightT = Math.max(n.fightT, 6); }
     if (n.def.squad) this.rally(n);
@@ -1490,10 +1507,11 @@ export class NPCs {
       if (d > (hold ? 2.4 : 0.95)) { sp = (d > 3 ? (n.def.squad ? 4.9 : n.def.power && !n.def.pace ? 4 : 3.4) : 1.4) * (n.def.pace || 1); ux = dx / d; uz = dz / d; }
       n.atkCd -= dt;
       if (!hold && d < 1.3 && n.atkCd <= 0 && Math.abs(p.pos.y - n.pos.y) < 1) {
-        n.atkCd = ((n.def.squad ? 1.2 : 0.9) + Math.random() * 0.7) / (n.def.haste || 1);
+        const haste = n.def.haste || 1, quick = Math.max(1, haste / 2); // (very fast hands: one after the other, and each blow is shorter)
+        n.atkCd = ((n.def.squad ? 1.2 : 0.9) + Math.random() * 0.7) / haste + (haste > 1 ? Math.max(-dt, n.atkCd) : 0);
         // a stab takes a moment to wind up: time to step back out of it
-        n.model.punch = knife ? { kind: 'stab', side: 1, t: 0, dur: 0.8 } : { kind: 'punch', side: Math.random() < 0.5 ? 1 : -1, t: 0, dur: 0.34 };
-        n.hitPending = knife ? 0.4 : 0.12;
+        n.model.punch = knife ? { kind: 'stab', side: 1, t: 0, dur: 0.8 } : { kind: 'punch', side: haste > 1 ? (n.side = -(n.side || 1)) : Math.random() < 0.5 ? 1 : -1, t: 0, dur: 0.34 / quick };
+        n.hitPending = knife ? 0.4 : 0.12 / quick;
         if (knife) n.atkCd = 1.7 + Math.random() * 0.6;
       }
       if (n.hitPending > 0) {

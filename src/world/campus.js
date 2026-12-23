@@ -109,6 +109,7 @@ export const P = {
   backWc: { x: -51.5, z: -50.5, rot: 0 },  // the students' dirty toilet beside the gym; behind it they eat บ๊วยจอมพลัง (user)
   phra: { x: 35.6, z: 12.9, rot: Math.PI / 2 }, // ศาลาพระ, off the end of อาคาร 1 (user; small square in the satellite image)
   petanque: { x: -51, z: 20, rot: 0.2 },   // six courts south of ศรีธรรมโศก and the old toilets (user)
+  petSalas: { id: 'petsalas', name: 'ศาลาข้างลานเปตอง', rot: 0.26, at: [[16.1, -1, -38.8], [15.1, -1, -35.1]] }, // two pavilions between the courts and the bins; ครูบอล's red car stands in front of them (user; vehicle.js)
   workshop: { x: 80, z: -5, rot: Math.PI / 2 }, // อาคารการงาน, the green single-storey block beside the drive
   // โรงอาหาร: the old blue building beside the futsal dome (user), level with the
   // lower road like the court (user). Its open side faces that road
@@ -474,6 +475,7 @@ export function buildCampus(scene) {
   shrineSala(B, { id: 'phra', name: 'ศาลาพระ', ...P.phra });
   dirtyToilet(B, { id: 'backwc', name: 'ห้องน้ำข้างโรงยิม', ...P.backWc });
   petanqueGround(B, P.petanque);
+  const petSalas = smallSalas(B, P.petSalas);
   oldSalas(B, P.salas);
   // four little salas in the gap between the gym and the white building (user)
   const small = smallSalas(B, P.smallSalas);
@@ -734,7 +736,7 @@ export function buildCampus(scene) {
   veg.build(scene);
 
   // -------------------------------------------------- outdoor nav -------
-  buildOutdoorNav(world, { main, admin, ws, deputy, canteen, dome, ringNodes, gIn, gOut, small });
+  buildOutdoorNav(world, { main, admin, ws, deputy, canteen, dome, ringNodes, gIn, gOut, small, pet: petSalas });
 
   // ----------------------------------------- distant hills (Khao Luang) --
   buildHills(scene);
@@ -788,7 +790,7 @@ function buildOutdoorNav(world, h) {
   nav.link(stT, id(42, 6)); nav.link(stT, id(42, -4));
   nav.link('room:salas', wk[1]);
   // round the ends of อาคารศรีธรรมโศก to the alley behind it
-  const srtN = add('srtN', -47, -34), srtS = add('srtS', -38.6, 11.4);
+  const srtN = add('srtN', -47, -34), srtS = add('srtS', -38.4, 12.2);
   nav.link(srtN, id(-26, -28));
   // the toilet beside the gym: along its front and round both ends to the back
   const bw = (lx, lz) => localToWorld(P.backWc.x, P.backWc.z, P.backWc.rot, lx, lz);
@@ -797,7 +799,8 @@ function buildOutdoorNav(world, h) {
   nav.link('room:backwc', wcRing[2]); nav.link('room:backwc', wcRing[3]);
   nav.link(wcRing[6], srtN); nav.link(wcRing[0], srtN); nav.link(wcRing[5], srtN);
   const alley = [[-54.4, -30], [-53.3, -18], [-51.7, -6], [-50, 6]].map(([x, z], i) => add('alley' + i, x, z));
-  nav.chain([srtN, ...alley, srtS]);
+  nav.chain([srtN, ...alley, add('courtN', -49.2, 10.1), add('signN', -43.6, 10.6), srtS]); // (between the building and the name board of the courts)
+  h.pet.forEach((q) => { const f = nav.add(q.out[0], 0, q.out[1], null, 'path'); nav.link(f, srtS); nav.link(f, q.node); });
   // the green building: a path along the top of the bank in front of its corridor
   const mb = (lx, lz) => localToWorld(P.mainBld.x, P.mainBld.z, P.mainBld.rot, lx, lz);
   const bankPath = [-40, -27, -13, 0, 13, 27, 40].map((lx, i) => { const [x, z] = mb(lx, -7.0); return add('bank' + i, x, z); });
@@ -807,7 +810,7 @@ function buildOutdoorNav(world, h) {
   const mbE = add('mbE', 39.6, 10.6), mbW = add('mbW', wx, wz); // (east: round ศาลาพระ)
   nav.link(mbE, bankPath[0]); nav.link(mbW, bankPath[bankPath.length - 1]);
   nav.link(mbE, id(30, 6)); nav.link(mbE, id(42, 6)); nav.link(mbW, id(-26, 6));
-  const ptE = add('petanque', -36.6, 21); nav.link(ptE, 'srtS'); nav.link(ptE, mbW);
+  const ptE = add('petanque', -36.6, 21); nav.link(ptE, mbW);
   // the track round อาคารการงาน, past the motorcycle garage
   const wbN = add('wbN', 90, -36), wbS = add('wbS', 90, 23);
   const east = [[95.5, -30], [95.5, -14], [95.5, 2], [95.5, 16]].map(([x, z], i) => add('wbE' + i, x, z));
@@ -817,7 +820,7 @@ function buildOutdoorNav(world, h) {
   const fp = add('flag', -26, -12);
   nav.link(fp, id(-26, -16)); nav.link(fp, id(-26, -4));
   const west = add('westwalk', -30.6, 17);
-  nav.link(west, id(-26, 6)); nav.link(west, srtS);
+  nav.link(west, id(-26, 6)); nav.link(west, ptE); nav.link(srtS, id(-26, 6)); // (the pavilions stand between)
   // track access: from plaza south-east corner and from drive
   // (down the steel stairs, not straight over the bank)
   const flight = (tag, pts) => {

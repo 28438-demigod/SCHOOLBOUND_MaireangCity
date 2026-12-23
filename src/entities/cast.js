@@ -165,7 +165,7 @@ const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe:
 export const CLASSMATES = [
   { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0' }),
     say: ['หมาตัวนี้ชื่ออะไรไม่รู้ แต่มันรู้จักเรา', 'หิวอีกแล้วหู เที่ยงยัง?', 'ไปซื้อลูกชิ้นมาให้หมาไม้นึง'], angry: ['อย่ามาเล่นแรงนะ เราหนักกว่า!', 'จะเอาใช่ม้าย!'] },
-  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ต้า', at: ['smallsalas', 1], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 1.8, pace: 1.5, rise: 2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop' }),
+  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ต้า', at: ['smallsalas', 1], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 6, pace: 1.5, rise: 10, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop' }),
     say: ['เย็นนี้ไปซ้อมห้องครูปอ', 'งานวัดปีนี้ขึ้นชกอีก มาเชียร์ด้วย', 'การ์ดอย่าตก จำไว้เลย'], angry: ['มาดิ ซ้อมมาทุกวัน!', 'เข้ามาเลย!'], hit: ['ช้าไป!', 'การ์ดตก!'] },
   // the girls of ม.5/2, always together
   { ...GANG_G, id: 'fa', k: 5, name: 'ฟ้า', at: ['b2-under1', 8], over: HOODY(NAVY), look: GIRL({ height: 1.63, skin: SKIN.tan, hairStyle: 'pony', fringe: 'see', look: 91 }), say: ['วันนี้ไปนั่งโต๊ะเดิมนะ', 'รอแฝดก่อน เดี๋ยวตามมา', 'ถ่ายรูปกัน ๆ ครบหกคนพอดี'] },
@@ -179,8 +179,18 @@ export const CLASSMATES = [
   { ...GANG_B, id: 'ko', k: 13, name: 'โก้', at: ['b2-under2', 1], fan: true, look: PUPIL({ height: 1.7, build: 1.0, skin: SKIN.brown, hairStyle: 'side', beard: true, arm: 'tea' }), say: ['ชาเย็นแก้วนี้หวานกำลังดี', 'ยามหน้าโรงเรียนยกมือไหว้เราทุกเช้า', 'เดี๋ยวไปนั่งฟังพวกมันซ้อมวง'] },
   { ...GANG_B, id: 'kit', k: 14, name: 'กิต', at: ['b2-under2', 2], band: 'drum', look: PUPIL({ height: 1.61, build: 1.25, belly: 1.05, skin: SKIN.light, hairStyle: 'curly', gear: 'drum', arm: 'sticks' }), say: ['ตุ้ม ตุ้ม แต๊ก!', 'ไม้กลองคู่นี้ครูบอลให้มา', 'ใครเคาะโต๊ะ จังหวะดีนิ'] },
   { id: 'khiao', type: 'student', cls: 7, title: 'ม.4/4', k: 6, name: 'เขียว', at: ['smallsalas', 12], touchy: 7, look: PUPIL({ height: 1.75, build: 1.15, belly: 0.6, skin: SKIN.dark, hairStyle: 'short', down: 0.44, hunch: 0.12, soil: 1 }),
-    say: ['...', 'เสื้อนี้เพิ่งซักเมื่อวาน...', 'ช่วยพ่อกรีดยางมา ยังไม่ได้นอนเลย'], angry: ['พอแล้ว!!', 'ทนมานานแล้วนะ!'] }
+    say: ['...', 'เสื้อนี้เพิ่งซักเมื่อวาน...', 'ช่วยพ่อกรีดยางมา ยังไม่ได้นอนเลย'], angry: ['พอแล้ว!!', 'ทนมานานแล้วนะ!'] },
+  { id: 'than', type: 'student', cls: 8, title: 'ม.5/1', k: 5, name: 'ธัน', at: ['petsalas', 1], look: PUPIL({ height: 1.66, build: 0.85, skin: SKIN.light, hairStyle: 'side', brows: true, arm: 'bag' }),
+    say: ['กระเป๋าใบนี้เบา เพราะลืมเอาหนังสือมา', 'มองคิ้วเราทำไม', 'เห็นคะน้าม้าย... เปล่า ๆ ไม่มีไหร'], angry: ['เล่นแรงไปแล้วนะ!', 'กระเป๋าเรา! ระวังดิ!'] }
 ].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));
+
+// A man of the village who walks up and down the road past the school with his eyes on the
+// ground and a loudspeaker in his hand (npc.js boomPlays). meek: never hits anybody.
+export const VILLAGERS = [
+  { id: 'khaitit', type: 'villager', name: 'ไข่ติด', title: 'ชาวบ้านไม้เรียง', walk: 0.95, meek: true, route: ['roadW', 'roadMW', 'gateOut', 'roadshopFront', 'gateOut', 'roadMW'],
+    look: M({ height: 1.62, build: 0.83, skin: SKIN.brown, hairStyle: 'short', down: 0.44, hunch: 0.14, age: 34, shirt: '#3f6b4a', shirtStyle: 'tee', emb: '#e8d9a0', pants: '#4a4238', pantsStyle: 'shorts', belt: null, shoes: '#3a2c22', socks: SKIN.brown, arm: 'boom' }),
+    say: ['หา? ว่าไหรนะ เพลงมันดัง!', 'เพลงนี้มันส์นะน้อง', 'ลำโพงตัวนี้ชาร์จทีเดียวอยู่ได้ทั้งวัน', 'เดินฟังเพลงไปเรื่อยแหละ'], angry: ['โอ๊ย! อย่าทำพี่เลย!', 'พี่ไม่สู้ใครหรอกน้อง!', 'ระวังลำโพงพี่!'] }
+];
 
 const SELL = ['ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้', 'ของดี ทำเองกับมือ', 'อย่าไปบอกครูนะ', 'กระสุนดินเผา ซองละ 15 ลูก'];
 export const SELLERS = [

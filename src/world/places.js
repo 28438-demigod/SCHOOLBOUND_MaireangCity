@@ -315,18 +315,21 @@ export function oldSalas(B, spec) {
 
 // Four little salas in the gap between the gym and the white building (user): a
 // step, four posts, a low hip roof, benches on three sides round a small table. The
-// two on either side of the gym's door open towards it. `spec.at`: [z, side open].
+// two on either side of the gym's door open towards it. `spec.at`: [z, side open, x].
+// The same again, two of them, beside the pétanque courts (`id`, `name`, `rot`).
 export function smallSalas(B, spec) {
   const w = 2.7, d = 2.7, y0 = 0.14, eave = 2.2, world = G.world, out = [];
-  const zs = spec.at.map((q) => q[0]), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const { id = 'smallsalas', name = 'ศาลาข้างโรงยิม', rot: turned = 0 } = spec, at = spec.at.map(([z, open, x = spec.x]) => [x, z, open]), n = at.length, ct = Math.cos(turned), st = Math.sin(turned);
+  // the middle of them all, and how far they reach from it along their own axes
+  const mid = [0, 1].map((k) => (Math.min(...at.map((q) => q[k])) + Math.max(...at.map((q) => q[k]))) / 2), far = [(x, z) => x * ct - z * st, (x, z) => x * st + z * ct].map((f) => Math.max(...at.map(([x, z]) => Math.abs(f(x - mid[0], z - mid[1])))));
   const rec = {
-    id: 'smallsalas', name: 'ศาลาข้างโรงยิม', label: 'ศาลาข้างโรงยิม', type: 'yard', building: 'smallsalas', buildingName: 'ศาลาข้างโรงยิม', floor: 0, seats: [], teacher: null, nodes: {},
-    bounds: { x: spec.x, z: (z0 + z1) / 2, hx: w / 2 + 0.2, hz: (z1 - z0) / 2 + d / 2 + 0.2, rot: 0, y0: 0, y1: 0 }
+    id, name, label: name, type: 'yard', building: id, buildingName: name, floor: 0, seats: [], teacher: null, nodes: {},
+    bounds: { x: mid[0], z: mid[1], hx: far[0] + w / 2 + 0.2, hz: far[1] + d / 2 + 0.2, rot: turned, y0: 0, y1: 0 }
   };
-  B.chunkOverride = 'b:smallsalas';
-  spec.at.forEach(([z, open], i) => {
-    B.setFrame(spec.x, 0, z, 0);
-    world.buildings.push({ id: 'smallsala' + i, name: 'ศาลา', x: spec.x, z, rot: 0, hx: w / 2, hz: d / 2, floors: 1, color: '#c96a4a', rooms: [] });
+  B.chunkOverride = 'b:' + id;
+  at.forEach(([x, z, open], i) => {
+    B.setFrame(x, 0, z, turned);
+    world.buildings.push({ id: id.slice(0, -1) + i, name: 'ศาลา', x, z, rot: turned, hx: w / 2, hz: d / 2, floors: 1, color: '#c96a4a', rooms: [] });
     B.box(MT.concrete, 0, y0 / 2 - 0.1, 0, w, y0 + 0.2, d, { collide: true, tag: 'floor' });
     B.box(MT.corridorTile, 0, y0 + 0.004, 0, w - 0.1, 0.01, d - 0.1, { cast: false });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(MT.white, sx * (w / 2 - 0.13), y0 + eave / 2, sz * (d / 2 - 0.13), 0.16, eave, 0.16, { collide: 'wall', cast: true });
@@ -344,13 +347,13 @@ export function smallSalas(B, spec) {
     B.cylinder(MT.marble, 0, y0 + 0.62, 0, 0.36, 0.35, 0.06, 16, { cast: true });
     B.cylinder(MT.marble, 0, y0 + 0.3, 0, 0.1, 0.16, 0.6, 10);
     B.collider(0, y0 + 0.33, 0, 0.6, 0.66, 0.6, { tag: 'furn' });
-    const gy = B.frameGround(), front = z + open * (d / 2 + 0.6), node = world.nav.add(spec.x + 0.6, 0, z + open * 0.75, i ? null : 'room:smallsalas', 'path');
+    const gy = B.frameGround(), front = z + open * (d / 2 + 0.6), [nx, , nz] = B.toWorld(0.6, 0, open * 0.75), [ox, , oz] = B.toWorld(0, 0, open * (d / 2 + 0.6)), node = world.nav.add(nx, 0, nz, i ? null : 'room:' + id, 'path');
     for (const q of rec.seats) if (q.node == null) q.node = node;
-    out.push({ front, node });
-    if (!i) { rec.nodes = { corr: node, door: node, center: node }; rec.bounds.y0 = gy; rec.bounds.y1 = gy + 2.4; rec.center = [spec.x, gy + y0, z]; }
+    out.push({ front, out: [ox, oz], node });
+    if (!i) { rec.nodes = { corr: node, door: node, center: node }; rec.bounds.y0 = gy; rec.bounds.y1 = gy + 2.4; rec.center = [x, gy + y0, z]; }
   });
   world.rooms.set(rec.id, rec);
-  world.map.labels.push({ x: spec.x, z: (z0 + z1) / 2, text: 'ศาลา 4 หลัง' });
+  world.map.labels.push({ x: mid[0], z: mid[1], text: `ศาลา ${n} หลัง` });
   B.chunkOverride = null;
   return out;
 }

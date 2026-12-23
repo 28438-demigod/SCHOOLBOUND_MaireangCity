@@ -100,6 +100,11 @@ export class HUD {
     this.timerEl.classList.remove('hidden');
   }
   fade(on) { this.fadeEl.classList.toggle('on', on); }
+  // a cut: black at once, for `sec`, then the new place comes up
+  cut(sec = 0.2) {
+    const e = this.fadeEl, up = 0.14;
+    if (e.animate) this.cutting = e.animate([{ opacity: 1 }, { opacity: 1, offset: sec / (sec + up) }, { opacity: 0 }], (sec + up) * 1000);
+  }
   flashDamage() { this.dmg.classList.remove('on'); void this.dmg.offsetWidth; this.dmg.classList.add('on'); }
   flashStars() { this.starsEl.classList.remove('pop'); void this.starsEl.offsetWidth; this.starsEl.classList.add('pop'); }
   setVisible(v) { this.visible = v; this.root.style.display = v ? '' : 'none'; }

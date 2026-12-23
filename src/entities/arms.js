@@ -64,6 +64,22 @@ const turn = (g, z, x = 0, y = 0, dz = 0) => { g.rotateZ(z); g.translate(x, y, d
 const tube = (color, y0, y1, r0, r1, seg = 14, open = false) => { const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg, 1, open); g.translate(0, (y0 + y1) / 2, 0); return paint(g, color); };
 Object.assign(PARTS, {
   tea: () => [rod('#e08a3c', -0.045, 0.058, 0.026, 0.034, 0, 0, 14), rod('#f3e3d0', 0.058, 0.068, 0.0345, 0.035, 0, 0, 14), rod('#ffffff', 0.068, 0.071, 0.037, 0.037, 0, 0, 14), rod('#d8262e', 0.06, 0.15, 0.0035, 0.0035, 0.012, 0.004, 6)],
+  // hanging from the fingers (-y: down): a thin black school bag, and a portable loudspeaker
+  bag: () => {
+    const y = -0.03, p = [box('#15161a', -0.012, y - 0.185, 0, 0.055, 0.25, 0.36), box('#23252b', -0.012, y - 0.15, 0, 0.061, 0.17, 0.345), box('#0d0e10', -0.012, y - 0.312, 0, 0.06, 0.012, 0.364)];
+    for (const s of [1, -1]) p.push(box('#c9ccd0', -0.012, y - 0.235, s * 0.1, 0.066, 0.034, 0.03), box('#15161a', -0.012, y - 0.035, s * 0.065, 0.016, 0.07, 0.016));
+    p.push(box('#1c1e23', -0.012, y, 0, 0.02, 0.018, 0.146));
+    return p;
+  },
+  boom: () => {
+    const y = -0.03, x = -0.035, p = [box('#1a1c21', x, y - 0.2, 0, 0.15, 0.24, 0.42), box('#e0402a', x, y - 0.2, 0, 0.154, 0.022, 0.425), box('#30343c', x, y - 0.085, 0, 0.13, 0.02, 0.38)];
+    for (const s of [1, -1]) {
+      p.push(box('#2a2d34', x, y - 0.04, s * 0.13, 0.024, 0.09, 0.024));
+      for (const sx of [1, -1]) for (const [color, r, d] of [['#d8dce2', 0.083, 0.004], ['#101114', 0.074, 0.007], ['#ffb02a', 0.032, 0.011]]) { const g = new THREE.CylinderGeometry(r, r, 0.006, 18); g.rotateZ(Math.PI / 2); g.translate(x + sx * (0.075 + d), y - 0.2, s * 0.105); p.push(paint(g, color)); }
+    }
+    p.push(box('#2a2d34', x, y, 0, 0.026, 0.022, 0.284));
+    return p;
+  },
   sticks: () => [rod('#d9b27a', -0.1, 0.28, 0.0065, 0.005, -0.008), rod('#d9b27a', -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)],
   guitar: () => {
     const flat = (color, r, y, d, z, sx = 1) => { const g = new THREE.CylinderGeometry(r, r, d, 22); g.rotateX(Math.PI / 2); g.scale(sx, 1, 1); g.translate(0, y, z); return paint(g, color); };

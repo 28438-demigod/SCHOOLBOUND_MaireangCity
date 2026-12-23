@@ -778,6 +778,13 @@ export function buildBody(o, hi = true) {
     };
     M.grid(rb + 1, nb + 1, (i, j) => { const th = (j / nb * 2 - 1) * 1.5, y = lerp(-0.0645, 0.005, i / rb); return at(th, y, lerp(-0.0022, 0.0028, grows(th, y)) + (grows(th, y) > 0.9 ? ((i * 7 + j * 5) % 3) * 0.0003 : 0)); }, { out: [0, 0, 1], tile: TILE.hair, weight: 'head', color: (i, j) => mix(stub, col, ss(0.55, 1, grows((j / nb * 2 - 1) * 1.5, lerp(-0.0645, 0.005, i / rb)))), uv: (i, j) => [(j / nb * 2) % 1.0001, i / rb * 0.4] });
   }
+  if (o.brows) for (const s of [1, -1]) { // a mighty pair of eyebrows
+    const nb = C(16, 8);
+    M.grid(4, nb + 1, (i, j) => {
+      const t = j / nb, x = lerp(0.0042, 0.0335, t), v = i / 3 * 2 - 1, half = 0.0054 * (0.72 + 0.4 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62)) * (1 - 0.55 * t * t), y = 0.0156 + Math.sin(t * 2.2) * 0.0031 - t * t * 0.0034 + v * half;
+      return at(s * Math.asin(Math.min(0.95, x / 0.0475)), y, Math.abs(v) > 0.9 || j === 0 || j === nb ? -0.0004 : 0.0024 + ((i + j) % 2) * 0.0005);
+    }, { out: [0, 0, 1], color: o.hair, weight: 'head', tile: TILE.hair, uv: (u, v) => [u * 0.5, v * 0.3] });
+  }
   // spots, and smudges of dirt
   if (o.spots && hi) for (const [th, y, r] of [[0.62, -0.012, 1], [0.78, -0.024, 0.8], [0.5, -0.027, 0.7], [-0.6, -0.016, 1], [-0.74, -0.005, 0.7], [-0.55, -0.03, 0.8], [0.22, 0.031, 0.8], [-0.12, 0.035, 0.7], [0.12, -0.052, 0.8], [0.92, -0.01, 0.7]]) { const p = at(th, y, 0.0002), k = 0.0044 * r; M.ball(mix(o.skin, '#b03a34', 0.55), k, k, k, p[0], p[1], p[2], 'head', 6); }
   if (soil) for (const [th, y, w, h] of [[0.72, -0.018, 0.2, 0.008], [-0.66, 0.0, 0.13, 0.011], [-0.25, 0.034, 0.22, 0.006]]) M.grid(3, 6, (i, j) => at(th + (j / 5 * 2 - 1) * w, y + (i - 1) * h * Math.sqrt(Math.max(0.05, 1 - (j / 5 * 2 - 1) ** 2)), 0.0007), { out: [Math.sin(th), 0, Math.cos(th)], color: mix(o.skin, '#4a2f14', 0.4), weight: 'head', tile: TILE.plain });
