@@ -20,10 +20,10 @@ const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).ge
 export const JOINT = { ankle: 0.045, knee: 0.285, hip: 0.52, waist: 0.6, chest: 0.72, shoulder: 0.805, neck: 0.852, headC: 0.925, elbow: 0.64, wrist: 0.495, knuckle: 0.444, hx: 0.048 };
 
 // ================================================================ paint ===
-// A 2048 x 1024 sheet of 256 px tiles. Rows 0-2: faces (6 kinds x 4 skins).
-// Row 3: greys that multiply the colour of the cloth, skin or hair.
-const T = 256, COLS = 8, ROWS = 4;
-const TILE = { shirt: [0, 3], polo: [1, 3], tee: [2, 3], trouser: [3, 3], sleeve: [4, 3], skin: [5, 3], hair: [6, 3], plain: [7, 3, 0, 0], shoe: [7, 3, 1, 0], camo: [7, 3, 0, 1], pleat: [7, 3, 1, 1] };
+// A 2048 x 1280 sheet of 256 px tiles. Rows 0-2: faces (6 kinds x 4 skins).
+// Rows 3-4: greys that multiply the colour of the cloth, skin or hair.
+const T = 256, COLS = 8, ROWS = 5;
+const TILE = { shirt: [0, 3], polo: [1, 3], tee: [2, 3], trouser: [3, 3], sleeve: [4, 3], skin: [5, 3], hair: [6, 3], plain: [7, 3, 0, 0], shoe: [7, 3, 1, 0], camo: [7, 3, 0, 1], pleat: [7, 3, 1, 1], tiger: [0, 4] };
 const FACES = ['boyA', 'boyB', 'girlA', 'girlB', 'man', 'woman'];
 const faceTile = (kind, skin) => { const i = FACES.indexOf(kind) + 6 * Math.max(0, SKINS.indexOf(skin)); return [i % 8, i >> 3]; };
 function tileUV(t, u, v) {
@@ -136,7 +136,14 @@ function paintCloth(g, kind, R) {
       g.strokeStyle = grey(60, 0.55); g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(0.575), Y(0.66)); g.lineTo(X(0.575), Y(0.45)); g.lineTo(X(0.61), Y(0.42)); g.lineTo(X(0.645), Y(0.45)); g.lineTo(X(0.645), Y(0.66)); g.stroke(); seam(0.57, 0.66, 0.65, 0.66, 0.6, 2.4); seam(0.575, 0.635, 0.645, 0.635, 0.3);
     } else if (kind === 'polo') { seam(0.485, 1, 0.485, 0.76, 0.5); seam(0.515, 1, 0.515, 0.76, 0.5); seam(0.485, 0.76, 0.515, 0.76, 0.5); for (const v of [0.8, 0.87, 0.94]) { g.fillStyle = grey(235); g.beginPath(); g.arc(X(0.5), Y(v), 2.2, 0, 7); g.fill(); g.strokeStyle = grey(90, 0.6); g.lineWidth = 0.8; g.stroke(); } }
     bandV(0.99, 0.05, 30, 0.3);
-  } else if (kind === 'trouser') {
+  } else if (kind === 'trouser' || kind === 'tiger') {
+    if (kind === 'tiger') for (let k = 0; k < 17; k++) for (let q = 0; q < 2; q++) { // bent stripes round the leg, thin at both ends, across the seam at the back too
+      const u0 = q * 0.5 + 0.25 * (k % 2) + (R() - 0.5) * 0.12, v = (k + 0.5 + (R() - 0.5) * 0.3) / 17, len = 0.17 + R() * 0.09, h = 0.013 + R() * 0.007, dip = (R() < 0.5 ? -1 : 1) * (0.015 + R() * 0.02);
+      for (const wrap of [-1, 0, 1]) {
+        const c = u0 + wrap, a = X(c - len), b = X(c + len), m = X(c);
+        g.fillStyle = grey(26); g.beginPath(); g.moveTo(a, Y(v)); g.quadraticCurveTo(m, Y(v + dip - h * 2), b, Y(v)); g.quadraticCurveTo(m, Y(v + dip + h * 2), a, Y(v)); g.fill();
+      }
+    }
     bandU(0.02, 0.1, 40, 0.24); bandU(0.98, 0.1, 40, 0.24);
     soft([0.5, 0, 0.5, 0.4, 0.5, 0.86], 5, 255, 0.55); soft([0.52, 0, 0.52, 0.4, 0.52, 0.86], 4, 60, 0.28); // the ironed crease
     seam(0.25, 0, 0.25, 0.95, 0.4); seam(0.75, 0, 0.75, 0.95, 0.4);
@@ -507,10 +514,14 @@ export function buildBody(o, hi = true) {
     [0.785, 0.1050, 0.0570, 0.0590, 2.4], [0.807, 0.1060, 0.0505, 0.0555, 2.25], [0.823, 0.0930, 0.0440, 0.0495, 2.1], [0.838, 0.0630, 0.0380, 0.0445, 2.05], [0.850, 0.0440, 0.0350, 0.0405, 2], [0.859, 0.0385, 0.0335, 0.0390, 2]
   ]);
   const untuck = tee || (!o.belt && !o.skirt && !long);
+  const PV = curve([[0.468, 0.045, 0.034, 0.036, 2.2], [0.48, 0.076, 0.049, 0.057, 2.4], [0.505, 0.0925, 0.0560, 0.0680, 2.45], [0.54, 0.0960, 0.0575, 0.0690, 2.4], [0.575, f ? 0.0890 : 0.0905, 0.0555, 0.0610, 2.3], [0.605, f ? 0.077 : 0.0855, 0.0530, 0.0535, 2.25]]);
+  const pelvis = (y, off = 0) => { const q = PV(y), k = f ? 1.03 : 1, g = fat(y); return [y, q[1] * bw * k + off + g * 0.012, q[2] * bd + off + g * 0.036, q[3] * bd * (f ? 1.04 : 1) + off, q[4]]; };
   const trunk = (y, off = 0) => {
     const q = TR(y), g = fat(y), k = ss(0.86, 0.80, y), s = lerp(1, bw, k), d = lerp(1, bd, k), loose = 0.0035 + (untuck ? 0.004 * ss(0.7, 0.56, y) : 0);
     const flare = y < 0.585 ? (0.585 - y) * (f ? 0.28 : 0.2) : 0;
-    return [y, q[1] * s + g * 0.012 + loose + flare + off, q[2] * d + g * 0.036 + bust * gauss(y, 0.748, 0.03) + loose + flare + off, q[3] * d + g * 0.006 + loose + flare + off, q[4]];
+    const r = [y, q[1] * s + g * 0.012 + loose + flare + off, q[2] * d + g * 0.036 + bust * gauss(y, 0.748, 0.03) + loose + flare + off, q[3] * d + g * 0.006 + loose + flare + off, q[4]];
+    if (untuck && y < 0.63) { const p = pelvis(y); for (const c of [1, 2, 3]) r[c] = Math.max(r[c], p[c] + 0.004 + off); } // over the trousers
+    return r;
   };
   const vneck = !tee && !o.collar && !o.hood && !o.suit && !o.sash;
   const neckTilt = (th, y) => ((tee ? -0.009 : -0.006) - (tee ? 0.010 : 0.006) * Math.cos(th) - (vneck ? 0.034 * Math.max(0, 1 - Math.abs(th) / 0.42) : 0)) * ss(0.79, 0.859, y); // the neckline is lower in front
@@ -531,8 +542,6 @@ export function buildBody(o, hi = true) {
   const disc = (color, cx, cy, r, { back = false, off = 0.0016, n = 10 } = {}) => { const sg = back ? -1 : 1; const m = r > 0.03 ? 4 : 1; M.grid(m + 1, n + 1, (i, j) => { const t = j / n * Math.PI * 2, x = cx + Math.sin(t) * r * i / m, y = cy + Math.cos(t) * r * i / m; return [x, y, surfZ(x, y, back) + sg * off]; }, { out: [0, 0, sg], color, weight: waistW }); };
 
   // --- hips and what covers them
-  const PV = curve([[0.468, 0.045, 0.034, 0.036, 2.2], [0.48, 0.076, 0.049, 0.057, 2.4], [0.505, 0.0925, 0.0560, 0.0680, 2.45], [0.54, 0.0960, 0.0575, 0.0690, 2.4], [0.575, f ? 0.0890 : 0.0905, 0.0555, 0.0610, 2.3], [0.605, f ? 0.077 : 0.0855, 0.0530, 0.0535, 2.25]]);
-  const pelvis = (y, off = 0) => { const q = PV(y), k = f ? 1.03 : 1, g = fat(y); return [y, q[1] * bw * k + off + g * 0.012, q[2] * bd + off + g * 0.036, q[3] * bd * (f ? 1.04 : 1) + off, q[4]]; };
   if (o.belt && !o.skirt && !untuck) {
     M.loft([0.590, 0.592, 0.608, 0.610], (y, i) => { const a = pelvis(y), b = trunk(y), e = i === 0 || i === 3 ? 0.0005 : 0.003; return [y, Math.max(a[1], b[1]) + e, Math.max(a[2], b[2]) + e, Math.max(a[3], b[3]) + e, 2.3]; }, C(20, 10), { color: o.belt, weight: waistW });
     patch('#c9b26a', 0, 0.6, 0.026, 0.017, { off: 0.005 });
@@ -563,7 +572,7 @@ export function buildBody(o, hi = true) {
     const shorts = o.pantsStyle === 'shorts' && !o.skirt, trous = !o.skirt && !shorts;
     if (trous) {
       const pr = scale(trouser, fit * thin);
-      half(hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.37, 0.33, 0.31, 0.295, 0.28, 0.265, 0.245, 0.2, 0.15, 0.1, 0.065, 0.04] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.325, 0.285, 0.245, 0.14, 0.04], pr, cloth || TILE.trouser, 0.04);
+      half(hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.37, 0.33, 0.31, 0.295, 0.28, 0.265, 0.245, 0.2, 0.15, 0.1, 0.065, 0.04] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.325, 0.285, 0.245, 0.14, 0.04], pr, o.tiger ? TILE.tiger : cloth || TILE.trouser, 0.04);
       M.loft([0.04, 0.05], (y, i) => { const q = pr(0.04); return i ? [y, 0.012, 0.014, 0.014, 2] : q; }, C(14, 7), { cx, color: dim(o.pants, 0.4), weight: 'shin' + L });
     } else {
       const pr = scale(bare, thin * Math.sqrt(W) * (shorts ? slim * 1.04 : 1)), topY = shorts ? 0.47 : 0.36;
@@ -574,8 +583,8 @@ export function buildBody(o, hi = true) {
         M.loft([0.355, 0.365], (y, i) => { const q = sw(0.355); return i ? [y, 0.030, 0.030, 0.030, 2] : q; }, C(14, 7), { cx, color: dim(o.pants, 0.4), weight: 'thigh' + L });
       } else M.loft(hi ? [0.545, 0.5, 0.42, 0.35, 0.31] : [0.54, 0.43, 0.31], scale(bare, 0.9), C(8, 6), { cx, color: dim(o.skirt, 0.6), weight: leg, capHi: true }); // under the skirt
       if (o.socks !== o.skin) {
-      const st = o.long ? 0.06 : shorts || !adult ? 0.125 : 0.052;
-      M.loft(hi ? [0.04, 0.075, st - 0.012, st - 0.002, st] : [0.04, st], (y, i) => { const q = pr(y), e = y >= st - 0.0005 ? 0.0002 : 0.0022; return [y, q[1] + e, q[2] + e, q[3] + e, 2]; }, C(12, 7), { cx, color: o.socks, weight: 'shin' + L });
+      const st = o.sockTop || (o.long ? 0.06 : shorts || !adult ? 0.125 : 0.052), calf = st > 0.2 ? [0.12, 0.155, 0.19] : [];
+      M.loft(hi ? [0.04, 0.075, ...calf, st - 0.012, st - 0.002, st] : [0.04, ...calf, st], (y, i) => { const q = pr(y), e = y >= st - 0.0005 ? 0.0002 : 0.0022; return [y, q[1] + e, q[2] + e, q[3] + e, 2]; }, C(12, 7), { cx, color: o.socks, weight: 'shin' + L });
       }
     }
     // shoe: an upper on a sole, longer in front of the ankle than behind it
@@ -689,13 +698,22 @@ export function buildBody(o, hi = true) {
     for (const s of [1, -1]) patch(c, s * 0.0195, 0.802, 0.0042, 0.092, { rz: s * -0.42, ny: 3, off: 0.003 });
     if (o.amulet) { disc('#d9b23a', 0, 0.752, 0.0145, { n: C(10, 6), off: 0.0045 }); disc('#6b4a24', 0, 0.752, 0.009, { n: C(8, 5), off: 0.0056 }); } else M.box('#ffd21f', 0.022, 0.013, 0.013, 0, 0.754, surfZ(0, 0.754) + 0.007, 'spine');
   }
+  if (o.scarf) { // a scout's neckerchief: a triangle down the back, rolled round the neck, through a ring in front
+    const k = o.scarf, dk = dim(k, 0.72);
+    patch(k, 0, 0.785, 0.125, 0.1, { taper: 0.05, back: true, nx: 5, ny: 5, off: 0.0045 });
+    for (const s of [1, -1]) {
+      patch(k, s * 0.0235, 0.803, 0.019, 0.078, { rz: s * -0.5, nx: 2, ny: 4, off: 0.005 });
+      patch(s > 0 ? k : dk, s * 0.011, 0.735, 0.019, 0.066, { rz: s * 0.2, taper: 1.35, nx: 2, ny: 4, off: s > 0 ? 0.0052 : 0.004 });
+    }
+    M.box('#8a5a2a', 0.02, 0.013, 0.012, 0, 0.77, surfZ(0, 0.77) + 0.006, 'spine');
+  }
   if (o.sash) { // the shawl of a Thai dress, over the left shoulder, with a gold edge, and a gold belt
     for (const back of [false, true]) { patch(o.sash, 0, 0.73, 0.062, 0.25, { rz: -0.47, back, nx: 5, ny: 12, off: 0.0055 }); patch('#e0b84a', 0.0285, 0.7145, 0.008, 0.25, { rz: -0.47, back, nx: 2, ny: 10, off: 0.007 }); }
     M.loft([0.604, 0.606, 0.626, 0.628], (y, i) => { const q = trunk(y, i % 3 ? 0.006 : 0.002); return q; }, C(20, 10), { color: '#e0b84a', weight: waistW });
   }
   if (o.apron) {
-    const a = (y) => { const q = trunk(clamp(y, 0.588, 0.85)), p = pelvis(clamp(y, 0.5, 0.6)); return Math.max(y > 0.588 ? q[2] : 0, y < 0.62 ? p[2] : 0) + 0.006 + (0.6 - Math.min(0.6, y)) * 0.1; };
-    M.grid(7, 7, (i, j) => { const y = lerp(0.40, 0.8, i / 6), w = y > 0.62 ? 0.055 : 0.088, x = (j / 6 * 2 - 1) * w; return [x, y, a(y) * Math.pow(Math.max(0.05, 1 - Math.pow(Math.abs(x) / 0.112, 2.4)), 0.42)]; }, { out: [0, 0, 1], tile: TILE.tee, color: o.apron, weight: (p) => { const k = ss(0.52, 0.42, p[1]), l = ss(-0.04, 0.04, p[0]); return p[1] < 0.52 ? ['hips', 1 - k, 'thighL', k * l, 'thighR', k * (1 - l)] : waistW(p); }, uv: (i, j) => [j / 6, i / 6] });
+    const a = (y) => { const q = trunk(clamp(y, hem, 0.85)), p = pelvis(clamp(y, 0.5, 0.6)); return Math.max(q[2], y < 0.62 ? p[2] : 0) + 0.008 + (0.6 - Math.min(0.6, y)) * 0.1; };
+    M.grid(hi ? 15 : 7, 7, (i, j) => { const y = lerp(0.40, 0.8, i / (hi ? 14 : 6)), w = y > 0.62 ? 0.055 : 0.088, x = (j / 6 * 2 - 1) * w; return [x, y, a(y) * Math.pow(Math.max(0.05, 1 - Math.pow(Math.abs(x) / 0.112, 2.4)), 0.42)]; }, { out: [0, 0, 1], tile: TILE.tee, color: o.apron, weight: (p) => { const k = ss(0.52, 0.42, p[1]), l = ss(-0.04, 0.04, p[0]); return p[1] < 0.52 ? ['hips', 1 - k, 'thighL', k * l, 'thighR', k * (1 - l)] : waistW(p); }, uv: (i, j) => [j / 6, i / 6] });
   }
   if (o.catSuit) {
     const w = o.catSuit === true ? '#f7f7f4' : o.catSuit; disc(w, 0, 0.675, 0.058, { n: C(18, 9), off: 0.004 });

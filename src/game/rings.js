@@ -3,7 +3,7 @@
 // the player looks: clothes in the green building's toilet, hair at กอล์ฟ's table.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { fmtMoney } from '../core/util.js';
+import { clamp, el, fmtMoney } from '../core/util.js';
 import { HAIR_CHOICES, HAIR_GOLF, OUTFITS } from '../entities/humanoid.js';
 import { saveGame } from './state.js';
 
@@ -21,7 +21,8 @@ export function makeRing(scene, x, y, z, r = 1.2) {
 }
 export const pulse = (ring) => { ring.children[0].material.opacity = 0.5 + Math.sin(G.time * 3) * 0.16; };
 
-export const OUTFIT_SHOP = [['activity', 180], ['scout', 350], ['casual', 500]];
+// what can be bought, here or at the co-op: [id (or set), price, name]
+export const OUTFIT_SHOP = [['scout', 350, 'ชุดลูกเสือ (ม.ต้น)'], ['house', 180, 'ชุดคณะสี (ครบ 4 สี)'], ['suit', 900, 'สูท'], ['casual', 500, 'ชุดไปรเวท']];
 
 export class Rings {
   constructor(scene) {
@@ -38,7 +39,7 @@ export class Rings {
     const p = G.player;
     for (const it of this.items) {
       const open = it.open(), d = Math.hypot(p.pos.x - it.pos[0], p.pos.z - it.pos[2]), level = Math.abs(p.pos.y - it.pos[1]) < 1;
-      it.mesh.visible = open;
+      it.mesh.visible = open && !this.trying; // (it would shine over their shoes)
       if (p.control && (d > it.r + 0.45 || !level)) it.asked = false; // (not while having their hair cut)
       if (!open) continue;
       pulse(it.mesh);
@@ -50,26 +51,35 @@ export class Rings {
   }
 
   // The player seen from outside while choosing; `done` puts everything back.
+  // They stand in the middle of what the menu leaves free, and turn when dragged.
   pose(cam, look) {
-    const p = G.player;
+    const p = G.player, hud = G.hud.root.classList;
     p.control = false; p.forceShowHead = true; p.seatLocked = true;
-    G.cutCam = { pos: cam, look, snap: true };
-    return () => { G.cutCam = null; p.forceShowHead = false; p.seatLocked = false; p.control = true; };
+    this.turned = 0; this.trying = true;
+    hud.add('trying');
+    const shift = () => { const m = document.querySelector('.menu.side'), r = m && m.getBoundingClientRect(); return r ? -r.right / 2 : 0; };
+    G.cutCam = { pos: cam, look, snap: true, shift };
+    return () => { this.trying = false; G.cutCam = null; G.camera.clearViewOffset(); hud.remove('trying'); p.model.lookYaw = 0; p.forceShowHead = false; p.seatLocked = false; p.control = true; };
+  }
+  turn(by) {
+    const p = G.player;
+    if (p.seat) { this.turned = clamp(this.turned + by, -1.35, 1.35); p.model.lookYaw = this.turned; } // sitting: only the head
+    else p.yaw = p.heading += by;
   }
 
   // Try each choice on as the selection moves; keep the one that is confirmed.
   // `field`: what changes in the look; [id, { label, price? }]
-  tryOn({ title, sub, field, choices, done, onChosen }) {
+  tryOn({ title, sub, field, choices, ok, done, onChosen }) {
     const st = G.state, old = st.look[field];
     let kept = old, timer = 0;
-    const wear = (id) => { if (G.player.look[field] !== id) { const seat = G.player.seat; G.player.setLook({ ...st.look, [field]: id }); if (seat) G.player.model.set('sit', true); } };
+    const wear = (id) => { if (G.player.look[field] !== id) { const seat = G.player.seat; G.player.setLook({ ...st.look, [field]: id }); if (seat) { G.player.model.set('sit', true); G.player.model.lookYaw = this.turned; } } };
     G.ui.menu({
-      title, sub, name: 'tryon', start: Math.max(0, choices.findIndex(([id]) => id === old)),
+      title, sub, ok, name: 'tryon', start: Math.max(0, choices.findIndex(([id]) => id === old)),
       onFocus: (it) => { clearTimeout(timer); timer = setTimeout(() => { if (G.ui.modal === 'tryon') wear(it.id); }, 90); },
       items: choices.map(([id, c]) => ({
         id, label: c.label, price: c.price ?? null, right: id === old ? 'ใช้อยู่' : null, desc: c.desc || '', disabled: c.price != null && st.money < c.price,
         onSelect: () => {
-          if (c.price != null) { st.money -= c.price; st.outfitsOwned.push(id); G.audio.cash(); }
+          if (c.price != null) { st.money -= c.price; st.outfitsOwned.push(c.owns || id); G.audio.cash(); }
           kept = id;
         }
       })),
@@ -81,6 +91,13 @@ export class Rings {
         if (kept !== old) { G.audio.success(); onChosen(choices.find(([id]) => id === kept)[1].label); saveGame(st); }
       }
     });
+    // the rest of the screen: drag to turn round
+    const pad = el('div', 'trypad', '<span>↔ ลากเพื่อหมุนดู</span>');
+    let x = null;
+    pad.addEventListener('pointerdown', (e) => { x = e.clientX; pad.setPointerCapture(e.pointerId); });
+    pad.addEventListener('pointermove', (e) => { if (x != null) { this.turn((e.clientX - x) * 0.012); x = e.clientX; } });
+    for (const k of ['pointerup', 'pointercancel']) pad.addEventListener(k, () => { x = null; });
+    G.ui.layer.prepend(pad);
   }
 
   wardrobe() {
@@ -90,10 +107,10 @@ export class Rings {
     const done = this.pose([x + ux * 1.15, y + 1.45, z + uz * 1.15], [x - ux * 0.25, y + 0.98, z - uz * 0.25]);
     p.stamina = 100;
     G.audio.splash();
-    const owned = G.state.outfitsOwned, shop = new Map(OUTFIT_SHOP);
+    const shop = new Map(OUTFIT_SHOP), setOf = (id) => OUTFITS[id].set || id, has = (id) => G.state.outfitsOwned.includes(setOf(id));
     this.tryOn({
-      title: 'เปลี่ยนชุด', sub: `ล้างหน้าแล้ว สดชื่น! · เงินของคุณ ${fmtMoney(G.state.money)}`, field: 'outfit', done,
-      choices: Object.keys(OUTFITS).filter((id) => owned.includes(id) || shop.has(id)).map((id) => [id, owned.includes(id) ? { label: OUTFITS[id].label } : { label: '🔒 ' + OUTFITS[id].label, price: shop.get(id), desc: 'ซื้อครั้งเดียว ใส่ได้ตลอด' }]),
+      title: 'เปลี่ยนชุด', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`, field: 'outfit', ok: 'ใส่ชุดนี้', done,
+      choices: Object.keys(OUTFITS).map((id) => [id, has(id) ? { label: OUTFITS[id].label } : { label: '🔒 ' + OUTFITS[id].label, price: shop.get(setOf(id)), owns: setOf(id), desc: OUTFITS[id].set ? 'ซื้อครั้งเดียว ได้ครบทุกสี' : 'ซื้อครั้งเดียว ใส่ได้ตลอด' }]),
       onChosen: (label) => G.hud.notify('เปลี่ยนเป็น ' + label.replace('🔒 ', ''))
     });
   }
@@ -107,8 +124,8 @@ export class Rings {
     const back = this.pose([b.cam[0], seat.y + 1.42, b.cam[2]], [b.look[0], seat.y + 1.14, b.look[2]]);
     G.hud.subtitle('กอล์ฟ', 'นั่งเลยเพื่อน วันนี้เอาทรงไหน?', 3);
     this.tryOn({
-      title: 'กอล์ฟบาร์เบอร์', sub: 'เพื่อนกัน ตัดฟรี · ⭐ = ทรงเด็ด มีที่กอล์ฟที่เดียว', field: 'hair',
-      choices: [...Object.entries(HAIR_GOLF).map(([id, label]) => [id, { label: '⭐ ' + label, desc: 'ทรงเด็ดของกอล์ฟ มีที่นี่ที่เดียว' }]), ...Object.entries(HAIR_CHOICES).map(([id, label]) => [id, { label }])],
+      title: 'กอล์ฟบาร์เบอร์', sub: 'ตัดฟรี · ⭐ มีที่กอล์ฟที่เดียว', field: 'hair', ok: 'ตัดทรงนี้',
+      choices: [...Object.entries(HAIR_GOLF).map(([id, label]) => [id, { label: '⭐ ' + label }]), ...Object.entries(HAIR_CHOICES).map(([id, label]) => [id, { label }])],
       done: () => { p.stand(); back(); p.spawn(ring[0], ring[1], ring[2], seat.h + Math.PI); },
       onChosen: (label) => G.hud.subtitle('กอล์ฟ', `ทรง${label.replace('⭐ ', '')} เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด`, 3)
     });

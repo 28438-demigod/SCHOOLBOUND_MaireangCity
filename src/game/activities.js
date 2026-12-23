@@ -7,7 +7,6 @@ import { fmtMoney, rng, clamp } from '../core/util.js';
 import { runQuiz } from './quiz.js';
 import { OUTFIT_SHOP } from './rings.js';
 import { inRoom } from './conduct.js';
-import { OUTFITS } from '../entities/humanoid.js';
 import { PLAYER_CLASS, PLAYER_SEAT } from '../entities/npc.js';
 import { T } from '../world/textures.js';
 import { saveGame } from './state.js';
@@ -165,8 +164,8 @@ export class Activities {
           if (hunger) { G.player.hunger = Math.min(100, G.player.hunger + hunger); G.audio.drink(); G.hud.notify(`กิน${name} อิ่มขึ้น`); }
           else { G.state.inventory[name] = (G.state.inventory[name] || 0) + 1; G.hud.notify(`ได้${name}แล้ว`); }
         } })),
-        ...OUTFIT_SHOP.map(([id, price]) => ({ label: '👕 ' + OUTFITS[id].label, price: owned.includes(id) ? null : price, right: owned.includes(id) ? 'มีแล้ว' : null, disabled: owned.includes(id) || G.state.money < price,
-          desc: 'ปลดล็อกชุดใหม่ — เปลี่ยนชุดได้ที่ห้องน้ำอาคารเขียว', onSelect: () => { G.state.money -= price; owned.push(id); G.audio.cash(); G.hud.notify('ปลดล็อกชุด ' + OUTFITS[id].label); } }))
+        ...OUTFIT_SHOP.map(([id, price, name]) => ({ label: '👕 ' + name, price: owned.includes(id) ? null : price, right: owned.includes(id) ? 'มีแล้ว' : null, disabled: owned.includes(id) || G.state.money < price,
+          desc: 'ปลดล็อกชุดใหม่ — เปลี่ยนชุดได้ที่ห้องน้ำอาคารเขียว', onSelect: () => { G.state.money -= price; owned.push(id); G.audio.cash(); G.hud.notify(`ได้${name}แล้ว`); } }))
       ]
     });
   }
@@ -426,7 +425,7 @@ export class Activities {
         G.state.money += 20;
         G.audio.pickup(); G.audio.cash();
         G.hud.notify(`🍃 ใบยางทองคำ ${n}/20 · +฿20`, 'money');
-        if (n === 10) { G.state.outfitsOwned.push('activity'); G.hud.banner('ครึ่งทางแล้ว!', 'ปลดล็อกเสื้อกิจกรรมสีเขียว (เปลี่ยนชุดที่ห้องน้ำ)'); }
+        if (n === 10) { G.state.outfitsOwned.push('house'); G.hud.banner('ครึ่งทางแล้ว!', 'ปลดล็อกชุดคณะสี (เปลี่ยนชุดที่ห้องน้ำ)'); }
         if (n === 20) { G.state.outfitsOwned.push('casual'); G.state.money += 500; G.hud.banner('นักล่าใบยางทองคำ!', 'ครบ 20 ใบ · +฿500 · ปลดล็อกชุดไปรเวท'); }
         saveGame(G.state);
       }

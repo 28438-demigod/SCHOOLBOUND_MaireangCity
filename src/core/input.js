@@ -23,7 +23,9 @@ const KEYMAP = {
   cancel: ['Backspace'],
   up: ['ArrowUp', 'KeyW'],
   down: ['ArrowDown', 'KeyS'],
-  skip: ['KeyQ']
+  skip: ['KeyQ'],
+  opt1: ['Digit1', 'Numpad1'], // what to say (talk.js)
+  opt2: ['Digit2', 'Numpad2']
 };
 
 export class Input {
@@ -115,6 +117,8 @@ export class Input {
     if (b(1)) held.add('cancel');
     if (b(12)) held.add('up');
     if (b(13)) held.add('down');
+    if (b(14)) held.add('opt1');
+    if (b(15)) held.add('opt2');
     this.pad = {
       held,
       mx: dz(gp.axes[0] || 0), my: -dz(gp.axes[1] || 0),

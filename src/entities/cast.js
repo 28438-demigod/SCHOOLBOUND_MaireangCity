@@ -10,7 +10,7 @@ const PURPLE = { shirt: '#7d4fb0', shirtStyle: 'polo', pants: '#17171b', emb: '#
 const dress = (color, o = {}) => ({ shirt: color, skirt: color, shirtStyle: 'short', belt: null, ...o });
 const thai = (blouse, cloth, sash) => ({ shirt: blouse, shirtStyle: 'long', skirt: cloth, long: true, hem: '#e0b84a', sash, belt: null, hairStyle: 'bun' });
 const F = (o) => ({ female: true, adult: true, height: 1.58, skin: SKIN.light, hairStyle: 'long', hair: '#1a1410', emb: '#333333', socks: SKIN.light, ...o });
-const PUPIL = (o) => M({ adult: false, shirt: '#f4f5f2', shirtStyle: 'short', pants: '#1f2747', slim: 0.86, shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', ...o }); // a boy in uniform
+const PUPIL = (o) => M({ adult: false, ...o }); // (npc.js dresses them for the day: `dressK`)
 const M = (o) => ({ female: false, adult: true, height: 1.7, skin: SKIN.tan, hairStyle: 'short', hair: '#111111', emb: '#333333', ...o });
 const STOUT = { build: 1.2, belly: 1 }, PLUMP = { build: 1.15, belly: 0.6 }, THIN = { build: 0.86 };
 
@@ -86,11 +86,11 @@ export const CAST = [
     say: ['กรอกชื่อให้ครบทุกช่องนะครับ', 'เครื่องพิมพ์กระดาษติดอีกแล้ว', 'รอแป๊บนะ เดี๋ยวหาแฟ้มให้'] },
   // a student who cuts his friends' hair at a dining table at the back of the canteen, on the
   // quiet, and the two who sit there with him
-  { id: 'golf', type: 'barber', seat: 1, pose: 'game', name: 'กอล์ฟ', title: 'นักเรียน · ช่างตัดผมประจำแก๊ง', look: PUPIL({ height: 1.72, hairStyle: 'twoblock' }),
+  { id: 'golf', type: 'barber', seat: 1, dressK: 0, pose: 'game', name: 'กอล์ฟ', title: 'นักเรียน · ช่างตัดผมประจำแก๊ง', look: PUPIL({ height: 1.72, hairStyle: 'twoblock' }),
     say: ['จะตัดผมม้าย? ยืนในวงแดงเลย เดี๋ยวลุกไปตัดให้', 'แป๊บนะ ขอจบตานี้ก่อน', 'ตัดฟรี เลี้ยงน้ำแก้วเดียวพอ', 'ถ้าครูถาม บอกว่าเรานั่งกินข้าวอยู่นะ', 'เมื่อวานมือลั่นนิดเดียวเอง ไม่ต้องกลัว'] },
-  { id: 'golfpal1', type: 'barberpal', seat: 2, pose: 'game', name: 'ดิว', title: 'เพื่อนของกอล์ฟ', look: PUPIL({ height: 1.68, hairStyle: 'fade', skin: SKIN.brown }),
+  { id: 'golfpal1', type: 'barberpal', seat: 2, dressK: 1, pose: 'game', name: 'ดิว', title: 'เพื่อนของกอล์ฟ', look: PUPIL({ height: 1.68, hairStyle: 'fade', skin: SKIN.brown }),
     say: ['ดันป้อมเลย ๆ!', 'เน็ตหลุดอีกแล้ว!', 'ทรงนี้กอล์ฟตัดให้ เท่ม้าย?', 'อีกตาเดียว แล้วเข้าเรียน'] },
-  { id: 'golfpal2', type: 'barberpal', seat: 3, pose: 'eat', name: 'โอม', title: 'เพื่อนของกอล์ฟ', look: PUPIL({ height: 1.74, build: 1.1, hairStyle: 'twoblock' }),
+  { id: 'golfpal2', type: 'barberpal', seat: 3, dressK: 0, pose: 'eat', name: 'โอม', title: 'เพื่อนของกอล์ฟ', look: PUPIL({ height: 1.74, build: 1.1, hairStyle: 'twoblock' }),
     say: ['ข้าวแกงวันนี้เผ็ดแรง', 'กินก่อน เดี๋ยวค่อยเล่น', 'ที่ว่างข้างกอล์ฟน่ะ เอาไว้ตัดผม', 'กระจกแอบไว้ข้างกระเป๋า ครูไม่เห็นหรอก'] },
   { id: 'janitor', type: 'janitor', name: 'นักการภารโรง 1', title: 'นักการภารโรง', walk: 1.0, look: M({ shirt: '#17171a', shirtStyle: 'long', pants: '#141416', cap: '#17171a', trimmer: true, height: 1.66, emb: '#17171a' }),
     say: ['เพิ่งตัดหญ้าเสร็จ สวยม้าย?', 'ทิ้งขยะลงถังด้วยนะหู', 'ระวังเศษหญ้ากระเด็นนะ'] },
@@ -99,6 +99,12 @@ export const CAST = [
   { id: 'nakob', type: 'driver', name: 'น้ากบรถตู้', title: 'คนขับรถตู้', post: [45.4, -67, Math.PI], look: M({ shirt: '#c8202a', shirtStyle: 'tee', emb: '#c8202a', emblem: 'bull', pants: '#131316', slim: 0.8, belt: null, shoes: '#e8e8e8', skin: SKIN.brown }),
     say: ['ขึ้นรถตู้กับน้าม้าย?', 'มอไซคันแดงนั่น น้าแต่งเองกับมือ', 'คาดเข็มขัดก่อนนะหู'] }
 ];
+
+// พี่น้อย, who sells rice in the canteen
+export const NOI = {
+  name: 'พี่น้อย', look: M({ hair: '#d8a23a', hairStyle: 'side', height: 1.78, build: 1.1, belly: 0.65, shirt: '#f3a6c0', shirtStyle: 'tee', emb: '#f3a6c0', pants: '#e8923a', tiger: true, belt: null, apron: '#fdf6ea', shoes: '#f4f4f4' }),
+  say: ['มาจ้ะน้อง วันนี้เอาแกงอะไรดีจ๊ะ?', 'ข้าวสวยร้อน ๆ เพิ่มข้าวฟรีจ้า', 'กางเกงลายเสือตัวนี้ตัวโปรดพี่เลยนะ', 'ไข่เจียวกรอบ ๆ พี่ทอดใหม่ให้เลย', 'กินให้อิ่มนะจ๊ะ บ่ายจะได้ไม่หลับในห้อง']
+};
 
 // The athletes at the track (nicknames from the council's list, looks made up).
 // Hit one and all of them come (npc.js rally). `jog`: runs laps, starting that

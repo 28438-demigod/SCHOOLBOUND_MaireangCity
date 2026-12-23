@@ -405,3 +405,39 @@ body.touch .speedo { right: auto; left: 50%; transform: translateX(-50%); bottom
 .clock, .money, .stars, .banner, .panel h2, .panel h3, .menu .mhead, .phone-title, .timer, .speedo, .tc-btn, .periodline, .dayline, .subtitle .who, .notify b { font-family: var(--font-head); }
 .panel h2, .menu .mhead { font-weight: 800; }
 .clock { font-weight: 800; letter-spacing: 2px; }
+
+/* trying on clothes and hair: a slim list at the side, the figure in the rest */
+.menu.side { left: calc(12px + var(--safe-l)); width: min(290px, 31vw); max-height: 94vh; background: rgba(6,10,24,.8); }
+.menu.side .mhead { padding: 9px 14px; font-size: 20px; }
+.menu.side .msub { padding: 5px 14px; }
+.menu.side .mitem { padding: 9px 14px; font-size: 15px; align-items: center; line-height: 1.25; }
+.menu.side .mitem .price { font-size: .9em; white-space: nowrap; }
+.menu.side .mlist { flex: 1; min-height: 0; }
+.menu.side .mdesc { min-height: 0; padding: 6px 14px; }
+.menu.side .mdesc:empty { display: none; }
+.menu.side .mfoot { padding: 6px 14px 0; }
+.menu.side .mbtns { display: flex; gap: 8px; padding: 8px 12px 10px; }
+.menu.side .mbtns .btn { flex: 1; padding: 7px 4px; white-space: nowrap; transform: none; }
+.menu.side .mbtns .btn.primary { flex: 1.5; }
+.btn.dim { opacity: .5; }
+.trypad { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.trypad span { position: absolute; right: calc(16px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); font-size: 13px; opacity: .75; text-shadow: 0 1px 3px #000; }
+#hud.trying .radar-wrap, #hud.trying .topright, #hud.trying .objective, #hud.trying .crosshair, #hud.trying .notify-stack, #hud.trying .banner, #hud.trying .bubbles, #hud.trying .timer { display: none; }
+#hud.trying .subtitle { left: 65%; bottom: calc(14px + var(--safe-b)); max-width: 50vw; }
+body.touch .menu.side .mfoot { display: none; }
+@media (max-height: 460px) {
+  .menu.side .mhead { padding: 5px 12px; font-size: 16px; }
+  .menu.side .msub { padding: 3px 12px; font-size: 11.5px; }
+  .menu.side .mitem { padding: 7px 12px; font-size: 13.5px; }
+  .menu.side .mdesc { padding: 4px 12px; font-size: 11.5px; }
+  .menu.side .mbtns { padding: 6px 8px 8px; gap: 6px; }
+  .menu.side .mbtns .btn { font-size: 13px; }
+}
+
+/* what to say to a teacher: to the right of them, clear of the corner. Nothing has to be chosen */
+.talk { position: absolute; z-index: 2; right: calc(max(200px, 18vw) + var(--safe-r)); top: calc(max(62px, 15vh) + var(--safe-t)); width: 212px; display: flex; flex-direction: column; gap: 5px; pointer-events: auto; animation: slidein .18s ease-out; }
+.talk .t { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 12px; font-size: 15px; line-height: 1.2; color: #fff; background: rgba(0,0,0,.62); border-left: 3px solid var(--yellow); border-radius: 3px; cursor: pointer; text-shadow: 0 1px 2px #000; }
+.talk .t:active { background: var(--yellow); color: #000; text-shadow: none; }
+.talk .t kbd { flex: none; font-family: var(--font); background: #fff; color: #000; border-radius: 3px; padding: 0 6px; font-weight: 800; font-size: 12px; text-shadow: none; }
+.talk .left { height: 2px; background: rgba(255,255,255,.75); transform-origin: 0 50%; }
+@media (max-width: 960px) { .talk { width: 168px; right: calc(146px + var(--safe-r)); } .talk .t { font-size: 13.5px; padding: 6px 10px; } }

@@ -6,14 +6,33 @@ import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.j
 
 export { SKIN };
 const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
+// What the pupils wear, boys and girls. The boys of every year have the same
+// uniform, with shorts (user). Everything one of these sets is reset by the others.
+const BARE = { collar: null, crest: false, tie: null, scarf: null, beret: null, skirt: null, belt: null, sockTop: null, slim: 1, socks: '#f2f2f2', shoes: '#1a1a1a', pantsStyle: 'long', emb: '#1d2a6b' };
+const WHITE = { ...BARE, shirt: '#f4f5f2', shirtStyle: 'short' };
+// light blue polo, yellow collar and sleeve edges, round crest on the pocket (from the player's photo)
+const PE = { ...BARE, ...PE_SHIRT, pants: '#1f2f6b', shoes: '#f4f4f4', emb: '#1338a8' };
+const SCARF = '#e9bf2c';
+export const WEAR = {
+  uniform: { boy: { ...WHITE, pants: '#22305c', pantsStyle: 'shorts', belt: '#1a1a1a' }, girl: { ...WHITE, skirt: '#1f2f6e', pants: '#1f2f6e', tie: '#1d2c6e' } },
+  pe: { boy: { ...PE, belt: '#1a1a1a' }, girl: PE },
+  // ลูกเสือ and เนตรนารีสามัญรุ่นใหญ่
+  scout: {
+    boy: { ...BARE, shirt: '#a8935c', shirtStyle: 'short', pants: '#94804c', pantsStyle: 'shorts', belt: '#5a3a1e', shoes: '#4a2e1a', socks: '#94804c', sockTop: 0.235, scarf: SCARF, beret: '#7a1f2e', emb: '#5a2030' },
+    girl: { ...BARE, shirt: '#2f5a43', shirtStyle: 'short', skirt: '#2b533e', pants: '#2b533e', scarf: SCARF, beret: '#1f4632', emb: '#e9bf2c' }
+  }
+};
+export const dressed = (look, kind) => ({ ...look, ...WEAR[kind][look.female ? 'girl' : 'boy'] });
+
+// The player's clothes. `set`: bought together.
+const house = (name, shirt) => ({ ...BARE, shirt, shirtStyle: 'polo', collar: '#ffffff', pants: '#1f2f6b', belt: '#1a1a1a', shoes: '#f4f4f4', emb: '#ffffff', set: 'house', label: 'ชุดคณะสี' + name });
 export const OUTFITS = {
-  white: { shirt: '#f4f5f2', shirtStyle: 'short', pants: '#1f2747', pantsStyle: 'long', shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', label: 'ชุดนักเรียน (เสื้อขาว)' },
-  whiteShorts: { shirt: '#f4f5f2', shirtStyle: 'short', pants: '#22305c', pantsStyle: 'shorts', shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', label: 'ชุดนักเรียน ม.ต้น (ขาสั้น)' },
-  // light blue polo, yellow collar and sleeve edges, round crest on the pocket (from the player's photo)
-  pe: { ...PE_SHIRT, pants: '#1f2f6b', pantsStyle: 'long', shoes: '#f4f4f4', socks: '#f2f2f2', emb: '#1338a8', label: 'ชุดพละ (ฟ้า-เหลือง)' },
-  activity: { shirt: '#5fd06a', shirtStyle: 'polo', pants: '#1f2747', pantsStyle: 'long', shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#ffffff', label: 'เสื้อกิจกรรม (เขียว)' },
-  scout: { shirt: '#8a7a4a', shirtStyle: 'short', pants: '#6d5f38', pantsStyle: 'shorts', shoes: '#3a2a1a', socks: '#6d5f38', emb: '#ffd21f', label: 'ชุดลูกเสือ' },
-  casual: { shirt: '#2f2f35', shirtStyle: 'tee', pants: '#3b5f8f', pantsStyle: 'long', shoes: '#e8e8e8', socks: '#f2f2f2', emb: '#ff4d4d', label: 'ชุดไปรเวท' }
+  white: { ...WEAR.uniform.boy, label: 'ชุดนักเรียน' },
+  pe: { ...WEAR.pe.boy, label: 'ชุดพละ' },
+  scout: { ...WEAR.scout.boy, label: 'ชุดลูกเสือ (ม.ต้น)' },
+  houseRed: house('แดง', '#d0262c'), houseYellow: house('เหลือง', '#f2c21c'), houseGreen: house('เขียว', '#2f9e4f'), housePurple: house('ม่วง', '#7b46b8'),
+  suit: { ...BARE, shirt: '#1b1d25', suit: '#23262f', shirtStyle: 'long', pants: '#1b1d25', shoes: '#0e0e10', socks: '#1b1d25', emb: '#1b1d25', tieColor: '#8c1d2f', label: 'สูท' },
+  casual: { ...BARE, shirt: '#2f2f35', shirtStyle: 'tee', pants: '#3b5f8f', shoes: '#e8e8e8', emb: '#ff4d4d', label: 'ชุดไปรเวท' }
 };
 
 // what the player can choose from
@@ -25,14 +44,16 @@ const PARENT = { hips: 'root', spine: 'hips', head: 'spine', armL: 'spine', fore
 
 const PROP = { phone: new THREE.BoxGeometry(0.155, 0.075, 0.009), clippers: new THREE.BoxGeometry(0.036, 0.15, 0.042), black: new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.45 }), screen: new THREE.MeshBasicMaterial({ color: 0x4f8fd8 }) };
 
+const DEFAULTS = {
+  height: 1.68, female: false, skin: SKIN.tan, hair: '#141414', hairStyle: 'short',
+  shirt: '#f4f5f2', shirtStyle: 'short', pants: '#1f2747', pantsStyle: 'long', skirt: false,
+  shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', build: 1, glasses: false, tie: null, belt: '#1a1a1a', cap: null, apron: null,
+  hunch: 0, slim: 1, belly: 0, long: false, print: null, adult: false
+};
+
 export class Humanoid {
   constructor(o = {}, far = false) {
-    this.o = o = Object.assign({
-      height: 1.68, female: false, skin: SKIN.tan, hair: '#141414', hairStyle: 'short',
-      shirt: '#f4f5f2', shirtStyle: 'short', pants: '#1f2747', pantsStyle: 'long', skirt: false,
-      shoes: '#1a1a1a', socks: '#f2f2f2', emb: '#1d2a6b', build: 1, glasses: false, tie: null, belt: '#1a1a1a', cap: null, apron: null,
-      hunch: 0, slim: 1, belly: 0, long: false, print: null, adult: false
-    }, o);
+    this.o = o = { ...DEFAULTS, ...o };
     const H = o.height;
     this.H = H;
     const J = this.J = Object.fromEntries(Object.entries(JOINT).map(([k, v]) => [k, v * H]));
@@ -65,6 +86,13 @@ export class Humanoid {
   }
 
   surface(k) { return this.geo[k] || (this.geo[k] = buildBody(this.o, k === 0)); }
+  // other clothes on the same body
+  wear(o) {
+    this.o = { ...DEFAULTS, ...o };
+    for (const g of this.geo) if (g) g.dispose();
+    this.geo = [null, null]; this.lod = 1;
+    this.mesh.geometry = this.surface(1);
+  }
   // `mayBuild` false: keep the light surface for now if the full one is not made yet.
   // Returns true if it had to be made.
   setFar(far, mayBuild = true) {
@@ -287,22 +315,11 @@ export function npcLook(kind, R, dayOfWeek = 0) {
   const base = { female, skin: R.pick(skins), hair: R.pick(['#111', '#1a1410', '#20160f', '#2a1d12']), build: R.range(0.92, 1.1) };
   const t = kind.type;
   if (t === 'student') {
-    const junior = kind.junior ?? R() < 0.5;
-    const shirtWhite = '#f4f5f2';
-    const pe = kind.pe;
-    if (female) {
-      return {
-        ...base, height: R.range(1.5, 1.66), hairStyle: R.pick(['bob', 'bob', 'pony', 'long']), ...(pe ? PE_SHIRT : {}), shirt: pe ? PE_SHIRT.shirt : shirtWhite,
-        shirtStyle: pe ? 'polo' : 'short', skirt: pe ? null : (junior ? '#1d2c6e' : '#24346e'), pants: pe ? '#1f2f6b' : '#24346e', pantsStyle: 'long',
-        tie: pe ? null : '#1d2c6e', shoes: pe ? '#f4f4f4' : '#1a1a1a', socks: '#f2f2f2', belt: null, bow: R.chance(0.3) ? '#1338a8' : null, glasses: R.chance(0.15)
-      };
-    }
-    return {
-      ...base, height: R.range(1.55, 1.78), hairStyle: R.pick(['short', 'crew', 'spiky', 'short']),
-      ...(pe ? PE_SHIRT : {}), shirt: pe ? PE_SHIRT.shirt : shirtWhite, shirtStyle: pe ? 'polo' : 'short',
-      pants: pe ? '#1f2f6b' : (junior ? '#22305c' : '#1f2747'), pantsStyle: pe ? 'long' : (junior ? 'shorts' : 'long'),
-      shoes: pe ? '#f4f4f4' : '#1a1a1a', glasses: R.chance(0.12)
-    };
+    if (kind.junior == null) R(); // (keeps everybody's looks as they were)
+    const look = { ...base, height: female ? R.range(1.5, 1.66) : R.range(1.55, 1.78), hairStyle: R.pick(female ? ['bob', 'bob', 'pony', 'long'] : ['short', 'crew', 'spiky', 'short']) };
+    if (female) look.bow = R.chance(0.3) ? '#1338a8' : null;
+    look.glasses = R.chance(female ? 0.15 : 0.12);
+    return dressed(look, kind.wear || 'uniform');
   }
   base.adult = true;
   if (t === 'teacher') {

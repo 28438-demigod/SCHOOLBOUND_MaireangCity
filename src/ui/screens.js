@@ -78,7 +78,7 @@ export function showTitle(root, { hasSave, onNew, onContinue }) {
 }
 
 export function showCreator(root, onDone) {
-  const look = { name: '', outfit: 'white', pants: 'long', skin: 'tan', hair: 'spiky', glasses: false };
+  const look = { name: '', outfit: 'white', skin: 'tan', hair: 'spiky', glasses: false };
   const s = el('div', 'screen');
   s.id = 'creator';
   const wrap = el('div', 'creator-wrap');
@@ -86,10 +86,8 @@ export function showCreator(root, onDone) {
   const form = el('div', 'panel creator-form');
   form.innerHTML = `<div class="creator-scroll"><h2>สร้างตัวละคร</h2>
     <div class="field"><label>ชื่อเล่น (แสดงในเกม)</label><input type="text" id="cr-name" maxlength="16" placeholder="เช่น บ่าวเก่ง" autocomplete="off"></div>
-    <div class="field"><label>เสื้อ</label><div class="choices" data-k="outfit">
-      <button class="choice" data-v="white">เสื้อนักเรียน</button><button class="choice" data-v="pe">เสื้อพละ (ฟ้า-เหลือง)</button></div></div>
-    <div class="field"><label>กางเกง</label><div class="choices" data-k="pants">
-      <button class="choice" data-v="long">ขายาว</button><button class="choice" data-v="shorts">ขาสั้น</button></div></div>
+    <div class="field"><label>ชุด</label><div class="choices" data-k="outfit">
+      <button class="choice" data-v="white">ชุดนักเรียน</button><button class="choice" data-v="pe">ชุดพละ</button></div></div>
     <div class="field"><label>สีผิว</label><div class="choices" data-k="skin">
       ${Object.entries(SKIN).map(([k, c]) => `<button class="choice swatch" data-v="${k}" style="background:${c}" title="${k}"></button>`).join('')}</div></div>
     <div class="field"><label>ทรงผม</label><div class="choices" data-k="hair">

@@ -12,7 +12,7 @@ export function newState(look = {}) {
     version: 1,
     created: Date.now(),
     name: look.name || 'นักเรียนใหม่',
-    look: Object.assign({ outfit: 'white', pants: 'long', skin: 'tan', hair: 'spiky' }, look),
+    look: Object.assign({ outfit: 'white', skin: 'tan', hair: 'spiky' }, look),
     money: 120,
     day: 0,
     minute: 435,
@@ -23,7 +23,7 @@ export function newState(look = {}) {
     stats: { distance: 0, sprint: 0, bikeDist: 0, shoves: 0, busted: 0, fainted: 0, foodEaten: 0, litter: 0, goals: 0, hoops: 0, playSeconds: 0 },
     missions: { done: [], best: {} },
     inventory: {},
-    outfitsOwned: ['white', 'whiteShorts', 'pe'],
+    outfitsOwned: ['white', 'pe'],
     collectibles: [],
     fitness: 0, // training runs with ไข่โอ้ต: faster and longer sprints
     tutorialDone: false,
@@ -51,9 +51,9 @@ export function loadGame() {
   try {
     const s = JSON.parse(readSave());
     if (!s || s.version !== 1) return null;
-    // the light purple shirt is gone: older saves wear the PE shirt instead
-    if (s.look && s.look.outfit === 'lavender') s.look.outfit = 'pe';
-    if (s.outfitsOwned) s.outfitsOwned = s.outfitsOwned.filter((o) => o !== 'lavender');
+    // clothes that are gone from older saves: one uniform for every year, the green activity shirt is a house shirt
+    if (s.look) s.look.outfit = { lavender: 'pe', whiteShorts: 'white', activity: 'houseGreen' }[s.look.outfit] || s.look.outfit;
+    if (s.outfitsOwned) s.outfitsOwned = [...new Set(s.outfitsOwned.map((o) => (o === 'activity' ? 'house' : o)))].filter((o) => o !== 'lavender' && o !== 'whiteShorts');
     const base = newState(s.look);
     return Object.assign(base, s, { stats: Object.assign(base.stats, s.stats || {}), missions: Object.assign(base.missions, s.missions || {}) });
   } catch (_) { return null; }

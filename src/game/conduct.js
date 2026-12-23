@@ -93,7 +93,7 @@ export class Conduct {
     const min = clock.minute;
     // walking out of the gate during school hours: somebody calls after you
     const inside = this.inCampus(pos.x, pos.z);
-    const excused = (k) => !!(G.missions && G.missions.excused && G.missions.excused(k));
+    const excused = (k) => !!(G.missions && G.missions.excused && G.missions.excused(k)) || (k === 'skip' && !!G.npcs.follower); // (or out with a teacher)
     if (!inside && this.wasInside && clock.isSchoolTime() && !clock.weekend && !excused('escape')) {
       const w = G.npcs.witnesses(pos.x, pos.y, pos.z);
       if (w.length) w[0].say('ยังไม่เลิกเรียนนะ กลับเข้ามาก่อน!');

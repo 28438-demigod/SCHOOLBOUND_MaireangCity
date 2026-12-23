@@ -10,10 +10,9 @@ export const EYE = 1.60;
 
 export function playerLookOpts(look = {}) {
   const o = OUTFITS[look.outfit] || OUTFITS.white;
-  const uniform = look.outfit === 'pe' || look.outfit === 'white';
   return {
     height: PLAYER_HEIGHT, face: 1, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
-    ...o, pantsStyle: uniform ? (look.pants === 'shorts' ? 'shorts' : 'long') : o.pantsStyle, build: 1.0, glasses: !!look.glasses
+    ...o, build: 1.0, glasses: !!look.glasses
   };
 }
 
@@ -438,6 +437,7 @@ export class Player {
       const c = G.cutCam;
       cam.position.lerp(tmpV.set(c.pos[0], c.pos[1], c.pos[2]), c.snap ? 1 : 1 - Math.exp(-3 * dt));
       cam.lookAt(c.look[0], c.look[1], c.look[2]);
+      if (c.shift) cam.setViewOffset(innerWidth, innerHeight, c.shift(), 0, innerWidth, innerHeight); // (makes room for a menu at the side)
       c.snap = false;
       return;
     }

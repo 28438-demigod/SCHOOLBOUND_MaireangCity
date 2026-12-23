@@ -49,7 +49,7 @@ export class Touch {
     addEventListener('touchend', (e) => {
       for (const tt of e.changedTouches) {
         const s0 = taps.get(tt.identifier); taps.delete(tt.identifier);
-        if (s0 && performance.now() - s0[2] < 280 && Math.hypot(tt.clientX - s0[0], tt.clientY - s0[1]) < 14 && !e.target.closest('.tc-btn,.modal-layer *')) G.skipDialog = true;
+        if (s0 && performance.now() - s0[2] < 280 && Math.hypot(tt.clientX - s0[0], tt.clientY - s0[1]) < 14 && !e.target.closest('.tc-btn,.talk,.modal-layer *')) G.skipDialog = true;
       }
     }, { passive: true });
     const endJoy = (e) => {

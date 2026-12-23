@@ -52,8 +52,9 @@ export class UI {
   }
 
   // ------------------------------------------------------- list menu --
-  menu({ title, sub = '', items, onClose, footer = '', name = 'menu', start = 0, onFocus = null }) {
-    const node = el('div', 'menu');
+  // `ok`: a narrow menu at the side for trying things on, with a button of that name to confirm
+  menu({ title, sub = '', items, onClose, footer = '', name = 'menu', start = 0, onFocus = null, ok = '' }) {
+    const node = el('div', 'menu' + (ok ? ' side' : ''));
     node.appendChild(el('div', 'mhead', title));
     if (sub) node.appendChild(el('div', 'msub', sub));
     const list = el('div', 'mlist');
@@ -61,9 +62,10 @@ export class UI {
     node.append(list, desc);
     node.appendChild(el('div', 'mfoot', footer || (G.touch ? 'แตะเพื่อเลือก · แตะซ้ำเพื่อยืนยัน' : '<kbd>↑</kbd><kbd>↓</kbd> เลือก · <kbd>Enter</kbd> ยืนยัน · <kbd>Backspace</kbd> ออก')));
     const closeBtn = el('button', 'btn small', 'ปิด');
-    closeBtn.style.margin = '6px 16px 12px';
+    let okBtn = null;
+    if (ok) { okBtn = el('button', 'btn small primary', ok); okBtn.onclick = () => activate(); } else closeBtn.style.margin = '6px 16px 12px';
     closeBtn.onclick = () => { G.audio.back(); this.close(); };
-    node.appendChild(closeBtn);
+    if (ok) { const row = el('div', 'mbtns'); row.append(okBtn, closeBtn); node.appendChild(row); } else node.appendChild(closeBtn);
     let sel = start, seen = start;
     const rows = items.map((it, i) => {
       const r = el('div', 'mitem' + (it.disabled ? ' dis' : ''), `<span>${it.label}</span>${it.price != null ? `<span class="price">${it.price === 0 ? 'ฟรี' : fmtMoney(it.price)}</span>` : it.right ? `<span class="price">${it.right}</span>` : ''}`);
@@ -73,7 +75,9 @@ export class UI {
     });
     const render = () => {
       rows.forEach((r, i) => r.classList.toggle('sel', i === sel));
-      desc.innerHTML = items[sel] ? (items[sel].desc || '') : '';
+      const it = items[sel];
+      desc.innerHTML = it ? (it.desc || '') : '';
+      if (okBtn && it) { okBtn.textContent = it.disabled ? 'เงินไม่พอ' : it.price ? 'ซื้อ ' + fmtMoney(it.price) : ok; okBtn.classList.toggle('dim', !!it.disabled); }
       rows[sel] && rows[sel].scrollIntoView({ block: 'nearest' });
       if (onFocus && sel !== seen) onFocus(items[sel]);
       seen = sel;
@@ -212,7 +216,7 @@ export class UI {
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่งเร็ว · <kbd>Space</kbd> กระโดด / ปีนข้าม / เบรกมือ · <kbd>C</kbd> ย่อตัว<br>
       <kbd>เมาส์</kbd> หันกล้อง · <kbd>คลิกซ้าย</kbd>/<kbd>R</kbd> ต่อย (ต่อย-ต่อย-เตะ คนล้มอยู่ = กระทืบ) / เตะบอล · <kbd>E</kbd> คุย/ซื้อ/นั่ง/ใช้ของ<br>
       <kbd>F</kbd> ขึ้น/ลงรถ · <kbd>H</kbd> บีบแตร · <kbd>V</kbd> สลับบุคคลที่ 1/3 · <kbd>B</kbd> มองข้างหน้าตอนขับรถ · <kbd>ล้อเมาส์</kbd> ระยะกล้อง<br>
-      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด<br>
+      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด · <kbd>1</kbd><kbd>2</kbd> เลือกคำพูดกับครู<br>
       รองรับจอยเกม (Gamepad) ด้วย</div>`;
     this.panel(html + `
       <h3>เป้าหมาย</h3>

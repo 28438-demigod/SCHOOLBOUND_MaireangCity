@@ -20,6 +20,7 @@ import { Dogs } from './entities/dogs.js';
 import { Clock } from './game/clock.js';
 import { Conduct } from './game/conduct.js';
 import { Missions } from './game/missions.js';
+import { Talk } from './game/talk.js';
 import { Activities } from './game/activities.js';
 import { Sports } from './game/sports.js';
 import { Interactions } from './game/interact.js';
@@ -133,6 +134,7 @@ async function boot() {
   G.sports = new Sports(scene);
   G.activities = new Activities(scene);
   G.hud = new HUD(uiRoot);
+  G.talk = new Talk(uiRoot);
   G.hud.setVisible(false);
   loading.set(0.8, 'กำลังเตรียมกราฟิก...');
   await nextFrame();
@@ -340,6 +342,7 @@ function loop(now) {
     G.sports.update(dt);
     G.conduct.update(dt);
     G.interact.update(dt);
+    G.talk.update(dt);
     G.missions.update(dt);
     G.activities.update(dt);
     G.state.stats.playSeconds += dt;
