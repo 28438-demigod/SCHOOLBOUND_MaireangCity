@@ -170,7 +170,7 @@ export class HUD {
     for (const n of list) {
       if (used >= 4) break;
       const d = n.pos.distanceTo(cam.position);
-      if (d > 20) continue;
+      if (d > (n.def.loud ? 32 : 20)) continue;
       proj.set(n.pos.x, n.pos.y + n.model.H + 0.35, n.pos.z).project(cam);
       if (proj.z > 1 || Math.abs(proj.x) > 1.1 || Math.abs(proj.y) > 1.1) continue;
       let b = this.bubblePool[used];
@@ -178,7 +178,7 @@ export class HUD {
       const html = `<b>${n.name}</b>${n.speech.text}`;
       if (b._h !== html) { b.innerHTML = html; b._h = html; }
       b.style.display = '';
-      b.style.transform = `translate(${(proj.x * 0.5 + 0.5) * W}px, ${(-proj.y * 0.5 + 0.5) * H}px) translate(-50%, -100%) scale(${clamp(8 / d, 0.65, 1.1)})`;
+      b.style.transform = `translate(${(proj.x * 0.5 + 0.5) * W}px, ${(-proj.y * 0.5 + 0.5) * H}px) translate(-50%, -100%) scale(${clamp(8 / d, 0.65, 1.1) * (n.def.loud ? 1.25 : 1)})`;
       used++;
     }
     for (let i = used; i < this.bubblePool.length; i++) this.bubblePool[i].style.display = 'none';

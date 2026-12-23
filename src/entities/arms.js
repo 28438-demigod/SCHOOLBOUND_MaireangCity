@@ -59,10 +59,22 @@ const PARTS = {
 };
 // Not weapons: what some pupils carry about. In the hand: a plastic glass of ชาเย็น, a pair
 // of drumsticks. On a strap (origin: the middle of the thing, +z away from the body): a
-// guitar, its neck up along +y; a marching drum; a small speaker.
+// guitar, its neck up along +y (or an electric one, or a bass); a marching drum; a small speaker.
 const turn = (g, z, x = 0, y = 0, dz = 0) => { g.rotateZ(z); g.translate(x, y, dz); return g; };
 const tube = (color, y0, y1, r0, r1, seg = 14, open = false) => { const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg, 1, open); g.translate(0, (y0 + y1) / 2, 0); return paint(g, color); };
+const flat = (color, r, y, d, z, sx = 1, x = 0) => { const g = new THREE.CylinderGeometry(r, r, d, 22); g.rotateX(Math.PI / 2); g.scale(sx, 1, 1); g.translate(x, y, z); return paint(g, color); };
+// an electric one: a thin body with two horns; `long`: how much longer the neck is
+const plugged = (color, guard, long, strings) => {
+  const p = [flat(color, 0.15, -0.21, 0.045, 0, 1.05), flat(color, 0.112, -0.06, 0.045, 0, 1.16), flat(guard, 0.1, -0.13, 0.004, 0.024, 0.92, -0.02)];
+  for (const s of [1, -1]) p.push(turn(box(color, 0, 0, 0, 0.055, 0.12, 0.044), s * 0.42, s * 0.1, 0.045 - (s < 0 ? 0.015 : 0)));
+  for (const y of [-0.07, -0.17]) p.push(box('#101114', 0, y, 0.029, 0.085, 0.03, 0.012));
+  p.push(box('#c9ccd0', 0, -0.255, 0.028, 0.08, 0.028, 0.012), box('#c99a5c', 0, 0.24 + long / 2, 0.012, 0.046, 0.5 + long, 0.024), box('#2a1810', 0, 0.23 + long / 2, 0.026, 0.044, 0.52 + long, 0.006), box(color, 0.006, 0.55 + long, 0.01, 0.066, 0.14, 0.018));
+  for (let i = 0; i < strings; i++) { const x = (i - (strings - 1) / 2) * 0.011; p.push(box('#e8e4da', x, 0.12 + long / 2, 0.036, 0.0018, 0.76 + long, 0.0018), box('#c9ccd0', 0.05, 0.505 + long + i * 0.095 / strings, 0.012, 0.026, 0.011, 0.011)); }
+  return p;
+};
 Object.assign(PARTS, {
+  bass: () => plugged('#a8202c', '#17181b', 0.13, 4),
+  electric: () => plugged('#2a62b8', '#f1efe8', 0, 6),
   tea: () => [rod('#e08a3c', -0.045, 0.058, 0.026, 0.034, 0, 0, 14), rod('#f3e3d0', 0.058, 0.068, 0.0345, 0.035, 0, 0, 14), rod('#ffffff', 0.068, 0.071, 0.037, 0.037, 0, 0, 14), rod('#d8262e', 0.06, 0.15, 0.0035, 0.0035, 0.012, 0.004, 6)],
   // hanging from the fingers (-y: down): a thin black school bag, and a portable loudspeaker
   bag: () => {
@@ -82,7 +94,6 @@ Object.assign(PARTS, {
   },
   sticks: () => [rod('#d9b27a', -0.1, 0.28, 0.0065, 0.005, -0.008), rod('#d9b27a', -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)],
   guitar: () => {
-    const flat = (color, r, y, d, z, sx = 1) => { const g = new THREE.CylinderGeometry(r, r, d, 22); g.rotateX(Math.PI / 2); g.scale(sx, 1, 1); g.translate(0, y, z); return paint(g, color); };
     const p = [];
     for (const [r, y, sx] of [[0.17, -0.2, 1.08], [0.128, 0.02, 1.04], [0.13, -0.09, 0.98]]) p.push(flat('#7a4420', r, y, 0.085, 0, sx), flat('#d9a45c', r * 0.97, y, 0.006, 0.044, sx));
     p.push(flat('#1b120c', 0.046, -0.04, 0.003, 0.0485), box('#3a2114', 0, -0.23, 0.05, 0.13, 0.022, 0.01), box('#3a2114', 0, 0.3, 0.035, 0.046, 0.46, 0.024), box('#1c1410', 0, 0.23, 0.051, 0.044, 0.58, 0.006), box('#3a2114', 0, 0.585, 0.03, 0.066, 0.13, 0.018));

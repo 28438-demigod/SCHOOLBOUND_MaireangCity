@@ -138,7 +138,7 @@ export class Humanoid {
   stow(strum, drum, sit) {
     const g = this.gear; if (this.bare) { g.visible = false; return; }
     const H = this.H, k = this.o.gear === 'drum' ? 0 : strum, J = this.J, y = (v) => v * H - J.waist, deep = (this.o.belly || 0) * 0.02 + (this.o.build - 1) * 0.05;
-    if (this.o.gear === 'guitar') {
+    if (['guitar', 'bass', 'electric'].includes(this.o.gear)) {
       g.visible = (sit < 0.5 || k > 0.5) && this.blend.fall < 0.3;
       if (k > 0.5) { g.position.set(-0.05 * H, y(0.635), (0.105 + deep) * H); g.rotation.set(-0.12, 0, -1.22); } else { g.position.set(-0.01 * H, y(0.66), -(0.1 + deep * 0.6) * H); g.rotation.set(0, Math.PI, 0.34); }
     } else if (this.o.gear === 'drum') { g.visible = drum > 0.5 && sit < 0.5; g.position.set(0, y(0.585), (0.175 + deep) * H); g.rotation.set(0.14, 0, 0); } else { g.visible = sit < 0.5; g.position.set(0.112 * H, y(0.56), 0.02 * H); g.rotation.set(0, Math.PI / 2, 0); }
