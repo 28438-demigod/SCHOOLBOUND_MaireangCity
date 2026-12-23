@@ -49,6 +49,7 @@ const LINE = CAST.filter((o) => o.type === 'discipline' || (o.type === 'teacher'
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 const LIFE = 10; // punches, kicks and stamps somebody takes before they stay down for the day
 export const PLAYER_CLASS = 6;
+const OWN_CLASSES = [PLAYER_CLASS, 9]; // ม.4/1 and ม.5/2
 export const PLAYER_SEAT = 7;
 
 const HANGOUTS = [
@@ -148,18 +149,17 @@ export class NPCs {
   spawnAll() {
     const R = this.R;
     const world = G.world;
-    // ---- students: 5 per class, 9 in the player's class
+    // ---- students: 5 per class; in ม.4/1 and ม.5/2 only the pupils of the council's list (cast.js) (user)
     let mi = 0, fi = 0; dealAgain();
     let dens = 0, gyms = 0, hoopers = 0;
     const rm = (id) => world.rooms.get(id), tables = [];
     for (let i = 0; i < 8; i++) { if (i < 6) tables.push([rm('smallsalas'), [15, 0, 13, 2, 14, 3][i]]); tables.push([rm('b2-under2'), [9, 13, 10, 15, 11, 12, 14, 8][i]]); } // (the tables of the ม.5/2 gangs left free, and those of ม.4/1)
-    const own41 = [['b2-under1', 4], ['b2-under1', 5], ['b2-under2', 4], ['b2-under1', 6], ['b2-under2', 5], ['b2-under2', 6], ['smallsalas', 8], ['smallsalas', 9], ['b2-under1', 7]];
     const crowd = new Map(), nst = world.rooms.get('canteen').stalls.length, queue = Array(nst).fill(0); // (at the canteen's stalls)
     let eaters = 0;
     const lineEnd = []; // how far back each class stands at assembly
     CLASSES.forEach((cls, ci) => {
       const n = ci === PLAYER_CLASS ? 9 : 5;
-      let lineK = 0;
+      let lineK = lineEnd[ci] = 0;
       for (let k = 0; k < n; k++) {
         // the eight who sit eating บ๊วยจอมพลัง behind the toilet beside the gym all day are
         // boys, and so (see footballGoal) are the ones who play football (user)
@@ -167,10 +167,12 @@ export class NPCs {
         const female = R() < 0.5 && !den;
         const name = female ? NAMES_F[fi++ % NAMES_F.length] : NAMES_M[mi++ % NAMES_M.length];
         const look = pupilLook(npcLook({ type: 'student', female, junior: ci < 6 }, R), ci < 6);
+        // nobody is made up for these two classes; the dice are thrown for them all the same,
+        // so that everybody else keeps the looks and the places they had
+        if (OWN_CLASSES.includes(ci)) { for (let i = ci === PLAYER_CLASS ? 10 : 11; i > 0; i--) R(); continue; }
         const def = { id: `s${ci}_${k}`, type: 'student', name, cls: ci, look, over: pupilOver(look), k, title: cls, dressK: ci + k };
         const npc = this.add(def, R);
         npc.seatIdx = k * 7 + ci * 3; // in any classroom (7: no two of a class in one seat)
-        if (ci === PLAYER_CLASS) npc.ownSeat = this.seatIndexFor(world.rooms.get('m41'), ci, k);
         npc.arrive = 410 + R() * 52;
         npc.stays = R() < (female ? 0.3 : 0.6);
         npc.leave = npc.stays ? 1000 + R() * 40 : 922 + R() * 25;
@@ -179,17 +181,15 @@ export class NPCs {
         // everyone gets a place of their own in the circle of friends and in the line
         npc.hangI = crowd.get(npc.hang) || 0; crowd.set(npc.hang, npc.hangI + 1);
         if (k % 3 === 0) npc.hoopI = hoopers++;
-        lineK += 1 + (ci !== PLAYER_CLASS && R() < 0.4 ? 1 : 0);
+        lineK += 1 + (R() < 0.4 ? 1 : 0);
         npc.lineK = lineEnd[ci] = lineK;
         npc.lunchSeat = Math.floor(R() * 1000);
         npc.lunchStay = R() < 0.65;
-        if (ci === PLAYER_CLASS) { npc.lounge = true; npc.lunchStay = false; }
         if (npc.lunchStay) { npc.stallK = eaters++ % nst; npc.stallI = queue[npc.stallK]++; }
         npc.breakOut = R() < 0.4;
         if (den) npc.den = ++dens;
-        else if (npc.lounge) npc.table = [rm(own41[k][0]), own41[k][1]];
         // four more boys join them there at breaks
-        else if (!female && ci !== PLAYER_CLASS && k === 2 && gyms < 4) { npc.gymWc = ++gyms; npc.breakOut = true; npc.lunchStay = false; }
+        else if (!female && k === 2 && gyms < 4) { npc.gymWc = ++gyms; npc.breakOut = true; npc.lunchStay = false; }
         // some have their usual seats in the little salas and at the tables under the white building
         else if (npc.breakOut && tables.length) npc.table = tables.shift();
       }

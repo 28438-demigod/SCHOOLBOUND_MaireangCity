@@ -20,13 +20,13 @@ const initial = (name) => [...name.replace(/^[เแโใไ]/, '')][0];
 export class Friends {
   constructor() { this.track = null; }
   has(n) { return G.state.ig.includes(n.id); }
-  get full() { return G.state.ig.length >= MOST; }
+  get full() { return this.list.length >= MOST; } // (an old save may still name somebody who is no longer in the game)
   add(n) {
     if (this.has(n) || this.full) return;
     G.state.ig.push(n.id);
     saveGame(G.state);
     G.audio.phone();
-    G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว (${G.state.ig.length}/${MOST}) <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
+    G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว (${this.list.length}/${MOST}) <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
   }
   fav(n) { return G.state.igFav.includes(n.id); }
   // the favourites first, the one added last at the top
@@ -45,10 +45,11 @@ export class Friends {
 
   // ---- how they are just now
   away(n) { return !n.present || (n.goal && n.goal.type === 'hide'); }
+  inLesson(n) { return n.state === 'sit' && G.clock.inClass() && (n.goalKey || '').startsWith('seat:'); } // (not at the tables outside)
   status(n) {
     if (n.out) return ['⚫', 'พักรักษาตัวอยู่'];
     if (this.away(n)) return ['⚪', 'ไม่ได้อยู่ที่โรงเรียน'];
-    return n.state === 'sit' && G.clock.inClass() ? ['🟠', 'กำลังเรียน'] : ['🟢', 'ออนไลน์'];
+    return this.inLesson(n) ? ['🟠', 'กำลังเรียน'] : ['🟢', 'ออนไลน์'];
   }
   // why they do not pick up, if they do not
   silent(n) {
@@ -71,7 +72,7 @@ export class Friends {
     const at = this.placeName(n.pos.x, n.pos.y, n.pos.z);
     this.track = { n, until: G.time + 60 };
     G.hud.waypoint = { x: n.pos.x, z: n.pos.z, y: n.pos.y }; G.hud.routeT = 0;
-    return n.state === 'sit' && G.clock.inClass() ? `เรียนอยู่ที่${at} กระซิบอยู่เนี่ย` : pick([`อยู่${at}`, `ตอนนี้อยู่${at}`, `อยู่${at} มาหาได้เลย`]);
+    return this.inLesson(n) ? `เรียนอยู่ที่${at} กระซิบอยู่เนี่ย` : pick([`อยู่${at}`, `ตอนนี้อยู่${at}`, `อยู่${at} มาหาได้เลย`]);
   }
 
   // why they will not come to the ring just now

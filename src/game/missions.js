@@ -453,7 +453,7 @@ async function tutorial(c) {
 
 async function lunchMission(c) {
   const p = G.player;
-  const friend = c.bring('s6_0', CP.canteen.x + 8.6, -2.1, CP.canteen.z - 1.6, Math.PI / 2);
+  const friend = c.bring('thee', CP.canteen.x + 8.6, -2.1, CP.canteen.z - 1.6, Math.PI / 2);
   friend.name = friend.def.name;
   c.control(false);
   c.faceEachOther(friend);
@@ -574,7 +574,7 @@ async function recycleMission(c) {
 
 async function snackMission(c) {
   const room = G.world.rooms.get('m41');
-  const friend = G.npcs.list.find((n) => n.def.cls === PLAYER_CLASS && n.def.look.female) || c.npc('s6_1');
+  const friend = G.npcs.list.find((n) => n.def.cls === PLAYER_CLASS && n.def.look.female) || c.npc('tonkhao');
   c.bring(friend.id, room.center[0] + 1, room.center[1], room.center[2] + 1, null);
   c.control(false);
   c.faceEachOther(friend);
@@ -675,7 +675,7 @@ async function penaltyMission(c) {
 
 async function hoopsMission(c) {
   const sports = G.sports, b = sports.basket;
-  const friend = c.bring('s6_2', CP.hoopCourt.x - 7.5, 0.05, CP.hoopCourt.z + 2, Math.PI / 2);
+  const friend = c.bring('dan', CP.hoopCourt.x - 7.5, 0.05, CP.hoopCourt.z + 2, Math.PI / 2);
   c.control(false);
   c.faceEachOther(friend);
   await c.talk([
