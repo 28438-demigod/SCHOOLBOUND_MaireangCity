@@ -3,7 +3,7 @@
 // Origin ≈ 8.45553 N, 99.47645 E (middle of the concrete assembly plaza).
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { rng, localToWorld } from '../core/util.js';
+import { rng, localToWorld, clamp } from '../core/util.js';
 import { Batcher, M, setTerrainTexture, polyGeo, ribbonGeo, stadiumPoints, stadiumRingGeo, loopLineGeo } from './builder.js';
 import { NavGraph } from './nav.js';
 import { T, normalOf } from './textures.js';
@@ -277,14 +277,18 @@ export function buildCampus(scene) {
   world.map.polys.push({ pts: trackInner, color: '#5f9a45' });
   world.spots.trackOuter = trackOuter; world.spots.trackInner = trackInner;
   // track nav ring
-  const ringNodes = [];
-  for (let i = 0; i < 12; i++) {
-    const pts = stadiumPoints(tk.L, (tk.r0 + tk.r1) / 2, 6);
-    const p = pts[Math.floor(i * pts.length / 12)];
-    const [x, z] = localToWorld(tk.x, tk.z, tk.rot, p[0], p[1]);
-    ringNodes.push(nav.add(x, 0, z, 'track' + i, 'path'));
-  }
-  nav.chain([...ringNodes, ringNodes[0]]);
+  // (twelve of them have names; the ones between keep the runners in their lane round the bends)
+  const ringNodes = [], round = [], bend = 12, named = Array.from({ length: 12 }, (_, i) => { const q = Math.floor(i * 14 / 12); return (q > 6 ? bend + 1 : 0) + (q % 7) * 2; });
+  stadiumPoints(tk.L, (tk.r0 + tk.r1) / 2, bend).forEach((p, k) => {
+    const [x, z] = localToWorld(tk.x, tk.z, tk.rot, p[0], p[1]), i = named.indexOf(k), id = nav.add(x, 0, z, i < 0 ? null : 'track' + i, 'path');
+    round.push(id); if (i >= 0) ringNodes[i] = id;
+  });
+  nav.chain([...round, round[0]]);
+  // which way is outwards from the middle of the field, for keeping to another lane
+  world.spots.trackOut = (x, z) => {
+    const c = Math.cos(tk.rot), s = Math.sin(tk.rot), u = clamp((x - tk.x) * c - (z - tk.z) * s, -tk.L / 2, tk.L / 2), dx = x - tk.x - u * c, dz = z - tk.z + u * s, l = Math.hypot(dx, dz) || 1;
+    return [dx / l, dz / l];
+  };
   const fc = nav.add(world.spots.fieldCenter[0], 0, world.spots.fieldCenter[2], 'field', 'path');
   nav.link(fc, ringNodes[3]); nav.link(fc, ringNodes[9]);
   // The field sits ~2.5 m below the buildings (user photos): concrete terraces

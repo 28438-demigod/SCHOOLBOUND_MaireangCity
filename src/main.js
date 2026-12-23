@@ -5,7 +5,7 @@ import { G } from './core/game.js';
 import { Physics } from './core/physics.js';
 import { Input } from './core/input.js';
 import { Audio } from './core/audio.js';
-import { isTouch, clamp, lerp } from './core/util.js';
+import { isTouch, clamp, lerp, damp, dampAngle } from './core/util.js';
 import { setAniso } from './world/textures.js';
 import { setMaterialTier } from './world/builder.js';
 import { Render } from './core/render.js';
@@ -217,7 +217,7 @@ function title() {
 function creator() {
   G.mode = 'creator';
   if (G.touch && G.settings.fullscreen !== false) requestFullscreenLandscape(); // called from the menu tap
-  G.creatorSpin = true;
+  G.creatorSpin = true; G.creatorClose = 0; G.creatorHead = false;
   G.player.spawn(-8, 0, -18, Math.PI / 2); // on the plaza, the morning sun on the face
   G.player.mode = 'tp';
   G.clock.minute = 540;
@@ -328,7 +328,10 @@ function loop(now) {
   }
   if (G.mode === 'creator') {
     const p = G.player;
-    if (G.creatorSpin) p.heading += dt * 0.5;
+    // choosing a face, hair or glasses: up to the head, which turns a little from side to side
+    const near = G.creatorClose = damp(G.creatorClose, G.creatorHead ? 1 : 0, 6, dt);
+    if (G.creatorSpin && G.creatorHead) p.heading = dampAngle(p.heading, Math.PI / 2 + Math.sin(G.time * 0.9) * 0.55, 5, dt);
+    else if (G.creatorSpin) p.heading += dt * 0.5;
     p.model.update(dt, 0);
     p.model.mesh.position.copy(p.pos);
     p.model.mesh.rotation.y = p.heading;
@@ -336,8 +339,8 @@ function loop(now) {
     // the whole figure, at the ground's real height, in the middle of the part the form leaves free
     const pv = document.querySelector('.creator-preview'), r = pv && pv.getBoundingClientRect();
     cam.fov = 28;
-    cam.position.set(p.pos.x + 4.3, p.pos.y + 1.0, p.pos.z);
-    cam.lookAt(p.pos.x, p.pos.y + 0.9, p.pos.z);
+    cam.position.set(p.pos.x + lerp(4.3, 1.5, near), p.pos.y + lerp(1.0, 1.55, near), p.pos.z);
+    cam.lookAt(p.pos.x, p.pos.y + lerp(0.9, 1.52, near), p.pos.z);
     cam.setViewOffset(innerWidth, innerHeight, r ? innerWidth / 2 - (r.left + r.width / 2) : 0, 0, innerWidth, innerHeight);
     G.sky.update(dt, G.clock.minute, cam.position);
     G.render.render(dt, G.time);

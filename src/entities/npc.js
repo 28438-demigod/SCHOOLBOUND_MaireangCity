@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
 import { Humanoid, dressed, npcLook, SKIN } from './humanoid.js';
+import { dealAgain, pupilLook, pupilOver } from './looks.js';
 import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, NOI, ROAMERS, SELLERS, FORCES } from './cast.js';
 
@@ -148,7 +149,7 @@ export class NPCs {
     const R = this.R;
     const world = G.world;
     // ---- students: 5 per class, 9 in the player's class
-    let mi = 0, fi = 0;
+    let mi = 0, fi = 0; dealAgain();
     let dens = 0, gyms = 0, hoopers = 0;
     const rm = (id) => world.rooms.get(id), tables = [];
     for (let i = 0; i < 9; i++) tables.push([rm('smallsalas'), (i * 5) % 16], [rm(i % 2 ? 'b2-under1' : 'b2-under2'), (i * 5) % 16]);
@@ -163,8 +164,8 @@ export class NPCs {
         const den = ci % 3 !== 0 && k === 4;
         const female = R() < 0.5 && !den;
         const name = female ? NAMES_F[fi++ % NAMES_F.length] : NAMES_M[mi++ % NAMES_M.length];
-        const look = npcLook({ type: 'student', female, junior: ci < 6 }, R);
-        const def = { id: `s${ci}_${k}`, type: 'student', name, cls: ci, look, k, title: cls, dressK: ci + k };
+        const look = pupilLook(npcLook({ type: 'student', female, junior: ci < 6 }, R), ci < 6);
+        const def = { id: `s${ci}_${k}`, type: 'student', name, cls: ci, look, over: pupilOver(look), k, title: cls, dressK: ci + k };
         const npc = this.add(def, R);
         npc.seatIdx = k * 7 + ci * 3; // in any classroom (7: no two of a class in one seat)
         if (ci === PLAYER_CLASS) npc.ownSeat = this.seatIndexFor(world.rooms.get('m41'), ci, k);
@@ -236,16 +237,17 @@ export class NPCs {
   // Half the pupils come in PE clothes and half in uniform, taking turns by the day; on
   // Thursdays ม.ต้น are all scouts and guides.
   wearOf(def) { const c = G.clock; return c.dow === 3 && def.cls < 6 ? 'scout' : (def.dressK + c.day) % 2 ? 'pe' : 'uniform'; }
+  wearing(def, k) { return { ...dressed(def.look, k), ...(k === 'scout' ? {} : def.over) }; }
   dress(n) {
     const k = this.wearOf(n.def);
     if (k === n.wears) return;
-    n.wears = k; n.def.look = { ...dressed(n.def.look, k), ...n.def.over };
+    n.wears = k; n.def.look = this.wearing(n.def, k);
     n.model.wear(n.def.look);
   }
 
   add(def, R) {
     const wears = def.dressK != null ? this.wearOf(def) : null;
-    if (wears) def = { ...def, look: { ...dressed(def.look, wears), ...def.over } };
+    if (wears) def = { ...def, look: this.wearing(def, wears) };
     const n = new NPC(this, def, R);
     n.wears = wears;
     this.list.push(n);
@@ -640,7 +642,8 @@ export class NPCs {
       if (s.taken && s.taken !== n) { n.state = 'idle'; n.heading = s.h; return; }
       s.taken = n; n.seat = s;
       n.pos.set(s.x, s.y, s.z); n.heading = s.h; n.targetHeading = null; // (forget the way they faced before)
-      n.setPose(g.pose || 'sit');
+      const ahead = G.physics.groundAt(s.x + Math.sin(s.h) * 0.5, s.z + Math.cos(s.h) * 0.5, s.y + 1.05) - s.y;
+      n.model.sitAt(ahead > 0.55 ? ahead : 0); n.setPose(g.pose || 'sit');
       n.state = 'sit';
       return;
     }
@@ -769,12 +772,16 @@ export class NPCs {
         const nav = G.world.nav;
         if (n.pathI < n.path.length) { const nd = nav.nodes[n.path[n.pathI]]; tx = nd.x; ty = nd.y; tz = nd.z; }
         else { tx = n.target.x; ty = n.target.y; tz = n.target.z; }
+        if (run && n.goal.lane) { const [ox, oz] = G.world.spots.trackOut(tx, tz); tx += ox * n.goal.lane; tz += oz * n.goal.lane; }
         const left = this.stepToward(n, tx, ty, tz, sp, dt);
         speed = sp;
         if (left < 0.25) {
           n.segFrom = n.pos.clone();
           if (n.pathI < n.path.length) n.pathI++;
-          else this.arrive(n);
+          else {
+            this.arrive(n);
+            if (run && n.goal.type === 'patrol') { this.computePath(n); n.pathI = 1; } // runners do not stop at the marks
+          }
         }
       } else if (n.state === 'pause') {
         if (!n.heed) n.waitT -= dt;
@@ -1583,4 +1590,5 @@ const ROAM = [
   ['pz-26,6', 'westwalk', 'flag', 'pz2,-28', 'pz16,-16', 'drive-16', 'drive-32', 'lane1', 'drive-32', 'court', 'pz2,6']
 ];
 const PATROL_COURT = ['pz30,6', 'court', 'pz30,-16', 'pz16,-16', 'pz2,6'];
-const TRACK_ROUTE = ['track0', 'track1', 'track2', 'track3', 'track4', 'track5', 'track6', 'track7', 'track8', 'track9', 'track10', 'track11'];
+// the way every race goes round: anticlockwise, the field on the runner's left
+export const TRACK_ROUTE = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((i) => 'track' + i);

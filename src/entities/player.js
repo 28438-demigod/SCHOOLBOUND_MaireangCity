@@ -4,15 +4,17 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
+import { FAIR } from './face.js';
 import { WEAPONS } from './arms.js';
 
 export const PLAYER_HEIGHT = 1.71;
 export const EYE = 1.60;
+export const runSpeed = (stage) => 6.4 + 0.25 * stage; // m/s, by stages of training
 
 export function playerLookOpts(look = {}) {
-  const o = OUTFITS[look.outfit] || OUTFITS.white;
+  const o = OUTFITS[look.outfit] || OUTFITS.white, farang = look.face === 'farang';
   return {
-    height: PLAYER_HEIGHT, face: 1, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
+    height: PLAYER_HEIGHT, face: look.face || 'plain', female: false, skin: farang ? FAIR : SKIN[look.skin] || SKIN.tan, hair: farang ? '#8a5f36' : '#121212', hairStyle: look.hair || 'spiky',
     ...o, build: 1.0, glasses: !!look.glasses
   };
 }
@@ -185,7 +187,7 @@ export class Player {
     if (this.stamina <= 0) this.winded = true; else if (this.sprinting || this.stamina > 30) this.winded = false;
     if (this.sprinting) { this.stamina = Math.max(0, this.stamina - dt * 5 / (1 + 0.2 * (G.state.fitness || 0))); this.staminaRegenDelay = 1; G.state.stats.sprint += dt; }
     else this.catchBreath(dt);
-    let speed = this.crouching ? 1.5 : this.sprinting ? 6.4 + 0.25 * (G.state.fitness || 0) : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 2.6);
+    let speed = this.crouching ? 1.5 : this.sprinting ? runSpeed(G.state.fitness || 0) : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 2.6);
     if (G.input.held('walk')) speed = 1.6;
     if (this.hunger <= 0) speed *= 0.85;
     if (this.atk && this.atk.busy > 0) speed *= 0.55;

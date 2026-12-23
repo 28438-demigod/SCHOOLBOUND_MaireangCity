@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
 import { armMesh, GUNS } from './arms.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
+import { anyFace } from './looks.js';
 
 export { SKIN };
 const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
 // What the pupils wear, boys and girls. The boys of every year have the same
 // uniform, with shorts (user). Everything one of these sets is reset by the others.
-const BARE = { collar: null, crest: false, tie: null, scarf: null, beret: null, skirt: null, belt: null, sockTop: null, slim: 1, socks: '#f2f2f2', shoes: '#1a1a1a', pantsStyle: 'long', emb: '#1d2a6b' };
+const BARE = { hoodie: null, cardi: null, collar: null, crest: false, tie: null, scarf: null, beret: null, skirt: null, belt: null, sockTop: null, slim: 1, socks: '#f2f2f2', shoes: '#1a1a1a', pantsStyle: 'long', emb: '#1d2a6b' };
 const WHITE = { ...BARE, shirt: '#f4f5f2', shirtStyle: 'short' };
 // light blue polo, yellow collar and sleeve edges, round crest on the pocket (from the player's photo)
 const PE = { ...BARE, ...PE_SHIRT, pants: '#1f2f6b', shoes: '#f4f4f4', emb: '#1338a8' };
@@ -70,7 +71,7 @@ export class Humanoid {
     // two surfaces, made when first needed: the full one, and a lighter one for
     // people further away (`far`: start with that one)
     this.geo = [null, null];
-    this.lod = far ? 1 : 0;
+    this.lod = far ? 1 : 0; this.rest = [-0.55, -0.9];
     const mesh = new THREE.SkinnedMesh(this.surface(this.lod), bodyMaterial());
     mesh.add(bones.root);
     bones.root.updateMatrixWorld(true);
@@ -95,6 +96,15 @@ export class Humanoid {
     this.geo = [null, null]; this.lod = 1;
     this.mesh.geometry = this.surface(1);
   }
+  // Sitting down: the arms so that the wrists lie on a table `top` metres above the floor
+  // (none: on the knees). Two bones and a target in front of the shoulder.
+  sitAt(top) {
+    const J = this.J, U = J.shoulder - J.elbow, F = J.elbow - J.wrist, y = J.shoulder - J.hip + J.knee + 0.045; // the shoulder's height, sitting
+    const down = clamp(y - (top ? top + 0.03 : J.knee + 0.14), 0.05, 0.44), fwd = top ? 0.39 : 0.3, d = Math.min(Math.hypot(down, fwd), (U + F) * 0.985);
+    const at = Math.atan2(fwd, down), a = Math.acos((U * U + d * d - F * F) / (2 * U * d)), e = Math.acos((U * U + F * F - d * d) / (2 * U * F));
+    this.rest = [a - at, e - Math.PI];
+  }
+
   // `mayBuild` false: keep the light surface for now if the full one is not made yet.
   // Returns true if it had to be made.
   setFar(far, mayBuild = true) {
@@ -139,7 +149,7 @@ export class Humanoid {
     this.speed = damp(this.speed, speed, 10, dt);
     const sp = this.speed;
     const moving = clamp(sp / 1.2, 0, 1);
-    this.phase += dt * sp * 4.4 / (H / 1.7);
+    this.phase += dt * (sp > 4 ? 4 + (sp - 4) * 0.25 : sp) * 4.4 / (H / 1.7); // (a fast runner takes longer steps, not ever more of them)
     const ph = this.phase;
     const run = clamp((sp - 2.5) / 2.3, 0, 1);
     const air = this.blend.air;
@@ -170,8 +180,8 @@ export class Humanoid {
     let aL = -s * armAmp, aR = s * armAmp;
     let fL = -0.15 - run * 1.1 * moving, fR = -0.15 - run * 1.1 * moving;
     let zL = this.o.female ? 0.1 : 0.085, zR = -zL;
-    // sitting: hands forward on desk; riding: hands to handlebars
-    aL = lerp(aL, -0.55, sit); aR = lerp(aR, -0.55, sit); fL = lerp(fL, -0.9, sit); fR = lerp(fR, -0.9, sit);
+    // sitting: hands on the desk, or in the lap; riding: hands to handlebars
+    const [sa, sf] = this.rest; aL = lerp(aL, sa, sit); aR = lerp(aR, sa, sit); fL = lerp(fL, sf, sit); fR = lerp(fR, sf, sit);
     aL = lerp(aL, -1.27, ride); aR = lerp(aR, -1.27, ride); fL = lerp(fL, -0.25, ride); fR = lerp(fR, -0.25, ride);
     zL = lerp(zL, 0.26, ride); zR = lerp(zR, -0.26, ride);
     // gestures on the right arm
@@ -377,6 +387,11 @@ function ss(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * 
 
 // Randomised NPC appearance presets
 export function npcLook(kind, R, dayOfWeek = 0) {
+  const look = preset(kind, R, dayOfWeek);
+  if (look.adult) look.face = anyFace(look);
+  return look;
+}
+function preset(kind, R, dayOfWeek) {
   const skins = [SKIN.light, SKIN.tan, SKIN.tan, SKIN.brown, SKIN.brown, SKIN.dark];
   const female = kind.female ?? R() < 0.5;
   const base = { female, skin: R.pick(skins), hair: R.pick(['#111', '#1a1410', '#20160f', '#2a1d12']), build: R.range(0.92, 1.1) };
@@ -388,7 +403,7 @@ export function npcLook(kind, R, dayOfWeek = 0) {
     look.glasses = R.chance(female ? 0.15 : 0.12);
     return dressed(look, kind.wear || 'uniform');
   }
-  base.adult = true;
+  base.adult = true; // (the face: from who they turn out to be, below)
   if (t === 'teacher') {
     const khaki = dayOfWeek === 0;
     const colors = ['#7ed957', '#ffd21f', '#4aa3ff', '#e85d75', '#f39c12', '#9b59b6'];

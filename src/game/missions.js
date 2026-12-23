@@ -8,7 +8,8 @@ import { runQuiz } from './quiz.js';
 import { makeRing, pulse, Rings } from './rings.js';
 import { inRoom } from './conduct.js';
 import { saveGame } from './state.js';
-import { PLAYER_CLASS } from '../entities/npc.js';
+import { PLAYER_CLASS, TRACK_ROUTE } from '../entities/npc.js';
+import { runSpeed } from '../entities/player.js';
 import { P as CP } from '../world/campus.js';
 import { Vehicle } from '../entities/vehicle.js';
 
@@ -703,14 +704,14 @@ async function raceMission(c) {
   const sp = G.world.spots;
   // a bicycle waiting at the start
   let bike = G.vehicles.list.find((v) => v.kind === 'bicycle' && !v.driver && Math.hypot(v.pos.x - 41.5, v.pos.z - 28) < 6);
-  if (!bike) { bike = G.vehicles.add(new Vehicle('bicycle', '#ffd21f', 41.5, 28.5, Math.PI / 2)); bike.raceBike = true; }
+  if (!bike) { bike = G.vehicles.add(new Vehicle('bicycle', '#ffd21f', 41.5, 28.5, -Math.PI / 2)); bike.raceBike = true; }
   c.obj('ขึ้น<b>จักรยาน</b>ข้าง ๆ (กด <b>F</b>)');
   c.target(bike.pos.x, 0, bike.pos.z);
   c.excuse('borrow'); // (before getting on: the mission asks for it)
   await c.until(() => G.player.vehicle && G.player.vehicle.kind === 'bicycle');
   const nav = G.world.nav;
   const ring = [];
-  for (let i = 0; i < 12; i += 2) { const nd = nav.nodes[nav.id('track' + i)]; ring.push([nd.x, nd.z]); }
+  for (let i = 10; i >= 0; i -= 2) { const nd = nav.nodes[nav.id('track' + i)]; ring.push([nd.x, nd.z]); } // (the way every race goes round)
   // start from the checkpoint nearest to the player
   let si = 0, bd = Infinity;
   ring.forEach(([x, z], i) => { const d = Math.hypot(x - G.player.pos.x, z - G.player.pos.z); if (d < bd) { bd = d; si = i; } });
@@ -744,13 +745,14 @@ async function trainRun(c) {
   for (let i = 3; i > 0; i--) { G.hud.banner(String(i), '', { time: 0.8 }); G.audio.countdown(false); await c.wait(1); }
   G.hud.banner('ไป!', '', { time: 0.8 }); G.audio.countdown(true);
   c.control(true);
-  const ring = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
-  coach.goal = { key: 'train', type: 'patrol', route: ring.map((i) => 'track' + i), run: true, sp: 4.3 };
+  // off the way every race goes round, in a lane of their own, as fast as a player at stage 7
+  // and without a rest until the player is back
+  coach.goal = { key: 'train', type: 'patrol', route: ['track0', ...TRACK_ROUTE.slice(0, 11)], run: true, sp: runSpeed(7), lane: 1.7 };
   coach.goalKey = 'train'; coach.patrolI = 0;
   G.npcs.requestPath(coach);
   c.every(() => { if (G.player.vehicle) c.m.fail('ต้องวิ่งเอง ห้ามใช้รถ'); });
   c.timer(110);
-  const t0 = G.time, way = [1, 3, 5, 6, 8, 10, 0].map((i) => { const q = nav.nodes[nav.id('track' + i)]; return [q.x, q.y, q.z]; });
+  const t0 = G.time, way = [0, 11, 9, 7, 5, 3, 1].map((i) => { const q = nav.nodes[nav.id('track' + i)]; return [q.x, q.y, q.z]; });
   way.push([sx, sy, sz]);
   for (let i = 0; i < way.length; i++) {
     c.obj(`วิ่งตามลู่ให้ครบ 1 รอบ · จุดที่ <b>${i + 1}/${way.length}</b>`);

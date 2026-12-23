@@ -2,6 +2,7 @@
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { SKIN, HAIR_CHOICES } from '../entities/humanoid.js';
+import { FACE_NAMES } from '../entities/face.js';
 
 // The game's logo (artwork by the project's author), with a text fallback.
 const LOGO = `<div class="logo"><img src="assets/logo.png" alt="SCHOOLBOUND: MAIREANGCITY" draggable="false"
@@ -78,7 +79,7 @@ export function showTitle(root, { hasSave, onNew, onContinue }) {
 }
 
 export function showCreator(root, onDone) {
-  const look = { name: '', outfit: 'white', skin: 'tan', hair: 'spiky', glasses: false };
+  const look = { name: '', outfit: 'white', face: 'plain', skin: 'tan', hair: 'spiky', glasses: false };
   const s = el('div', 'screen');
   s.id = 'creator';
   const wrap = el('div', 'creator-wrap');
@@ -88,7 +89,9 @@ export function showCreator(root, onDone) {
     <div class="field"><label>ชื่อเล่น (แสดงในเกม)</label><input type="text" id="cr-name" maxlength="16" placeholder="เช่น บ่าวเก่ง" autocomplete="off"></div>
     <div class="field"><label>ชุด</label><div class="choices" data-k="outfit">
       <button class="choice" data-v="white">ชุดนักเรียน</button><button class="choice" data-v="pe">ชุดพละ</button></div></div>
-    <div class="field"><label>สีผิว</label><div class="choices" data-k="skin">
+    <div class="field"><label>หน้าตา</label><div class="choices" data-k="face">
+      ${Object.entries(FACE_NAMES).map(([k, n]) => `<button class="choice" data-v="${k}">${n}</button>`).join('')}</div></div>
+    <div class="field" data-for="skin"><label>สีผิว</label><div class="choices" data-k="skin">
       ${Object.entries(SKIN).map(([k, c]) => `<button class="choice swatch" data-v="${k}" style="background:${c}" title="${k}"></button>`).join('')}</div></div>
     <div class="field"><label>ทรงผม</label><div class="choices" data-k="hair">
       ${Object.entries(HAIR_CHOICES).map(([k, n]) => `<button class="choice" data-v="${k}">${n}</button>`).join('')}</div></div>
@@ -105,10 +108,11 @@ export function showCreator(root, onDone) {
       const k = c.dataset.k;
       c.querySelectorAll('.choice').forEach((b) => b.classList.toggle('on', String(k === 'glasses' ? (look.glasses ? 1 : 0) : look[k]) === b.dataset.v));
     });
+    form.querySelector('[data-for=skin]').hidden = look.face === 'farang'; // (that face has a skin of its own)
     G.player.setLook(look);
   };
   form.querySelectorAll('.choices').forEach((c) => c.querySelectorAll('.choice').forEach((b) => {
-    b.onclick = () => { const k = c.dataset.k; look[k] = k === 'glasses' ? b.dataset.v === '1' : b.dataset.v; G.audio.click(); sync(); };
+    b.onclick = () => { const k = c.dataset.k; look[k] = k === 'glasses' ? b.dataset.v === '1' : b.dataset.v; G.creatorHead = k !== 'outfit'; G.audio.click(); sync(); };
   }));
   // drag to rotate
   let drag = null;
