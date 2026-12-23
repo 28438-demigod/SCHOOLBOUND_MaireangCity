@@ -25,7 +25,10 @@ const KEYMAP = {
   down: ['ArrowDown', 'KeyS'],
   skip: ['KeyQ'],
   opt1: ['Digit1', 'Numpad1'], // what to say (talk.js)
-  opt2: ['Digit2', 'Numpad2']
+  opt2: ['Digit2', 'Numpad2'],
+  opt3: ['Digit3', 'Numpad3'],
+  opt4: ['Digit4', 'Numpad4'],
+  weapon: ['KeyX']
 };
 
 export class Input {
@@ -119,6 +122,9 @@ export class Input {
     if (b(13)) held.add('down');
     if (b(14)) held.add('opt1');
     if (b(15)) held.add('opt2');
+    if (b(13)) held.add('opt3');
+    if (b(12)) held.add('opt4');
+    if (b(4)) held.add('weapon');
     this.pad = {
       held,
       mx: dz(gp.axes[0] || 0), my: -dz(gp.axes[1] || 0),

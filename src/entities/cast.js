@@ -124,3 +124,31 @@ export const ATHLETES = [
   { id: 'dan', name: 'แดน', title: 'นักกีฬาวิ่ง', post: [22.2, 44], look: RUN({ hairStyle: 'spiky', height: 1.7, skin: SKIN.brown }),
     say: ['พักแป๊บ เดี๋ยววิ่งต่อ', 'รองเท้าคู่นี้วิ่งดีจัง'] }
 ].map((o) => ({ type: 'athlete', squad: true, walk: 1.4, ...o }));
+
+// Two pupils who wander about the school with their eyes on the ground, and the two who
+// sell things in the workshop. (Made-up people: the names and looks are the council's.)
+// power: how hard they hit against an ordinary pupil. life: blows they can take.
+export const ROAMERS = [
+  { id: 'prachya', type: 'roamer', name: 'ปรัชญา', title: 'นักเรียนชาย', dressK: 1, walk: 1.3, temper: true, power: 1.5, life: 5, loop: 0, look: PUPIL({ height: 1.8, build: 1.22, skin: SKIN.light, hairStyle: 'crew', down: 0.42, hunch: 0.1 }),
+    say: ['อย่ามายุ่ง', 'มองไหร', 'หลีกไป', 'วันนี้อารมณ์ไม่ดี'], angry: ['อยากมีเรื่องหรือ!', 'หาเรื่องหรือ!', 'มาดิ!'], hit: ['หนอย!', 'เจอนี่!'] },
+  { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'นักเรียนชาย', dressK: 0, walk: 1.15, knife: true, power: 5, loop: 1, look: PUPIL({ height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1 }),
+    say: ['...', 'หลีกหน่อย', 'เดินดูพื้นอยู่ อย่ากวน', 'ไม่มีไหร'], angry: ['อย่ามาแตะ!', 'เตือนแล้วนะ!'], hit: ['บอกแล้วว่าอย่า!'] }
+];
+const SELL = ['ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้', 'ของดี ทำเองกับมือ', 'อย่าไปบอกครูนะ', 'กระสุนดินเผา ซองละ 15 ลูก'];
+export const SELLERS = [
+  { id: 'peekung', type: 'seller', name: 'พีคุง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 1, shooter: true, stand: 0, look: PUPIL({ height: 1.79, build: 1.02, skin: SKIN.dark, hairStyle: 'short', headScale: 1.16, spots: true }), say: SELL },
+  { id: 'khaiduang', type: 'seller', name: 'ไข่ด้วง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 0, shooter: true, stand: 1, look: PUPIL({ height: 1.8, build: 1.04, skin: SKIN.brown, hairStyle: 'short', cap: '#1c2740' }),
+    over: { shirt: '#4a5f7d', shirtStyle: 'long', jacket: '#4a5f7d', collar: null, crest: false, scarf: null, beret: null, tie: null, emb: '#4a5f7d', belt: null }, say: SELL }
+];
+
+// Who comes when the teachers cannot cope (conduct.js): the police with ซ้อน้ำ at four stars,
+// soldiers with เสี่ยหนู at five. Characters of the game, nobody real.
+const COP = (o) => M({ shirt: '#77664a', shirtStyle: 'short', pants: '#665740', belt: '#17120d', cap: '#584a35', badge: true, emb: '#77664a', hairStyle: 'crew', shoes: '#101010', build: 1.08, arm: 'baton', ...o });
+const GI = (o) => M({ ...ARMY, hairStyle: 'crew', build: 1.1, arm: 'baton', ...o });
+const LAW = ['หยุดนะ!', 'ยกมือขึ้น!', 'อย่าขัดขืน!'];
+export const FORCES = [
+  { id: 'sonam', type: 'boss', star: 4, name: 'ซ้อน้ำ', title: 'มากับตำรวจ', life: 14, power: 1.25, look: F({ height: 1.63, build: 1.12, shirt: '#b5172f', shirtStyle: 'long', skirt: '#1a1a1e', pants: '#1a1a1e', emb: '#b5172f', shoes: '#b5172f', hairStyle: 'bun', shades: true, amulet: true, arm: 'umbrella' }), say: ['ใครมันกล้าทำครู!', 'ซ้อมาเองเลยนะ!', 'จับมันให้ได้!'] },
+  ...[1.74, 1.7, 1.77].map((height, i) => ({ id: 'pol' + i, type: 'police', star: 4, name: 'ตำรวจ', title: 'ตำรวจ', life: 7, look: COP({ height, skin: [SKIN.tan, SKIN.brown, SKIN.light][i] }), say: LAW })),
+  { id: 'sia', type: 'boss', star: 5, name: 'เสี่ยหนู', title: 'มากับทหาร', life: 18, power: 1.5, look: M({ height: 1.72, build: 1.26, belly: 1.1, skin: SKIN.light, shirt: '#ece6d8', suit: '#f1ecdf', shirtStyle: 'long', pants: '#ece6d8', tieColor: '#c9a24a', emb: '#ece6d8', shoes: '#f4f4f4', hairStyle: 'side', shades: true, arm: 'cane' }), say: ['ล้มซ้อได้ก็เก่งนี่!', 'เสี่ยจัดการเอง!', 'ล้อมมันไว้!'] },
+  ...[1.75, 1.72, 1.78, 1.71].map((height, i) => ({ id: 'sol' + i, type: 'soldier', star: 5, name: 'ทหาร', title: 'ทหาร', life: 8, look: GI({ height, skin: [SKIN.brown, SKIN.tan, SKIN.dark, SKIN.tan][i] }), say: LAW }))
+];

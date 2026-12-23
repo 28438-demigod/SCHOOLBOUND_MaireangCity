@@ -2,6 +2,7 @@
 // The surface itself is made in body.js. Used for the player and every NPC.
 import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
+import { armMesh } from './arms.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
 
 export { SKIN };
@@ -77,9 +78,10 @@ export class Humanoid {
     mesh.castShadow = true;
     mesh.frustumCulled = true;
     this.mesh = mesh;
+    if (o.headScale) bones.head.scale.setScalar(o.headScale);
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0 };
-    this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0 };
+    this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
     this.target = { ...this.blend };
     this.speed = 0;
     this.t = Math.random() * 10;
@@ -103,13 +105,20 @@ export class Humanoid {
   }
   // forget the full surface of someone far away
   slim() { if (this.lod === 1 && this.geo[0]) { this.geo[0].dispose(); this.geo[0] = null; } }
-  // what is in the right hand, made when first needed
+  // what is in the hand (the right one; a slingshot in the left), made when first needed
   hold(what) {
     if (what === this.held) return;
     this.held = what;
     if (this.prop) { this.prop.removeFromParent(); this.prop = null; }
     if (!what) return;
     const y = 0.432 * this.H - this.J.elbow;
+    if (what !== 'phone' && what !== 'clippers') {
+      this.prop = armMesh(what);
+      const left = what === 'sling';
+      this.prop.position.set((left ? -0.005 : 0.005) * this.H, y + (what === 'knife' ? -0.01 : 0), 0.004);
+      (left ? this.bones.foreL : this.bones.foreR).add(this.prop);
+      return;
+    }
     this.prop = what === 'phone' ? new THREE.Mesh(PROP.phone, [PROP.black, PROP.black, PROP.black, PROP.black, PROP.screen, PROP.black]) : new THREE.Mesh(PROP.clippers, PROP.black);
     if (what === 'phone') this.prop.position.set(0.062, y, 0.03); else this.prop.position.set(0.012, y - 0.025, 0.012);
     this.bones.foreR.add(this.prop);
@@ -247,6 +256,19 @@ export class Humanoid {
       aL = lerp(aL, -1.1, guard); aR = lerp(aR, -1.1, guard); fL = lerp(fL, -2.0, guard); fR = lerp(fR, -2.0, guard);
       zL = lerp(zL, -0.28, guard); zR = lerp(zR, 0.28, guard); spX = lerp(spX, 0.12, guard);
     }
+    // ---- a weapon carried ready, for the first person view and for squaring up
+    const armed = this.blend.armed * (1 - guard), aim = this.blend.aim;
+    if (armed > 0.01) {
+      if (this.inView && this.arm === 'stick') { aR = lerp(aR, -0.9, armed); fR = lerp(fR, -0.3, armed); zR = lerp(zR, -0.2, armed); inR = lerp(inR, -0.12, armed); } // low and to the side of the first person view
+      else if (this.arm === 'sling') { aL = lerp(aL, this.inView ? -0.92 : -0.75, armed); fL = lerp(fL, this.inView ? -0.8 : -0.95, armed); zL = lerp(zL, -0.12, armed); aR = lerp(aR, -0.5, armed); fR = lerp(fR, -1.35, armed); zR = lerp(zR, 0.18, armed); }
+      else { aR = lerp(aR, -0.62, armed); fR = lerp(fR, -1.05, armed); zR = lerp(zR, 0.06, armed); }
+    }
+    // ---- drawing a slingshot: the left arm out in front, the right hand back at the cheek
+    if (aim > 0.01) {
+      aL = lerp(aL, -1.5 - (this.aimUp || 0), aim); fL = lerp(fL, -0.06, aim); zL = lerp(zL, -0.24, aim);
+      aR = lerp(aR, -1.35 - (this.aimUp || 0) * 0.7, aim); fR = lerp(fR, -1.95 + 0.5 * (1 - (this.draw ?? 1)), aim); zR = lerp(zR, -0.3, aim); inR = lerp(inR, 0.5, aim);
+      spY = lerp(spY, -0.22, aim); headX = lerp(headX, 0, aim);
+    }
     // ---- punch / kick (side: 1 right, -1 left)
     const pu = this.punch;
     if (pu) {
@@ -259,6 +281,14 @@ export class Humanoid {
           const up = u < 0.5 ? ss(0, 0.34, u) : 1 - ss(0.5, 0.66, u), dn = u < 0.5 ? 0 : ss(0.5, 0.66, u) * (1 - ss(0.78, 1, u));
           aR = lerp(lerp(aR, -2.75, up), -1.15, dn); fR = lerp(lerp(fR, -1.15, up), -0.12, dn); zR = lerp(zR, 0.05, Math.max(up, dn));
           spX = lerp(lerp(spX, -0.16, up), 0.3, dn); spY = lerp(lerp(spY, -0.2, up), 0.22, dn);
+        } else if (pu.kind === 'swipe') { // a stave: cocked back over the shoulder, then across
+          const up = u < 0.42 ? ss(0, 0.3, u) : 1 - ss(0.42, 0.56, u), dn = u < 0.42 ? 0 : ss(0.42, 0.56, u) * (1 - ss(0.74, 1, u));
+          aR = lerp(lerp(aR, -2.3, up), -1.35, dn); fR = lerp(lerp(fR, -1.5, up), -0.1, dn); zR = lerp(lerp(zR, -0.55, up), 0.42, dn);
+          spY = lerp(lerp(spY, -0.45, up), 0.5, dn); spX = lerp(lerp(spX, -0.08, up), 0.24, dn); aL = lerp(aL, -0.9, Math.max(up, dn)); fL = lerp(fL, -1.1, Math.max(up, dn));
+        } else if (pu.kind === 'stab') { // elbow back, then straight in
+          const bk = u < 0.4 ? ss(0, 0.32, u) : 1 - ss(0.4, 0.54, u), out = u < 0.4 ? 0 : ss(0.4, 0.54, u) * (1 - ss(0.72, 1, u));
+          aR = lerp(lerp(aR, 0.55, bk), -1.42, out); fR = lerp(lerp(fR, -1.9, bk), -0.08, out); zR = lerp(zR, 0.06, out);
+          spY = lerp(lerp(spY, -0.32, bk), 0.34, out); spX = lerp(spX, 0.3, out); thL = lerp(thL, -0.45, out);
         } else if (pu.kind === 'stomp') { // knee up high, then the foot comes straight down
           const up = u < 0.4 ? ss(0, 0.34, u) : 1 - ss(0.4, 0.56, u), dn = u < 0.4 ? 0 : ss(0.4, 0.56, u) * (1 - ss(0.72, 1, u));
           thR = lerp(lerp(thR, -1.65, up), -0.62, dn); shR = lerp(lerp(shR, 1.7, up), 0.3, dn); thL = lerp(thL, -0.12, dn); shL = lerp(shL, 0.25, dn);
@@ -295,6 +325,7 @@ export class Humanoid {
       const reach = (th, kn) => (J.hip - J.knee) * Math.cos(th) + (J.knee - J.ankle) * Math.cos(th + kn);
       hipY = lerp(hipY, Math.max(reach(thL, shL), reach(thR, shR), J.hip - J.ankle - (0.03 + 0.012 * run) * H) + J.ankle + run * Math.abs(c) * 0.015 * H, step * (1 - crouch) * (this.landDip > 0.001 || this.climbT != null || this.punch ? 0.4 : 1));
     }
+    if (this.o.down) headX += this.o.down * (1 - fall) * (1 - (this.lookUp || 0)) * (1 - guard * 0.7); // eyes on the ground
     if (this.o.hunch) { // a rounded back: the chest forward, the head up again, the arms hanging straight
       const k = this.o.hunch * (1 - fall) * (1 - ride);
       spX += k; headX -= k * 0.62; aL -= k * 0.85; aR -= k * 0.85;
@@ -308,14 +339,15 @@ export class Humanoid {
     b.armR.rotation.set(aR, 0, zR);
     b.foreL.rotation.set(fL, 0, inL);
     b.foreR.rotation.set(fR, 0, inR);
-    this.hold(game > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : null);
+    this.hold(game > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 ? null : this.arm);
+    if (this.held === 'sling') this.prop.userData.pull(aim * 0.36 * (this.draw ?? 1));
     // knocked down: lie on the back
     // hands: open and relaxed, or closed to run, hold on and hit
     const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
     // a skirt lies flat over the lap
     const lap = 1 - 0.5 * Math.max(sit, ride, crouch); b.lapL.scale.set(lap, 1, lap); b.lapR.scale.set(lap, 1, lap);
-    b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45));
-    b.fistR.rotation.set(0, 0, 2.3 * Math.max(grip, this.o.stick ? 1 : 0, this.blend.phone * 0.6, eat * 0.7, game * 0.45, cut * 0.6));
+    b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45, this.held === 'sling' ? 1 : 0));
+    b.fistR.rotation.set(0, 0, 2.3 * Math.max(grip, this.o.stick || (this.held && this.held !== 'phone') ? 1 : 0, aim, this.blend.phone * 0.6, eat * 0.7, game * 0.45, cut * 0.6));
     b.root.rotation.set(-fall * Math.PI / 2, 0, 0);
     b.root.position.set(0, fall * 0.15, -fall * 0.2);
   }

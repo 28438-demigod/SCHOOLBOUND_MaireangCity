@@ -104,6 +104,7 @@ export class Touch {
     btn('interact', 'E', 'interact', 112, 106, 'ctx big');
     btn('vehicle', 'ขึ้นรถ', 'vehicle', 196, 30, 'sm');
     btn('crouch', 'ย่อ', 'crouch', 196, 96, 'sm');
+    btn('weapon', '🔁<br>อาวุธ', 'weapon', 196, 158, 'sm'); // once there is one to change to
     // driving
     btn('left', '◀', 'left', 22, 34, 'drive', 'hold', 'left');
     btn('right', '▶', 'right', 124, 34, 'drive', 'hold', 'left');
@@ -133,7 +134,7 @@ export class Touch {
     for (const a of ['forward', 'back', 'left', 'right', 'horn', 'recenter', 'jump', 'action']) G.input.setVirtual(a, false);
     for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
     this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
-    for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
+    for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle', 'weapon']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
     this.setSprint(!!this.sprintToggle); // (still on after a ride)
   }
 
@@ -151,7 +152,8 @@ export class Touch {
     if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
     this.btns.vehicle.classList.toggle('hidden', !(G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8)));
     this.btns.jump.innerHTML = p.seat ? 'ลุก' : 'กระโดด';
-    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[G.sports && G.sports.canUse(p)] || '👊<br>ต่อย';
+    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[G.sports && G.sports.canUse(p)] || { stick: '🏏<br>ฟาด', sling: '🎯<br>ยิง' }[G.arms.inHand()] || '👊<br>ต่อย';
+    this.btns.weapon.classList.toggle('hidden', G.arms.owned.length < 2 || G.bout.on);
     if (this.btns.action._l !== act) { this.btns.action.innerHTML = act; this.btns.action._l = act; }
   }
   setVisible(v) { this.root.style.display = v ? '' : 'none'; }

@@ -497,7 +497,7 @@ function bow(M, color, x, y, z, dir, W, s) {
 export function buildBody(o, hi = true) {
   const H = o.height, f = o.female, W = o.build, adult = !!o.adult, M = new Mesh(H), J = JOINT;
   const bw = Math.pow(W, 0.95), bd = Math.pow(W, 0.8), belly = o.belly || 0, slim = o.slim || 1;
-  const shirt = o.shirt, long = o.shirtStyle === 'long' || o.longSleeve, tee = o.shirtStyle === 'tee', polo = o.shirtStyle === 'polo';
+  const soil = o.soil || 0, shirt = soil ? mix(o.shirt, '#b08a4e', 0.42 * soil) : o.shirt, long = o.shirtStyle === 'long' || o.longSleeve, tee = o.shirtStyle === 'tee', polo = o.shirtStyle === 'polo';
   const dim = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
   const cloth = o.camo ? TILE.camo : null, sx = shoulderX(o);
   const C = (h, l) => (hi ? h : l);
@@ -660,6 +660,18 @@ export function buildBody(o, hi = true) {
       return [Math.sin(th) * r * (i === 3 ? 1.08 : 1) * lerp(1, bw, 0.5), y - 0.013 * Math.cos(th), Math.cos(th) * r * (back ? 1.08 : 1.0) + (i === 3 ? 0.003 * e : 0) - 0.002];
     }, { tile: TILE.plain, color: (i) => (i < 1 ? dim(c, 0.6) : c), weight: 'spine' });
   }
+  if (soil) { // days of dust and mud on the clothes
+    const mud = [mix(shirt, '#7a5426', 0.72), mix(shirt, '#93682f', 0.6), mix(shirt, '#5e3f1c', 0.8)];
+    [[-0.045, 0.7, 0.024], [0.03, 0.655, 0.03], [0.058, 0.725, 0.015], [-0.02, 0.775, 0.013], [-0.062, 0.65, 0.017], [0.012, 0.7, 0.011]].slice(0, C(6, 4)).forEach(([x, y, r], i) => { for (const back of [false, true]) { disc(mud[i % 3], back ? -x * 0.9 : x, y + (back ? 0.02 : 0), r, { back, n: C(11, 6), off: 0.0012 + i * 0.0002 }); disc(mud[(i + 1) % 3], (back ? -x : x) + r * 0.6, y - r * 0.5, r * 0.6, { back, n: C(6, 4), off: 0.0016 + i * 0.0002 }); } });
+  }
+  if (o.jacket) { // a padded winter jacket: seams all round, a zip, a knitted hem, a high collar
+    const J2 = o.jacket;
+    for (const y of [0.645, 0.7, 0.755]) M.loft([y - 0.002, y, y + 0.002], (v, i) => { const q = trunk(v, i === 1 ? 0.0035 : 0.0052); return q; }, C(22, 11), { color: dim(J2, 0.62), weight: waistW });
+    patch(dim(J2, 0.5), 0, 0.705, 0.0075, 0.215, { ny: 8, off: 0.0062 }); patch('#d8dce0', 0, 0.802, 0.004, 0.018, { off: 0.0075 });
+    for (const s of [1, -1]) patch(dim(J2, 0.55), s * 0.052, 0.655, 0.034, 0.004, { rz: s * 0.5, nx: 2, off: 0.0064 });
+    M.loft([0.834, 0.84, 0.872, 0.878], (y, i) => { const k = i === 0 || i === 3 ? 0.001 : 0.006; return [y, 0.041 * lerp(1, bw, 0.5) + k, 0.0415 + k, 0.0455 + k, 2]; }, C(18, 9), { color: dim(J2, 0.8), weight: 'spine', tilt: (th) => -0.007 * Math.cos(th) });
+  }
+  if (o.badge) { patch('#e0b84a', 0.05, 0.758, 0.02, 0.022, { off: 0.002 }); patch('#2a1d14', -0.05, 0.762, 0.04, 0.009, { off: 0.002, nx: 2 }); for (const s of [1, -1]) patch('#2a1d14', s * 0.05, 0.728, 0.034, 0.003, { off: 0.0026, nx: 2 }); }
   const emb = o.emb, chest = 0.765;
   if ((o.shirtStyle === 'short' || polo) && !o.print && !(f && adult && o.skirt)) {
     if (o.crest) { disc('#eef1f4', 0.05, 0.752, 0.0185, { n: C(14, 7) }); disc('#5d7486', 0.05, 0.752, 0.0145, { n: C(14, 7), off: 0.0024 }); disc('#dfe6ea', 0.05, 0.752, 0.0075, { n: C(10, 5), off: 0.0032 }); }
@@ -732,6 +744,14 @@ export function buildBody(o, hi = true) {
   const HC = J.headC, { at } = buildHead(M, o, hi, HC);
   buildHair(M, o, hi, HC, at);
   const arc = (y0, y1, a, off, color, n = C(12, 6), rows = C(5, 3)) => M.grid(rows, n + 1, (i, j) => at((j / n * 2 - 1) * a, lerp(y0, y1, i / (rows - 1)), off * (i === 0 || i === rows - 1 ? 0.55 : 1)), { out: [0, 0, 1], color, weight: 'head', tile: TILE.tee, uv: (i, j) => [0.4 + 0.2 * j / n, 0.4 + 0.1 * i] });
+  // spots, and smudges of dirt
+  if (o.spots && hi) for (const [th, y, r] of [[0.62, -0.012, 1], [0.78, -0.024, 0.8], [0.5, -0.027, 0.7], [-0.6, -0.016, 1], [-0.74, -0.005, 0.7], [-0.55, -0.03, 0.8], [0.22, 0.031, 0.8], [-0.12, 0.035, 0.7], [0.12, -0.052, 0.8], [0.92, -0.01, 0.7]]) { const p = at(th, y, 0.0002), k = 0.0044 * r; M.ball(mix(o.skin, '#b03a34', 0.55), k, k, k, p[0], p[1], p[2], 'head', 6); }
+  if (soil) for (const [th, y, w, h] of [[0.72, -0.018, 0.2, 0.008], [-0.66, 0.0, 0.13, 0.011], [-0.25, 0.034, 0.22, 0.006]]) M.grid(3, 6, (i, j) => at(th + (j / 5 * 2 - 1) * w, y + (i - 1) * h * Math.sqrt(Math.max(0.05, 1 - (j / 5 * 2 - 1) ** 2)), 0.0007), { out: [Math.sin(th), 0, Math.cos(th)], color: mix(o.skin, '#4a2f14', 0.4), weight: 'head', tile: TILE.plain });
+  if (o.shades) { // dark glasses
+    const z = HZ + 0.0515;
+    for (const s of [1, -1]) { M.grid(4, 7, (i, j) => { const u = (j / 6 * 2 - 1), v = (i / 3 * 2 - 1), k = 1 - 0.12 * v * v; return [s * 0.0187 + u * 0.0158 * k, HC + 0.003 + v * 0.0115 * (1 - 0.18 * u * u), z + 0.001 - Math.abs(s * 0.0187 + u * 0.0158) * 0.12]; }, { out: [0, 0, 1], color: '#0d0e11', weight: 'head' }); M.box('#c9a24a', 0.0022, 0.004, 0.056, s * 0.0425, HC + 0.006, HZ + 0.0205, 'head', { ry: s * 0.05 }); }
+    M.box('#c9a24a', 0.010, 0.003, 0.003, 0, HC + 0.006, z, 'head');
+  }
   if (o.glasses) {
     const y = 0.003, z = HZ + 0.0515;
     for (const s of [1, -1]) {

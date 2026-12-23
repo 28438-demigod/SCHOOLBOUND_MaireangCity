@@ -20,7 +20,7 @@ export class Interactions {
   update(dt) {
     this.cooldown -= dt;
     const p = G.player;
-    if (!p || p.vehicle || !p.control || G.ui.modal) { this.current = null; return; }
+    if (!p || p.vehicle || !p.control || G.ui.modal || (G.bout && G.bout.on)) { this.current = null; return; }
     const px = p.pos.x, py = p.pos.y, pz = p.pos.z;
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
     let best = null, bestScore = Infinity;

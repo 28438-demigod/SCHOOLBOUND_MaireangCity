@@ -25,6 +25,8 @@ export function newState(look = {}) {
     inventory: {},
     outfitsOwned: ['white', 'pe'],
     collectibles: [],
+    ig: [],            // pupils in the player's ไอจี (friends.js)
+    weapons: [], arm: 'fist', ammo: 0, // bought from พีคุง and ไข่ด้วง (weapons.js)
     fitness: 0, // training runs with ไข่โอ้ต: faster and longer sprints
     tutorialDone: false,
     pos: null

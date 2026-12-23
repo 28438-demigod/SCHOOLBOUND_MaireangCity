@@ -211,17 +211,18 @@ export class UI {
       <b>วิ่ง</b> กดครั้งเดียววิ่งตลอด ปล่อยจอยก็ยังอยู่โหมดวิ่ง กดซ้ำเพื่อเดิน (หยุดยืน นั่ง หรือขี่รถ แรงจะฟื้น) · <b>กระโดด</b> (กดใส่กำแพง/รั้วเพื่อปีนข้าม) · <b>ย่อ</b><br>
       <b>E</b> ปุ่มกลางขวา = คุย/ซื้อ/นั่ง/ใช้ของ (ขึ้นตามสถานการณ์)<br>
       <b>รถ</b> ขึ้น/ลงรถ (ขับด้วยปุ่ม ◀ ▶ ซ้าย, <b>เร่ง</b> <b>เบรก</b> ขวา เบรกค้าง = ถอย หันกล้องไปทางอื่นแล้วกด 🎥 เพื่อมองข้างหน้า) · <b>👊 ต่อย</b> กดต่อเนื่อง = ต่อย-ต่อย-เตะ (คนล้มอยู่ = กระทืบ, ใกล้บอล = เตะบอล) · <b>👁</b> สลับมุมกล้อง<br>
+      <b>🔁 อาวุธ</b> สลับอาวุธที่ซื้อมา (หนังสติ๊ก: กด <b>ยิง</b> ค้างแล้วปล่อย)<br>
       <b>📱</b> โทรศัพท์ · <b>🗺</b> แผนที่ · <b>⏸</b> หยุดเกม</div>` : `
       <div class="keys-table">
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่งเร็ว · <kbd>Space</kbd> กระโดด / ปีนข้าม / เบรกมือ · <kbd>C</kbd> ย่อตัว<br>
       <kbd>เมาส์</kbd> หันกล้อง · <kbd>คลิกซ้าย</kbd>/<kbd>R</kbd> ต่อย (ต่อย-ต่อย-เตะ คนล้มอยู่ = กระทืบ) / เตะบอล · <kbd>E</kbd> คุย/ซื้อ/นั่ง/ใช้ของ<br>
       <kbd>F</kbd> ขึ้น/ลงรถ · <kbd>H</kbd> บีบแตร · <kbd>V</kbd> สลับบุคคลที่ 1/3 · <kbd>B</kbd> มองข้างหน้าตอนขับรถ · <kbd>ล้อเมาส์</kbd> ระยะกล้อง<br>
-      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด · <kbd>1</kbd><kbd>2</kbd> เลือกคำพูดกับครู<br>
+      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด · <kbd>1</kbd>–<kbd>4</kbd> เลือกคำพูด · <kbd>X</kbd> เปลี่ยนอาวุธ (หนังสติ๊ก: กดค้างแล้วปล่อย)<br>
       รองรับจอยเกม (Gamepad) ด้วย</div>`;
     this.panel(html + `
       <h3>เป้าหมาย</h3>
       <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>
-      <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย</p>
+      <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย<br>ในโรงเรียนสูงสุด 3 ดาว · ครูหมดสภาพครบ 3 คน = 4 ดาว ตำรวจมากับซ้อน้ำ · ล้มซ้อน้ำได้ = 5 ดาว ทหารมากับเสี่ยหนู</p>
       <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>`,
     { title: 'วิธีเล่น', name: 'help', buttons: [{ label: 'เข้าใจแล้ว', onClick: () => { if (back) { back(); return true; } } }] });
   }
@@ -239,7 +240,8 @@ export class UI {
   }
 
   // --------------------------------------------------------------- map --
-  openMap() {
+  // `ask`: { title, pick(w) } to choose a place instead: pick returns true, or why not there
+  openMap(ask = null) {
     const wrap = el('div', 'bigmap');
     const cv = document.createElement('canvas');
     const dpr = Math.min(2, devicePixelRatio || 1);
@@ -248,11 +250,12 @@ export class UI {
     wrap.appendChild(cv);
     const legend = el('div', 'legend', `<b>แผนที่ ม.ป.</b><br><span style="color:#ffd21f">●</span> เป้าหมายภารกิจ · <span style="color:#c86bff">▼</span> จุดหมาย<br>
       <span style="color:#5a96ff">●</span> ครู · <span style="color:#ff3b3b">●</span> ครูที่ตามจับ<br>${G.touch ? 'แตะ' : 'คลิก'}บนแผนที่เพื่อปักหมุดจุดหมาย`);
+    if (ask) { legend.classList.add('ask'); legend.innerHTML = `🤝 ${ask.title}<br><small>${G.touch ? 'แตะ' : 'คลิก'}จุดที่จะนัดบนแผนที่</small>`; }
     const close = el('button', 'btn small close', 'ปิด ✕');
     close.onclick = () => this.close();
     // the wide map opens first when the player or the goal is off campus
     const at = [G.player.vehicle ? G.player.vehicle.pos : G.player.pos, G.hud.objTarget, G.hud.waypoint].filter(Boolean);
-    G.hud.mapFar = at.some((q) => Math.abs(q.x) > 110 || Math.abs(q.z) > 98);
+    G.hud.mapFar = !ask && at.some((q) => Math.abs(q.x) > 110 || Math.abs(q.z) > 98);
     const zoom = el('button', 'btn small zoom');
     const zl = () => { zoom.textContent = G.hud.mapFar ? '🔍 ในโรงเรียน' : '🔍 ดูทั้งหมด'; };
     zoom.onclick = () => { G.hud.mapFar = !G.hud.mapFar; zl(); G.audio.click(); };
@@ -262,6 +265,7 @@ export class UI {
       const r = cv.getBoundingClientRect();
       const sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height;
       const w = G.hud.bigMapToWorld(sx, sy);
+      if (ask) { const r = ask.pick(w); if (r === true) this.close(); else legend.querySelector('small').innerHTML = `<span style="color:#ff8a8a">${r}</span>`; return; }
       const wp = G.hud.waypoint;
       if (wp && Math.hypot(wp.x - w.x, wp.z - w.z) < 12) { G.hud.waypoint = null; G.audio.back(); }
       else { G.hud.waypoint = { x: w.x, z: w.z, y: 0 }; G.audio.select(); }
@@ -289,9 +293,9 @@ export class UI {
       { id: 'map', ico: '🗺️', name: 'แผนที่', bg: '#3cba54' },
       { id: 'timetable', ico: '🗓️', name: 'ตารางเรียน', bg: '#4aa3ff' },
       { id: 'stats', ico: '📊', name: 'สถิติ', bg: '#e85d75' },
-      { id: 'collect', ico: '🍃', name: 'ใบยางทองคำ', bg: '#e8b630' },
+      { id: 'ig', ico: '📷', name: 'ไอจี', bg: 'linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)' },
       { id: 'music', ico: '🎵', name: 'วิทยุ', bg: '#9b59b6' },
-      { id: 'camera', ico: '🤳', name: 'เซลฟี่', bg: '#16a085' },
+      { id: 'collect', ico: '🍃', name: 'ใบยางทองคำ', bg: '#e8b630' },
       { id: 'save', ico: '💾', name: 'เซฟเกม', bg: '#34495e' },
       { id: 'settings', ico: '⚙️', name: 'ตั้งค่า', bg: '#7f8c8d' }
     ];
@@ -360,7 +364,7 @@ export class UI {
       } else if (id === 'collect') {
         const n = G.state.collectibles.length;
         list('ใบยางทองคำ', [{ html: `เก็บแล้ว <b>${n}/20</b> ใบ<br>ใบยางทองคำซ่อนอยู่ทั่วโรงเรียน: บนชั้นสูง ใต้บันได หลังอาคาร ข้างสนาม... ครบ 20 ใบรับรางวัลพิเศษ!` },
-          { html: `รางวัล: ใบละ ฿20 · ครบ 10 ใบ = เสื้อกิจกรรมสีเขียว · ครบ 20 ใบ = ชุดไปรเวท` }]);
+          { html: `รางวัล: ใบละ ฿20 · ครบ 10 ใบ = ชุดคณะสี · ครบ 20 ใบ = ชุดไปรเวท` }]);
       } else if (id === 'music') {
         // plays only while this page is open, unless "keep playing" is on
         const page = () => list('วิทยุ', [
@@ -370,27 +374,22 @@ export class UI {
         ]);
         if (!G.radioOn) radio(true);
         page();
-      } else if (id === 'camera') {
-        this.close();
-        G.player.mode = 'tp';
-        G.player.forceShowHead = true;
-        G.hud.setVisible(false);
-        G.hud.notify('โหมดเซลฟี่ — กด V หรือเปิดโทรศัพท์เพื่อกลับ');
-        setTimeout(() => G.hud.setVisible(true), 6000);
-        return;
+      } else if (id === 'ig') {
+        G.friends.page({ body, close: () => this.close(true), setItems: (l, page) => { items = l; cur = page; sel = 0; render(); } });
       } else if (id === 'save') {
         this.doSave();
         list('เซฟเกม', [{ html: 'บันทึกความคืบหน้าแล้ว ✔<br><small>เกมจะเซฟอัตโนมัติเมื่อจบภารกิจและตอนกลับบ้าน</small>' }]);
       } else if (id === 'settings') { this.close(true); this.openSettings(); }
     };
-    bBack.onclick = () => { G.audio.back(); if (cur) home(); else this.close(); };
+    const back = () => { if (cur === 'ig-call') openApp('ig'); else if (cur) home(); else this.close(); };
+    bBack.onclick = () => { G.audio.back(); back(); };
     bHome.onclick = () => { G.audio.back(); home(); };
     bClose.onclick = () => this.close();
     home();
     G.audio.phone();
     this.open('phone', node, (a) => {
       if (a === 'phone' || a === 'pause') { this.close(); return; }
-      if (a === 'cancel') { if (cur) home(); else this.close(); return; }
+      if (a === 'cancel') { back(); return; }
       const cols = cur ? 1 : 3;
       if (a === 'down') sel = Math.min(items.length - 1, sel + cols);
       else if (a === 'up') sel = Math.max(0, sel - cols);

@@ -440,4 +440,41 @@ body.touch .menu.side .mfoot { display: none; }
 .talk .t:active { background: var(--yellow); color: #000; text-shadow: none; }
 .talk .t kbd { flex: none; font-family: var(--font); background: #fff; color: #000; border-radius: 3px; padding: 0 6px; font-weight: 800; font-size: 12px; text-shadow: none; }
 .talk .left { height: 2px; background: rgba(255,255,255,.75); transform-origin: 0 50%; }
-@media (max-width: 960px) { .talk { width: 168px; right: calc(146px + var(--safe-r)); } .talk .t { font-size: 13.5px; padding: 6px 10px; } }
+@media (max-width: 960px) { .talk { width: 168px; right: calc(196px + var(--safe-r)); } .talk .t { font-size: 13.5px; padding: 6px 10px; } }
+
+/* ---------- ไอจี ---------- */
+.ig-head { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 2px 8px; }
+.ig-head b { font-family: var(--font-head); font-size: 22px; background: linear-gradient(90deg, #ffb13d, #ff5f8f 55%, #b07bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ig-head small { opacity: .7; }
+.ig-av { flex: none; display: inline-block; width: 40px; height: 40px; border-radius: 50%; padding: 2px; background: linear-gradient(45deg, #ffb13d, #f0376b 55%, #8a3cf0); }
+.ig-av i { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; border: 2px solid #10142a; color: #fff; font-style: normal; font-weight: 800; font-size: 16px; box-sizing: border-box; }
+.ig-av.big { width: 78px; height: 78px; padding: 3px; }
+.ig-av.big i { font-size: 32px; border-width: 3px; }
+.ig-row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; }
+.ig-row .who { flex: 1; min-width: 0; line-height: 1.25; }
+.ig-row .who b { display: block; color: #fff; font-size: 14px; }
+.ig-row .who small { display: block; opacity: .75; font-size: 11px; }
+.ig-row .call { font-size: 17px; }
+.ig-call { display: flex; align-items: center; gap: 12px; padding: 2px 2px 6px; }
+.ig-call b { display: block; font-size: 18px; line-height: 1.2; }
+.ig-call .st { opacity: .75; }
+.ig-ans { min-height: 40px; font-size: 14px; line-height: 1.35; padding: 2px 4px 6px; }
+.ig-av.big { width: 58px; height: 58px; }
+.ig-av.big i { font-size: 24px; }
+.bigmap .legend.ask { font-size: 15px; border: 2px solid #ff8ad1; }
+/* ---------- weapon in the hand ---------- */
+.armline { font-size: 15px; font-weight: 700; margin-top: 2px; }
+.armline b.no { color: #ff6b6b; }
+.crosshair.aim { width: 26px; height: 26px; margin: -13px 0 0 -13px; background: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.35); }
+.crosshair.aim::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; }
+.crosshair.aim.draw { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-color: var(--yellow); }
+/* ---------- boxing ---------- */
+.bout { position: absolute; z-index: 2; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 12px; width: min(56vw, 560px); font-family: var(--font-head); color: #fff; text-shadow: 0 1px 3px #000; }
+.bout .side { flex: 1; min-width: 0; }
+.bout .side b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bout .foe b { text-align: right; }
+.bout .side i { display: block; height: 11px; background: rgba(0,0,0,.6); border: 2px solid #fff; border-radius: 3px; overflow: hidden; }
+.bout .side u { display: block; height: 100%; background: #e03a3a; transition: width .15s; }
+.bout .foe u { background: #3f7bff; margin-left: auto; }
+.bout .time { min-width: 38px; text-align: center; font-size: 25px; font-weight: 800; line-height: 1; }
+body.touch .bout { top: calc(54px + var(--safe-t)); width: min(50vw, 480px); }

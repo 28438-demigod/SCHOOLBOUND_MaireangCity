@@ -1,15 +1,18 @@
-// What to say to a teacher. Talking to one brings up short choices at the upper
-// right, as in GTA; nothing has to be chosen, and the player can just walk on.
-// "Come with me": they follow on foot (npc.js follow). The other is a pupil's
-// cheek, and the teacher always has an answer to it.
+// What to say to a teacher or a pupil. Talking to one brings up short choices at the
+// upper right, as in GTA; nothing has to be chosen, and the player can just walk on.
+// "Come with me": they follow on foot (npc.js follow). Cheek always gets an answer.
+// Pupils also give their ไอจี (friends.js), take up a boxing challenge or not (bout.js),
+// and two of them sell things (weapons.js).
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
-import { BANTER, BANTER_ANY, FED_UP } from './banter.js';
+import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP } from './banter.js';
+import { PUPILS } from '../entities/npc.js';
 
 const TIME = 9; // seconds the choices stay up
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export const isTeacher = (n) => /^(ครู|ผอ\.|รอง ผอ\.)/.test(n.name);
+const isPal = (n) => PUPILS.includes(n.type);
 const call = (n) => n.name.split(' ')[0]; // ครูตา, ผอ.แอ๊ด, รอง
 const self = (n) => (n.name.startsWith('ครู') ? 'ครู' : n.name.startsWith('รอง') ? 'รอง' : 'ผอ.');
 
@@ -22,14 +25,15 @@ export class Talk {
 
   // ---- the choices
   offer(n) {
-    if (!isTeacher(n) || G.conduct.stars || (n.scripted && n !== G.npcs.follower)) return;
+    const pal = isPal(n);
+    if ((!pal && !isTeacher(n)) || G.conduct.stars || (n.scripted && n !== G.npcs.follower)) return;
     this.drop();
     this.n = n; this.t = TIME; n.heed = true;
-    this.opts = [
+    this.opts = pal ? this.toPal(n) : [
       n === G.npcs.follower ? ['ไม่ต้องตามแล้ว', () => this.dismiss(n)] : ['ตามผมมาหน่อย', () => this.ask(n)],
       ['ด่าครู (ขำ ๆ)', () => this.tease(n)]
     ];
-    const keys = G.touch ? null : G.input.lastDevice === 'pad' ? ['◀', '▶'] : ['1', '2'];
+    const keys = G.touch ? null : G.input.lastDevice === 'pad' ? ['◀', '▶', '▼', '▲'] : ['1', '2', '3', '4'];
     this.root.innerHTML = '';
     this.opts.forEach(([label], i) => {
       const b = el('div', 't', (keys ? `<kbd>${keys[i]}</kbd>` : '') + label);
@@ -39,6 +43,16 @@ export class Talk {
     this.bar = el('div', 'left');
     this.root.appendChild(this.bar);
     this.root.classList.remove('hidden');
+  }
+  toPal(n) {
+    const o = [];
+    if (n.type === 'seller') o.push(['ดูของที่ขาย', () => { this.drop(); G.arms.shop(n); }]);
+    o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
+    if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
+    else if (n === G.npcs.follower) o.push(['แยกกันตรงนี้', () => this.dismiss(n)]);
+    else if (n.type !== 'seller') o.push(['ไปด้วยกันหน่อย', () => this.ask(n)]);
+    if (n.type !== 'seller' && !['barber', 'barberpal'].includes(n.type)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
+    return o;
   }
   hide() { this.opts = []; this.root.classList.add('hidden'); }
   // let the teacher get on with their day
@@ -65,7 +79,46 @@ export class Talk {
   }
   then(sec, run) { this.next = { t: sec, run }; }
 
+  // ---- pupils
+  teasePal(n) {
+    const own = PALS_OWN[n.id] || [], told = this.told.get(n.id) || [], fresh = (l) => l.filter((b) => !told.includes(b));
+    const joke = pick(fresh(own).length && (Math.random() < 0.7 || !told.length) ? fresh(own) : fresh(PALS)), [mine, theirs] = joke;
+    this.told.set(n.id, [joke, ...told].slice(0, 6));
+    if (G.time - (n.teaseAt ?? -99) > 60) n.teases = 0;
+    n.teases++; n.teaseAt = G.time;
+    this.me(mine, 2.8);
+    const mad = n.teases > (n.def.temper ? 1 : n.def.knife ? 2 : 3); // ปรัชญา takes one joke, not two
+    this.then(2.8, () => {
+      this.they(mad ? pick(PALS_FED_UP) : theirs, 3.2);
+      if (!mad) { this.then(1.8, () => this.offer(n)); return; }
+      this.drop();
+      if (n.def.temper) setTimeout(() => G.npcs.provoke(n), 900);
+    });
+  }
+  askIg(n) {
+    this.me(pick(['ขอไอจีหน่อยดิ', 'เล่นไอจีม้าย? ขอหน่อย', 'แลกไอจีกันม้าย']));
+    this.then(2.2, () => {
+      this.they(n.def.temper ? 'เออ เอาไป ทักมาเรื่องดี ๆ ละกัน' : n.def.knife ? '...ได้ แต่ตอบช้านะ' : pick(['ได้ดิ แอดมาเลย', 'เอาไปเลย อย่าลืมกดหัวใจให้ด้วยนะ', 'ได้ ๆ มีไรโทรมา', 'แอดแล้วอย่ามาส่องอย่างเดียวนะ']));
+      G.friends.add(n);
+      this.then(1.8, () => this.offer(n));
+    });
+  }
+  challenge(n) {
+    this.me(pick(['ท้าชกมวย ที่ห้องครูปอ กล้าม้าย?', 'ไปใส่นวมชกกันสักยกม้าย?']));
+    this.then(2.3, () => {
+      const no = G.bout.refusal(n);
+      this.they(no || (n.def.temper ? 'ได้! ไปเลย อย่ามาร้องทีหลังนะ!' : pick(['เอาดิ! เจอกันที่ห้องชกมวยครูปอ', 'กล้าดิ ไปเลย!', 'ได้ ใส่นวมนะ ห้ามขี้โกง'])));
+      this.drop();
+      if (!no) G.bout.accept(n);
+    });
+  }
+
   ask(n) {
+    if (isPal(n)) {
+      this.me('ไปด้วยกันหน่อย');
+      this.then(1.8, () => { this.they(pick(['ไปดิ ไปไหนกัน?', 'เออ เดินนำเลย', 'ไป ๆ'])); n.meet = null; G.npcs.follow(n); this.drop(); });
+      return;
+    }
     const me = self(n), busy = G.clock.inClass() && G.npcs.lessons(G.clock.phase().period).teacher.has(n.id);
     this.me(`${call(n)}ครับ ตามผมมาหน่อยได้ไหมครับ`);
     this.then(2.3, () => {
@@ -75,6 +128,7 @@ export class Talk {
     });
   }
   dismiss(n) {
+    if (isPal(n)) { this.me('แยกกันตรงนี้นะ', 1.6); this.then(1.5, () => { this.they(pick(['เออ ไว้เจอกัน', 'บาย ๆ'])); this.drop(); G.npcs.unfollow(); }); return; }
     this.me('ไม่มีอะไรแล้วครับ ขอบคุณครับ', 1.8);
     this.then(1.7, () => {
       this.they(pick(['จ้า ไปก่อนนะ', `งั้น${self(n)}ไปทำงานต่อนะ`, 'พาเดินซะเมื่อย! ไปละนะ']));
@@ -113,7 +167,7 @@ export class Talk {
     this.t -= dt;
     this.n.talkT = Math.max(this.n.talkT, 0.3);
     this.bar.style.transform = `scaleX(${Math.max(0, this.t / TIME)})`;
-    for (const i of [0, 1]) if (G.input.pressed('opt' + (i + 1))) { this.choose(i); return; }
+    for (const i of [0, 1, 2, 3]) if (G.input.pressed('opt' + (i + 1))) { this.choose(i); return; }
     if (this.t <= 0) this.drop();
   }
 }

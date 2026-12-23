@@ -102,6 +102,7 @@ export class Audio {
   thud() { this.noise(0.12, { vol: 0.25, freq: 250 }); }
   kick() { this.noise(0.08, { vol: 0.3, freq: 600 }); this.tone(160, 0.08, { vol: 0.25, slide: -80 }); }
   bounce() { this.tone(220, 0.07, { vol: 0.18, slide: -60 }); }
+  siren() { for (let i = 0; i < 8; i++) this.tone(i % 2 ? 720 : 960, 0.42, { vol: 0.07, type: 'triangle', delay: i * 0.4 }); }
   whistle() {
     if (!this.ctx) return;
     for (let k = 0; k < 2; k++) {

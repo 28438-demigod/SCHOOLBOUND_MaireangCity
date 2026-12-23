@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
+import { WEAPONS } from './arms.js';
 
 export const PLAYER_HEIGHT = 1.71;
 export const EYE = 1.60;
@@ -49,7 +50,7 @@ export class Player {
   setLook(look) {
     this.look = look;
     if (this.model) { this.scene.remove(this.model.mesh); this.model.dispose(); }
-    this.model = new Humanoid(playerLookOpts(look));
+    this.model = new Humanoid({ ...playerLookOpts(look), glove: this.gloves || undefined }); // (boxing gloves: bout.js)
     this.model.mesh.castShadow = true;
     this.scene.add(this.model.mesh);
   }
@@ -108,7 +109,7 @@ export class Player {
 
   // `by`: the teacher who landed the blow (see npc.js chaseStep)
   damage(n, why = '', by = null) {
-    if (n <= 0 || this.health <= 0) return;
+    if (n <= 0 || this.health <= 0 || (G.bout && G.bout.on)) return;
     this.health = Math.max(0, this.health - n);
     this.shake = Math.min(1, this.shake + n / 40);
     G.audio.hit();
@@ -188,6 +189,8 @@ export class Player {
     if (G.input.held('walk')) speed = 1.6;
     if (this.hunger <= 0) speed *= 0.85;
     if (this.atk && this.atk.busy > 0) speed *= 0.55;
+    const aiming = !!(this.aim && this.aim.on);
+    if (aiming) speed = Math.min(speed, 1.9);
 
     // camera-relative direction
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
@@ -202,6 +205,7 @@ export class Player {
 
     // facing
     if (this.mode === 'fp') this.heading = this.yaw;
+    else if (aiming) this.heading = dampAngle(this.heading, this.yaw, 16, dt); // over the shoulder
     else if (wl > 0.1) this.heading = dampAngle(this.heading, Math.atan2(wx, wz), 10, dt);
 
     // jump + gravity. Jumping at a wall, fence or ledge you can reach climbs
@@ -277,8 +281,10 @@ export class Player {
     // action: kick the ball at your feet, otherwise fight (punch, punch, kick)
     if (ctrl && inp.pressed('action')) {
       inp.consume('action');
-      if (!(G.sports && G.sports.tryKick(this))) this.attack();
+      if (!(G.sports && G.sports.tryKick(this))) { if (G.arms.inHand() === 'sling') this.draw(); else this.attack(); }
     }
+    if (ctrl && inp.pressed('weapon') && !aiming && !(this.atk && this.atk.busy > 0)) { inp.consume('weapon'); G.arms.next(); }
+    this.updateAim(dt, ctrl);
     this.updateAttack(dt);
     // enter vehicle
     if (ctrl && inp.pressed('vehicle')) { inp.consume('vehicle'); G.vehicles && G.vehicles.tryEnter(this); }
@@ -303,7 +309,7 @@ export class Player {
   // ---- climbing (vault over low walls/fences, pull up onto ledges) ----
   tryClimb(fromGround, dx, dz) {
     const P = G.physics;
-    if (this.vehicle || this.seat || this.climb || !P) return false;
+    if (this.vehicle || this.seat || this.climb || !P || (G.bout && G.bout.on)) return false; // (not out over the ropes)
     const r = this.radius, feet = this.pos.y, x0 = this.pos.x, z0 = this.pos.z;
     // reach: from standing you can pull yourself up ~2 m; in the air, anything
     // your hands get to (the top within ~1.25 m of your feet)
@@ -379,10 +385,33 @@ export class Player {
     }
   }
 
+  // ---- slingshot: hold to draw, let go to shoot; a quick press draws just far enough
+  draw() {
+    const A = this.aim || (this.aim = { on: false, t: 0, cool: 0 });
+    if (A.on || A.cool > 0) return;
+    if (!G.state.ammo) { A.cool = 0.8; G.audio.back(); G.hud.notify('กระสุนหมด ไปซื้อที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
+    A.on = true; A.t = 0;
+    G.audio.noise(0.2, { vol: 0.05, freq: 700, q: 2 });
+  }
+  updateAim(dt, ctrl) {
+    const A = this.aim, m = this.model;
+    if (!A) return;
+    A.cool -= dt;
+    if (!A.on && A.cool <= 0 && ctrl && G.state.ammo && G.input.held('action') && G.arms.inHand() === 'sling' && !(this.atk && this.atk.busy > 0)) this.draw(); // (still, or again, holding the button)
+    if (A.on) {
+      A.t += dt;
+      if (!ctrl || G.arms.inHand() !== 'sling') A.on = false;
+      else if (!G.input.held('action') && A.t > 0.34) { A.on = false; A.cool = 0.3; G.arms.shoot(A.t / 0.8); }
+    }
+    A.k = damp(A.k || 0, A.on ? 1 : 0, 10, dt);
+    m.set('aim', A.on); m.draw = A.on ? clamp((A.t - 0.08) / 0.72, 0, 1) : 0; m.aimUp = clamp(this.pitch, -0.9, 0.9);
+    G.hud.cross.classList.toggle('draw', A.on);
+  }
+
   // ---- fighting: punch, punch, kick (GTA style) ----
   attack() {
-    const a = this.atk || (this.atk = { busy: 0, step: 0, last: -9, queued: false, guardT: 0 });
-    if (this.vehicle || this.seat) return;
+    const a = this.atk;
+    if (!a || this.vehicle || this.seat) return;
     if (a.busy > 0.1) { a.queued = true; return; }
     this.strike();
   }
@@ -390,21 +419,23 @@ export class Player {
     const a = this.atk;
     if (G.time - a.last > 0.9) a.step = 0;
     // somebody lying at your feet and nobody standing in front: stamp on them
-    const kind = G.npcs && G.npcs.downed(this) ? 'stomp' : a.step === 2 ? 'kick' : 'punch', side = a.step === 1 ? -1 : 1;
-    const dur = kind === 'stomp' ? 0.62 : kind === 'kick' ? 0.5 : 0.32;
-    this.model.punch = { kind, side, t: 0, dur };
-    a.busy = dur; a.t = 0; a.hitAt = dur * (kind === 'stomp' ? 0.54 : kind === 'kick' ? 0.38 : 0.3); a.kind = kind; a.hitDone = false;
+    const stick = G.arms.inHand() === 'stick';
+    const kind = G.npcs && G.npcs.downed(this) ? 'stomp' : stick ? 'stick' : a.step === 2 ? 'kick' : 'punch', side = a.step === 1 ? -1 : 1;
+    const dur = kind === 'stomp' ? 0.62 : kind === 'stick' ? WEAPONS.stick.dur : kind === 'kick' ? 0.5 : 0.32;
+    this.model.punch = { kind: kind === 'stick' ? 'swipe' : kind, side, t: 0, dur };
+    a.busy = dur; a.t = 0; a.hitAt = dur * (kind === 'stomp' ? 0.54 : kind === 'stick' ? 0.5 : kind === 'kick' ? 0.38 : 0.3); a.kind = kind; a.hitDone = false;
     a.step = (a.step + 1) % 3; a.last = G.time; a.guardT = 2.5;
     this.punchCam = { t: 0, dur, side: kind === 'punch' ? side : 0 };
     this.stamina = Math.max(0, this.stamina - (kind === 'punch' ? 3 : 6));
     G.audio.noise(0.09, { vol: 0.09, freq: 1800, q: 0.6 });
   }
   updateAttack(dt) {
-    const a = this.atk;
-    if (!a) return;
+    const a = this.atk || (this.atk = { busy: 0, step: 0, last: -9, queued: false, guardT: 0 });
     a.guardT -= dt;
-    // fists up between punches (third person only: in first person they would fill the view)
-    this.model.set('guard', a.guardT > 0 && this.mode !== 'fp' && !this.vehicle && !this.seat && !this.climb);
+    // fists up between punches (third person only: in first person they would fill the view;
+    // in the ring the gloves show at the bottom of it)
+    this.model.set('guard', (a.guardT > 0 || (G.bout && G.bout.on)) && !this.down && G.arms.inHand() === 'fist' && this.mode !== 'fp' && !this.vehicle && !this.seat && !this.climb);
+    if (this.mode === 'fp' && G.bout.on && !this.down) this.model.target.guard = 0.62;
     if (a.busy <= 0) return;
     a.busy -= dt; a.t += dt;
     if (!a.hitDone && a.t >= a.hitAt) {
@@ -415,7 +446,10 @@ export class Player {
   }
 
   updateModel(dt, speed) {
-    const m = this.model;
+    const m = this.model, arm = G.arms ? G.arms.inHand() : 'fist';
+    m.arm = arm === 'fist' ? null : arm; m.inView = this.mode === 'fp';
+    m.set('armed', !!m.arm && this.mode === 'fp' && !this.sprinting);
+    if (!m.arm) m.set('aim', false);
     m.update(dt, speed);
     m.mesh.position.copy(this.pos);
     m.mesh.rotation.y = this.heading;
@@ -486,7 +520,8 @@ export class Player {
       const foot = mo ? mo.from : this.pos, on = v || (off && off.v), at = on ? on.pos : foot;
       const tx = lerp(foot.x, at.x, ek), tz = lerp(foot.z, at.z, ek);
       const ty = lerp(foot.y + (this.seat ? 1.1 : this.crouching ? 1.1 : 1.55), at.y + 1.3, ek);
-      const dist = on ? lerp(this.tpDist, Math.max(this.tpDist, on.camDist), ek) : this.tpDist;
+      const close = this.aim && this.aim.k > 0.01 ? 1 - 0.45 * this.aim.k : 1; // nearer over the shoulder while aiming
+      const dist = on ? lerp(this.tpDist, Math.max(this.tpDist, on.camDist), ek) : this.tpDist * close;
       const pitch = clamp(this.pitch, -1.2, 0.9);
       const cp = Math.cos(pitch), spch = Math.sin(pitch);
       const bx = -Math.sin(yaw) * cp, by = -spch, bz = -Math.cos(yaw) * cp;

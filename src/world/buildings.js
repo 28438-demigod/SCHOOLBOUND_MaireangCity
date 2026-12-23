@@ -614,6 +614,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     }
     rec.teacher = seatRecord(B, cx - 1.5, y0, zf + 1.1, 0);
     shelf(B, rx0 + 1.3, y0, zBack - 0.3, Math.PI, 2, 1.8);
+    if (rec.id === 'career1') rec.sellers = armsStall(B, cx + 2.3, y0, zBack - 1.32);
     fans();
   } else if (type === 'boxing') {
     // ห้องชกมวย: a low ring with ropes, open at the corner by the door; bags along the back
@@ -630,6 +631,10 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
       const w = lx || 0.035, d = lz || 0.035;
       [0.42, 0.78, 1.14].forEach((h, i) => B.box([MT.red, MT.white, MT.blue][i], x + dx, y0 + top + h, z + dz, w, 0.035, d));
       B.collider(x + dx, y0 + top + 0.6, z + dz, lx || 0.08, 1.2, lz || 0.08, { walkable: false });
+    }
+    { // the ring for bout.js: its middle, and which way is right and which is in from the door
+      const o = B.toWorld(x, y0 + top + 0.016, z), a = B.toWorld(x + 1, y0, z), b = B.toWorld(x, y0, z + 1);
+      rec.ring = { x: o[0], y: o[1], z: o[2], half: q, ax: a[0] - o[0], az: a[2] - o[2], bx: b[0] - o[0], bz: b[2] - o[2] };
     }
     punchBag(B, rx1 - 2.6, y0, zBack - 1.3, ceil); punchBag(B, rx1 - 1.1, y0, zBack - 1.3, ceil, MT.black);
     bench(B, rx1 - 0.45, y0, zf + 3.4, Math.PI / 2, 2.4);
@@ -685,6 +690,31 @@ function medalWall(B, rx0, rx1, y0, zf, zBack) {
     B.cylinder(m, x - 0.16, y0 + 0.715 + 0.2 * k, z, 0.075 * k, 0.03, 0.13 * k, 12);
     for (const s of [-1, 1]) B.geo(m, new THREE.TorusGeometry(0.035 * k, 0.008, 5, 12).rotateY(Math.PI / 2), { lx: x - 0.16, ly: y0 + 0.715 + 0.21 * k, lz: z + s * 0.08 * k });
   }
+}
+// What พีคุง and ไข่ด้วง sell in ห้องการงานอาชีพ 1: staves and slingshots laid out on a cloth,
+// pellets in trays, prices on a piece of cardboard. They stand behind it, facing the door.
+function armsStall(B, x, y0, z) {
+  const t = y0 + 0.76;
+  B.box(MT.woodDark, x, t - 0.03, z, 2.3, 0.05, 0.72);
+  for (const s of [-1, 1]) for (const q of [-1, 1]) B.box(MT.metal, x + s * 1.08, y0 + 0.36, z + q * 0.3, 0.04, 0.72, 0.04);
+  B.box(MT.red, x, t + 0.003, z, 2.34, 0.012, 0.76); B.box(MT.red, x, t - 0.11, z - 0.38, 2.34, 0.24, 0.012);
+  B.collider(x, y0 + 0.4, z, 2.3, 0.8, 0.72, { tag: 'furn' });
+  for (let i = 0; i < 4; i++) { // ไม้คมแฝก, the cord-bound grips to one side
+    B.box(MT.wood, x - 0.68, t + 0.03, z - 0.24 + i * 0.13, 0.72, 0.022, 0.055, { rot: (i % 2 ? 1 : -1) * 0.03 });
+    B.box(MT.woodDark, x - 0.94, t + 0.033, z - 0.24 + i * 0.13, 0.2, 0.03, 0.06, { rot: (i % 2 ? 1 : -1) * 0.03 });
+  }
+  for (let i = 0; i < 4; i++) { // slingshots
+    const sx = x + 0.02 + i * 0.17, sz = z - 0.1 + (i % 2) * 0.2;
+    B.box(MT.wood, sx, t + 0.02, sz - 0.07, 0.024, 0.022, 0.12);
+    for (const s of [-1, 1]) { B.box(MT.wood, sx + s * 0.022, t + 0.02, sz + 0.01, 0.02, 0.02, 0.07, { rot: s * 0.6 }); B.box(MT.red, sx + s * 0.038, t + 0.02, sz + 0.06, 0.022, 0.022, 0.05); }
+  }
+  for (let i = 0; i < 2; i++) { // trays of baked clay pellets
+    const tx = x + 0.9, tz = z - 0.19 + i * 0.36;
+    B.box(MT.steel, tx, t + 0.02, tz, 0.36, 0.025, 0.28);
+    for (let k = 0; k < 20; k++) B.geo(MT.orange, new THREE.SphereGeometry(0.021, 7, 5), { lx: tx - 0.13 + (k % 5) * 0.063 + (k > 14 ? 0.03 : 0), ly: t + 0.052, lz: tz - 0.09 + Math.floor(k / 5) * 0.058 });
+  }
+  B.plane(signMat('ไม้คมแฝก 150 · หนังสติ๊ก 90 · กระสุน 20', { bg: '#c9a06a', fg: '#2b1a10', w: 768, h: 112, border: '' }), x, t - 0.11, z - 0.392, 1.7, 0.2, { rot: Math.PI });
+  return [seatRecord(B, x - 0.55, y0, z + 0.66, Math.PI), seatRecord(B, x + 0.5, y0, z + 0.66, Math.PI)];
 }
 // ห้องศิลปะ: pictures on the back wall, two easels and pots of brushes
 function artCorner(B, rx1, y0, zf, zBack) {

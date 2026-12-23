@@ -6,6 +6,7 @@ import { el, fmtMoney, clamp } from '../core/util.js';
 import { BOUNDS } from '../world/campus.js';
 import { DAYS, DAY_COLORS } from '../game/clock.js';
 import { FONT } from '../world/textures.js';
+import { WEAPONS } from '../entities/arms.js';
 
 const MAP_SCALE = 2; // px per metre for the pre-rendered map
 const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -100, z1: 100 };
@@ -40,7 +41,8 @@ export class HUD {
     this.starsEl = el('div', 'stars');
     for (let i = 0; i < 5; i++) this.starsEl.appendChild(el('span', 's', '★'));
     this.conductEl = el('div', 'conduct thin-outline');
-    this.tr.append(this.clockEl, this.dayEl, this.periodEl, this.moneyEl, this.starsEl, this.conductEl);
+    this.armEl = el('div', 'armline thin-outline hidden');
+    this.tr.append(this.clockEl, this.dayEl, this.periodEl, this.moneyEl, this.starsEl, this.conductEl, this.armEl);
     h.appendChild(this.tr);
 
     this.objEl = el('div', 'objective outline hidden');
@@ -124,6 +126,8 @@ export class HUD {
     this.starsEl.classList.toggle('flash', c.stars > 0 && !c.seen);
     this.starsEl.style.visibility = c.stars > 0 ? 'visible' : 'hidden';
     this.conductEl.textContent = `ความประพฤติ ${st.conduct}/100 · หิว ${Math.round(p.hunger)}%`;
+    const arm = G.arms.inHand(), armHtml = arm === 'fist' ? '' : `${WEAPONS[arm].icon} ${arm === 'sling' ? `<b${st.ammo ? '' : ' class="no"'}>${st.ammo}</b>` : WEAPONS[arm].name}`;
+    if (armHtml !== this._arm) { this._arm = armHtml; this.armEl.innerHTML = armHtml; this.armEl.classList.toggle('hidden', !armHtml); }
     this.hpBar.firstChild.style.width = p.health + '%';
     this.hpBar.classList.toggle('low', p.health < 25);
     this.stBar.firstChild.style.width = p.stamina + '%';
@@ -140,7 +144,8 @@ export class HUD {
       this.promptEl.innerHTML = '<kbd>B</kbd> มองไปข้างหน้า';
       this.promptEl.classList.remove('hidden');
     } else this.promptEl.classList.add('hidden');
-    this.cross.style.display = p.mode === 'fp' && !p.vehicle && !G.cutCam ? '' : 'none';
+    this.cross.style.display = (p.mode === 'fp' || arm === 'sling') && !p.vehicle && !G.cutCam ? '' : 'none';
+    this.cross.classList.toggle('aim', arm === 'sling');
 
     // speedometer
     if (p.vehicle) {

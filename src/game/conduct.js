@@ -1,26 +1,31 @@
 // "ระดับความผิด" — the school version of a wanted level. Stars come only from
 // something the player does to somebody (hitting, running over, snatching a
-// vehicle, speeding on after a warning), never from missing a class or being
+// vehicle, speeding on after a warning). How many depends on how many people it was,
+// not on how long it goes on: the same person hit again and again adds nothing. Never from missing a class or being
 // somewhere. Teachers chase and fight; break line of sight to cool off. Health
 // 0 with a teacher there = BUSTED (ครูออย's staff room in อาคารการงาน), otherwise ห้องพยาบาล.
 import { G } from '../core/game.js';
 import { clamp } from '../core/util.js';
 import { pointInPoly } from '../entities/player.js';
+import { isStaff } from '../entities/npc.js';
 
 export const OFFENCES = {
   fight: { label: 'ชกต่อยเพื่อน', stars: 1, points: 4 },
-  hitTeacher: { label: 'ทำร้ายครู', stars: 3, points: 15 },
-  resist: { label: 'สู้กับครู', stars: 1, points: 3, every: 12 },
+  hitTeacher: { label: 'ทำร้ายครู', stars: 2, points: 12 },
+  resist: { label: 'สู้กับครู', stars: 2, points: 3 },
   hitAdult: { label: 'ทำร้ายผู้อื่น', stars: 2, points: 8 },
   hit: { label: 'ขับรถชนคน', stars: 2, points: 10 },
   speeding: { label: 'ขับรถเร็วในโรงเรียน', stars: 1, points: 3 },
   borrow: { label: 'เอารถคนอื่นไปขี่', stars: 0, points: 1 },
   steal: { label: 'แย่งรถชาวบ้าน', stars: 2, points: 8 }
 };
+const SCHOOL_MAX = 3; // stars; past that it takes teachers out cold
+const POLICE_AT = 3;  // this many of them, and the police come
 
 export class Conduct {
   constructor() {
     this.stars = 0;
+    this.forget();
     this.unseen = 0;
     this.seen = false;
     this.cool = {};
@@ -30,6 +35,40 @@ export class Conduct {
     this.busy = false;
     this.lineChecked = -1;
     this.wasInside = null; // not looked at yet
+  }
+  forget() { this.pupils = new Set(); this.staff = new Set(); this.adults = new Set(); }
+  // How bad it is by now, with this one added. { fresh: somebody new, level: stars }
+  count(type, who) {
+    const o = OFFENCES[type], id = who ? who.id : '', add = (set) => { const f = !!id && !set.has(id); if (id) set.add(id); return f; };
+    if (type === 'fight') { const fresh = add(this.pupils), k = this.pupils.size; return { fresh, level: k >= 6 ? 3 : k >= 3 ? 2 : 1 }; }
+    if (type === 'hitTeacher' || type === 'resist') { if (!isStaff(who) && who.type !== 'guard') return { fresh: false, level: 0 }; const fresh = add(this.staff); return { fresh, level: this.staff.size >= 3 ? 3 : 2 }; }
+    if (['hitAdult', 'hit', 'steal'].includes(type)) { const fresh = add(this.adults); return { fresh, level: this.adults.size >= 4 ? 3 : 2 }; }
+    return { fresh: true, level: o.stars };
+  }
+  setStars(k) {
+    const before = this.stars;
+    this.stars = clamp(k, 0, 5);
+    if (this.stars <= before) return;
+    this.unseen = 0;
+    G.audio.whistle(); G.hud.flashStars();
+    this.arrived = false; this.sentAt = G.time;
+    if (this.stars === 4) { G.audio.siren(); G.hud.banner('ตำรวจมาแล้ว!', 'ครูหมดสภาพไปหลายคน — ตำรวจถือกระบองมากับซ้อน้ำ', { fail: true, time: 4 }); G.audio.fail(); }
+    if (this.stars === 5) { G.hud.banner('ทหารมาแล้ว!', 'ซ้อน้ำหมดสภาพ — เสี่ยหนูพาทหารมาเอง', { fail: true, time: 4 }); G.audio.fail(); }
+  }
+  // somebody has been knocked out cold (npc.js finish)
+  beaten(n) {
+    if (this.busy || (G.bout && G.bout.has(n))) return;
+    if (this.stars > 0 && this.stars < SCHOOL_MAX) this.setStars(isStaff(n) ? 3 : Math.max(this.stars, 2));
+    this.escalate();
+  }
+  escalate() {
+    const day = G.clock.day, out = (id) => { const n = G.npcs.get(id); return n && n.out && n.outDay === day; };
+    if (this.stars === 3 && !out('sia') && G.npcs.list.filter((n) => n.out && n.outDay === day && (isStaff(n) || n.type === 'guard')).length >= POLICE_AT) this.setStars(4);
+    if (this.stars === 4 && out('sonam')) this.setStars(5);
+    if (this.stars === 5 && out('sia')) {
+      this.clear(false);
+      G.hud.banner('เสี่ยหนูหมดสภาพ!', 'ทหารถอยหมดแล้ว ไม่มีใครเอาอยู่', { time: 4.5 });
+    }
   }
   get points() { return G.state.conduct; }
 
@@ -43,22 +82,24 @@ export class Conduct {
     if (!o || this.busy) return false;
     if (G.missions && G.missions.excused && G.missions.excused(type)) return false;
     const now = G.time;
-    if (this.cool[type] && now - this.cool[type] < (o.every || 2.5)) return false;
+    if (this.cool[type] && now - this.cool[type] < 2.5) return false;
     let w = opts.seen ? [opts.seen] : G.npcs.witnesses(pos.x, pos.y, pos.z);
     if (opts.victim) w = w.filter((n) => n !== opts.victim);
     if (!w.length) {
       if (opts.victim && opts.victim.type === 'student' && Math.random() < 0.3) opts.victim.say('เดี๋ยวฟ้องครูฝ่ายปกครองเลย!');
       return false;
     }
-    this.cool[type] = now;
-    const before = this.stars;
-    this.stars = clamp(this.stars + o.stars, 0, 5);
+    const { fresh, level } = this.count(type, opts.victim || opts.seen);
     if (o.stars) this.unseen = 0;
+    if (!fresh && this.cool[type] && now - this.cool[type] < 15) return true; // the same person again: known already
+    this.cool[type] = now;
+    if (this.stars < SCHOOL_MAX) this.setStars(Math.max(this.stars, Math.min(level, SCHOOL_MAX)));
+    this.escalate();
+    if (!level && o.stars) return true; // (police and soldiers: nothing more to write down)
     G.state.conduct = Math.max(0, G.state.conduct - o.points);
     const t = w[0];
     if (o.stars) t.sayRandom('chase'); else if (o === OFFENCES.borrow) t.say('รถใครน่ะ? ใช้เสร็จแล้วเอามาคืนที่เดิมด้วยนะ');
     G.hud.notify(`<b>${t.name}</b> เห็น! ${o.label} <span style="color:#ff8a8a">−${o.points} คะแนนความประพฤติ</span>`, 'bad', 4);
-    if (this.stars > before) { G.audio.whistle(); G.hud.flashStars(); }
     this.checkPoints();
     return true;
   }
@@ -71,8 +112,8 @@ export class Conduct {
   }
 
   clear(msg = true) {
-    if (this.stars && msg) G.hud.notify('รอดตัวไป! ครูเลิกตามแล้ว', 'money');
-    this.stars = 0; this.unseen = 0;
+    if (this.stars && msg) G.hud.notify(this.stars > 3 ? 'รอดตัวไป! พวกนั้นถอยกลับแล้ว' : 'รอดตัวไป! ครูเลิกตามแล้ว', 'money');
+    this.stars = 0; this.unseen = 0; this.forget();
   }
 
   update(dt) {
@@ -84,6 +125,8 @@ export class Conduct {
       const seen = G.npcs.pursuers.some((n) => n.canSee) || (this.checkT <= 0 && G.npcs.witnesses(pos.x, pos.y, pos.z, 18).length > 0);
       if (seen) this.unseen = 0; else this.unseen += dt;
       this.seen = seen;
+      // (the clock starts once the police or the soldiers are here)
+      if (this.stars > SCHOOL_MAX && !this.arrived) { this.unseen = 0; this.arrived = seen || G.npcs.pursuers.some((n) => n.def.star && n.pos.distanceTo(pos) < 16) || G.time - this.sentAt > 45; }
       const need = 7 + this.stars * 4;
       if (this.unseen > need) this.clear();
     }
@@ -169,11 +212,11 @@ export class Conduct {
     const extra = 3 + this.stars * 2;
     G.state.conduct = Math.max(0, G.state.conduct - extra);
     G.audio.fail();
-    G.hud.banner('โดนจับ!', `${by ? by.name : 'ครู'} พาไปพบครูออยที่ห้องพักครู  −${extra} คะแนน`, { fail: true, time: 3.2 });
-    if (G.missions) G.missions.fail('โดนครูจับได้');
+    G.hud.banner('โดนจับ!', by && by.def.star ? `${by.name}ส่งตัวให้ครูออยที่ห้องพักครู  −${extra} คะแนน` : `${by ? by.name : 'ครู'} พาไปพบครูออยที่ห้องพักครู  −${extra} คะแนน`, { fail: true, time: 3.2 });
+    if (G.missions) G.missions.fail('โดนจับได้');
     setTimeout(() => G.hud.fade(true), 2200);
     setTimeout(() => {
-      this.stars = 0; this.unseen = 0;
+      this.stars = 0; this.unseen = 0; this.forget();
       const r = G.world.rooms.get('staff4');
       const n = G.world.nav.nodes[r.nodes.corr];
       p.spawn(n.x, n.y, n.z, Math.PI);
@@ -203,7 +246,7 @@ export class Conduct {
     if (G.missions) G.missions.fail('หมดสติ');
     setTimeout(() => G.hud.fade(true), 2000);
     setTimeout(() => {
-      this.stars = 0; this.unseen = 0;
+      this.stars = 0; this.unseen = 0; this.forget();
       const r = G.world.rooms.get('nurse');
       p.spawn(r.center[0], r.center[1], r.center[2], 0);
       if (r.seats[0]) p.sitAt(r.seats[0]);
