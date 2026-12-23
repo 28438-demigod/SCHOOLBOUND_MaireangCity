@@ -1391,7 +1391,7 @@ export class NPCs {
     let first = true;
     for (const n of this.list) {
       if (!n.def.squad || n === victim || !n.present || n.scripted) continue;
-      if ((n.def.cls ?? victim.def.cls) != null && n.pos.distanceTo(victim.pos) > 45) continue; // (แดน in class does not hear them at the track, nor they him)
+      if ((n.def.cls ?? victim.def.cls) != null && this.schoolDay() && n.pos.distanceTo(victim.pos) > 45) continue; // (by day แดน is with ม.4/1, out of hearing of the others at the track)
       if (n.state === 'fall') { if (!n.out) n.after = 'brawl'; continue; }
       n.fightT = 45;
       if (n.state === 'brawl') continue;
