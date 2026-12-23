@@ -384,6 +384,15 @@ function buildHair(M, o, hi, HC, at) {
     shell(H1(line(0.039, -0.006, -0.04)), (a, s) => top(a, s, 0.006, 0.0135), { bumpy: 0.003 });
     const n = hi ? 9 : 5; for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1; lock(Math.PI + t * 1.0, -0.014, 0.004, [Math.sin(t) * -0.15, -1, -0.12], 0.05 - Math.abs(t) * 0.012, 0.0105, [0, 0, -0.005], 0.5); }
     fringe(hi ? 6 : 3, 0.045, 0.019, 0.0085, (t) => 0.2 + t * 0.4);
+  } else if (st === 'crop') { // a blunt short fringe high on the forehead, rough on top, the sides clipped to the skin
+    const scalp = mix(o.skin, o.hair, 0.12);
+    shell(H1(line(0.043, 0.001, -0.029)), (a, s, th, y) => 0.0013 + 0.0055 * ss(0.004, 0.04, y), { color: (i, j, q) => mix(scalp, col, ss(-0.012, 0.03, q[1] - HC)), rows: hi ? 10 : 5 });
+    shell((a) => 0.036 + 0.003 * ss(0.8, 1.6, a), (a, s, th) => top(a, s, 0.0072, 0.0135) + 0.0005 * Math.sin(th * 23 + s * 9), { bumpy: 0.0012, cols: hi ? 34 : 14, rows: hi ? 9 : 5 });
+    panel(-0.84, 0.84, 0.0585, (th) => 0.0315 + 0.0022 * ss(0.55, 0.84, Math.abs(th)), { jag: 0.0026, strand: 2, bulge: 0.0058, o0: 0.0118, o1: 0.0092, n: 34 });
+  } else if (st === 'curtain') { // a boy's hair grown long: parted in the middle, down over the ears to the neck
+    shell(H1(line(0.045, -0.012)), (a, s, th) => top(a, s, 0.0085, 0.013) - 0.005 * gauss(Math.sin(th), 0, 0.1) * (Math.cos(th) > 0 ? 1 : 0) * s, {});
+    curtain(1.08, -0.052, 0.0118, 0.0105, { spread: 0.03, layer: 0.012, curl: 0.002 });
+    parted([[0.02, 0.0555], [0.16, 0.044], [0.42, 0.026], [0.72, 0.002], [1.0, -0.022], [1.22, -0.032]], { bulge: 0.0075, jag: 0.005, n: 20, strand: 3 });
   } else if (st === 'fade' || st === 'vintage' || st === 'samurai' || st === 'lines') {
     // กอล์ฟ's own cuts: clippers from the skin up, the stubble darker towards the top
     const scalp = mix(o.skin, o.hair, 0.22), skin = mix(o.skin, '#ffffff', 0.1);
@@ -511,13 +520,14 @@ export function buildBody(o, hi = true) {
     if (untuck && y < 0.63) { const p = pelvis(y); for (const c of [1, 2, 3]) r[c] = Math.max(r[c], p[c] + (o.skirt ? 0.013 : 0.004) + off); } // over the trousers
     return r;
   };
-  const vneck = !tee && !o.collar && !o.hood && !o.suit && !o.sash;
-  const neckTilt = (th, y) => ((tee ? -0.009 : -0.006) - (tee ? 0.010 : 0.006) * Math.cos(th) - (vneck ? 0.034 * Math.max(0, 1 - Math.abs(th) / 0.42) : 0)) * ss(0.79, 0.859, y); // the neckline is lower in front
+  const vneck = !tee && !o.collar && !o.hood && !o.suit && !o.sash, vdeep = o.under ? 0.056 : 0.034; // (`under`: a coloured T-shirt shows at the open neck)
+  const neckTilt = (th, y) => ((tee ? -0.009 : -0.006) - (tee ? 0.010 : 0.006) * Math.cos(th) - (vneck ? vdeep * Math.max(0, 1 - Math.abs(th) / 0.42) : 0)) * ss(0.79, 0.859, y); // the neckline is lower in front
   const hem = untuck ? 0.525 : 0.588;
   const ys = hi ? [hem, ...(untuck ? [0.556, 0.588] : []), 0.603, 0.618, 0.645, 0.675, 0.705, ...(f && adult ? [0.721, 0.74, 0.757] : [0.735, 0.76]), 0.785, 0.803, 0.817, 0.828, 0.838, 0.848, 0.859] : [hem, 0.61, 0.66, 0.72, 0.775, 0.807, 0.828, 0.846, 0.859];
   const tTile = cloth || (tee || o.suit || o.hoodie || o.cardi || f && !(o.shirtStyle === 'short' && !adult) && !polo ? TILE.tee : polo ? TILE.polo : TILE.shirt);
   M.loft([...ys], (y, i) => { const q = trunk(y); return i === 0 ? [y, q[1] - (untuck ? 0 : 0.004), q[2] - (untuck ? 0 : 0.004), q[3] - (untuck ? 0 : 0.004), q[4]] : q; }, C(22, 11), { tile: tTile, color: shirt, weight: waistW, tilt: neckTilt, v0: 0.6, v1: 0.859 });
   M.loft([0.79, 0.82, 0.84, 0.856], (y) => trunk(y, -0.0035), C(16, 8), { tile: TILE.skin, color: o.skin, weight: 'spine', capHi: true, tilt: (th, y) => (-0.008 - 0.010 * Math.cos(th)) * ss(0.79, 0.859, y), mod: (th) => 1 - 0.07 * gauss(Math.abs(th), 0.55, 0.22) }); // the skin under the open neck
+  if (o.under) M.loft([0.775, 0.8, 0.82, 0.836, 0.845], (y) => trunk(y, -0.0018), C(16, 8), { tile: TILE.tee, color: o.under, weight: 'spine', tilt: (th, y) => (-0.004 - 0.007 * Math.cos(th)) * ss(0.79, 0.845, y) });
   if (untuck) M.loft([hem, hem], (y, i) => { const q = trunk(y, i ? -0.02 : 0); return q; }, C(22, 11), { color: dim(shirt, 0.55), weight: 'hips' });
 
   // where the cloth is, for everything printed, sewn or hung on it
@@ -626,6 +636,7 @@ export function buildBody(o, hi = true) {
     const sys = long ? (hi ? [capTop, 0.822, 0.812, 0.798, 0.775, 0.74, 0.7, 0.672, 0.655, 0.64, 0.625, 0.608, 0.575, 0.54, 0.51, end] : [capTop, 0.814, 0.78, 0.69, 0.64, 0.59, end]) : (hi ? [capTop, 0.822, 0.812, 0.798, 0.775, 0.75, 0.72, end] : [capTop, 0.814, 0.78, end]);
     M.loft(sys, sleeve, C(12, 7), { cx, tile: cloth || TILE.sleeve, color: shirt, weight: arm, capHi: true });
     M.loft([end, end + 0.008], (y, i) => { const q = sleeve(end); return i ? skinArm(y) : q; }, C(12, 7), { cx, color: dim(shirt, 0.5), weight: arm });
+    if (o.under && !long) M.loft([end - 0.014, end - 0.013, end + 0.004], (y) => { const q = sleeve(end); return [y, q[1] - 0.002, q[2] - 0.002, q[3] - 0.002, 2.1]; }, C(12, 7), { cx, color: o.under, weight: arm });
     if (o.collar && !long) M.loft([end - 0.0005, end + 0.001, end + 0.012, end + 0.0135], (y, i) => { const q = sleeve(Math.max(end, y)), e = i % 3 ? 0.0018 : 0; return [y, q[1] + e, q[2] + e, q[3] + e, 2.1]; }, C(12, 7), { cx, color: o.collar, weight: arm });
     M.loft(long ? [0.52, 0.505, 0.488] : hi ? [0.77, 0.735, 0.705, 0.68, 0.662, 0.65, 0.638, 0.625, 0.61, 0.59, 0.56, 0.53, 0.505, 0.488] : [0.74, 0.69, 0.655, 0.625, 0.58, 0.488], skinArm, C(10, 6), { cx, tile: TILE.skin, color: o.skin, weight: arm, v0: 0.49, v1: 0.78 });
     // hand: palm towards the thigh, the fingers lightly curled
@@ -653,6 +664,10 @@ export function buildBody(o, hi = true) {
     const mud = [mix(shirt, '#7a5426', 0.72), mix(shirt, '#93682f', 0.6), mix(shirt, '#5e3f1c', 0.8)];
     [[-0.045, 0.7, 0.024], [0.03, 0.655, 0.03], [0.058, 0.725, 0.015], [-0.02, 0.775, 0.013], [-0.062, 0.65, 0.017], [0.012, 0.7, 0.011]].slice(0, C(6, 4)).forEach(([x, y, r], i) => { for (const back of [false, true]) { disc(mud[i % 3], back ? -x * 0.9 : x, y + (back ? 0.02 : 0), r, { back, n: C(11, 6), off: 0.0012 + i * 0.0002 }); disc(mud[(i + 1) % 3], (back ? -x : x) + r * 0.6, y - r * 0.5, r * 0.6, { back, n: C(6, 4), off: 0.0016 + i * 0.0002 }); } });
   }
+  if (o.strap) M.grid(C(33, 17), 2, (i, j) => { // a guitar strap: over the left shoulder, down to the right hip, and round the back
+    const t = i / C(32, 16) * 2 * Math.PI, y = 0.695 + 0.132 * Math.sin(t) + (j - 0.5) * 0.024, q = trunk(y, (knit ? 0.006 : 0.0045)), [x, z] = section(q, t);
+    return [x, y, z];
+  }, { out: null, color: o.strap, weight: 'spine', tile: TILE.plain });
   if (o.jacket) { // a padded winter jacket: seams all round, a zip, a knitted hem, a high collar
     const J2 = o.jacket;
     for (const y of [0.645, 0.7, 0.755]) M.loft([y - 0.002, y, y + 0.002], (v, i) => { const q = trunk(v, i === 1 ? 0.0035 : 0.0052); return q; }, C(22, 11), { color: dim(J2, 0.62), weight: waistW });
@@ -755,6 +770,14 @@ export function buildBody(o, hi = true) {
   const HC = J.headC, { at, S } = buildHead(M, o, hi, HC);
   buildHair(M, o, hi, HC, at);
   const arc = (y0, y1, a, off, color, n = C(12, 6), rows = C(5, 3)) => M.grid(rows, n + 1, (i, j) => at((j / n * 2 - 1) * a, lerp(y0, y1, i / (rows - 1)), off * (i === 0 || i === rows - 1 ? 0.55 : 1)), { out: [0, 0, 1], color, weight: 'head', tile: TILE.tee, uv: (i, j) => [0.4 + 0.2 * j / n, 0.4 + 0.1 * i] });
+  if (o.beard) { // moustache, sideburns and a full beard, short: the hair rises out of the skin where it grows
+    const nb = C(40, 14), rb = C(20, 8), col = mix(o.hair, '#5a4436', 0.18), stub = mix(o.skin, o.hair, 0.5);
+    const grows = (th, y) => {
+      const a = Math.abs(th), up = a > 0.52 ? lerp(-0.0285, 0.004, ss(0.55, 1.42, a)) : -0.0235, cheek = ss(up + 0.0025, up - 0.003, y), mouth = Math.hypot(a / 0.3, (y + 0.0352) / 0.0062), philtrum = a < 0.05 && y > -0.031 ? 0.75 : 1;
+      return cheek * ss(0.82, 1.2, mouth) * philtrum;
+    };
+    M.grid(rb + 1, nb + 1, (i, j) => { const th = (j / nb * 2 - 1) * 1.5, y = lerp(-0.0645, 0.005, i / rb); return at(th, y, lerp(-0.0022, 0.0028, grows(th, y)) + (grows(th, y) > 0.9 ? ((i * 7 + j * 5) % 3) * 0.0003 : 0)); }, { out: [0, 0, 1], tile: TILE.hair, weight: 'head', color: (i, j) => mix(stub, col, ss(0.55, 1, grows((j / nb * 2 - 1) * 1.5, lerp(-0.0645, 0.005, i / rb)))), uv: (i, j) => [(j / nb * 2) % 1.0001, i / rb * 0.4] });
+  }
   // spots, and smudges of dirt
   if (o.spots && hi) for (const [th, y, r] of [[0.62, -0.012, 1], [0.78, -0.024, 0.8], [0.5, -0.027, 0.7], [-0.6, -0.016, 1], [-0.74, -0.005, 0.7], [-0.55, -0.03, 0.8], [0.22, 0.031, 0.8], [-0.12, 0.035, 0.7], [0.12, -0.052, 0.8], [0.92, -0.01, 0.7]]) { const p = at(th, y, 0.0002), k = 0.0044 * r; M.ball(mix(o.skin, '#b03a34', 0.55), k, k, k, p[0], p[1], p[2], 'head', 6); }
   if (soil) for (const [th, y, w, h] of [[0.72, -0.018, 0.2, 0.008], [-0.66, 0.0, 0.13, 0.011], [-0.25, 0.034, 0.22, 0.006]]) M.grid(3, 6, (i, j) => at(th + (j / 5 * 2 - 1) * w, y + (i - 1) * h * Math.sqrt(Math.max(0.05, 1 - (j / 5 * 2 - 1) ** 2)), 0.0007), { out: [Math.sin(th), 0, Math.cos(th)], color: mix(o.skin, '#4a2f14', 0.4), weight: 'head', tile: TILE.plain });

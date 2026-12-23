@@ -32,7 +32,7 @@ export class Bout {
     if (G.missions.active) return 'เธอมีธุระอยู่ไม่ใช่หรือ ทำให้เสร็จก่อนค่อยมา';
     if (m > 970 || m < 430 || G.clock.weekend) return 'ห้องชกมวยปิดแล้วนิ ไว้วันหลังนะ';
     if (G.time - (n.noAt ?? -999) < 75) return pick(['บอกแล้วไงว่าไม่!', 'ถามอีกก็ไม่ชก', 'ไม่เอา ๆ พอเลย']);
-    const yes = c.temper ? 1 : c.knife ? 0.25 : c.squad ? 0.85 : c.look.female ? 0.3 : 0.65;
+    const yes = c.temper || c.boxer ? 1 : c.knife ? 0.25 : c.squad ? 0.85 : c.look.female ? 0.3 : 0.65;
     if (Math.random() < yes) return null;
     n.noAt = G.time;
     return pick(['ไม่เอาหู เจ็บตัวเปล่า ๆ', 'วันนี้ไม่ไหว เมื่อวานเพิ่งซ้อมมา', 'แม่ให้มาเรียน ไม่ได้ให้มาชก', 'ไม่ชกหรอก เดี๋ยวแว่น... เอ้ย เดี๋ยวการบ้านไม่เสร็จ', 'ไปชวนคนอื่นเถอะ เราสายดูอย่างเดียว']);
@@ -44,41 +44,34 @@ export class Bout {
   // it is off: the day has moved on
   cancel() {
     if (!this.phase) return;
-    if (this.on) { this.phase = 'over'; this.restore(); return; }
-    this.phase = null; this.n = null; G.player.control = true; G.hud.fade(false);
+    this.phase = 'over'; this.restore();
   }
 
   // ---- into the ring
   begin() {
     const p = G.player, n = this.n;
-    this.phase = 'set';
-    p.control = false;
-    G.hud.fade(true);
-    setTimeout(() => {
-      if (this.phase !== 'set') return;
-      const r = this.ring, d1 = G.npcs.get('d1');
-      this.on = true; this.hp = 100; this.foe = 100; this.t = TIME; this.count = 3.6; this.down = null; this.cheerT = 1;
-      this.power = (n.def.power && !n.def.knife ? n.def.power : 1) * (n.def.squad ? 1.1 : 1);
-      this.tough = n.def.temper ? 1.15 : n.def.look.female || n.def.look.build < 0.95 ? 0.85 : 1; // how much it takes
-      this.hadHealth = p.health;
-      G.hud.waypoint = null;
-      // the player in the red corner, the other in the blue one, face to face
-      const [ax, ay, az] = this.at(-1.25, -0.9), [bx, by, bz] = this.at(1.25, 0.9), h = Math.atan2(bx - ax, bz - az);
-      if (p.crouching) p.crouching = false;
-      p.spawn(ax, ay, az, h); p.pitch = -0.06; p.stamina = 100;
-      p.gloves = RED; p.setLook(p.look);
-      this.take(n, bx, by, bz, h + Math.PI, 'box');
-      n.model.wear({ ...n.def.look, cap: null, glove: BLUE });
-      n.model.arm = null;
-      if (d1 && !d1.out && !['chase', 'fall'].includes(d1.state) && d1 !== G.npcs.follower) { const [x, y, z] = this.at(0.2, 1.7); this.take(d1, x, y, z, Math.atan2(r.x - x, r.z - z)); }
-      this.gather();
-      this.bar.querySelector('.me b').textContent = G.state.name; this.bar.querySelector('.foe b').textContent = n.name;
-      this.bar.classList.remove('hidden');
-      this.phase = 'count';
-      G.hud.fade(false);
-      const ref = this.crowd.find((c) => c.n === d1);
-      if (ref) { d1.say('ชกกันแบบมีน้ำใจนักกีฬานะ พร้อม!', 3.4); G.hud.subtitle('ครูปอ', 'ชกกันแบบมีน้ำใจนักกีฬานะ พร้อม!', 3.2); }
-    }, 480);
+    const r = this.ring, d1 = G.npcs.get('d1'); // (a straight cut: no fade, no wait)
+    this.on = true; this.hp = 100; this.foe = 100; this.t = TIME; this.count = 3.6; this.down = null; this.cheerT = 1;
+    this.power = (n.def.power && !n.def.knife ? n.def.power : 1) * (n.def.squad ? 1.1 : 1);
+    this.tough = n.def.tough ? n.def.tough : n.def.temper ? 1.15 : n.def.look.female || n.def.look.build < 0.95 ? 0.85 : 1; // how much it takes
+    this.hadHealth = p.health;
+    G.hud.waypoint = null;
+    // the player in the red corner, the other in the blue one, face to face
+    const [ax, ay, az] = this.at(-1.25, -0.9), [bx, by, bz] = this.at(1.25, 0.9), h = Math.atan2(bx - ax, bz - az);
+    if (p.crouching) p.crouching = false;
+    p.spawn(ax, ay, az, h); p.pitch = -0.06; p.stamina = 100;
+    p.gloves = RED; p.setLook(p.look);
+    this.take(n, bx, by, bz, h + Math.PI, 'box');
+    n.model.wear({ ...n.def.look, cap: null, strap: null, glove: BLUE });
+    n.model.arm = null; n.model.bare = true;
+    if (d1 && !d1.out && !['chase', 'fall'].includes(d1.state) && d1 !== G.npcs.follower) { const [x, y, z] = this.at(0.2, 1.7); this.take(d1, x, y, z, Math.atan2(r.x - x, r.z - z)); }
+    this.gather();
+    this.bar.querySelector('.me b').textContent = G.state.name; this.bar.querySelector('.foe b').textContent = n.name;
+    this.bar.classList.remove('hidden');
+    this.phase = 'count';
+    G.hud.fade(false);
+    const ref = this.crowd.find((c) => c.n === d1);
+    if (ref) { d1.say('ชกกันแบบมีน้ำใจนักกีฬานะ พร้อม!', 3.4); G.hud.subtitle('ครูปอ', 'ชกกันแบบมีน้ำใจนักกีฬานะ พร้อม!', 3.2); }
   }
   // somebody is lent to the match, and goes back to their day afterwards
   take(n, x, y, z, h, state = 'idle') {
@@ -150,7 +143,7 @@ export class Bout {
     n.atkCd -= dt;
     n.moveT = (n.moveT || 0) - dt;
     if (n.moveT <= 0) { n.moveT = 0.7 + Math.random() * 0.9; n.sideStep = pick([-1, 0, 1]); n.back = Math.random() < 0.3; if (Math.random() < 0.4) n.guardUp = 0.8; }
-    const want = n.hitPending > 0 || n.atkCd < 0.25 ? 0.95 : n.back ? 1.9 : 1.35, go = clamp((d - want) * 3, -1.5, 2.4), sd = (n.sideStep || 0) * 0.8;
+    const want = n.hitPending > 0 || n.atkCd < 0.25 ? 0.95 : n.back ? 1.9 : 1.35, pace = n.def.pace || 1, go = clamp((d - want) * 3, -1.5, 2.4) * pace, sd = (n.sideStep || 0) * 0.8 * pace;
     n.pos.x += (ux * go - uz * sd) * dt; n.pos.z += (uz * go + ux * sd) * dt;
     this.keep(n.pos);
     if (n.atkCd <= 0 && d < 1.3 && !(n.hitPending > 0)) {
@@ -158,7 +151,7 @@ export class Bout {
       n.side = -(n.side || 1);
       m.punch = kick ? { kind: 'kick', side: 1, t: 0, dur: 0.62 } : { kind: 'punch', side: n.side, t: 0, dur: 0.44 };
       n.hitPending = kick ? 0.26 : 0.17; n.blow = kick ? 9 : 5.5;
-      n.atkCd = combo ? 0.42 : 0.95 + Math.random() * 0.9;
+      n.atkCd = combo ? 0.42 : (0.95 + Math.random() * 0.9) / (n.def.haste || 1);
       G.audio.noise(0.08, { vol: 0.07, freq: 1700, q: 0.6 });
     }
     if (n.hitPending > 0) {
@@ -203,7 +196,7 @@ export class Bout {
     p.gloves = null; p.setLook(p.look); p.down = false; p.model.clearModes(); p.control = true;
     const r = this.ring, [x, , z] = this.at(2.95, -1.6);
     p.spawn(x, G.world.rooms.get('boxing').center[1], z, Math.atan2(r.x - x, r.z - z)); p.stamina = 100;
-    n.model.set('fall', false); n.model.set('guard', false); n.model.wear(n.def.look); n.model.arm = n.def.look.arm || null;
+    n.model.set('fall', false); n.model.set('guard', false); n.model.wear(n.def.look); n.model.arm = n.def.look.arm || null; n.model.bare = false;
     const [bx, , bz] = this.at(3.0, 0.2);
     n.appear(bx, G.world.rooms.get('boxing').center[1], bz); n.noAt = G.time;
     for (const c of [n, ...this.crowd.map((q) => q.n)]) { c.scripted = false; c.model.set('cheer', false); c.gestureT = 3; c.goalKey = ''; if (c.state !== 'sit') c.state = 'idle'; }

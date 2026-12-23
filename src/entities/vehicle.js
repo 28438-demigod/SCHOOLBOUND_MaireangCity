@@ -322,8 +322,8 @@ export class Vehicles {
   // and waits beside them the rest of the day
   spawnNakob() {
     const n = G.npcs.get('nakob');
-    this.van = this.add(new Vehicle('van', '#eceef0', 47.4, -68.4, Math.PI / 2));
-    this.redbike = this.add(new Vehicle('redbike', '#c8202a', 43.6, -65, Math.PI * 0.8));
+    this.van = this.add(new Vehicle('van', '#eceef0', -26.3, 15.8, Math.PI / 2 + 0.26));
+    this.redbike = this.add(new Vehicle('redbike', '#c8202a', -22.8, 12.2, Math.PI * 0.8));
     for (const v of [this.van, this.redbike]) {
       v.home = [v.pos.x, v.pos.y, v.pos.z, v.heading];
       v.crew = new Humanoid(n.def.look, true);
@@ -341,11 +341,13 @@ export class Vehicles {
     const want = c.weekend ? null : (m >= 425 && m < 480) || (m >= 930 && m < 1000) ? this.van : m >= 712 && m < 768 ? this.redbike : null;
     if (want === this.nakobAway) return;
     const p = G.player ? G.player.pos : null, n = G.npcs.get('nakob');
-    const seen = (v) => p && Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 70;
+    // (they stand by the yard, where the player often is: what is behind the player's back is not seen)
+    const yaw = p ? (G.player.vehicle || !['fp', 'tp'].includes(G.player.mode) ? null : G.player.yaw) : 0;
+    const sees = (x, z) => { if (!p) return false; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); return d < 70 && (d < 14 || yaw == null || dx * Math.sin(yaw) + dz * Math.cos(yaw) > -0.2 * d); }, seen = (v) => sees(v.pos.x, v.pos.z);
     const from = this.nakobAway || want;
     // never change over in front of the player, or while the player has the vehicle
     if (from.driver || (want && want.driver)) return;
-    if (!force && (seen(from) || (n.present && seen(n)))) return;
+    if (!force && (seen(from) || (n.present && seen(n)) || (this.nakobAway && sees(from.home[0], from.home[2])))) return;
     if (this.nakobAway) { // park where it belongs
       const v = this.nakobAway;
       v.ai = null; v.locked = false; v.parked = true; v.speed = 0; v.crew.mesh.visible = false;

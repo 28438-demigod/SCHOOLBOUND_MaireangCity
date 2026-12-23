@@ -525,7 +525,7 @@ export function buildCampus(scene) {
   classes.forEach((c, i) => {
     const z = -25 + i * 2.1;
     const row = [];
-    for (let k = 0; k < 14; k++) row.push([-20 + k * 1.1, z]);
+    for (let k = 0; k < 18; k++) row.push([-20 + k * 1.1, z]);
     world.lineup.push({ cls: c, row });
   });
   world.spots.lineupTeacher = [-24, 0, -12];

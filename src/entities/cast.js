@@ -1,7 +1,7 @@
 // The school's staff: only the people on the list the student council wrote
 // for the game. Each entry: who they are, what they wear, where they spend the
 // day and what they say.
-import { SKIN } from './face.js';
+import { SKIN, PALE } from './face.js';
 
 const KHAKI = { shirt: '#b9a57a', pants: '#a8956a', shirtStyle: 'long', emb: '#7a6a45' };
 const ARMY = { shirt: '#5d6845', pants: '#56613f', shirtStyle: 'long', shoes: '#15130f', belt: '#2a2d1e', camo: ['#3d4a2c', '#7b7a52', '#4a3f2a', '#6f7d55'], beret: '#3a1f24' };
@@ -96,7 +96,7 @@ export const CAST = [
     say: ['เพิ่งตัดหญ้าเสร็จ สวยม้าย?', 'ทิ้งขยะลงถังด้วยนะหู', 'ระวังเศษหญ้ากระเด็นนะ'] },
   { id: 'janitor2', type: 'janitor', name: 'นักการภารโรง 2', title: 'นักการภารโรง', walk: 1.05, look: M({ shirt: '#17171a', shirtStyle: 'long', pants: '#141416', trimmer: true, height: 1.7, emb: '#17171a', skin: SKIN.brown }),
     say: ['หญ้าโตไวจัง หน้าฝนนี่', 'เครื่องนี้หนักเอาเรื่องอยู่', 'เดี๋ยวไปตัดข้างสนามต่อ'] },
-  { id: 'nakob', type: 'driver', name: 'น้ากบรถตู้', title: 'คนขับรถตู้', post: [45.4, -67, Math.PI], look: M({ shirt: '#c8202a', shirtStyle: 'tee', emb: '#c8202a', emblem: 'bull', pants: '#131316', slim: 0.8, belt: null, shoes: '#e8e8e8', skin: SKIN.brown }),
+  { id: 'nakob', type: 'driver', name: 'น้ากบรถตู้', title: 'คนขับรถตู้', post: [-25.3, 13.6, Math.PI], look: M({ shirt: '#c8202a', shirtStyle: 'tee', emb: '#c8202a', emblem: 'bull', pants: '#131316', slim: 0.8, belt: null, shoes: '#e8e8e8', skin: SKIN.brown }),
     say: ['ขึ้นรถตู้กับน้าม้าย?', 'มอไซคันแดงนั่น น้าแต่งเองกับมือ', 'คาดเข็มขัดก่อนนะหู'] }
 ];
 
@@ -147,11 +147,41 @@ export const ATHLETES = [
 // sell things in the workshop. (Made-up people: the names and looks are the council's.)
 // power: how hard they hit against an ordinary pupil. life: blows they can take.
 export const ROAMERS = [
-  { id: 'prachya', type: 'roamer', name: 'ปรัชญา', title: 'นักเรียนชาย', dressK: 1, walk: 1.3, temper: true, power: 1.5, life: 5, loop: 0, look: PUPIL({ height: 1.8, build: 1.22, skin: SKIN.light, hairStyle: 'crew', down: 0.42, hunch: 0.1 }),
+  { id: 'prachya', type: 'roamer', name: 'ปรัชญา', title: 'ม.3/3', junior: true, dressK: 1, walk: 1.3, temper: true, power: 1.5, life: 5, loop: 0, look: PUPIL({ height: 1.8, build: 1.22, skin: SKIN.light, hairStyle: 'crew', down: 0.42, hunch: 0.1 }),
     say: ['อย่ามายุ่ง', 'มองไหร', 'หลีกไป', 'วันนี้อารมณ์ไม่ดี'], angry: ['อยากมีเรื่องหรือ!', 'หาเรื่องหรือ!', 'มาดิ!'], hit: ['หนอย!', 'เจอนี่!'] },
-  { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'นักเรียนชาย', dressK: 0, walk: 1.15, knife: true, power: 5, loop: 1, look: PUPIL({ height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1 }),
+  { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'ม.6/4', dressK: 0, walk: 1.15, knife: true, touchy: 4, power: 5, loop: 1, look: PUPIL({ height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1, gear: 'speaker' }),
     say: ['...', 'หลีกหน่อย', 'เดินดูพื้นอยู่ อย่ากวน', 'ไม่มีไหร'], angry: ['อย่ามาแตะ!', 'เตือนแล้วนะ!'], hit: ['บอกแล้วว่าอย่า!'] }
 ];
+// Pupils the council added by nickname, each with things of their own. `cls`: the class whose
+// lessons they follow (npc.js CLASSES), `title`: the class they say they are in. at: [room,
+// seat] where they sit with their friends at breaks, or a place in the yard.
+// Against an ordinary pupil: tough = blows they take, power = how hard they hit, haste = how
+// fast they strike, pace = how fast they move in a fight, rise = how fast they are up again.
+// touchy: teased that many times, they go for the player.
+const HOODY = (c) => ({ shirt: c, shirtStyle: 'long', hoodie: c, crest: false, emb: c, collar: '#f4f5f2' });
+const NAVY = '#2450a8', RED = '#c22a34', YELLOW = '#e8b92a';
+const GIRL = (o) => F({ adult: false, headScale: 1.045, ...o }), GANG_G = { type: 'student', cls: 9, title: 'ม.5/2', gang: 'girls52' }, GANG_B = { type: 'student', cls: 9, title: 'ม.5/2', gang: 'boys52' };
+const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe: 'part', look: 90 };
+export const CLASSMATES = [
+  { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0' }),
+    say: ['หมาตัวนี้ชื่ออะไรไม่รู้ แต่มันรู้จักเรา', 'หิวอีกแล้วหู เที่ยงยัง?', 'ไปซื้อลูกชิ้นมาให้หมาไม้นึง'], angry: ['อย่ามาเล่นแรงนะ เราหนักกว่า!', 'จะเอาใช่ม้าย!'] },
+  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ต้า', at: ['smallsalas', 1], boxer: true, tough: 1.2, power: 1.2, haste: 1.8, pace: 1.5, rise: 2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop' }),
+    say: ['เย็นนี้ไปซ้อมห้องครูปอ', 'งานวัดปีนี้ขึ้นชกอีก มาเชียร์ด้วย', 'การ์ดอย่าตก จำไว้เลย'], angry: ['มาดิ ซ้อมมาทุกวัน!', 'เข้ามาเลย!'], hit: ['ช้าไป!', 'การ์ดตก!'] },
+  // the girls of ม.5/2, always together
+  { ...GANG_G, id: 'fa', k: 5, name: 'ฟ้า', at: ['b2-under1', 8], over: HOODY(NAVY), look: GIRL({ height: 1.63, skin: SKIN.tan, hairStyle: 'pony', fringe: 'see', look: 91 }), say: ['วันนี้ไปนั่งโต๊ะเดิมนะ', 'รอแฝดก่อน เดี๋ยวตามมา', 'ถ่ายรูปกัน ๆ ครบหกคนพอดี'] },
+  { ...GANG_G, id: 'baikhao', k: 6, name: 'ใบข้าว', at: ['b2-under1', 9], over: HOODY(RED), look: GIRL({ height: 1.58, build: 1.12, belly: 0.5, skin: SKIN.tan, hairStyle: 'bob', fringe: 'full', look: 92 }), say: ['ใครมีขนมบ้าง แบ่งกัน', 'เที่ยงนี้กินอะไรกันดี', 'การบ้านข้อสามใครทำได้มั่ง'] },
+  { ...GANG_G, id: 'khana', k: 7, name: 'คะน้า', at: ['b2-under1', 10], over: HOODY(YELLOW), look: GIRL({ ...TWIN, band: YELLOW }), say: ['เราคะน้า คนใส่เสื้อเหลือง จำไว้นะ', 'หมูกรอบอยู่ไหน เห็นม้าย?', 'พี่คนโตคือเรา ห้านาที'] },
+  { ...GANG_G, id: 'mukrop', k: 8, name: 'หมูกรอบ', at: ['b2-under1', 11], over: HOODY(NAVY), look: GIRL({ ...TWIN, band: NAVY }), say: ['เราหมูกรอบ ไม่ใช่คะน้า', 'ครูเรียกผิดคนทั้งเทอมเลย', 'อย่าสั่งผัดคะน้าหมูกรอบต่อหน้าเรานะ'] },
+  { ...GANG_G, id: 'mochi', k: 9, name: 'โมจิ', at: ['b2-under1', 12], look: GIRL({ height: 1.64, build: 1.24, belly: 0.95, skin: SKIN.brown, hairStyle: 'low', fringe: 'side', hairband: '#ff6f9c', look: 93 }), say: ['ไปโรงอาหารกันม้าย เราเลี้ยงน้ำ', 'ขำจนปวดท้องแล้วหู', 'เย็นนี้ร้านป้าจิ๊บนะ'] },
+  { ...GANG_G, id: 'niu', k: 10, name: 'นิว', at: ['b2-under1', 13], look: GIRL({ height: 1.63, build: 0.85, skin: SKIN.brown, hairStyle: 'ear', fringe: 'side', clip: '#f2c21c', look: 94 }), say: ['เราวิ่งไปจองโต๊ะไว้แล้ว', 'คาบหน้าใครนั่งกับเรา', 'เบาเสียงหน่อย ครูเดินมา'] },
+  // the boys of ม.5/2: two of them play in the MP band, at assembly and after school in ครูบอล's room
+  { ...GANG_B, id: 'kan', k: 11, name: 'กาน', at: ['b2-under2', 0], band: 'strum', look: PUPIL({ height: 1.67, build: 1.14, belly: 0.55, skin: SKIN.light, hairStyle: 'bowl', gear: 'guitar', strap: '#3a2a20' }), say: ['เย็นนี้ซ้อมวงห้องครูบอล มาดูได้', 'สายกีตาร์ขาดอีกแล้ว', 'เพลงใหม่ใกล้ได้แล้ว เหลือท่อนโซโล่'] },
+  { ...GANG_B, id: 'ko', k: 13, name: 'โก้', at: ['b2-under2', 1], fan: true, look: PUPIL({ height: 1.7, build: 1.0, skin: SKIN.brown, hairStyle: 'side', beard: true, arm: 'tea' }), say: ['ชาเย็นแก้วนี้หวานกำลังดี', 'ยามหน้าโรงเรียนยกมือไหว้เราทุกเช้า', 'เดี๋ยวไปนั่งฟังพวกมันซ้อมวง'] },
+  { ...GANG_B, id: 'kit', k: 14, name: 'กิต', at: ['b2-under2', 2], band: 'drum', look: PUPIL({ height: 1.61, build: 1.25, belly: 1.05, skin: SKIN.light, hairStyle: 'curly', gear: 'drum', arm: 'sticks' }), say: ['ตุ้ม ตุ้ม แต๊ก!', 'ไม้กลองคู่นี้ครูบอลให้มา', 'ใครเคาะโต๊ะ จังหวะดีนิ'] },
+  { id: 'khiao', type: 'student', cls: 7, title: 'ม.4/4', k: 6, name: 'เขียว', at: ['smallsalas', 12], touchy: 7, look: PUPIL({ height: 1.75, build: 1.15, belly: 0.6, skin: SKIN.dark, hairStyle: 'short', down: 0.44, hunch: 0.12, soil: 1 }),
+    say: ['...', 'เสื้อนี้เพิ่งซักเมื่อวาน...', 'ช่วยพ่อกรีดยางมา ยังไม่ได้นอนเลย'], angry: ['พอแล้ว!!', 'ทนมานานแล้วนะ!'] }
+].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));
+
 const SELL = ['ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้', 'ของดี ทำเองกับมือ', 'อย่าไปบอกครูนะ', 'กระสุนดินเผา ซองละ 15 ลูก'];
 export const SELLERS = [
   { id: 'peekung', type: 'seller', name: 'พีคุง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 1, shooter: true, stand: 0, look: PUPIL({ height: 1.79, build: 1.02, skin: SKIN.dark, hairStyle: 'short', headScale: 1.16, spots: true }), say: SELL },

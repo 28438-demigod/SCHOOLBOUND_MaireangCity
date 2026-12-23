@@ -57,6 +57,32 @@ const PARTS = {
   goldgun: () => [box('#e0b43a', 0, -0.07, 0.036, 0.028, 0.23, 0.036), box('#f2d06a', 0, -0.07, 0.056, 0.02, 0.22, 0.007), box('#1a1412', 0, 0.008, -0.004, 0.026, 0.044, 0.072), box('#b98d22', 0, -0.055, 0.004, 0.012, 0.05, 0.012), box('#17130d', 0, -0.187, 0.04, 0.012, 0.004, 0.012)],
   cane: () => [rod('#1a1412', -0.02, 0.78, 0.013, 0.011), rod('#e0b84a', 0.02, 0.05, 0.016), rod('#e0b84a', 0.76, 0.79, 0.014), (() => { const g = new THREE.SphereGeometry(0.03, 12, 9); g.translate(0, 0, -0.035); return paint(g, '#e0b84a'); })()]
 };
+// Not weapons: what some pupils carry about. In the hand: a plastic glass of ชาเย็น, a pair
+// of drumsticks. On a strap (origin: the middle of the thing, +z away from the body): a
+// guitar, its neck up along +y; a marching drum; a small speaker.
+const turn = (g, z, x = 0, y = 0, dz = 0) => { g.rotateZ(z); g.translate(x, y, dz); return g; };
+const tube = (color, y0, y1, r0, r1, seg = 14, open = false) => { const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg, 1, open); g.translate(0, (y0 + y1) / 2, 0); return paint(g, color); };
+Object.assign(PARTS, {
+  tea: () => [rod('#e08a3c', -0.045, 0.058, 0.026, 0.034, 0, 0, 14), rod('#f3e3d0', 0.058, 0.068, 0.0345, 0.035, 0, 0, 14), rod('#ffffff', 0.068, 0.071, 0.037, 0.037, 0, 0, 14), rod('#d8262e', 0.06, 0.15, 0.0035, 0.0035, 0.012, 0.004, 6)],
+  sticks: () => [rod('#d9b27a', -0.1, 0.28, 0.0065, 0.005, -0.008), rod('#d9b27a', -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)],
+  guitar: () => {
+    const flat = (color, r, y, d, z, sx = 1) => { const g = new THREE.CylinderGeometry(r, r, d, 22); g.rotateX(Math.PI / 2); g.scale(sx, 1, 1); g.translate(0, y, z); return paint(g, color); };
+    const p = [];
+    for (const [r, y, sx] of [[0.17, -0.2, 1.08], [0.128, 0.02, 1.04], [0.13, -0.09, 0.98]]) p.push(flat('#7a4420', r, y, 0.085, 0, sx), flat('#d9a45c', r * 0.97, y, 0.006, 0.044, sx));
+    p.push(flat('#1b120c', 0.046, -0.04, 0.003, 0.0485), box('#3a2114', 0, -0.23, 0.05, 0.13, 0.022, 0.01), box('#3a2114', 0, 0.3, 0.035, 0.046, 0.46, 0.024), box('#1c1410', 0, 0.23, 0.051, 0.044, 0.58, 0.006), box('#3a2114', 0, 0.585, 0.03, 0.066, 0.13, 0.018));
+    for (const x of [-0.013, 0, 0.013]) p.push(box('#e8e4da', x, 0.15, 0.0565, 0.0018, 0.78, 0.0018));
+    for (const s of [1, -1]) for (const y of [0.55, 0.585, 0.62]) p.push(box('#c9ccd0', s * 0.042, y, 0.03, 0.02, 0.012, 0.012));
+    return p;
+  },
+  drum: () => {
+    const p = [tube('#c8202a', -0.085, 0.085, 0.17, 0.17, 20), tube('#f4f1e8', 0.085, 0.092, 0.163, 0.163, 20)];
+    for (const y of [-0.085, 0.08]) p.push(tube('#d8dce2', y - 0.008, y + 0.012, 0.176, 0.176, 20));
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; p.push(box('#d8dce2', Math.sin(a) * 0.176, 0, Math.cos(a) * 0.176, 0.01, 0.15, 0.01)); }
+    p.push(turn(box('#f4f1e8', 0, 0, 0, 0.024, 0.3, 0.008), 0.5, 0.11, 0.2, -0.16), turn(box('#f4f1e8', 0, 0, 0, 0.024, 0.3, 0.008), -0.5, -0.11, 0.2, -0.16));
+    return p;
+  },
+  speaker: () => [box('#20242c', 0, 0, 0, 0.2, 0.1, 0.075), box('#c8202a', 0, 0, 0, 0.206, 0.018, 0.08), ...[-0.055, 0.055].flatMap((x) => { const ring = (color, r, z) => { const g = new THREE.CylinderGeometry(r, r, 0.006, 16); g.rotateX(Math.PI / 2); g.translate(x, 0, z); return paint(g, color); }; return [ring('#8f959e', 0.036, 0.04), ring('#0f1013', 0.03, 0.043)]; }), box('#0f1013', 0, 0.062, 0, 0.14, 0.012, 0.02)]
+});
 const geos = {};
 export function armMesh(kind) {
   const m = new THREE.Mesh(geos[kind] || (geos[kind] = mergeGeometries(PARTS[kind]())), material());

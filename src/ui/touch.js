@@ -21,7 +21,9 @@ export class Touch {
 
     left.addEventListener('touchstart', (e) => {
       e.preventDefault();
-      const tt = e.changedTouches[0];
+      const tt = e.changedTouches[0], m = G.hud.radarWrap.getBoundingClientRect();
+      // (this zone lies over the small map: a tap there opens the big one)
+      if (m.width && tt.clientX < m.right + 6 && tt.clientY < m.bottom + 6 && !G.cutCam) { this.mapId = tt.identifier; return; }
       if (this.joyId !== null || this.driving) return;
       this.joyId = tt.identifier;
       this.ox = tt.clientX; this.oy = tt.clientY;
@@ -50,7 +52,7 @@ export class Touch {
     addEventListener('touchend', (e) => {
       for (const tt of e.changedTouches) {
         const s0 = taps.get(tt.identifier); taps.delete(tt.identifier);
-        if (s0 && performance.now() - s0[2] < 280 && Math.hypot(tt.clientX - s0[0], tt.clientY - s0[1]) < 14 && !e.target.closest('.tc-btn,.talk,.wheel,.modal-layer *')) G.skipDialog = true;
+        if (s0 && tt.identifier !== this.mapId && performance.now() - s0[2] < 280 && Math.hypot(tt.clientX - s0[0], tt.clientY - s0[1]) < 14 && !e.target.closest('.tc-btn,.talk,.wheel,.modal-layer *')) G.skipDialog = true;
       }
     }, { passive: true });
     const endJoy = (e) => {
@@ -59,6 +61,7 @@ export class Touch {
           this.dropJoy();
         }
         if (tt.identifier === this.lookId) this.lookId = null;
+        if (tt.identifier === this.mapId) { this.mapId = null; if (e.type === 'touchend' && !G.ui.modal) { G.audio.click(); G.ui.openMap(); } }
       }
     };
     right.addEventListener('touchstart', (e) => {

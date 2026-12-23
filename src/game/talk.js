@@ -5,7 +5,7 @@
 // and two of them sell things (weapons.js).
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
-import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP } from './banter.js';
+import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP, PALS_LAST, PALS_SNAP } from './banter.js';
 import { PUPILS } from '../entities/npc.js';
 import { boxes } from './bout.js';
 import { MOST } from './friends.js';
@@ -84,8 +84,8 @@ export class Talk {
 
   // ---- pupils
   teasePal(n) {
-    const own = PALS_OWN[n.id] || [], told = this.told.get(n.id) || [], fresh = (l) => l.filter((b) => !told.includes(b));
-    const joke = pick(fresh(own).length && (Math.random() < 0.7 || !told.length) ? fresh(own) : fresh(PALS)), [mine, theirs] = joke;
+    const own = [...(PALS_OWN[n.id] || []), ...(PALS_OWN[n.def.gang] || [])], told = this.told.get(n.id) || [], fresh = (l) => l.filter((b) => !told.includes(b));
+    const joke = pick(fresh(own).length ? fresh(own) : own.length > 2 ? own.filter((b) => b !== told[0]) : fresh(PALS)), [mine, theirs] = joke; // (their own first, then round again, or the common ones)
     this.told.set(n.id, [joke, ...told].slice(0, 6));
     if (n.def.temper) { // ปรัชญา: one word of it, and they come at you
       this.me('ถึกๆๆๆๆๆๆๆๆ', 1.6);
@@ -95,9 +95,14 @@ export class Talk {
     if (G.time - (n.teaseAt ?? -99) > 60) n.teases = 0;
     n.teases++; n.teaseAt = G.time;
     this.me(mine, 2.8);
-    const mad = n.teases > (n.def.knife ? 2 : 3);
+    const touchy = n.def.touchy, mad = !touchy && n.teases > 3;
+    if (touchy && n.teases >= touchy) { // once too often: they go for the player at once
+      n.teases = 0;
+      this.then(1.5, () => { this.drop(); n.say(pick(PALS_SNAP), 2.2); G.hud.subtitle(n.name, n.speech.text, 2); G.npcs.provoke(n, 0.35); });
+      return;
+    }
     this.then(2.8, () => {
-      this.they(mad ? pick(PALS_FED_UP) : theirs, 3.2);
+      this.they(mad ? pick(PALS_FED_UP) : n.teases === touchy - 1 ? pick(PALS_LAST) : theirs, 3.2);
       if (!mad) { this.then(1.8, () => this.offer(n)); return; }
       this.drop();
     });

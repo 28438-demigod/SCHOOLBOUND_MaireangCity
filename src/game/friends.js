@@ -41,7 +41,7 @@ export class Friends {
     this.setFav(n, false);
     if (this.track && this.track.n === n) this.track = null;
   }
-  sub(n) { return n.def.cls != null ? n.title : 'นักเรียน ม.ป.'; }
+  sub(n) { return /^ม\./.test(n.title) ? n.title : 'นักเรียน ม.ป.'; }
 
   // ---- how they are just now
   away(n) { return !n.present || (n.goal && n.goal.type === 'hide'); }

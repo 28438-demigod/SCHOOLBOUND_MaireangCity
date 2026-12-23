@@ -81,7 +81,8 @@ export class Humanoid {
     this.mesh = mesh;
     if (o.headScale) bones.head.scale.setScalar(o.headScale);
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0 };
+    if (o.gear) { this.gear = armMesh(o.gear); bones.spine.add(this.gear); } // carried on a strap
     this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
     this.target = { ...this.blend };
     this.speed = 0;
@@ -132,6 +133,15 @@ export class Humanoid {
     this.prop = what === 'phone' ? new THREE.Mesh(PROP.phone, [PROP.black, PROP.black, PROP.black, PROP.black, PROP.screen, PROP.black]) : new THREE.Mesh(PROP.clippers, PROP.black);
     if (what === 'phone') this.prop.position.set(0.062, y, 0.03); else this.prop.position.set(0.012, y - 0.025, 0.012);
     this.bones.foreR.add(this.prop);
+  }
+  // where the thing on the strap hangs: on the back or at the hip, or in front while it is played
+  stow(strum, drum, sit) {
+    const g = this.gear; if (this.bare) { g.visible = false; return; }
+    const H = this.H, k = this.o.gear === 'drum' ? 0 : strum, J = this.J, y = (v) => v * H - J.waist, deep = (this.o.belly || 0) * 0.02 + (this.o.build - 1) * 0.05;
+    if (this.o.gear === 'guitar') {
+      g.visible = (sit < 0.5 || k > 0.5) && this.blend.fall < 0.3;
+      if (k > 0.5) { g.position.set(-0.05 * H, y(0.635), (0.105 + deep) * H); g.rotation.set(-0.12, 0, -1.22); } else { g.position.set(-0.01 * H, y(0.66), -(0.1 + deep * 0.6) * H); g.rotation.set(0, Math.PI, 0.34); }
+    } else if (this.o.gear === 'drum') { g.visible = drum > 0.5 && sit < 0.5; g.position.set(0, y(0.585), (0.175 + deep) * H); g.rotation.set(0.14, 0, 0); } else { g.visible = sit < 0.5; g.position.set(0.112 * H, y(0.56), 0.02 * H); g.rotation.set(0, Math.PI / 2, 0); }
   }
   dispose() { for (const g of this.geo) if (g) g.dispose(); this.mesh.skeleton.dispose(); }
 
@@ -215,6 +225,19 @@ export class Humanoid {
     aR = lerp(aR, -0.5, phone); fR = lerp(fR, -1.75, phone); zR = lerp(zR, 0.2, phone); aL = lerp(aL, -0.35, phone); fL = lerp(fL, -1.6, phone); zL = lerp(zL, -0.2, phone);
     aR = lerp(aR, -1.5, point); fR = lerp(fR, 0, point);
     if (cheer > 0.01) { zL = lerp(zL, 2.7, cheer); zR = lerp(zR, -2.7, cheer); fL = lerp(fL, -0.3 + Math.sin(this.t * 10) * 0.3, cheer); fR = lerp(fR, -0.3 - Math.sin(this.t * 10) * 0.3, cheer); aL = lerp(aL, 0, cheer); aR = lerp(aR, 0, cheer); }
+
+    // playing: a guitar held across the front, or a drum on its strap (the hands in turn)
+    const strum = this.blend.strum, drum = this.blend.drum;
+    if (strum > 0.01) {
+      const beat = Math.sin(this.t * 10.5);
+      aR = lerp(aR, 0.12, strum); fR = lerp(fR, -1.5 + beat * 0.16, strum); zR = lerp(zR, -0.42, strum); inR = lerp(inR, 0.55 + beat * 0.05, strum);
+      aL = lerp(aL, -0.62, strum); fL = lerp(fL, -1.45, strum); zL = lerp(zL, 0.5 + Math.sin(this.t * 1.3) * 0.05, strum); inL = lerp(inL, 0.1, strum); headX = lerp(headX, 0.16, strum);
+    }
+    if (drum > 0.01) {
+      const hit = (p) => Math.pow(Math.max(0, Math.sin(this.t * 10.5 + p)), 2) * 0.42;
+      aL = lerp(aL, -0.38, drum); aR = lerp(aR, -0.38, drum); fL = lerp(fL, -1.02 - hit(0), drum); fR = lerp(fR, -1.02 - hit(Math.PI), drum); zL = lerp(zL, 0.2, drum); zR = lerp(zR, -0.2, drum); inL = lerp(inL, -0.25, drum); inR = lerp(inR, 0.25, drum); headX = lerp(headX, 0.22, drum);
+    }
+    if (this.arm === 'tea' && this.blend.sit < 0.5) { const k = 1 - this.blend.guard, sip = Math.max(0, Math.sin(this.t * 0.55) - 0.86) / 0.14 * (1 - moving); aR = lerp(aR, -0.34 - sip * 0.55, k); fR = lerp(fR, -1.24 - sip * 0.75, k); zR = lerp(zR, 0.02, k); headX = lerp(headX, -0.05, sip * k); } // the glass held level
 
     // ---- jumping: knees tuck on the way up, legs reach down before landing
     if (air > 0.01) {
@@ -370,6 +393,7 @@ export class Humanoid {
     b.foreR.rotation.set(fR, 0, inR);
     this.hold(game > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 ? null : this.arm);
     if (this.held === 'sling') this.prop.userData.pull(aim * 0.36 * (this.draw ?? 1));
+    if (this.gear) this.stow(strum, drum, Math.max(sit, ride));
     // knocked down: lie on the back
     // hands: open and relaxed, or closed to run, hold on and hit
     const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, rope, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
