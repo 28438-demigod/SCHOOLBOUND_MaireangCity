@@ -328,7 +328,7 @@ function loop(now) {
   }
   if (G.mode === 'creator') {
     const p = G.player;
-    // choosing a face, hair or glasses: up to the head, which turns a little from side to side
+    // choosing skin, hair or glasses: up to the head, which turns a little from side to side
     const near = G.creatorClose = damp(G.creatorClose, G.creatorHead ? 1 : 0, 6, dt);
     if (G.creatorSpin && G.creatorHead) p.heading = dampAngle(p.heading, Math.PI / 2 + Math.sin(G.time * 0.9) * 0.55, 5, dt);
     else if (G.creatorSpin) p.heading += dt * 0.5;

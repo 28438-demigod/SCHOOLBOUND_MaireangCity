@@ -16,8 +16,8 @@ export { SKIN };
 export const JOINT = { ankle: 0.045, knee: 0.285, hip: 0.52, waist: 0.6, chest: 0.72, shoulder: 0.805, neck: 0.852, headC: 0.925, elbow: 0.64, wrist: 0.495, knuckle: 0.444, hx: 0.048 };
 
 // ================================================================ paint ===
-// A sheet of 256 px tiles, 8 to a row. First the faces (face.js: every kind in every
-// skin it comes in), then greys that multiply the colour of the cloth, skin or hair.
+// A sheet of 256 px tiles, 8 to a row. First the faces (face.js: every
+// skin and age), then greys that multiply the colour of the cloth, skin or hair.
 const T = 256, COLS = 8, K0 = FACES.length; // (the first tile after the faces)
 const on = (k, ...sub) => [(K0 + k) % COLS, Math.floor((K0 + k) / COLS), ...sub];
 const TILE = { shirt: on(0), polo: on(1), tee: on(2), trouser: on(3), sleeve: on(4), skin: on(5), hair: on(6), plain: on(7, 0, 0), shoe: on(7, 1, 0), camo: on(7, 0, 1), pleat: on(7, 1, 1), tiger: on(8) };
@@ -234,6 +234,7 @@ function headPoint(th, y, f, S) {
   const q = HEAD(y); let [x, z] = section(q, th);
   const low = ss(-0.012, -0.044, y);
   x *= S.wide * lerp(1, S.jaw, low) * lerp(1, S.chin / S.jaw, ss(-0.044, -0.0605, y)) * (1 + (S.cheek - 1) * gauss(y, -0.013, 0.016)) * (1 + (S.temple - 1) * gauss(y, 0.026, 0.016));
+  if (S.jowl) x *= 1 + S.jowl * gauss(y, -0.046, 0.011);
   if (f) { x *= 0.975; z *= 0.985; }
   if (Math.cos(th) > 0.2) {
     const ax = Math.abs(x);
@@ -280,10 +281,12 @@ function buildHead(M, o, hi, HC) {
 // angle), has its own thickness everywhere, and ends in a real edge.
 function buildHair(M, o, hi, HC, at) {
   const hat = o.cap || o.beret; // hair lies flat under a hat
-  const st = o.hairStyle, W = 'head', col = mix(o.hair, '#6b5648', 0.16), R = rng(Math.round(o.height * 1000) + 5);
+  const st = o.hairStyle, W = 'head', col = mix(mix(o.hair, '#6b5648', 0.16), '#c9c5bf', (o.grey || 0) * 0.4), R = rng(Math.round(o.height * 1000) + 5);
   const jit = Array.from({ length: 400 }, () => R() - 0.5), noise = (i, j) => jit[(i * 31 + j * 7) % 400];
   // light lies on hair in a ring round the crown
-  const gloss = Array.from({ length: 9 }, (_, k) => mix(col, mix(o.hair, '#d8c4b4', 0.55), k / 8 * 0.34)), shine = (i, j, q) => gloss[Math.round(8 * gauss(q[1] - HC, 0.047, 0.0085))];
+  const gloss = Array.from({ length: 9 }, (_, k) => mix(o.grey ? mix(o.hair, '#6b5648', 0.16) : col, mix(o.hair, '#d8c4b4', 0.55), k / 8 * 0.34)), glow = (i, j, q) => gloss[Math.round(8 * gauss(q[1] - HC, 0.047, 0.0085))];
+  // going grey: the temples first, and in strands
+  const shine = o.grey ? (i, j, q) => mix(glow(i, j, q), '#c9c5bf', clamp(o.grey * (0.42 + 0.5 * ss(0.045, -0.01, q[1] - HC) * ss(0.012, 0.035, Math.abs(q[0])) + 0.55 * jit[(j * 13) % 400]), 0, 0.85)) : glow;
   const A = (th) => Math.abs(Math.atan2(Math.sin(th), Math.cos(th)));
   // the ordinary hairline of a boy's haircut: forehead, temple, sideburn, round the ear, nape
   const line = (front = 0.041, side = -0.006, nape = -0.034) => curve([[0, front], [0.55, front - 0.001], [0.95, front - 0.008], [1.18, 0.016], [1.36, side], [1.62, 0.013], [1.95, 0.006], [2.3, nape + 0.012], [Math.PI, nape]]);

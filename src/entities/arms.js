@@ -21,7 +21,7 @@ const rod = (color, z0, z1, r0, r1 = r0, x = 0, y = 0, seg = 9) => { const g = n
 // weapons the player can own. `life`: how many ordinary blows one hit counts for
 export const WEAPONS = {
   fist: { name: 'มือเปล่า', icon: '👊' },
-  stick: { name: 'ไม้คมแฝก', icon: '🏏', reach: 2.05, dmg: 60, life: 2, dur: 0.56, price: 90 },
+  stick: { name: 'ไม้คมแฝก', icon: '🏏', reach: 2.05, dmg: 60, life: 2, dur: 0.56, price: 150 },
   sling: { name: 'หนังสติ๊ก', icon: '🎯', dmg: 34, life: 1, dur: 0.75, price: 150 }
 };
 // What the soldiers shoot with (npc.js gunStep). hit: the chance of a shot at a player who

@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
-import { FAIR } from './face.js';
 import { WEAPONS } from './arms.js';
 
 export const PLAYER_HEIGHT = 1.71;
@@ -12,9 +11,9 @@ export const EYE = 1.60;
 export const runSpeed = (stage) => 6.4 + 0.25 * stage; // m/s, by stages of training
 
 export function playerLookOpts(look = {}) {
-  const o = OUTFITS[look.outfit] || OUTFITS.white, farang = look.face === 'farang';
+  const o = OUTFITS[look.outfit] || OUTFITS.white;
   return {
-    height: PLAYER_HEIGHT, face: look.face || 'plain', female: false, skin: farang ? FAIR : SKIN[look.skin] || SKIN.tan, hair: farang ? '#8a5f36' : '#121212', hairStyle: look.hair || 'spiky',
+    height: PLAYER_HEIGHT, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
     ...o, build: 1.0, glasses: !!look.glasses
   };
 }

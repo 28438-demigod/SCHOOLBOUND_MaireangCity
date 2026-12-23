@@ -223,7 +223,7 @@ export class UI {
       <h3>เป้าหมาย</h3>
       <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>
       <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย<br>ในโรงเรียนสูงสุด 3 ดาว · ครูหมดสภาพ 70% ขึ้นไปในวันเดียว = 4 ดาว ซ้อน้ำยกตำรวจมา · ล้มซ้อน้ำได้ = 5 ดาว เสี่ยหนูพาทหารถือปืน หน่วยจู่โจม และเฮลิคอปเตอร์มา (หลบหลังกำแพง หรือขับรถหนี)</p>
-      <p>📷 <b>ไอจี</b>: กดค้างที่ชื่อเพื่อนเพื่อตั้งเป็นรายการโปรด หรือลบเพื่อน</p>
+      <p>📷 <b>ไอจี</b>: มีเพื่อนได้ 10 คน โทรถามได้ว่าอยู่ไหน หรือท้าชกมวย · กดค้างที่ชื่อเพื่อตั้งเป็นรายการโปรด หรือลบเพื่อน</p>
       <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>`,
     { title: 'วิธีเล่น', name: 'help', buttons: [{ label: 'เข้าใจแล้ว', onClick: () => { if (back) { back(); return true; } } }] });
   }
@@ -241,8 +241,7 @@ export class UI {
   }
 
   // --------------------------------------------------------------- map --
-  // `ask`: { title, pick(w) } to choose a place instead: pick returns true, or why not there
-  openMap(ask = null) {
+  openMap() {
     const wrap = el('div', 'bigmap');
     const cv = document.createElement('canvas');
     const dpr = Math.min(2, devicePixelRatio || 1);
@@ -251,12 +250,11 @@ export class UI {
     wrap.appendChild(cv);
     const legend = el('div', 'legend', `<b>แผนที่ ม.ป.</b><br><span style="color:#ffd21f">●</span> เป้าหมายภารกิจ · <span style="color:#c86bff">▼</span> จุดหมาย<br>
       <span style="color:#5a96ff">●</span> ครู · <span style="color:#ff3b3b">●</span> ครูที่ตามจับ<br>${G.touch ? 'แตะ' : 'คลิก'}บนแผนที่เพื่อปักหมุดจุดหมาย`);
-    if (ask) { legend.classList.add('ask'); legend.innerHTML = `🤝 ${ask.title}<br><small>${G.touch ? 'แตะ' : 'คลิก'}จุดที่จะนัดบนแผนที่</small>`; }
     const close = el('button', 'btn small close', 'ปิด ✕');
     close.onclick = () => this.close();
     // the wide map opens first when the player or the goal is off campus
     const at = [G.player.vehicle ? G.player.vehicle.pos : G.player.pos, G.hud.objTarget, G.hud.waypoint].filter(Boolean);
-    G.hud.mapFar = !ask && at.some((q) => Math.abs(q.x) > 110 || Math.abs(q.z) > 98);
+    G.hud.mapFar = at.some((q) => Math.abs(q.x) > 110 || Math.abs(q.z) > 98);
     const zoom = el('button', 'btn small zoom');
     const zl = () => { zoom.textContent = G.hud.mapFar ? '🔍 ในโรงเรียน' : '🔍 ดูทั้งหมด'; };
     zoom.onclick = () => { G.hud.mapFar = !G.hud.mapFar; zl(); G.audio.click(); };
@@ -266,7 +264,6 @@ export class UI {
       const r = cv.getBoundingClientRect();
       const sx = (e.clientX - r.left) * cv.width / r.width, sy = (e.clientY - r.top) * cv.height / r.height;
       const w = G.hud.bigMapToWorld(sx, sy);
-      if (ask) { const r = ask.pick(w); if (r === true) this.close(); else legend.querySelector('small').innerHTML = `<span style="color:#ff8a8a">${r}</span>`; return; }
       const wp = G.hud.waypoint;
       if (wp && Math.hypot(wp.x - w.x, wp.z - w.z) < 12) { G.hud.waypoint = null; G.audio.back(); }
       else { G.hud.waypoint = { x: w.x, z: w.z, y: 0 }; G.audio.select(); }

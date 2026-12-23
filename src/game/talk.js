@@ -1,12 +1,14 @@
 // What to say to a teacher or a pupil. Talking to one brings up short choices at the
 // upper right, as in GTA; nothing has to be chosen, and the player can just walk on.
-// "Come with me": they follow on foot (npc.js follow). Cheek always gets an answer.
-// Pupils also give their ไอจี (friends.js), take up a boxing challenge or not (bout.js),
+// "Come with me": a teacher follows on foot (npc.js follow). Cheek always gets an answer.
+// Pupils may give their ไอจี (friends.js), take up a boxing challenge or not (bout.js),
 // and two of them sell things (weapons.js).
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP } from './banter.js';
 import { PUPILS } from '../entities/npc.js';
+import { boxes } from './bout.js';
+import { MOST } from './friends.js';
 
 const TIME = 9; // seconds the choices stay up
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -28,11 +30,14 @@ export class Talk {
     const pal = isPal(n);
     if ((!pal && !isTeacher(n)) || G.conduct.stars || (n.scripted && n !== G.npcs.follower)) return;
     this.drop();
-    this.n = n; this.t = TIME; n.heed = true;
-    this.opts = pal ? this.toPal(n) : [
+    this.n = n; n.heed = true;
+    this.show(pal ? this.toPal(n) : [
       n === G.npcs.follower ? ['ไม่ต้องตามแล้ว', () => this.dismiss(n)] : ['ตามผมมาหน่อย', () => this.ask(n)],
       ['ด่าครู (ขำ ๆ)', () => this.tease(n)]
-    ];
+    ]);
+  }
+  show(opts) {
+    this.opts = opts; this.t = TIME;
     const keys = G.touch ? null : G.input.lastDevice === 'pad' ? ['◀', '▶', '▼', '▲'] : ['1', '2', '3', '4'];
     this.root.innerHTML = '';
     this.opts.forEach(([label], i) => {
@@ -49,9 +54,7 @@ export class Talk {
     if (n.type === 'seller') o.push(['ดูของที่ขาย', () => { this.drop(); G.arms.shop(n); }]);
     o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
     if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
-    else if (n === G.npcs.follower) o.push(['แยกกันตรงนี้', () => this.dismiss(n)]);
-    else if (n.type !== 'seller') o.push(['ไปด้วยกันหน่อย', () => this.ask(n)]);
-    if (n.type !== 'seller' && !['barber', 'barberpal'].includes(n.type)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
+    if (boxes(n)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
     return o;
   }
   hide() { this.opts = []; this.root.classList.add('hidden'); document.body.classList.remove('talking'); }
@@ -86,7 +89,7 @@ export class Talk {
     this.told.set(n.id, [joke, ...told].slice(0, 6));
     if (n.def.temper) { // ปรัชญา: one word of it, and they come at you
       this.me('ถึกๆๆๆๆๆๆๆๆ', 1.6);
-      this.then(0.7, () => { if (n === G.npcs.follower) G.npcs.unfollow(); this.drop(); n.say(pick(['ใครถึก! มานี่เลย!', 'ว่าไงนะ!! มาดิ!', 'พูดอีกทีซิ!!']), 2); G.npcs.provoke(n, 0.35); });
+      this.then(0.7, () => { this.drop(); n.say(pick(['ใครถึก! มานี่เลย!', 'ว่าไงนะ!! มาดิ!', 'พูดอีกทีซิ!!']), 2); G.npcs.provoke(n, 0.35); });
       return;
     }
     if (G.time - (n.teaseAt ?? -99) > 60) n.teases = 0;
@@ -100,8 +103,17 @@ export class Talk {
     });
   }
   askIg(n) {
+    if (G.friends.full) { G.audio.back(); G.hud.notify(`📷 ไอจีเต็มแล้ว (${MOST} คน) <small>ลบเพื่อนในมือถือก่อน ถึงจะเพิ่มได้</small>`, 'bad', 4); this.offer(n); return; }
     this.me(pick(['ขอไอจีหน่อยดิ', 'เล่นไอจีม้าย? ขอหน่อย', 'แลกไอจีกันม้าย']));
     this.then(2.2, () => {
+      // a boy always gives it; a girl says no seven times in ten, and that is her answer for the day
+      const again = n.igNo === G.clock.day;
+      if (again || (n.def.look.female && Math.random() < 0.7)) {
+        n.igNo = G.clock.day;
+        this.they(pick(again ? ['บอกแล้วไงว่าไม่ให้', 'วันนี้ไม่ต้องถามแล้ว ไม่ให้'] : ['ไม่ให้อะ ยังไม่ค่อยรู้จักกันเลย', 'ไม่ดีกว่า เราไม่ค่อยเล่นไอจี', 'ไว้ก่อนนะ', 'ไอจีเราไม่ให้ใครอะ โทษที']));
+        this.then(1.8, () => this.offer(n));
+        return;
+      }
       this.they(n.def.temper ? 'เออ เอาไป ทักมาเรื่องดี ๆ ละกัน' : n.def.knife ? '...ได้ แต่ตอบช้านะ' : pick(['ได้ดิ แอดมาเลย', 'เอาไปเลย อย่าลืมกดหัวใจให้ด้วยนะ', 'ได้ ๆ มีไรโทรมา', 'แอดแล้วอย่ามาส่องอย่างเดียวนะ']));
       G.friends.add(n);
       this.then(1.8, () => this.offer(n));
@@ -111,18 +123,16 @@ export class Talk {
     this.me(pick(['ท้าชกมวย ที่ห้องครูปอ กล้าม้าย?', 'ไปใส่นวมชกกันสักยกม้าย?']));
     this.then(2.3, () => {
       const no = G.bout.refusal(n);
-      this.they(no || (n.def.temper ? 'ได้! ไปเลย อย่ามาร้องทีหลังนะ!' : pick(['เอาดิ! เจอกันที่ห้องชกมวยครูปอ', 'กล้าดิ ไปเลย!', 'ได้ ใส่นวมนะ ห้ามขี้โกง'])));
-      this.drop();
-      if (!no) G.bout.accept(n);
+      this.they(no || G.bout.dare(n));
+      if (no) { this.drop(); return; }
+      this.then(1.4, () => this.show([
+        ['ขึ้นสังเวียน', () => { this.drop(); G.bout.accept(n); }],
+        ['หนี', () => { this.me(pick(['เอ่อ... ลืมว่ามีธุระ ไปก่อนนะ!', 'ไว้วันหลังละกัน!']), 1.6); this.then(1.5, () => { this.they(G.bout.ran()); this.drop(); }); }]
+      ]));
     });
   }
 
   ask(n) {
-    if (isPal(n)) {
-      this.me('ไปด้วยกันหน่อย');
-      this.then(1.8, () => { this.they(pick(['ไปดิ ไปไหนกัน?', 'เออ เดินนำเลย', 'ไป ๆ'])); n.meet = null; G.npcs.follow(n); this.drop(); });
-      return;
-    }
     const me = self(n), busy = G.clock.inClass() && G.npcs.lessons(G.clock.phase().period).teacher.has(n.id);
     this.me(`${call(n)}ครับ ตามผมมาหน่อยได้ไหมครับ`);
     this.then(2.3, () => {
@@ -132,7 +142,6 @@ export class Talk {
     });
   }
   dismiss(n) {
-    if (isPal(n)) { this.me('แยกกันตรงนี้นะ', 1.6); this.then(1.5, () => { this.they(pick(['เออ ไว้เจอกัน', 'บาย ๆ'])); this.drop(); G.npcs.unfollow(); }); return; }
     this.me('ไม่มีอะไรแล้วครับ ขอบคุณครับ', 1.8);
     this.then(1.7, () => {
       this.they(pick(['จ้า ไปก่อนนะ', `งั้น${self(n)}ไปทำงานต่อนะ`, 'พาเดินซะเมื่อย! ไปละนะ']));

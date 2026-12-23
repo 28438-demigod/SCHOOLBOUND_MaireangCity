@@ -1,8 +1,9 @@
-// ไอจี: pupils who gave the player their name for it (talk.js). Ring them up in the phone
-// to ask where they are, or agree on a place on the map; then they walk there and wait.
+// ไอจี: pupils who gave the player their name for it (talk.js), ten at the most. Ring them up
+// in the phone to ask where they are, or to challenge them to a boxing match (bout.js).
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { saveGame } from './state.js';
+import { boxes } from './bout.js';
 
 // Letting go after a long press is not a tap on whatever has come under the finger by then.
 function letGo() {
@@ -11,8 +12,7 @@ function letGo() {
   addEventListener('pointerup', done, { once: true }); addEventListener('pointercancel', done, { once: true });
 }
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const WAIT = 260;  // seconds from the call until a friend gives up waiting
-const STAY = 40;   // seconds they stay once the player has come
+export const MOST = 10; // friends there is room for
 const COLORS = ['#ff5f6d', '#ff9a3c', '#c86bff', '#4aa3ff', '#2bb673', '#e8478b', '#7a6cff'];
 const hue = (n) => COLORS[[...n.id].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length];
 const initial = (name) => [...name.replace(/^[เแโใไ]/, '')][0];
@@ -20,12 +20,13 @@ const initial = (name) => [...name.replace(/^[เแโใไ]/, '')][0];
 export class Friends {
   constructor() { this.track = null; }
   has(n) { return G.state.ig.includes(n.id); }
+  get full() { return G.state.ig.length >= MOST; }
   add(n) {
-    if (this.has(n)) return;
+    if (this.has(n) || this.full) return;
     G.state.ig.push(n.id);
     saveGame(G.state);
     G.audio.phone();
-    G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
+    G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว (${G.state.ig.length}/${MOST}) <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
   }
   fav(n) { return G.state.igFav.includes(n.id); }
   // the favourites first, the one added last at the top
@@ -38,9 +39,7 @@ export class Friends {
   remove(n) {
     G.state.ig = G.state.ig.filter((id) => id !== n.id);
     this.setFav(n, false);
-    if (n.meet) { if (G.hud.waypoint && Math.hypot(G.hud.waypoint.x - n.meet.x, G.hud.waypoint.z - n.meet.z) < 2) G.hud.waypoint = null; this.drop(n); }
     if (this.track && this.track.n === n) this.track = null;
-    if (n === G.npcs.follower) G.npcs.unfollow();
   }
   sub(n) { return n.def.cls != null ? n.title : 'นักเรียน ม.ป.'; }
 
@@ -48,7 +47,6 @@ export class Friends {
   away(n) { return !n.present || (n.goal && n.goal.type === 'hide'); }
   status(n) {
     if (n.out) return ['⚫', 'พักรักษาตัวอยู่'];
-    if (n.meet) return ['🤝', 'นัดเจอกันอยู่'];
     if (this.away(n)) return ['⚪', 'ไม่ได้อยู่ที่โรงเรียน'];
     return n.state === 'sit' && G.clock.inClass() ? ['🟠', 'กำลังเรียน'] : ['🟢', 'ออนไลน์'];
   }
@@ -76,63 +74,20 @@ export class Friends {
     return n.state === 'sit' && G.clock.inClass() ? `เรียนอยู่ที่${at} กระซิบอยู่เนี่ย` : pick([`อยู่${at}`, `ตอนนี้อยู่${at}`, `อยู่${at} มาหาได้เลย`]);
   }
 
-  // ---- meeting
+  // why they will not come to the ring just now
   cannot(n) {
-    if (this.away(n)) return 'อยู่บ้านแล้วอะ พรุ่งนี้ค่อยนัดกันนะ';
-    if (G.clock.minute > 985 || G.clock.weekend) return 'จะหลบบ้านแล้วนิ ไว้พรุ่งนี้นะ';
-    if (n.scripted || G.missions.active) return 'ตอนนี้ยังไม่ว่าง เดี๋ยวค่อยโทรมาใหม่นะ';
+    const p = G.player;
+    if (this.away(n)) return 'อยู่บ้านแล้วอะ พรุ่งนี้ค่อยว่ากัน';
+    if (G.conduct.stars) return 'ครูไล่ตามอยู่ไม่ใช่หรือ หนีให้รอดก่อนเถอะ';
+    if (p.vehicle || p.mount || p.climb || !p.control) return 'จอดรถให้ดีก่อน แล้วค่อยโทรมาท้า';
+    if (n.scripted) return 'ตอนนี้ยังไม่ว่าง เดี๋ยวค่อยโทรมาใหม่นะ';
     return null;
-  }
-  // where somebody can stand and wait near a spot on the map
-  snap(x, z, n) {
-    const nav = G.world.nav, T = G.terrain;
-    const near = nav.nodes.filter((q) => q.y - T.h(q.x, q.z) < 1.1).map((q) => [Math.hypot(q.x - x, q.z - z), q]).filter(([d]) => d < 26).sort((a, b) => a[0] - b[0]).slice(0, 6);
-    const from = G.npcs.nodeAt(n);
-    for (const [, q] of near) if (nav.path(from, q.id)) return q;
-    return null;
-  }
-  // agree on a place: true when it is settled, otherwise what they say to it
-  meetAt(n, x, z) {
-    const q = this.snap(x, z, n);
-    if (!q) return 'ตรงนั้นไปไม่ถึงนะ เลือกที่อื่นที';
-    if (G.clock.isSchoolTime() && !G.conduct.inCampus(q.x, q.z)) return 'ออกนอกโรงเรียนตอนนี้ไม่ได้หรอก เลือกในโรงเรียนนะ';
-    for (const o of this.list) if (o !== n && o.meet && Math.hypot(o.meet.x - q.x, o.meet.z - q.z) < 1) o.meet.x += 0.9; // (not on the same spot)
-    const at = this.placeName(q.x, q.y, q.z);
-    n.meet = { x: q.x, y: q.y, z: q.z, node: q.id, at, until: G.time + WAIT, met: false, here: false };
-    this.track = null;
-    G.hud.waypoint = { x: q.x, z: q.z, y: q.y }; G.hud.routeT = 0;
-    const text = pick(['โอเค เดี๋ยวไปเดี๋ยวนี้', 'ได้ ๆ เจอกันนะ', 'เออ รอแป๊บ กำลังไป']) + ` (${at})`;
-    G.hud.subtitle(n.name, text, 3.5);
-    return true;
-  }
-  drop(n, text = '') {
-    n.meet = null; n.goalKey = '';
-    if (text) G.hud.notify(`💬 <b>${n.name}</b>: ${text}`, '', 3.5);
   }
 
-  update() {
-    const p = G.player;
-    for (const n of this.list) {
-      const m = n.meet;
-      if (!m) continue;
-      if (n.out || n === G.npcs.follower) { n.meet = null; continue; }
-      const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z), here = n.present && Math.hypot(n.pos.x - m.x, n.pos.z - m.z) < 1.5;
-      if (here && !m.here) { m.here = true; if (d > 8) G.hud.notify(`💬 <b>${n.name}</b>: ถึงแล้วนะ อยู่${m.at}`, '', 3.5); }
-      if (!m.met && here && d < 5 && Math.abs(n.pos.y - p.pos.y) < 1.8 && !p.vehicle) {
-        m.met = true; m.until = G.time + STAY;
-        n.model.set('wave', true); setTimeout(() => n.model.set('wave', false), 1400);
-        const text = pick(['มาแล้ว ๆ มีไหรหรือ?', 'ว่าไง นัดมาทำไหร', 'ทางนี้ ๆ!']);
-        n.talkT = 3; n.say(text); G.hud.subtitle(n.name, text, 3);
-        if (G.hud.waypoint && Math.hypot(G.hud.waypoint.x - m.x, G.hud.waypoint.z - m.z) < 2) G.hud.waypoint = null;
-      }
-      if (G.time > m.until || (m.met && d > 30)) this.drop(n, m.met ? '' : 'รอไม่ไหวแล้ว ไปก่อนนะ');
-    }
-    if (this.track && (G.time > this.track.until || !this.track.n.present)) this.track = null;
-  }
-  // friends on the map: those who are waiting, and the one who has just said where they are
+  update() { if (this.track && (G.time > this.track.until || !this.track.n.present)) this.track = null; }
+  // on the map: the one who has just said where they are
   blips(out) {
-    for (const n of this.list) if (n.meet && n.present) out.push({ x: n.pos.x, y: n.pos.y, z: n.pos.z, color: '#ff8ad1', icon: '🤝' });
-    if (this.track && !this.track.n.meet) { const q = this.track.n.pos; out.push({ x: q.x, y: q.y, z: q.z, color: '#ff8ad1', icon: initial(this.track.n.name) }); }
+    if (this.track) { const q = this.track.n.pos; out.push({ x: q.x, y: q.y, z: q.z, color: '#ff8ad1', icon: initial(this.track.n.name) }); }
   }
 
   // ---- the app
@@ -141,7 +96,7 @@ export class Friends {
   // Tap a name to ring them up; hold it down (or right click, or →) for what else can be done.
   page(ui) {
     const { body } = ui, all = this.list;
-    body.innerHTML = `<div class="ig-head"><b>ไอจี</b><small>${all.length ? 'แตะ = โทร · กดค้าง = ตัวเลือก' : '0 คน'}</small></div>`;
+    body.innerHTML = `<div class="ig-head"><b>ไอจี</b><small>${`${all.length}/${MOST} คน${all.length ? ' · แตะ = โทร · กดค้าง = ตัวเลือก' : ''}`}</small></div>`;
     const l = el('div', 'plist');
     const rows = all.map((n) => {
       const [dot, text] = this.status(n), e = el('div', 'pitem ig-row', `${this.avatar(n)}<span class="who"><b>${this.fav(n) ? '<i class="fav">⭐</i> ' : ''}${n.name}</b><small>${this.sub(n)} · ${dot} ${text}</small></span><span class="call">📞</span>`);
@@ -203,17 +158,15 @@ export class Friends {
       rows([
         ['📍 <b>อยู่ไหน?</b>', () => { const t = this.where(n); say(t); if (this.track && this.track.n === n) map.style.display = ''; }],
         ['🗺️ <b>ดูบนแผนที่</b>', () => { ui.close(); G.ui.openMap(); }],
-        ['🤝 <b>นัดเจอกัน</b> <small>เลือกจุดบนแผนที่</small>', () => { const no = this.cannot(n); if (no) { say(no); return; } ui.close(); this.choose(n); }],
+        ...(boxes(n) ? [['🥊 <b>ท้าชกมวย</b>', () => {
+          const no = this.cannot(n) || G.bout.refusal(n);
+          say(no || G.bout.dare(n));
+          if (!no) rows([['🥊 <b>ขึ้นสังเวียน</b>', () => { this.token = null; ui.close(); G.bout.accept(n); }], ['🏃 <b>หนี</b>', () => { say(G.bout.ran()); rows([bye]); }]]);
+        }]] : []),
         bye
       ]);
       const map = l.children[1];
       map.style.display = 'none';
     }, 1300);
-  }
-  choose(n) {
-    G.ui.openMap({
-      title: `นัดเจอ <b>${n.name}</b> ที่ไหนดี?`,
-      pick: (w) => { const r = this.meetAt(n, w.x, w.z); if (r === true) { G.audio.success(); return true; } G.audio.back(); return r; }
-    });
   }
 }

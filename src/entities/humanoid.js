@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
 import { armMesh, GUNS } from './arms.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
-import { anyFace, womanFigure } from './looks.js';
+import { womanFigure } from './looks.js';
 
 export { SKIN };
 const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
@@ -388,7 +388,7 @@ function ss(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * 
 // Randomised NPC appearance presets
 export function npcLook(kind, R, dayOfWeek = 0) {
   const look = preset(kind, R, dayOfWeek);
-  if (look.adult) { look.face = anyFace(look); if (look.female) Object.assign(look, womanFigure(look)); }
+  if (look.adult && look.female) Object.assign(look, womanFigure(look));
   return look;
 }
 function preset(kind, R, dayOfWeek) {
@@ -403,7 +403,7 @@ function preset(kind, R, dayOfWeek) {
     look.glasses = R.chance(female ? 0.15 : 0.12);
     return dressed(look, kind.wear || 'uniform');
   }
-  base.adult = true; // (the face: from who they turn out to be, below)
+  base.adult = true;
   if (t === 'teacher') {
     const khaki = dayOfWeek === 0;
     const colors = ['#7ed957', '#ffd21f', '#4aa3ff', '#e85d75', '#f39c12', '#9b59b6'];

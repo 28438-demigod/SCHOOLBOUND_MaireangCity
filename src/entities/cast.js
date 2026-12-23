@@ -2,7 +2,6 @@
 // for the game. Each entry: who they are, what they wear, where they spend the
 // day and what they say.
 import { SKIN } from './face.js';
-import { anyFace } from './looks.js';
 
 const KHAKI = { shirt: '#b9a57a', pants: '#a8956a', shirtStyle: 'long', emb: '#7a6a45' };
 const ARMY = { shirt: '#5d6845', pants: '#56613f', shirtStyle: 'long', shoes: '#15130f', belt: '#2a2d1e', camo: ['#3d4a2c', '#7b7a52', '#4a3f2a', '#6f7d55'], beret: '#3a1f24' };
@@ -101,20 +100,27 @@ export const CAST = [
     say: ['ขึ้นรถตู้กับน้าม้าย?', 'มอไซคันแดงนั่น น้าแต่งเองกับมือ', 'คาดเข็มขัดก่อนนะหู'] }
 ];
 
-// Their faces (face.js), fringes, and the women's figures: people come in all shapes.
-const FACE = {
-  dir: ['waan', 'side', { bust: 1.2, waist: 0.93 }], dep: ['plain'], somkid: ['khom'], d0: ['khom'], t0: ['waan', 'see', { bust: 1.35, waist: 0.89, hips: 1.03 }], t2: ['tee', 'side', { bust: 1.05, waist: 0.92 }], t9: ['waan', 'part', { bust: 1.25, waist: 0.89, hips: 1.05 }],
-  nurse: ['tee', 'part', { bust: 0.85, waist: 0.94 }], thawi: ['plain'], ef: ['khom'], tb: ['khom'], t3: ['waan', 'see', { bust: 0.9, waist: 0.93 }], d1: ['plain'], thong: ['tee'], t5: ['plain'], t6: ['tee'], ray: ['waan', 'side', { bust: 1.15, waist: 0.9, hips: 1.04 }],
-  pin: ['tee', 'part', { bust: 1.2, waist: 0.92, hips: 1.05 }], phat: ['waan', 'full', { bust: 0.95, waist: 0.98 }], kob: ['plain', 'see', { bust: 0.75, waist: 0.94 }], sai: ['waan', 'part', { bust: 1.1, waist: 0.9, hips: 1.05 }], t4: ['khom'], t7: ['plain', 'part', { bust: 1.2, waist: 0.9, hips: 1.04 }],
-  don: ['waan', 'side', { bust: 1.3, waist: 0.92, hips: 1.03 }], jaeng: ['tee', 'side', { bust: 0.85, waist: 0.93 }], t1: ['plain'], t8: ['tee'], orawan: ['plain', 'side', { bust: 1.1, waist: 0.97 }], ti: ['waan', 'side', { bust: 1.35, waist: 0.94 }], boem: ['plain'], big: ['khom'],
-  golf: ['tee'], golfpal1: ['khom'], golfpal2: ['waan'], janitor: ['plain'], janitor2: ['khom'], nakob: ['khom']
+// The women's fringes and figures: people come in all shapes.
+const FIGURE = {
+  dir: ['side', { bust: 1.2, waist: 0.93 }], t0: ['see', { bust: 1.35, waist: 0.89, hips: 1.03 }], t2: ['side', { bust: 1.05, waist: 0.92 }], t9: ['part', { bust: 1.25, waist: 0.89, hips: 1.05 }],
+  nurse: ['part', { bust: 0.85, waist: 0.94 }], t3: ['see', { bust: 0.9, waist: 0.93 }], ray: ['side', { bust: 1.15, waist: 0.9, hips: 1.04 }], pin: ['part', { bust: 1.2, waist: 0.92, hips: 1.05 }],
+  phat: ['full', { bust: 0.95, waist: 0.98 }], kob: ['see', { bust: 0.75, waist: 0.94 }], sai: ['part', { bust: 1.1, waist: 0.9, hips: 1.05 }], t7: ['part', { bust: 1.2, waist: 0.9, hips: 1.04 }],
+  don: ['side', { bust: 1.3, waist: 0.92, hips: 1.03 }], jaeng: ['side', { bust: 0.85, waist: 0.93 }], orawan: ['side', { bust: 1.1, waist: 0.97 }], ti: ['side', { bust: 1.35, waist: 0.94 }]
 };
-const faced = (o, [face, fringe, figure] = []) => { Object.assign(o.look, { face: face || 'plain' }, fringe && { fringe }, figure); return o; };
-for (const o of CAST) faced(o, FACE[o.id]);
+// How old the staff are, in years, and how grey their hair has gone (0 to 1).
+const AGE = {
+  dir: [57, 0.3], dep: [57, 0.7], somkid: [55, 0.5], d0: [46, 0.15], t0: [53, 0.25], t2: [39], t9: [45, 0.1], nurse: [46, 0.1], thawi: [48, 0.2], ef: [40], tb: [39], t3: [51, 0.2], d1: [48, 0.2], thong: [58, 0.8], t5: [55, 0.6],
+  t6: [38], ray: [41], pin: [40], phat: [53, 0.3], kob: [43], sai: [39], t4: [46, 0.2], t7: [56, 0.45], don: [57, 0.6], jaeng: [45, 0.1], t1: [58, 0.75], t8: [50, 0.35], orawan: [55, 0.4], ti: [53, 0.35], boem: [51, 0.3], big: [42],
+  janitor: [54, 0.4], janitor2: [52, 0.35], nakob: [47, 0.15]
+};
+for (const o of CAST) {
+  if (FIGURE[o.id]) Object.assign(o.look, { fringe: FIGURE[o.id][0] }, FIGURE[o.id][1]);
+  if (AGE[o.id]) [o.look.age, o.look.grey = 0] = AGE[o.id];
+}
 
 // พี่น้อย, who sells rice in the canteen
 export const NOI = {
-  name: 'พี่น้อย', look: M({ face: 'waan', hair: '#d8a23a', hairStyle: 'side', height: 1.78, build: 1.1, belly: 0.65, shirt: '#f3a6c0', shirtStyle: 'tee', emb: '#f3a6c0', pants: '#e8923a', tiger: true, belt: null, apron: '#fdf6ea', shoes: '#f4f4f4' }),
+  name: 'พี่น้อย', look: M({ hair: '#d8a23a', hairStyle: 'side', height: 1.78, build: 1.1, belly: 0.65, shirt: '#f3a6c0', shirtStyle: 'tee', emb: '#f3a6c0', pants: '#e8923a', tiger: true, belt: null, apron: '#fdf6ea', shoes: '#f4f4f4' }),
   say: ['มาจ้ะน้อง วันนี้เอาแกงอะไรดีจ๊ะ?', 'ข้าวสวยร้อน ๆ เพิ่มข้าวฟรีจ้า', 'กางเกงลายเสือตัวนี้ตัวโปรดพี่เลยนะ', 'ไข่เจียวกรอบ ๆ พี่ทอดใหม่ให้เลย', 'กินให้อิ่มนะจ๊ะ บ่ายจะได้ไม่หลับในห้อง']
 };
 
@@ -123,17 +129,17 @@ export const NOI = {
 // far round; otherwise warms up at `post` [x, z] beside the start.
 const RUN = (o) => M({ adult: false, shirt: '#1f5fbf', shirtStyle: 'tee', emb: '#ffd21f', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', slim: 0.92, ...o });
 export const ATHLETES = [
-  { id: 'eggoat', name: 'ไข่โอ้ต', title: 'นักกีฬาวิ่ง', post: [31, 34.2], face: Math.PI, look: RUN({ face: 'khom', shirt: '#d8262e', hairStyle: 'twoblock', skin: SKIN.brown, height: 1.73 }),
+  { id: 'eggoat', name: 'ไข่โอ้ต', title: 'นักกีฬาวิ่ง', post: [31, 34.2], face: Math.PI, look: RUN({ shirt: '#d8262e', hairStyle: 'twoblock', skin: SKIN.brown, height: 1.73 }),
     say: ['มาซ้อมวิ่งกันม้าย? เข้ามาในวงแดงเลย', 'วิ่งทุกวัน เดี๋ยวก็เร็วขึ้นเอง', 'หายใจให้เป็นจังหวะ อย่ากลั้น'] },
-  { id: 'pop', name: 'ป็อปปี้', title: 'นักกีฬาวิ่ง', jog: 0, look: RUN({ face: 'waan', hairStyle: 'crew', height: 1.76 }),
+  { id: 'pop', name: 'ป็อปปี้', title: 'นักกีฬาวิ่ง', jog: 0, look: RUN({ hairStyle: 'crew', height: 1.76 }),
     say: ['อีกรอบเดียว!', 'วันนี้ลมดี วิ่งสบาย', 'อย่าขวางลู่นะ'] },
-  { id: 'omsin', name: 'ออมสิน', title: 'นักกีฬาวิ่ง', jog: 6, look: RUN({ face: 'tee', hairStyle: 'side', height: 1.7, ...THIN, hunch: 0.16, amulet: true }),
+  { id: 'omsin', name: 'ออมสิน', title: 'นักกีฬาวิ่ง', jog: 6, look: RUN({ hairStyle: 'side', height: 1.7, ...THIN, hunch: 0.16, amulet: true }),
     say: ['เก็บแรงไว้โค้งสุดท้าย', 'หิวน้ำจังหู', 'วิ่งคู่กันม้าย?'] },
-  { id: 'tonkla', name: 'ต้นกล้า', title: 'นักกีฬาวิ่ง', post: [21.5, 41.5], look: RUN({ face: 'waan', hairStyle: 'middle', height: 1.75 }),
+  { id: 'tonkla', name: 'ต้นกล้า', title: 'นักกีฬาวิ่ง', post: [21.5, 41.5], look: RUN({ hairStyle: 'middle', height: 1.75 }),
     say: ['ยืดเส้นก่อนวิ่งทุกครั้งนะ', 'เมื่อวานซ้อมหนัก ขายังตึงอยู่เลย'] },
-  { id: 'arm', name: 'อาร์ม', title: 'นักกีฬาวิ่ง', post: [24, 42.6], look: RUN({ face: 'plain', hairStyle: 'short', height: 1.76, build: 1.08 }),
+  { id: 'arm', name: 'อาร์ม', title: 'นักกีฬาวิ่ง', post: [24, 42.6], look: RUN({ hairStyle: 'short', height: 1.76, build: 1.08 }),
     say: ['แข่งคราวหน้าต้องได้เหรียญ', 'ใครเร็วสุดในกลุ่มหรือ? ก็ไข่โอ้ตนั่นแหละ'] },
-  { id: 'dan', name: 'แดน', title: 'นักกีฬาวิ่ง', post: [22.2, 44], look: RUN({ face: 'khom', hairStyle: 'spiky', height: 1.7, skin: SKIN.brown }),
+  { id: 'dan', name: 'แดน', title: 'นักกีฬาวิ่ง', post: [22.2, 44], look: RUN({ hairStyle: 'spiky', height: 1.7, skin: SKIN.brown }),
     say: ['พักแป๊บ เดี๋ยววิ่งต่อ', 'รองเท้าคู่นี้วิ่งดีจัง'] }
 ].map((o) => ({ type: 'athlete', squad: true, walk: 1.4, ...o }));
 
@@ -141,15 +147,15 @@ export const ATHLETES = [
 // sell things in the workshop. (Made-up people: the names and looks are the council's.)
 // power: how hard they hit against an ordinary pupil. life: blows they can take.
 export const ROAMERS = [
-  { id: 'prachya', type: 'roamer', name: 'ปรัชญา', title: 'นักเรียนชาย', dressK: 1, walk: 1.3, temper: true, power: 1.5, life: 5, loop: 0, look: PUPIL({ face: 'tee', height: 1.8, build: 1.22, skin: SKIN.light, hairStyle: 'crew', down: 0.42, hunch: 0.1 }),
+  { id: 'prachya', type: 'roamer', name: 'ปรัชญา', title: 'นักเรียนชาย', dressK: 1, walk: 1.3, temper: true, power: 1.5, life: 5, loop: 0, look: PUPIL({ height: 1.8, build: 1.22, skin: SKIN.light, hairStyle: 'crew', down: 0.42, hunch: 0.1 }),
     say: ['อย่ามายุ่ง', 'มองไหร', 'หลีกไป', 'วันนี้อารมณ์ไม่ดี'], angry: ['อยากมีเรื่องหรือ!', 'หาเรื่องหรือ!', 'มาดิ!'], hit: ['หนอย!', 'เจอนี่!'] },
-  { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'นักเรียนชาย', dressK: 0, walk: 1.15, knife: true, power: 5, loop: 1, look: PUPIL({ face: 'plain', height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1 }),
+  { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'นักเรียนชาย', dressK: 0, walk: 1.15, knife: true, power: 5, loop: 1, look: PUPIL({ height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1 }),
     say: ['...', 'หลีกหน่อย', 'เดินดูพื้นอยู่ อย่ากวน', 'ไม่มีไหร'], angry: ['อย่ามาแตะ!', 'เตือนแล้วนะ!'], hit: ['บอกแล้วว่าอย่า!'] }
 ];
 const SELL = ['ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้', 'ของดี ทำเองกับมือ', 'อย่าไปบอกครูนะ', 'กระสุนดินเผา ซองละ 15 ลูก'];
 export const SELLERS = [
-  { id: 'peekung', type: 'seller', name: 'พีคุง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 1, shooter: true, stand: 0, look: PUPIL({ face: 'khom', height: 1.79, build: 1.02, skin: SKIN.dark, hairStyle: 'short', headScale: 1.16, spots: true }), say: SELL },
-  { id: 'khaiduang', type: 'seller', name: 'ไข่ด้วง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 0, shooter: true, stand: 1, look: PUPIL({ face: 'khom', height: 1.8, build: 1.04, skin: SKIN.brown, hairStyle: 'short', cap: '#1c2740' }),
+  { id: 'peekung', type: 'seller', name: 'พีคุง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 1, shooter: true, stand: 0, look: PUPIL({ height: 1.79, build: 1.02, skin: SKIN.dark, hairStyle: 'short', headScale: 1.16, spots: true }), say: SELL },
+  { id: 'khaiduang', type: 'seller', name: 'ไข่ด้วง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 0, shooter: true, stand: 1, look: PUPIL({ height: 1.8, build: 1.04, skin: SKIN.brown, hairStyle: 'short', cap: '#1c2740' }),
     over: { shirt: '#4a5f7d', shirtStyle: 'long', jacket: '#4a5f7d', collar: null, crest: false, scarf: null, beret: null, tie: null, emb: '#4a5f7d', belt: null }, say: SELL }
 ];
 
@@ -159,7 +165,7 @@ export const SELLERS = [
 // ซ้อน้ำ takes and gives two and a half times what a policeman does; เสี่ยหนู three times a soldier.
 const COP = (o) => M({ shirt: '#77664a', shirtStyle: 'short', pants: '#665740', belt: '#17120d', cap: '#584a35', badge: true, emb: '#77664a', hairStyle: 'crew', shoes: '#101010', build: 1.08, arm: 'baton', ...o });
 const GI = (o) => M({ ...ARMY, beret: null, helmet: '#4b5437', vest: '#454d33', hairStyle: 'crew', build: 1.1, arm: 'rifle', ...o });
-const RAID = (o) => M({ shirt: '#1b1d22', shirtStyle: 'long', pants: '#1b1d22', belt: '#0e0f11', emb: '#1b1d22', shoes: '#0b0b0c', vest: '#26292f', helmet: '#15171b', mask: '#17181b', shades: true, glove: null, hairStyle: 'crew', build: 1.12, arm: 'smg', ...o });
+const RAID = (o) => M({ shirt: '#1b1d22', shirtStyle: 'long', pants: '#1b1d22', belt: '#0e0f11', emb: '#1b1d22', shoes: '#0b0b0c', vest: '#26292f', helmet: '#15171b', shades: true, glove: null, hairStyle: 'crew', build: 1.12, arm: 'smg', ...o });
 const TONES = [SKIN.tan, SKIN.brown, SKIN.light, SKIN.brown, SKIN.tan, SKIN.dark, SKIN.tan, SKIN.brown], TALL = [1.74, 1.7, 1.77, 1.72, 1.79, 1.71, 1.75, 1.69];
 const LAW = ['หยุดนะ!', 'ยกมือขึ้น!', 'อย่าขัดขืน!', 'ล้อมไว้ อย่าให้หนี!', 'มอบตัวซะ!'];
 const FIRE = ['หยุด ไม่งั้นยิง!', 'ล้อมมันไว้!', 'เป้าหมายอยู่นั่น!', 'ยิงคุ้มกันด้วย!', 'วางอาวุธ!'];
@@ -171,4 +177,3 @@ export const FORCES = [
   ...[1.76, 1.73, 1.78, 1.74].map((height, i) => ({ id: 'asu' + i, type: 'soldier', star: 5, rope: i, gun: 'smg', name: 'หน่วยจู่โจม', title: 'หน่วยจู่โจม', life: 10, look: RAID({ height, skin: TONES[i] }), say: ['บุก!', 'เข้าเคลียร์พื้นที่!', 'เจอเป้าหมาย!', 'หมอบลง!'] }))
 ];
 Object.assign(FORCES.find((o) => o.id === 'sonam').look, { bust: 0.55 });
-for (const o of FORCES) o.look.face = o.id === 'sonam' ? 'tee' : o.id === 'sia' ? 'plain' : anyFace(o.look);

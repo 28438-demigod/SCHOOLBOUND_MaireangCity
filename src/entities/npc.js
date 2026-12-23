@@ -339,8 +339,6 @@ export class NPCs {
     const lineZ = -25.6 + LINE.indexOf(n.id) * 1.25;
     const hideGoal = (key, node) => ({ key: 'hide:' + key, type: 'hide', node });
     const t = n.type;
-    // a place agreed on with the player (friends.js, bout.js)
-    if (n.meet) return { ...spot('meet:' + n.meet.x.toFixed(1) + n.meet.z.toFixed(1), n.meet.x, n.meet.y, n.meet.z, n.meet.h ?? n.heading), node: n.meet.node, run: true, sp: 2.5 };
     if (ph.period && n.def.teach && !weekend) { const g = teaching(); if (g) return g; }
 
     if (t === 'student') {
@@ -604,7 +602,6 @@ export class NPCs {
     this.unfollow();
     if (G.bout) G.bout.cancel();
     for (const n of this.list) {
-      n.meet = null;
       if (n.out) { if (n.outDay === G.clock.day) { n.hide(); continue; } this.revive(n); }
       n.model.set('fall', false);
       const g = this.decide(n);

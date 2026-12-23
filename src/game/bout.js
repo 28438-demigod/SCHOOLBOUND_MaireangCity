@@ -1,6 +1,6 @@
 // A boxing match with a pupil who said yes (talk.js), in ครูปอ's ring in อาคารการงาน.
-// They walk there; once the player comes too, both put gloves on, ครูปอ stands by as the
-// referee and pupils gather round. Down for the count, or ahead when the time is up, wins.
+// They ask back แน่จริงป่าว?; ขึ้นสังเวียน puts both in the ring at once, gloves on, with ครูปอ
+// as the referee and pupils gathered round. Down for the count, or ahead when the time is up, wins.
 // Nothing that happens in the ring is an offence, and nobody carries a weapon there.
 import { G } from '../core/game.js';
 import { clamp, dampAngle, el } from '../core/util.js';
@@ -8,9 +8,11 @@ import { PUPILS } from '../entities/npc.js';
 import { saveGame } from './state.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const COME = 300, TIME = 90; // seconds to get there; seconds in the ring
+const TIME = 90; // seconds in the ring
 const RED = '#c8202a', BLUE = '#1f4fc4';
 const CHEER = ['เอาเลย ๆ!', 'ซ้าย! ขวา! เตะ!', 'หลบสิหู!', 'โห! หมัดเมื่อกี้!', 'สู้ ๆ!', 'การ์ดสูงไว้!', 'เข้าไป ๆ!', 'หรอยจังหู คู่นี้!'];
+
+export const boxes = (n) => !['seller', 'barber', 'barberpal'].includes(n.type); // (they are at work)
 
 export class Bout {
   constructor(root) {
@@ -19,17 +21,14 @@ export class Bout {
     root.appendChild(this.bar);
     const r = G.world.rooms.get('boxing').ring;
     this.ring = r;
-    G.interact.add({ x: r.x, y: r.y, z: r.z, r: 5.5, dy: 2, any: true, priority: 6, label: 'ขึ้นสังเวียน', when: () => this.phase === 'going' && !G.conduct.stars && this.inRoom(), run: () => this.begin() });
   }
   has(n) { return this.on && n === this.n; }
-  inRoom() { const r = G.activities.roomAt(G.player.pos); return !!r && r.id === 'boxing'; }
   // a point of the ring: a to the right, b away from the door, in metres from the middle
   at(a, b) { const r = this.ring; return [r.x + r.ax * a + r.bx * b, r.y, r.z + r.az * a + r.bz * b]; }
 
   // ---- asking
   refusal(n) {
     const m = G.clock.minute, c = n.def;
-    if (this.phase) return this.n === n ? 'ไปรอที่ห้องชกมวยเลย เดี๋ยวเจอกัน!' : 'เธอนัดคนอื่นไว้แล้วนิ ชกให้จบก่อน';
     if (G.missions.active) return 'เธอมีธุระอยู่ไม่ใช่หรือ ทำให้เสร็จก่อนค่อยมา';
     if (m > 970 || m < 430 || G.clock.weekend) return 'ห้องชกมวยปิดแล้วนิ ไว้วันหลังนะ';
     if (G.time - (n.noAt ?? -999) < 75) return pick(['บอกแล้วไงว่าไม่!', 'ถามอีกก็ไม่ชก', 'ไม่เอา ๆ พอเลย']);
@@ -38,21 +37,15 @@ export class Bout {
     n.noAt = G.time;
     return pick(['ไม่เอาหู เจ็บตัวเปล่า ๆ', 'วันนี้ไม่ไหว เมื่อวานเพิ่งซ้อมมา', 'แม่ให้มาเรียน ไม่ได้ให้มาชก', 'ไม่ชกหรอก เดี๋ยวแว่น... เอ้ย เดี๋ยวการบ้านไม่เสร็จ', 'ไปชวนคนอื่นเถอะ เราสายดูอย่างเดียว']);
   }
-  accept(n) {
-    this.n = n; this.phase = 'going'; this.t = COME;
-    const r = G.world.rooms.get('boxing'), nav = G.world.nav, q = nav.nodes[r.nodes.center], [x, , z] = this.at(3.1, -1.7);
-    n.meet = { x, y: q.y, z, node: r.nodes.center, h: Math.PI, bout: true, until: Infinity };
-    G.hud.waypoint = { x: q.x, y: q.y, z: q.z }; G.hud.routeT = 0;
-    G.hud.notify(`🥊 นัดชกกับ <b>${n.name}</b> ที่ <b>ห้องชกมวย ครูปอ</b> ปักหมุดให้แล้ว`, 'money', 4);
-  }
-  // it is off: nobody came, trouble with the teachers, the day has moved on
-  cancel(text = '') {
+  // yes, and a question back
+  dare(n) { return n.def.temper ? 'ได้! มาดิ แน่จริงป่าว!' : pick(['เอาดิ! มาดิ แน่จริงป่าว?', 'กล้าท้าเราหรือ? มาดิ แน่จริงป่าว?', 'ได้อยู่แล้ว! มาดิ แน่จริงป่าว?']); }
+  ran() { return pick(['โธ่ นึกว่าแน่!', 'อ้าว หนีซะงั้น ฮ่า ๆ', 'ปากเก่งแล้วหนีนิ ฮ่า ๆ']); }
+  accept(n) { if (!this.phase) { this.n = n; this.begin(); } }
+  // it is off: the day has moved on
+  cancel() {
     if (!this.phase) return;
-    const n = this.n, was = this.on;
-    if (was) { this.phase = 'over'; this.restore(); return; }
-    this.phase = null; this.n = null; this.bar.classList.add('hidden');
-    n.meet = null; n.goalKey = '';
-    if (text) G.hud.notify(`💬 <b>${n.name}</b>: ${text}`, 'bad', 3.5);
+    if (this.on) { this.phase = 'over'; this.restore(); return; }
+    this.phase = null; this.n = null; G.player.control = true; G.hud.fade(false);
   }
 
   // ---- into the ring
@@ -89,7 +82,7 @@ export class Bout {
   }
   // somebody is lent to the match, and goes back to their day afterwards
   take(n, x, y, z, h, state = 'idle') {
-    n.releaseSeat(); n.setPose(null); n.path = null; n.meet = null; n.after = null; n.speech = null;
+    n.releaseSeat(); n.setPose(null); n.path = null; n.after = null; n.speech = null;
     const q = G.npcs.queue.indexOf(n); if (q >= 0) G.npcs.queue.splice(q, 1);
     for (const k of ['fall', 'guard', 'wave', 'point']) n.model.set(k, false);
     n.appear(x, y, z, h);
@@ -100,7 +93,7 @@ export class Bout {
   gather() {
     const room = G.world.rooms.get('boxing'), r = this.ring, N = G.npcs;
     const inside = (n) => { const q = G.activities.roomAt(n.pos); return q && q.id === 'boxing'; };
-    const free = N.list.filter((n) => PUPILS.includes(n.type) && n.present && !n.out && !n.scripted && !n.meet && n !== this.n && !['fall', 'brawl', 'flee', 'chase'].includes(n.state) && !['seller', 'barber', 'barberpal'].includes(n.type));
+    const free = N.list.filter((n) => PUPILS.includes(n.type) && n.present && !n.out && !n.scripted && n !== this.n && !['fall', 'brawl', 'flee', 'chase'].includes(n.state) && !['seller', 'barber', 'barberpal'].includes(n.type));
     free.sort((a, b) => inside(b) - inside(a) || a.pos.distanceToSquared(r) - b.pos.distanceToSquared(r));
     const face = (x, z) => Math.atan2(r.x - x, r.z - z);
     // on the bench, then standing along the front and beside the ring
@@ -222,13 +215,6 @@ export class Bout {
   update(dt) {
     if (!this.phase) return;
     const p = G.player, n = this.n;
-    if (this.phase === 'going') {
-      this.t -= dt;
-      if (n.out || !n.present || ['brawl', 'flee'].includes(n.state)) { this.cancel(n.out ? '' : 'ไม่ชกแล้ว!'); return; }
-      if (G.missions.active) this.cancel('เห็นยุ่งอยู่ ไว้วันหลังก็ได้');
-      else if (this.t <= 0) this.cancel('รอตั้งนานไม่มา ถือว่าชนะนะ!');
-      return;
-    }
     if (!this.on) return;
     this.keep(p.pos);
     if (this.phase === 'count') {
