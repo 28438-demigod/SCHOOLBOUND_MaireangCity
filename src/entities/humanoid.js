@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
 import { armMesh, GUNS } from './arms.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
-import { anyFace } from './looks.js';
+import { anyFace, womanFigure } from './looks.js';
 
 export { SKIN };
 const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
@@ -388,7 +388,7 @@ function ss(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * 
 // Randomised NPC appearance presets
 export function npcLook(kind, R, dayOfWeek = 0) {
   const look = preset(kind, R, dayOfWeek);
-  if (look.adult) look.face = anyFace(look);
+  if (look.adult) { look.face = anyFace(look); if (look.female) Object.assign(look, womanFigure(look)); }
   return look;
 }
 function preset(kind, R, dayOfWeek) {

@@ -103,10 +103,10 @@ export const CAST = [
 
 // Their faces (face.js), fringes, and the women's figures: people come in all shapes.
 const FACE = {
-  dir: ['waan', 'side', { bust: 1.25 }], dep: ['plain'], somkid: ['khom'], d0: ['khom'], t0: ['waan', 'see', { bust: 1.35 }], t2: ['tee', 'side', { waist: 0.96 }], t9: ['waan', 'part', { waist: 0.94, hips: 1.05, bust: 1.1 }],
-  nurse: ['tee', 'part', { waist: 0.96, bust: 0.75 }], thawi: ['plain'], ef: ['khom'], tb: ['khom'], t3: ['waan', 'see', { bust: 0.8 }], d1: ['plain'], thong: ['tee'], t5: ['plain'], t6: ['tee'], ray: ['waan', 'side', { waist: 0.95, hips: 1.04 }],
-  pin: ['tee', 'part', { hips: 1.03, bust: 0.85 }], phat: ['waan', 'full', { waist: 1.02, bust: 0.9 }], kob: ['plain', 'see', { waist: 0.95, bust: 0.7 }], sai: ['waan', 'part', { waist: 0.94, hips: 1.04 }], t4: ['khom'], t7: ['plain', 'part', { bust: 1.2, hips: 1.04 }],
-  don: ['waan', 'side', { bust: 1.3 }], jaeng: ['tee', 'side', { bust: 0.8 }], t1: ['plain'], t8: ['tee'], orawan: ['plain', 'side', { bust: 1.15, waist: 1.03 }], ti: ['waan', 'side', { bust: 1.4 }], boem: ['plain'], big: ['khom'],
+  dir: ['waan', 'side', { bust: 1.2, waist: 0.93 }], dep: ['plain'], somkid: ['khom'], d0: ['khom'], t0: ['waan', 'see', { bust: 1.35, waist: 0.89, hips: 1.03 }], t2: ['tee', 'side', { bust: 1.05, waist: 0.92 }], t9: ['waan', 'part', { bust: 1.25, waist: 0.89, hips: 1.05 }],
+  nurse: ['tee', 'part', { bust: 0.85, waist: 0.94 }], thawi: ['plain'], ef: ['khom'], tb: ['khom'], t3: ['waan', 'see', { bust: 0.9, waist: 0.93 }], d1: ['plain'], thong: ['tee'], t5: ['plain'], t6: ['tee'], ray: ['waan', 'side', { bust: 1.15, waist: 0.9, hips: 1.04 }],
+  pin: ['tee', 'part', { bust: 1.2, waist: 0.92, hips: 1.05 }], phat: ['waan', 'full', { bust: 0.95, waist: 0.98 }], kob: ['plain', 'see', { bust: 0.75, waist: 0.94 }], sai: ['waan', 'part', { bust: 1.1, waist: 0.9, hips: 1.05 }], t4: ['khom'], t7: ['plain', 'part', { bust: 1.2, waist: 0.9, hips: 1.04 }],
+  don: ['waan', 'side', { bust: 1.3, waist: 0.92, hips: 1.03 }], jaeng: ['tee', 'side', { bust: 0.85, waist: 0.93 }], t1: ['plain'], t8: ['tee'], orawan: ['plain', 'side', { bust: 1.1, waist: 0.97 }], ti: ['waan', 'side', { bust: 1.35, waist: 0.94 }], boem: ['plain'], big: ['khom'],
   golf: ['tee'], golfpal1: ['khom'], golfpal2: ['waan'], janitor: ['plain'], janitor2: ['khom'], nakob: ['khom']
 };
 const faced = (o, [face, fringe, figure] = []) => { Object.assign(o.look, { face: face || 'plain' }, fringe && { fringe }, figure); return o; };
@@ -170,4 +170,5 @@ export const FORCES = [
   ...TALL.map((height, i) => ({ id: 'sol' + i, type: 'soldier', star: 5, ride: [0, 0, 1, 1, 1, 2, 2, 2][i], gun: 'rifle', name: 'ทหาร', title: 'ทหาร', life: 9, look: GI({ height, skin: TONES[7 - i] }), say: FIRE })),
   ...[1.76, 1.73, 1.78, 1.74].map((height, i) => ({ id: 'asu' + i, type: 'soldier', star: 5, rope: i, gun: 'smg', name: 'หน่วยจู่โจม', title: 'หน่วยจู่โจม', life: 10, look: RAID({ height, skin: TONES[i] }), say: ['บุก!', 'เข้าเคลียร์พื้นที่!', 'เจอเป้าหมาย!', 'หมอบลง!'] }))
 ];
+Object.assign(FORCES.find((o) => o.id === 'sonam').look, { bust: 0.55 });
 for (const o of FORCES) o.look.face = o.id === 'sonam' ? 'tee' : o.id === 'sia' ? 'plain' : anyFace(o.look);
