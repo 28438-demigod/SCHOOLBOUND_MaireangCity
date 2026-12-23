@@ -693,6 +693,7 @@ export class NPCs {
   placeAll() {
     this.unfollow();
     if (G.bout) G.bout.cancel();
+    for (const n of this.list) n.releaseSeat(); // (first of all, or the seats of the lesson before are in the way and everybody changes places again)
     for (const n of this.list) {
       if (n.out) { if (n.outDay === G.clock.day) { n.hide(); continue; } this.revive(n); }
       n.model.set('fall', false);
