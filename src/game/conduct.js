@@ -162,7 +162,7 @@ export class Conduct {
     this.busy = true;
     const p = G.player;
     p.control = false;
-    if (p.vehicle) G.vehicles.exit(p);
+    if (p.vehicle) G.vehicles.exit(p, true);
     if (p.seat) p.stand();
     p.model.set('fall', true); p.down = true;
     G.state.stats.busted++;
@@ -194,7 +194,7 @@ export class Conduct {
     this.busy = true;
     const p = G.player;
     p.control = false;
-    if (p.vehicle) G.vehicles.exit(p);
+    if (p.vehicle) G.vehicles.exit(p, true);
     if (p.seat) p.stand();
     p.model.set('fall', true); p.down = true;
     G.state.stats.fainted++;

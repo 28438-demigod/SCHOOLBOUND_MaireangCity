@@ -6,6 +6,8 @@ import { clamp, lerp, rng, smooth } from '../core/util.js';
 import { T } from './textures.js';
 import { getMat } from './builder.js';
 
+const COVER = { x0: -160, x1: 340, z0: -150, z1: 190, cell: 0.5 };
+
 const SKY_VS = `
 varying vec3 vDir;
 void main(){ vDir = position; vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
@@ -146,12 +148,12 @@ export class Sky {
       this.envTimer = 0;
     }
 
-    // rain streaks around the camera
+    // rain streaks around the camera: [x, y, z, height of the roof over that spot]
     const N = 1600;
-    const pos = new Float32Array(N * 6);
+    const pos = new Float32Array(N * 6), drops = this.drops = new Float32Array(N * 4);
     for (let i = 0; i < N; i++) {
       const x = (this.r() - 0.5) * 60, y = this.r() * 30, z = (this.r() - 0.5) * 60;
-      pos.set([x, y, z, x + 0.05, y - 0.7, z + 0.05], i * 6);
+      drops.set([x, y, z, NaN], i * 4);
     }
     const rg = new THREE.BufferGeometry();
     rg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -163,6 +165,59 @@ export class Sky {
     this.lampLights = [];
     this.dayFactor = 1;
     this.hillMats = (G.world && G.world.hillMats) || [];
+  }
+
+  // Nothing falls through a roof: the height of whatever is on top at every spot,
+  // read once from a picture of the finished map taken straight from above.
+  buildCover() {
+    const { x0, x1, z0, z1 } = COVER, w = (x1 - x0) / COVER.cell, h = (z1 - z0) / COVER.cell, r = this.renderer;
+    const cam = new THREE.OrthographicCamera((x0 - x1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, (z0 - z1) / 2, 1, 400);
+    cam.position.set((x0 + x1) / 2, 200, (z0 + z1) / 2); cam.up.set(0, 0, -1); cam.lookAt(cam.position.x, 0, cam.position.z);
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide, fog: false, toneMapped: false,
+      vertexShader: 'varying float vH; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); vH = p.y; gl_Position = projectionMatrix * viewMatrix * p; }',
+      fragmentShader: 'varying float vH; void main(){ float k = clamp((vH + 60.0) / 120.0, 0.0, 0.9999) * 255.0; gl_FragColor = vec4(floor(k) / 255.0, fract(k), 0.0, 1.0); }'
+    });
+    const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+    const kids = this.scene.children, seen = kids.map((o) => o.visible), auto = r.shadowMap.autoUpdate, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha();
+    for (const o of kids) o.visible = !!(o.isMesh && o.userData.chunk);
+    this.scene.overrideMaterial = mat; r.shadowMap.autoUpdate = false;
+    r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(this.scene, cam);
+    const px = new Uint8Array(w * h * 4);
+    r.readRenderTargetPixels(rt, 0, 0, w, h, px);
+    r.setRenderTarget(null); r.setClearColor(cc, ca);
+    this.scene.overrideMaterial = null; r.shadowMap.autoUpdate = auto;
+    kids.forEach((o, i) => { o.visible = seen[i]; });
+    rt.dispose(); mat.dispose();
+    const top = this.cover2d = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) top[i] = (px[i * 4] + px[i * 4 + 1] / 255) / 255 * 120 - 60;
+    this.coverW = w; this.coverH = h;
+  }
+  // height of the topmost thing at (x, z); -60 where there is only sky over the ground
+  topAt(x, z) {
+    if (!this.cover2d) return -60;
+    const i = Math.floor((x - COVER.x0) / COVER.cell), j = Math.floor((COVER.z1 - z) / COVER.cell);
+    return i < 0 || j < 0 || i >= this.coverW || j >= this.coverH ? -60 : this.cover2d[j * this.coverW + i];
+  }
+  covered(x, y, z) { return this.topAt(x, z) > y; }
+
+  // The drops stay where they are in the world while the camera moves; those that
+  // leave the box round it come back in on the other side.
+  fallRain(dt, cam) {
+    const D = this.drops, p = this.rainMesh.geometry.attributes.position, A = p.array, wrap = (v, c, lo, len) => c + lo + (((v - c - lo) % len) + len) % len;
+    const v = G.player && G.player.vehicle, cab = v && v.spec.car ? 7 : 0; // dry inside the cab
+    for (let i = 0, q = 0; i < D.length; i += 4, q += 6) {
+      const x = D[i], z = D[i + 2];
+      if (Math.abs(x - cam.x) > 30 || Math.abs(z - cam.z) > 30 || D[i + 3] !== D[i + 3]) {
+        D[i] = wrap(x, cam.x, -30, 60); D[i + 2] = wrap(z, cam.z, -30, 60);
+        D[i + 3] = this.topAt(D[i], D[i + 2]);
+      }
+      D[i + 1] = wrap(D[i + 1] - dt * 22, cam.y, -10, 30);
+      const dry = D[i + 1] - 0.35 < D[i + 3] || (cab && (D[i] - cam.x) ** 2 + (D[i + 2] - cam.z) ** 2 < cab), y = dry ? -500 : D[i + 1];
+      A[q] = D[i]; A[q + 1] = y; A[q + 2] = D[i + 2];
+      A[q + 3] = D[i] + 0.05; A[q + 4] = dry ? -500 : y - 0.7; A[q + 5] = D[i + 2] + 0.05;
+    }
+    p.needsUpdate = true;
   }
 
   initLamps() {
@@ -259,7 +314,6 @@ export class Sky {
       this.sun.position.set(px + d.x, d.y + 10, pz + d.z);
       this.sun.target.position.set(px, 0, pz);
       this.dome.position.copy(camPos);
-      this.rainMesh.position.set(camPos.x, camPos.y - 10, camPos.z);
     }
 
     // distant hills take the colour of the air in front of them
@@ -281,15 +335,7 @@ export class Sky {
     this.rain += (this.rainTarget - this.rain) * Math.min(1, dt * 0.15);
     this.rainMesh.material.opacity = this.rain * 0.55;
     this.rainMesh.visible = this.rain > 0.02;
-    if (this.rainMesh.visible) {
-      const p = this.rainMesh.geometry.attributes.position;
-      const arr = p.array;
-      for (let i = 0; i < arr.length; i += 6) {
-        arr[i + 1] -= dt * 22; arr[i + 4] -= dt * 22;
-        if (arr[i + 1] < 0) { arr[i + 1] += 30; arr[i + 4] += 30; }
-      }
-      p.needsUpdate = true;
-    }
+    if (this.rainMesh.visible && camPos) this.fallRain(dt, camPos);
 
     // refresh reflections when the sky has changed enough
     if (this.useEnv) {

@@ -18,6 +18,7 @@ export function playerLookOpts(look = {}) {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const tmpV = new THREE.Vector3();
+const smooth01 = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
 export class Player {
   constructor(scene, look) {
@@ -58,7 +59,7 @@ export class Player {
     if (G.physics) y = G.physics.groundAt(x, z, y + 0.6);
     this.pos.set(x, y, z); this.vel.set(0, 0, 0);
     this.yaw = this.heading = yaw; this.pitch = 0;
-    this.seat = null; this.onGround = true; this.minVy = 0;
+    this.seat = null; this.onGround = true; this.minVy = 0; this.dismount = null; this.model.mount = null;
     this.model.clearModes(); this.down = false;
   }
 
@@ -145,11 +146,12 @@ export class Player {
 
     if (this.vehicle || this.seat) { this.sprinting = false; this.catchBreath(dt); }
     if (this.vehicle) {
-      this.model.set('ride', true);
-      this.model.set('sit', false);
-      this.updateModel(dt, 0);
+      this.model.set('ride', !this.mount);
+      this.model.set('sit', false); this.model.set('air', false);
+      this.updateModel(dt, this.mount ? this.mount.sp : 0);
       return;
     }
+    if (this.dismount) { this.updateModel(dt, 0); G.vehicles.dismountStep(this, dt); return; }
     this.model.set('ride', false);
 
     if (this.seat) {
@@ -443,7 +445,9 @@ export class Player {
     }
     this.shake = Math.max(0, this.shake - dt * 2);
     const sh = this.shake * 0.05;
-    const v = this.vehicle;
+    const v = this.vehicle, mo = this.mount, off = this.dismount;
+    // getting on or off, the view goes along with the body: 0 on foot, 1 in the seat
+    const ek = mo ? smooth01(mo.t / (mo.walk + mo.dur)) : off ? 1 - smooth01(off.t / off.dur) : v ? 1 : 0;
     let yaw = this.yaw;
     if (v) {
       if (this.recentering) {
@@ -456,13 +460,13 @@ export class Player {
     cam.rotation.order = 'YXZ';
     if (this.mode === 'fp') {
       let ex, ey, ez;
-      if (v) {
+      if (v || off) {
         // ride from the rider's actual head (the torso leans forward on bikes)
-        const m = this.model;
+        const m = this.model, h = v ? v.heading : this.heading, k = v ? 0.1 : 0.13;
         m.mesh.updateMatrixWorld(true);
         m.bones.head.getWorldPosition(tmpV);
-        const fx = Math.sin(v.heading), fz = Math.cos(v.heading);
-        ex = tmpV.x + fx * 0.1; ey = tmpV.y + 0.1; ez = tmpV.z + fz * 0.1;
+        const fx = Math.sin(h), fz = Math.cos(h);
+        ex = tmpV.x + fx * k; ey = tmpV.y + 0.1; ez = tmpV.z + fz * k;
       } else {
         const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
         const b = G.settings.headBob ? this.bob : 0;
@@ -479,14 +483,15 @@ export class Player {
       cam.rotation.set(this.pitch + (fx ? fx.pitch : 0) + pp, yaw + Math.PI, (v ? -v.lean * 0.5 : 0) + (fx ? fx.roll : 0) + pr);
     } else {
       // third person orbit with collision
-      const tx = v ? v.pos.x : this.pos.x, tz = v ? v.pos.z : this.pos.z;
-      const ty = (v ? v.pos.y + 1.3 : this.pos.y + (this.seat ? 1.1 : this.crouching ? 1.1 : 1.55));
-      const dist = v ? Math.max(this.tpDist, v.camDist) : this.tpDist;
+      const foot = mo ? mo.from : this.pos, on = v || (off && off.v), at = on ? on.pos : foot;
+      const tx = lerp(foot.x, at.x, ek), tz = lerp(foot.z, at.z, ek);
+      const ty = lerp(foot.y + (this.seat ? 1.1 : this.crouching ? 1.1 : 1.55), at.y + 1.3, ek);
+      const dist = on ? lerp(this.tpDist, Math.max(this.tpDist, on.camDist), ek) : this.tpDist;
       const pitch = clamp(this.pitch, -1.2, 0.9);
       const cp = Math.cos(pitch), spch = Math.sin(pitch);
       const bx = -Math.sin(yaw) * cp, by = -spch, bz = -Math.cos(yaw) * cp;
       const sideX = -Math.cos(yaw) * 0.45, sideZ = Math.sin(yaw) * 0.45;
-      const ox = tx + (v ? 0 : sideX), oz = tz + (v ? 0 : sideZ);
+      const ox = tx + sideX * (1 - ek), oz = tz + sideZ * (1 - ek);
       let d = G.physics.raycast(ox, ty, oz, bx, by, bz, dist);
       d = Math.max(0.3, d - 0.25);
       let cx = ox + bx * d, cyy = ty + by * d, cz = oz + bz * d;

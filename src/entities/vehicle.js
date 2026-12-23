@@ -46,6 +46,27 @@ const SPECS = {
   redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true }
 };
 
+// The seat, and where one stands to get in or on (x: left of the vehicle, z: ahead).
+// Thai cars have the wheel on the right.
+for (const [k, o] of Object.entries({
+  bike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, redbike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, bicycle: { seat: [0, -0.15], stand: [0.55, -0.05], mountT: 0.75 },
+  pickup: { seat: [-0.4, 0.45], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
+  van: { seat: [-0.4, 1.35], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
+})) Object.assign(SPECS[k], o);
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// Where a body is while getting on (u from 0, standing beside, to 1, seated), in
+// the vehicle's frame. side: 1 from its left, -1 from its right.
+function mountAt(spec, H, u, side) {
+  const ry = rideY(spec, H), [sx, sz] = spec.seat, [tx, tz] = spec.stand;
+  if (spec.car) {
+    const k = ss(0.3, 0.74, u);
+    return { x: lerp(side * tx, sx, k), y: lerp(0, ry, ss(0.34, 0.8, u)), z: lerp(tz, sz, k), h: lerp(-side * Math.PI / 2, 0, ss(0.36, 0.86, u)), door: ss(0, 0.26, u) * (1 - ss(0.8, 1, u)) };
+  }
+  const k = ss(0.3, 0.8, u);
+  return { x: lerp(side * tx, sx, k), y: lerp(0, ry, ss(0.4, 0.88, u)) + 0.09 * Math.sin(Math.PI * ss(0.25, 0.85, u)), z: lerp(tz, sz, k), h: -side * 0.45 * (1 - ss(0, 0.42, u)), door: 0 };
+}
+
 function buildModel(kind, color) {
   const P = [];
   const g = new THREE.Group();
@@ -142,8 +163,9 @@ function buildModel(kind, color) {
 
 export class Vehicle {
   constructor(kind, color, x, z, heading, opts = {}) {
-    this.kind = kind;
+    this.kind = kind; this.color = color;
     this.spec = SPECS[kind];
+    this.fallen = 0; // lying on its side
     const m = buildModel(kind, color);
     this.group = m.group; this.wheels = m.wheels; this.body = m.body; this.full = m.full;
     this.pos = new THREE.Vector3(x, (opts.y || 0) + (G.terrain ? G.terrain.h(x, z) : 0), z);
@@ -163,13 +185,25 @@ export class Vehicle {
     this.wheelRot = 0;
     this.hornT = 0;
   }
-  seatWorld() {
-    const s = this.spec;
-    const back = this.kind === 'van' ? 1.35 : s.car ? 0.45 : -0.15;
-    const side = s.car ? 0.4 : 0; // right-hand drive (Thailand)
-    const c = Math.cos(this.heading), sn = Math.sin(this.heading);
-    // local (side, back) -> world
-    return { x: this.pos.x + side * c + back * sn, y: this.pos.y + s.seatY, z: this.pos.z - side * sn + back * c };
+  seatWorld() { const [x, z] = this.spec.seat, w = this.toWorld(x, z); return { x: w[0], y: this.pos.y + this.spec.seatY, z: w[1] }; }
+  toWorld(x, z) { const c = Math.cos(this.heading), s = Math.sin(this.heading); return [this.pos.x + x * c + z * s, this.pos.z - x * s + z * c]; }
+  // which side of the vehicle a place is on: 1 left, -1 right
+  sideOf(x, z) { return (x - this.pos.x) * Math.cos(this.heading) - (z - this.pos.z) * Math.sin(this.heading) < 0 ? -1 : 1; }
+  // a door that only shows while somebody gets in or out
+  openDoor(side, k) {
+    const D = this.spec.door;
+    if (!D) return;
+    if (!this.door) {
+      const g = new THREE.Group(), P = [], glass = D.h * 0.36;
+      bx(P, this.color, 0.05, D.h - glass, D.w, 0, (D.h - glass) / 2, -D.w / 2); bx(P, '#1d2a3a', 0.04, glass, D.w * 0.92, 0, D.h - glass / 2, -D.w / 2);
+      g.add(new THREE.Mesh(mergeGeometries(P), vmatF()));
+      const hole = new THREE.Mesh(new THREE.BoxGeometry(0.02, D.h * 0.94, D.w * 0.94), litMat({ color: 0x0c0d10 }));
+      this.door = { g, hole }; this.group.add(g, hole);
+    }
+    const { g, hole } = this.door;
+    g.visible = hole.visible = k > 0.01;
+    g.position.set(side * D.x, D.y, D.z); g.rotation.y = -side * k * 1.15;
+    hole.position.set(side * (D.x + 0.008), D.y + D.h / 2, D.z - D.w / 2);
   }
   forward() { return [Math.sin(this.heading), Math.cos(this.heading)]; }
 }
@@ -207,7 +241,12 @@ export class Vehicles {
       v.riderModel.set('ride', true);
       if (kind === 'pickup') v.riderModel.mesh.visible = false;
       else v.riderModel.mesh.position.set(0, rideY(v.spec, v.riderModel.H), -0.15);
+      v.round = { cruise: v.ai.cruise, lane: v.ai.lane };
+      // the same person on foot, for when they come off it
+      const o = v.riderModel.o;
+      v.rider = G.npcs.add({ id: 'rider' + i, name: 'ชาวบ้าน', type: 'villager', title: 'ชาวบ้านไม้เรียง', look: o, rides: v, say: ['ขับรถดี ๆ กันนะ', 'รีบไปตลาดหู', 'ถนนเส้นนี้รถเร็วนะ ระวังกันด้วย'] }, rng(700 + i));
     }
+    G.on('timeSkip', () => { for (const v of this.list) if (v.round && !v.ai && !v.driver) this.backToTraffic(v); });
     this.spawnNakob();
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
@@ -227,7 +266,7 @@ export class Vehicles {
       v.crew = new Humanoid(n.def.look, true);
       v.crew.set('ride', true);
       v.crew.mesh.visible = false;
-      v.crew.mesh.position.set(v.spec.car ? 0.4 : 0, rideY(v.spec, v.crew.H), v.spec.car ? 1.2 : -0.15);
+      v.crew.mesh.position.set(v.spec.seat[0], rideY(v.spec, v.crew.H), v.spec.car ? 1.2 : -0.15);
       v.group.add(v.crew.mesh);
     }
     this.nakobAway = null;
@@ -284,48 +323,162 @@ export class Vehicles {
 
   enter(player, v, jacked = false) {
     if (player.vehicle) return;
+    const side = v.sideOf(player.pos.x, player.pos.z);
     if (jacked) {
-      // pull the villager off their bike (GTA style)
-      v.ai = null;
-      if (v.riderModel) { v.group.remove(v.riderModel.mesh); v.riderModel = null; }
-      G.conduct.report('steal', v.pos, {});
+      // pull the villager off (GTA style): they land on the far side
+      const c = Math.cos(v.heading), s = Math.sin(v.heading);
+      const n = this.unseat(v, -side * c, side * s, 2.4, 'jack', side);
+      G.conduct.report('steal', v.pos, { victim: n });
       G.hud.subtitle('ชาวบ้าน', 'เฮ้ย! รถพี่นะนั่น!', 2.5);
     }
     if (!v.borrowed && (v.owner === 'student' || (!v.owner && v.parked)) && G.conduct.report('borrow', v.pos, { vehicle: v })) v.borrowed = true;
+    // walk up to it, then on or in: the view follows the body (mountStep)
+    const [x, z] = v.toWorld(side * v.spec.stand[0], v.spec.stand[1]), far = Math.hypot(x - player.pos.x, z - player.pos.z), walk = far < 0.15 ? 0 : Math.min(0.75, far / 3);
+    player.mount = { v, side, t: 0, walk, dur: v.spec.mountT, sp: walk ? far / walk : 0, x, z, from: player.pos.clone(), h0: player.heading };
+    player.dismount = null;
     player.vehicle = v;
     v.driver = player;
-    v.parked = false;
+    v.parked = false; v.ai = null; v.speed = 0;
     player.seat = null;
     player.crouching = false;
-    player.faceAhead();
+    player.vel.set(0, 0, 0);
+    player.lookOffset = angleDiff(v.heading, player.yaw); player.recentering = true;
     G.audio.click();
-    if (v.spec.engine) G.audio.engineStart(v.id, v.spec.engine);
     G.hud.notify(`ขึ้น${v.spec.name}${G.touch ? '' : ' — <kbd>F</kbd> ลงจากรถ'}`, '', 3);
     G.emit('enterVehicle', v);
   }
 
-  exit(player) {
+  // Getting on: the body walks up, swings a leg over (or opens the door and sits
+  // down), and only then does the engine start.
+  mountStep(player, v, dt) {
+    const m = player.mount, M = player.model, mesh = M.mesh;
+    m.t += dt;
+    if (m.t < m.walk) {
+      const k = m.t / m.walk, dx = m.x - m.from.x, dz = m.z - m.from.z;
+      mesh.position.set(m.from.x + dx * k, lerp(m.from.y, v.pos.y, k), m.from.z + dz * k);
+      const to = k < 0.7 ? Math.atan2(dx, dz) : v.heading;
+      m.h0 = dampAngle(m.h0, to, 14, dt);
+      mesh.rotation.set(0, m.h0, 0, 'YXZ');
+      return;
+    }
+    m.sp = 0;
+    const u = Math.min(1, (m.t - m.walk) / m.dur), q = mountAt(v.spec, M.H, u, m.side), [x, z] = v.toWorld(q.x, q.z);
+    M.mount = { u, side: m.side, car: !!v.spec.car };
+    mesh.position.set(x, v.pos.y + q.y, z);
+    m.h0 = dampAngle(m.h0, v.heading + q.h, u < 0.3 ? 14 : 30, dt);
+    mesh.rotation.set(0, u < 0.5 ? m.h0 : v.heading + q.h, 0, 'YXZ');
+    v.openDoor(m.side, q.door);
+    v.fallen *= 1 - ss(0, 0.5, u);
+    if (u >= 1) this.mounted(player, v);
+  }
+  mounted(player, v) {
+    player.mount = null; player.model.mount = null; v.fallen = 0;
+    v.openDoor(1, 0);
+    if (v.spec.car) G.audio.thud();
+    if (v.spec.engine) G.audio.engineStart(v.id, v.spec.engine);
+  }
+
+  // `quick`: thrown off, arrested or fainted — no climbing down
+  exit(player, quick = false) {
     const v = player.vehicle;
     if (!v) return;
-    if (Math.abs(v.speed) > 6) {
-      // bail out at speed: tumble
-      player.damage(Math.abs(v.speed) * 2, 'กระโดดลงจากรถ');
-    }
-    player.vehicle = null;
+    const bail = Math.abs(v.speed) > 6, u0 = player.mount ? clamp((player.mount.t - player.mount.walk) / player.mount.dur, 0, 1) : 1, side0 = player.mount ? player.mount.side : 0;
+    if (bail) player.damage(Math.abs(v.speed) * 2, 'กระโดดลงจากรถ'); // bail out at speed: tumble
+    player.vehicle = null; player.mount = null; player.model.mount = null; v.openDoor(1, 0);
     v.driver = null;
     v.parked = true;
     if (v.spec.engine) G.audio.engineStop(v.id);
-    // put player on the left side of the vehicle
-    const c = Math.cos(v.heading), s = Math.sin(v.heading);
-    const side = v.spec.car ? 1.5 : 0.8;
-    let x = v.pos.x + side * c, z = v.pos.z - side * s;
-    player.pos.set(x, v.pos.y + 0.05, z);
+    // the kickstand side of a bike, the driver's door of a car; the other side when there is no room
+    const pref = side0 || (v.spec.car ? -1 : 1), y = v.pos.y;
+    let side = pref, at = null;
+    for (const s of [pref, -pref]) {
+      const [x, z] = v.toWorld(s * (v.spec.stand[0] + 0.15), v.spec.stand[1]), g = G.physics.groundAt(x, z, y + 0.6);
+      if (Math.abs(g - y) < 0.7 && G.physics.free(x, g + 0.35, z, 0.28, 1.3) && G.physics.lineOfSight(v.pos.x, y + 1, v.pos.z, x, y + 1, z)) { side = s; at = [x, z]; break; }
+    }
+    if (!at) at = v.toWorld(pref * (v.spec.car ? 1.5 : 0.8), 0);
+    player.pos.set(at[0], y + 0.05, at[1]);
     G.physics.resolveCircle(player.pos, 0.3, player.pos.y + 0.45, player.pos.y + 1.7);
-    player.vel.set(v.speed * Math.sin(v.heading) * 0.5, 0, v.speed * Math.cos(v.heading) * 0.5);
     player.yaw = player.heading = v.heading;
     player.lookOffset = 0; player.recentering = false;
     player.model.set('ride', false);
+    if (quick || bail || Math.abs(v.speed) > 3 || player.health <= 0 || u0 < 0.3) player.vel.set(v.speed * Math.sin(v.heading) * 0.5, 0, v.speed * Math.cos(v.heading) * 0.5);
+    else { v.speed = 0; v.steerAng = 0; player.vel.set(0, 0, 0); player.dismount = { v, side, t: (1 - u0) * v.spec.mountT * 0.85, dur: v.spec.mountT * 0.85 }; }
     G.emit('exitVehicle', v);
+  }
+  // Getting off: the same way back, ending where player.pos already is. False when done.
+  dismountStep(player, dt) {
+    const m = player.dismount, v = m.v, M = player.model, mesh = M.mesh;
+    m.t += dt;
+    const u = Math.max(0, 1 - m.t / m.dur), q = mountAt(v.spec, M.H, u, m.side), [x, z] = v.toWorld(q.x, q.z), k = 1 - ss(0.1, 0.8, u);
+    const [sx, sz] = v.toWorld(m.side * v.spec.stand[0], v.spec.stand[1]);
+    M.mount = { u, side: m.side, car: !!v.spec.car };
+    mesh.position.set(x + (player.pos.x - sx) * k, lerp(v.pos.y + q.y, player.pos.y, 1 - ss(0, 0.5, u)), z + (player.pos.z - sz) * k);
+    mesh.rotation.set(0, v.heading + q.h * ss(0, 0.3, u), 0, 'YXZ');
+    v.openDoor(m.side, q.door);
+    if (u > 0) return true;
+    M.mount = null; player.dismount = null; v.openDoor(1, 0); mesh.rotation.set(0, player.heading, 0);
+    if (v.spec.car) G.audio.thud();
+    return false;
+  }
+
+  // ---- villagers coming off their bikes: rammed, hit, or pulled off
+  // The rider flies along (dx, dz) and the bike goes down. Returns the person.
+  unseat(v, dx, dz, force, cause, side = 0) {
+    const n = v.rider;
+    if (!n || !v.riderModel || !v.riderModel.mesh || n.present) return null;
+    const car = v.spec.car, [x, z] = car ? v.toWorld((side ? -side : 1) * 1.5, 0.3) : [v.pos.x, v.pos.z], sp = v.speed, [fx, fz] = v.forward();
+    v.ai = null; v.parked = false; v.riderModel.mesh.visible = false;
+    n.life = n.life > 0 ? n.life : 10; n.out = false;
+    n.appear(x, v.pos.y, z, v.heading);
+    n.goalKey = ''; n.after = null;
+    G.npcs.knock(n, dx, dz, force, 'thrown');
+    n.knockV.x += fx * sp * 0.5; n.knockV.z += fz * sp * 0.5;
+    n.fallT = 3.2;
+    if (!car) {
+      n.pos.y += Math.max(0, rideY(v.spec, n.model.H)); n.fly = cause === 'jack' ? 1.6 : clamp(1.6 + force * 0.35, 2.2, 5); n.spin = (Math.random() < 0.5 ? -1 : 1) * (cause === 'jack' ? 1 : 4.5);
+      v.fallen = 0.001; v.speed = sp * 0.6; v.fallSide = Math.random() < 0.5 ? -1 : 1;
+      n.model.blend.ride = 1; n.model.blend.fall = 0;
+    }
+    n.say(['โอ๊ยยย!', 'เฮ้ย ๆ ๆ!', 'ว้ากกก!'][Math.floor(Math.random() * 3)], 2);
+    return n;
+  }
+  // a rider within reach of the player's arm (npc.js meleeHit) or in the way of a shot
+  riderAt(x, y, z, fx, fz, reach, cone = 0.45) {
+    let best = null, bd = reach;
+    for (const v of this.list) {
+      if (!v.ai || !v.rider || v.spec.car || !v.riderModel.mesh.visible) continue;
+      const dx = v.pos.x - x, dz = v.pos.z - z, d = Math.hypot(dx, dz);
+      if (d < bd && Math.abs(v.pos.y - y) < 1.6 && (dx * fx + dz * fz) / (d || 1) > cone) { bd = d; best = v; }
+    }
+    return best;
+  }
+  // back on their feet: pick the bike up and ride on, unless somebody has taken it
+  toBike(n, dt) {
+    const v = n.def.rides;
+    if (v.driver || v.ai || n.pos.distanceTo(v.pos) > 45) { n.state = 'idle'; n.goalKey = ''; return 0; }
+    const side = v.sideOf(n.pos.x, n.pos.z), [x, z] = v.toWorld(side * v.spec.stand[0], v.spec.stand[1]), d = Math.hypot(x - n.pos.x, z - n.pos.z);
+    n.backT = (n.backT || 0) + dt;
+    if (d > 0.2 && n.backT < 25) { const g = G.physics.groundAt(x, z, v.pos.y + 0.6); G.npcs.stepToward(n, x, g, z, 1.9, dt); return 1.9; }
+    n.backT = 0;
+    this.backToTraffic(v, side);
+    return 0;
+  }
+  backToTraffic(v, side = 0) {
+    const n = v.rider, m = v.riderModel;
+    if (n.present) n.hide();
+    n.out = false; n.life = 10; n.hp = 100; n.goalKey = ''; n.fly = null; n.model.set('fall', false);
+    if (!side) { // out of sight: somewhere on the road, away from the player
+      const p = G.player.pos;
+      let s = 0;
+      for (let i = 0; i < 12; i++) { s = lerp(this.roadMin, this.roadMax, Math.random()); const r = roadAt(s); if (Math.hypot(r.x - p.x, r.z - p.z) > 80) break; }
+      const r = roadAt(s); v.pos.set(r.x, G.terrain.h(r.x, r.z), r.z);
+      v.heading = Math.atan2(r.tx, r.tz);
+    }
+    const r = roadNearest(v.pos.x, v.pos.z), dir = Math.sin(v.heading) * r.tx + Math.cos(v.heading) * r.tz < 0 ? -1 : 1;
+    v.ai = { s: r.s, dir, ...v.round, off: side ? (v.pos.x - r.x) * r.tz * dir - (v.pos.z - r.z) * r.tx * dir - v.round.lane : 0 };
+    v.fallen = 0; v.speed = 0; v.parked = false; v.borrowed = false; v.goneT = 0;
+    m.mesh.visible = !v.spec.car;
+    v.getOn = side && !v.spec.car ? { side, t: 0 } : null;
   }
 
   pushCircle(pos, r, y) {
@@ -350,14 +503,19 @@ export class Vehicles {
     for (const v of this.list) {
       if (v.driver === player) this.drive(v, dt);
       else if (v.ai) this.traffic(v, dt);
-      else { v.speed = damp(v.speed, 0, 3, dt); if (Math.abs(v.speed) > 0.05) this.move(v, dt, false); }
+      else {
+        v.speed = damp(v.speed, 0, 3, dt); if (Math.abs(v.speed) > 0.05) this.move(v, dt, false);
+        // taken and left somewhere: back on the road once the player has gone away
+        if (v.round && !v.rider.present) { v.goneT = v.pos.distanceTo(player.pos) > 90 ? (v.goneT || 0) + dt : 0; if (v.goneT > 25) this.backToTraffic(v); }
+      }
+      if (v.fallen > 0 && !v.driver) v.fallen = Math.min(1, v.fallen + dt * 2.6);
       this.sync(v, dt);
     }
   }
 
   drive(v, dt) {
     const inp = G.input, S = v.spec;
-    const ctrl = G.player.control && !G.ui.modal;
+    const ctrl = G.player.control && !G.ui.modal && !G.player.mount;
     if (ctrl && inp.pressed('vehicle')) { inp.consume('vehicle'); this.exit(G.player); return; }
     // keys and buttons are either down or up: steering is full even with the throttle on
     const axis = (plus, minus, v) => { const k = (inp.held(plus) ? 1 : 0) - (inp.held(minus) ? 1 : 0); return k || v; };
@@ -373,7 +531,12 @@ export class Vehicles {
     } else v.speed = damp(v.speed, 0, 0.6, dt);
     if (ctrl && inp.held('jump')) v.speed = damp(v.speed, 0, 3.5, dt); // handbrake
     const maxSteer = S.steer * (1 - clamp(Math.abs(v.speed) / (S.max * 1.4), 0, 0.65));
-    v.steerAng = damp(v.steerAng, steerIn * maxSteer, 8, dt);
+    // a tap only nudges the wheel; held, it turns further and further, to the full
+    // lock after about two thirds of a second
+    if (Math.abs(steerIn) < 0.05) v.steerT = 0;
+    else { if (Math.sign(steerIn) !== v.steerDir) v.steerT = 0; v.steerDir = Math.sign(steerIn); v.steerT = (v.steerT || 0) + dt; }
+    const turn = clamp((v.steerT || 0) / 0.65, 0, 1), ease = 0.14 + 0.86 * turn * turn * (3 - 2 * turn);
+    v.steerAng = damp(v.steerAng, steerIn * maxSteer * ease, 8, dt);
     if (ctrl && inp.pressed('horn')) { G.audio.horn(v.spec.car ? 'car' : v.kind === 'bicycle' ? 'bell' : 'bike'); this.honked(v); }
     this.move(v, dt, true);
     // engine sound
@@ -431,6 +594,14 @@ export class Vehicles {
           const push = (m - d) * 0.5;
           v.pos.x += dx / d * push; v.pos.z += dz / d * push;
           if (!o.driver && !o.ai) { o.pos.x -= dx / d * push; o.pos.z -= dz / d * push; o.speed = v.speed * 0.3; o.heading += (Math.random() - 0.5) * 0.2; }
+          // into somebody's motorbike: they come off it
+          if (isPlayer && o.ai && o.rider && !o.spec.car) {
+            const [ox2, oz2] = o.forward(), rx = fx * v.speed - ox2 * o.speed, rz = fz * v.speed - oz2 * o.speed, hitV = -(rx * dx + rz * dz) / d;
+            if (hitV > 3.5 && Math.abs(v.speed) > 3) {
+              const f = Math.hypot(rx, rz) || 1, n = this.unseat(o, rx / f, rz / f, Math.min(9, f * 0.7), 'ram');
+              if (n) { G.conduct.report('hit', o.pos, { victim: n }); G.player.shake = Math.min(1, G.player.shake + 0.5); if (Math.random() < 0.6) n.after = 'brawl'; }
+            }
+          }
           if (isPlayer && Math.abs(v.speed) > 5) { G.audio.thud(); v.speed *= 0.5; }
         }
       }
@@ -451,7 +622,7 @@ export class Vehicles {
     const sp = Math.abs(v.speed);
     v.speed *= -0.25;
     if (!v.spec.car && sp > 9) {
-      this.exit(G.player);
+      this.exit(G.player, true);
       G.player.vel.y = 4;
       G.player.damage(sp * 1.8, 'รถล้ม');
       G.hud.notify('รถล้ม! ระวังหน่อยนะ', 'bad');
@@ -470,6 +641,12 @@ export class Vehicles {
 
   traffic(v, dt) {
     const ai = v.ai;
+    if (v.getOn) { // picking the bike up and swinging a leg over it
+      const g = v.getOn, M = v.riderModel, u = Math.min(1, (g.t += dt) / 1.1), q = mountAt(v.spec, M.H, u, g.side);
+      M.mount = { u, side: g.side, car: false }; M.mesh.position.set(q.x, q.y, q.z); M.mesh.rotation.y = q.h; v.speed = 0;
+      if (u < 1) return;
+      v.getOn = null; M.mount = null;
+    }
     // obstacle check ahead
     const [fx, fz] = v.forward();
     let want = ai.cruise;
@@ -495,7 +672,8 @@ export class Vehicles {
     const tx = p.tx * ai.dir, tz = p.tz * ai.dir;
     // left-hand traffic: lane on the left of the travel direction
     const lx = tz, lz = -tx;
-    const x = p.x + lx * ai.lane, z = p.z + lz * ai.lane;
+    if (ai.off) { ai.off = Math.abs(ai.off) < 0.05 ? 0 : damp(ai.off, 0, 0.7 * clamp(v.speed / 4, 0, 1), dt); }
+    const lane = ai.lane + (ai.off || 0), x = p.x + lx * lane, z = p.z + lz * lane;
     v.pos.x = damp(v.pos.x, x, 6, dt); v.pos.z = damp(v.pos.z, z, 6, dt);
     v.heading = dampAngle(v.heading, Math.atan2(tx, tz), 5, dt);
     v.pos.y = G.terrain.h(v.pos.x, v.pos.z) + 0.05;
@@ -518,12 +696,14 @@ export class Vehicles {
     if (S.lean) {
       const target = v.driver || v.ai ? clamp(-v.steerAng * v.speed * 0.12, -0.55, 0.55) : 0.12;
       v.lean = damp(v.lean, target, 6, dt || 1);
+      if (v.fallen > 0) v.lean = lerp(v.lean, (v.fallSide || 1) * 1.36, v.fallen * v.fallen);
     } else v.lean = 0;
     v.group.position.copy(v.pos);
     v.group.rotation.set(0, v.heading, 0, 'YXZ');
     v.group.rotation.z = v.lean;
     v.wheelRot += v.speed * (dt || 0) / S.wheelR;
     const still = !v.driver && !v.ai && Math.abs(v.speed) < 0.05;
+    if (v.fallen) v.group.position.y += 0.12 * v.fallen;
     if (v.full && v.full.visible !== still) {
       v.full.visible = still; v.body.visible = !still;
       for (const w of v.wheels) w.visible = !still;
@@ -535,9 +715,9 @@ export class Vehicles {
       if (v.spec.car && w.position.z > 0) w.rotation.y = v.steerAng;
     });
     const rider = v.crew && v.crew.mesh.visible ? v.crew : v.riderModel;
-    if (rider) { rider.setFar(G.camera.position.distanceToSquared(v.pos) > 170); rider.update(dt || 0, 0); }
+    if (rider && rider.mesh.visible) { rider.setFar(G.camera.position.distanceToSquared(v.pos) > 170); rider.update(dt || 0, 0); }
     // player model rides along
-    if (v.driver === G.player) {
+    if (v.driver === G.player && G.player.mount) { this.mountStep(G.player, v, dt || 0); G.player.model.mesh.visible = true; } else if (v.driver === G.player) {
       const m = G.player.model.mesh;
       const s = v.seatWorld();
       m.position.set(s.x, s.y - S.seatY + rideY(S, G.player.model.H), s.z);

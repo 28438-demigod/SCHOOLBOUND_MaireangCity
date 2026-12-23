@@ -433,6 +433,10 @@ export class NPCs {
       if (min < 360 || min > 1230) return hideGoal('home', 'roadE');
       return spot('shop', rs.keeper[0], rs.keeper[1], rs.keeper[2], rs.h + Math.PI);
     }
+    if (n.def.rides) { // came off their motorbike: back to it, or home on foot if it is gone
+      const v = n.def.rides;
+      return n.present && !v.driver && !v.ai && n.pos.distanceTo(v.pos) < 45 ? { key: 'bike', type: 'bike' } : hideGoal('home', 'roadE');
+    }
     if (t === 'villager') {
       if (min < 360 || min > 1200) return hideGoal('home', 'roadE');
       return { key: 'road', type: 'patrol', route: n.loopIdx % 2 ? ['roadW', 'roadMW', 'gateOut', 'roadshopFront', 'roadE'] : ['roadE', 'roadshopFront', 'gateOut', 'roadMW', 'roadW'] };
@@ -480,6 +484,7 @@ export class NPCs {
     n.goal = goal;
     n.goalKey = goal ? goal.key : '';
     if (!goal) return;
+    if (goal.type === 'bike') { n.state = 'toBike'; n.path = null; n.backT = 0; n.segFrom = null; return; }
     n.releaseSeat();
     if (['sit', 'eat', 'play', 'game', 'cut'].includes(n.pose)) n.setPose(null);
     n.patrolI = 0;
@@ -658,7 +663,7 @@ export class NPCs {
       this.decideT = 0.5;
       for (const n of this.list) {
         if (n.out) { if (n.outDay === clock.day) continue; this.revive(n); }
-        if (n.state === 'chase' || n.state === 'fall' || n.state === 'brawl' || n.state === 'flee' || n.scripted) continue;
+        if (n.state === 'chase' || n.state === 'fall' || n.state === 'brawl' || n.state === 'flee' || n.state === 'toBike' || n.scripted) continue;
         if (n.state === 'slide' && n.slidK !== 0) continue; // finish the act first
         const g = this.decide(n);
         const key = g ? g.key : '';
@@ -693,7 +698,15 @@ export class NPCs {
       if (n.state === 'fall') {
         n.fallT -= dt;
         n.pos.x += n.knockV.x * dt; n.pos.z += n.knockV.z * dt;
-        n.knockV.multiplyScalar(Math.max(0, 1 - dt * 4));
+        if (n.fly != null) { // thrown off a motorbike: through the air, a bounce, then along the ground
+          n.fly -= 15 * dt; n.pos.y += n.fly * dt; n.heading += n.spin * dt;
+          const g = G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5);
+          if (n.fly < 0 && n.pos.y <= g) {
+            n.pos.y = g; n.knockV.multiplyScalar(0.65); n.spin *= 0.3;
+            if (n.pos.distanceTo(player.pos) < 30) G.audio.thud();
+            n.fly = n.fly < -3 ? -n.fly * 0.28 : null;
+          }
+        } else n.knockV.multiplyScalar(Math.max(0, 1 - dt * 4));
         G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
         if (n.out) { // carried off once nobody is looking
           n.outT += dt;
@@ -712,6 +725,9 @@ export class NPCs {
         speed = this.chaseStep(n, dt);
       } else if (n.state === 'follow') {
         speed = this.followStep(n, dt);
+      } else if (n.state === 'toBike') {
+        speed = G.vehicles.toBike(n, dt);
+        if (!n.present) continue;
       } else if (n.state === 'walk' && n.path && n.heed) { // stops to listen
       } else if (n.state === 'walk' && n.path) {
         const run = n.goal && n.goal.run;
@@ -752,7 +768,7 @@ export class NPCs {
         n.heading = dampAngle(n.heading, Math.atan2(player.pos.x - n.pos.x, player.pos.z - n.pos.z), 6, dt);
       }
       // knocked, pushed or thrown somewhere else: stand on the ground there
-      if (n.state !== 'sit' && n.state !== 'walk' && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
+      if (n.state !== 'sit' && n.state !== 'walk' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
       // visuals
       const d2 = (n.pos.x - cam.x) ** 2 + (n.pos.z - cam.z) ** 2;
       const vis = d2 < 170 * 170;
@@ -953,9 +969,10 @@ export class NPCs {
       const sc = cs - d * 0.35;
       if (sc > bs) { bs = sc; best = n; }
     }
-    if (!best) {
-      return false;
-    }
+    // somebody riding past, or waiting on their motorbike: they are knocked off it
+    const rv = G.vehicles && G.vehicles.riderAt(player.pos.x, player.pos.y, player.pos.z, fx, fz, reach + 0.6);
+    if (rv && !(best && best.pos.distanceTo(player.pos) < rv.pos.distanceTo(player.pos))) return this.hitRider(rv, fx, fz, kind === 'kick' ? 5.5 : 4);
+    if (!best) return false;
     const n = best;
     const dmg = (kind === 'kick' ? 45 : 24) * (player.sprinting ? 1.3 : 1);
     n.hp -= dmg;
@@ -991,6 +1008,15 @@ export class NPCs {
       else if (n.after) n.after = null;
       else if (!chasing && n.state !== 'slide' && !n.scripted) { n.state = 'pause'; n.waitT = 1.2; n.path = null; }
     }
+    return true;
+  }
+  hitRider(v, fx, fz, force) {
+    const n = G.vehicles.unseat(v, fx, fz, force, 'fight');
+    if (!n) return false;
+    G.audio.noise(0.07, { vol: 0.32, freq: 380, q: 0.8 }); G.audio.tone(95, 0.09, { vol: 0.25, slide: -40 });
+    G.state.stats.shoves++;
+    this.blame(n, false); this.hurt(n);
+    n.after = Math.random() < 0.5 ? 'brawl' : 'flee';
     return true;
   }
   // tell the conduct system. Staff who get hit know exactly who did it: no other witness needed

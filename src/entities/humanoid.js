@@ -124,6 +124,9 @@ export class Humanoid {
     const b = this.bones, J = this.J, H = this.H;
     this.t += dt;
     for (const k in this.blend) this.blend[k] = damp(this.blend[k], this.target[k], k === 'air' ? 12 : 8, dt);
+    // getting on a vehicle: straddled (or seated) further and further (vehicle.js)
+    const mo = this.mount;
+    if (mo) this.blend.ride = this.target.ride = ss(mo.car ? 0.36 : 0.34, 0.9, mo.u);
     this.speed = damp(this.speed, speed, 10, dt);
     const sp = this.speed;
     const moving = clamp(sp / 1.2, 0, 1);
@@ -225,6 +228,19 @@ export class Humanoid {
       headX = lerp(headX, -0.25 + 0.4 * k2, k1);
       if (vault) spY = lerp(spY, 0.35, k2 * (1 - ss(0.85, 1, t)));
     }
+    // ---- getting on: hands to the handlebar, the near leg swings back and over the
+    // seat; into a car: duck, one foot in first
+    let swL = 0, swR = 0;
+    if (mo) {
+      const w = Math.sin(Math.PI * ss(0.14, 0.86, mo.u)), a = ss(0, 0.3, mo.u) * (1 - ss(0.85, 1, mo.u));
+      if (mo.car) {
+        spX += 0.55 * w; headX -= 0.1 * w;
+        if (mo.side > 0) { thR -= 0.7 * w; shR += 0.8 * w; aR = lerp(aR, -1.3, a * 0.8); } else { thL -= 0.7 * w; shL += 0.8 * w; aL = lerp(aL, -1.3, a * 0.8); }
+      } else {
+        aL = lerp(aL, -1.0, a); aR = lerp(aR, -1.0, a); fL = lerp(fL, -0.45, a); fR = lerp(fR, -0.45, a); spX += 0.3 * w;
+        if (mo.side > 0) { thR += 1.0 * w; shR += 0.75 * w; swR = -1.05 * w; thL += 0.3 * w; } else { thL += 1.0 * w; shL += 0.75 * w; swL = 1.05 * w; thR += 0.3 * w; }
+      }
+    }
     // ---- fists up (after a punch, or while brawling)
     const guard = this.blend.guard;
     if (guard > 0.01) {
@@ -266,8 +282,8 @@ export class Humanoid {
       aL = lerp(aL, 0.35, h); aR = lerp(aR, 0.3, h); zL = lerp(zL, 0.55, h); zR = lerp(zR, -0.55, h);
     }
 
-    b.thighL.rotation.set(thL, 0, ride * 0.18);
-    b.thighR.rotation.set(thR, 0, -ride * 0.18);
+    b.thighL.rotation.set(thL, 0, ride * 0.18 + swL);
+    b.thighR.rotation.set(thR, 0, -ride * 0.18 + swR);
     b.shinL.rotation.set(shL, 0, 0);
     b.shinR.rotation.set(shR, 0, 0);
     // feet stay level with the ground, and push off with the toes behind

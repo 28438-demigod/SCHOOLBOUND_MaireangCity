@@ -22,7 +22,7 @@ export const BOUNDS = { x0: -150, x1: 330, z0: -140, z1: 175 };
 
 // Road centreline from the satellite tracing
 const ROAD_RAW = [
-  [-384, 198], [-313, 130], [-248, 118], [-189, 130], [-118, 148], [-53, 142], [0, 112], [65, 77], [118, 47],
+  [-384, 198], [-313, 130], [-248, 118], [-189, 130], [-118, 148], [-53, 142], [0, 112], [44, 92], [65, 77], [118, 47],
   [165, 21], [236, 15], [313, 12], [360, -6], [390, -41], [402, -100], [405, -159], [416, -219]
 ];
 
@@ -51,6 +51,10 @@ export function roadZAt(x) {
   }
   return 999;
 }
+// The front wall follows the road; past the bend of the running track it stands
+// a little closer to it, so that all the lanes fit inside (user).
+const bow = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const wallZAt = (x) => roadZAt(x) - 9.5 + 1.5 * bow(14, 36, x) * (1 - bow(52, 58, x));
 // nearest point on road polyline -> {x,z,dist,tx,tz,s}
 export function roadNearest(x, z) {
   let best = { dist: Infinity };
@@ -240,13 +244,12 @@ export function buildCampus(scene) {
   // ----------------------------------------------------- track + field --
   const tk = P.track;
   B.setFrame(tk.x, 0, tk.z, tk.rot);
-  // the outer lanes of the south-east bend meet the front fence: cut them there
-  const insideFence = (lx, lz) => { const [x, , z] = B.toWorld(lx, 0, lz, true); return z < roadZAt(x) - 10.2; };
-  const ring = clipGeo(stadiumRingGeo(tk.L, tk.r0, tk.r1, 24, 3), insideFence);
+  const insideFence = (lx, lz) => { const [x, , z] = B.toWorld(lx, 0, lz, true); return z < wallZAt(x) - 0.3; };
+  const ring = stadiumRingGeo(tk.L, tk.r0, tk.r1, 24, 3);
   ring.translate(0, 0.045, 0);
   B.geo(mTrack, ring, { cast: false, chunk: 'track' });
   for (let k = 1; k < 8; k++) {
-    const lg = clipGeo(loopLineGeo(stadiumPoints(tk.L, tk.r0 + k, 24), 0.07), insideFence);
+    const lg = loopLineGeo(stadiumPoints(tk.L, tk.r0 + k, 24), 0.07);
     lg.translate(0, 0.05, 0);
     B.geo(mWhite, lg, { cast: false, chunk: 'track' });
   }
@@ -528,7 +531,7 @@ export function buildCampus(scene) {
   // ------------------------------------------- gate, name wall, statues --
   // south fence runs along the road ~9 m north of its centreline
   const fencePts = [];
-  for (let x = -82; x <= 112; x += 6) fencePts.push([x, roadZAt(x) - 9.5]);
+  for (let x = -82; x <= 112; x += 6) fencePts.push([x, wallZAt(x)]);
   for (let i = 1; i < fencePts.length; i++) {
     const [ax, az] = fencePts[i - 1], [bx, bz] = fencePts[i];
     if (bx > 59 && ax < 74) continue; // gate opening
@@ -540,11 +543,11 @@ export function buildCampus(scene) {
   goldenStatue(B, gateL[0], 0, gateL[1], 0.5);
   goldenStatue(B, gateR[0], 0, gateR[1], 0.5);
   // fill between last fence segment and statues
-  fenceRun(B, 56, roadZAt(56) - 9.5, gateL[0] - 0.6, gateL[1], 0, 'wall');
-  fenceRun(B, gateR[0] + 0.6, gateR[1], 78, roadZAt(78) - 9.5, 0, 'wall');
+  fenceRun(B, 56, wallZAt(56), gateL[0] - 0.6, gateL[1], 0, 'wall');
+  fenceRun(B, gateR[0] + 0.6, gateR[1], 78, wallZAt(78), 0, 'wall');
   // big name wall facing the road, west of the gate
-  const nwx = 40, nwz = roadZAt(40) - 8.6;
-  const nrot = Math.atan2(-(roadZAt(48) - roadZAt(32)), 16);
+  const nwx = 40, nwz = wallZAt(40) + 0.7;
+  const nrot = Math.atan2(-(wallZAt(48) - wallZAt(32)), 16);
   B.setFrame(nwx, 0, nwz, nrot);
   B.box(MT.white, 0, 1.0, 0, 14, 2.0, 0.5, { collide: 'wall', cast: true });
   B.box(MT.yellowPlain, 0, 2.1, 0, 14.2, 0.2, 0.6);
@@ -563,13 +566,13 @@ export function buildCampus(scene) {
   // ----------------------------------------------------- school fences --
   B.setFrame(0, 0, 0, 0);
   const fx0 = -82, fx1 = 112, fz0 = -100;
-  fenceRun(B, fx0, fz0, fx0, roadZAt(fx0) - 9.5, 0, 'wire');
+  fenceRun(B, fx0, fz0, fx0, wallZAt(fx0), 0, 'wire');
   fenceRun(B, fx0, fz0, fx1, fz0, 0, 'wire');
-  fenceRun(B, fx1, fz0, fx1, roadZAt(fx1) - 9.5, 0, 'wire');
-  world.map.lines.push({ pts: [[fx0, roadZAt(fx0) - 9.5], [fx0, fz0], [fx1, fz0], [fx1, roadZAt(fx1) - 9.5]], width: 0.6, color: '#ffffff' });
+  fenceRun(B, fx1, fz0, fx1, wallZAt(fx1), 0, 'wire');
+  world.map.lines.push({ pts: [[fx0, wallZAt(fx0)], [fx0, fz0], [fx1, fz0], [fx1, wallZAt(fx1)]], width: 0.6, color: '#ffffff' });
   world.map.lines.push({ pts: fencePts.filter((p) => p[0] < 59), width: 0.8, color: '#ffd21f' });
   world.map.lines.push({ pts: fencePts.filter((p) => p[0] > 74), width: 0.8, color: '#ffd21f' });
-  world.campus = { x0: fx0, x1: fx1, z0: fz0, zAt: (x) => roadZAt(x) - 9.5 };
+  world.campus = { x0: fx0, x1: fx1, z0: fz0, zAt: wallZAt };
 
   // ------------------------------------------------- teacher housing ----
   for (const [hx, hz, i] of [[42, -84, 1], [56, -86, 2], [76, -84, 3]]) house(B, { id: 'th' + i, name: 'บ้านพักครู', x: hx, z: hz, rot: 0, w: 7, d: 6, stilts: i === 2, roofMat: i === 2 ? MT.roofBlue : MT.roofRed, mapColor: '#c9b79a' });

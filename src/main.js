@@ -117,6 +117,7 @@ async function boot() {
   G.render = new Render(renderer, scene, camera);
   G.sky = new Sky(scene, renderer, q0);
   G.sky.initLamps();
+  G.sky.buildCover();
   G.player = new Player(scene, G.state.look);
   G.player.spawn(66.5, 0, 82, Math.PI);
   loading.set(0.62, 'นักเรียนกำลังเดินทางมาโรงเรียน...');
@@ -349,7 +350,7 @@ function loop(now) {
     const p = G.player.pos;
     let crowd = 0;
     for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - p.x) < 25 && Math.abs(n.pos.z - p.z) < 25) crowd++;
-    G.audio.updateAmbient(dt, { day: G.sky.dayFactor, rain: G.sky.rain, crowd: Math.min(1, crowd / 25), indoor: p.y > 0.25 && p.y < 12 ? 1 : 0 });
+    G.audio.updateAmbient(dt, { day: G.sky.dayFactor, rain: G.sky.rain, crowd: Math.min(1, crowd / 25), indoor: G.sky.covered(p.x, p.y + 1.9, p.z) ? 1 : 0 });
   }
   G.player.updateCamera(dt, cam);
   cullDetail(dt, cam);
