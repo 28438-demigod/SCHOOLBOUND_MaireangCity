@@ -101,6 +101,7 @@ export class Talk {
       this.then(1.5, () => { this.drop(); n.say(pick(PALS_SNAP), 2.2); G.hud.subtitle(n.name, n.speech.text, 2); G.npcs.provoke(n, 0.35); });
       return;
     }
+    n.fun = mad ? null : G.clock.day; // (a laugh together today: askIg)
     this.then(2.8, () => {
       this.they(mad ? pick(PALS_FED_UP) : n.teases === touchy - 1 ? pick(PALS_LAST) : theirs, 3.2);
       if (!mad) { this.then(1.8, () => this.offer(n)); return; }
@@ -111,15 +112,16 @@ export class Talk {
     if (G.friends.full) { G.audio.back(); G.hud.notify(`📷 ไอจีเต็มแล้ว (${MOST} คน) <small>ลบเพื่อนในมือถือก่อน ถึงจะเพิ่มได้</small>`, 'bad', 4); this.offer(n); return; }
     this.me(pick(['ขอไอจีหน่อยดิ', 'เล่นไอจีม้าย? ขอหน่อย', 'แลกไอจีกันม้าย']));
     this.then(2.2, () => {
-      // a boy always gives it; a girl says no seven times in ten, and that is her answer for the day
-      const again = n.igNo === G.clock.day;
-      if (again || (n.def.look.female && Math.random() < 0.7)) {
+      // a boy always gives it; a girl says no seven times in ten, and that is her answer for the day.
+      // Joking with her first (and not until she has had enough) makes it a yes eight times in ten.
+      const again = n.igNo === G.clock.day, fun = n.def.look.female && n.fun === G.clock.day;
+      if (again || (n.def.look.female && Math.random() < (fun ? 0.2 : 0.7))) {
         n.igNo = G.clock.day;
         this.they(pick(again ? ['บอกแล้วไงว่าไม่ให้', 'วันนี้ไม่ต้องถามแล้ว ไม่ให้'] : ['ไม่ให้อะ ยังไม่ค่อยรู้จักกันเลย', 'ไม่ดีกว่า เราไม่ค่อยเล่นไอจี', 'ไว้ก่อนนะ', 'ไอจีเราไม่ให้ใครอะ โทษที']));
         this.then(1.8, () => this.offer(n));
         return;
       }
-      this.they(n.def.temper ? 'เออ เอาไป ทักมาเรื่องดี ๆ ละกัน' : n.def.knife ? '...ได้ แต่ตอบช้านะ' : pick(['ได้ดิ แอดมาเลย', 'เอาไปเลย อย่าลืมกดหัวใจให้ด้วยนะ', 'ได้ ๆ มีไรโทรมา', 'แอดแล้วอย่ามาส่องอย่างเดียวนะ']));
+      this.they(n.def.temper ? 'เออ เอาไป ทักมาเรื่องดี ๆ ละกัน' : n.def.knife ? '...ได้ แต่ตอบช้านะ' : fun ? pick(['ฮ่า ๆ คุยหนุกดี อะ เอาไปเลย', 'เห็นว่าตลกหรอกนะ ถึงให้', 'กวนดีนิ... แอดมาเลย']) : pick(['ได้ดิ แอดมาเลย', 'เอาไปเลย อย่าลืมกดหัวใจให้ด้วยนะ', 'ได้ ๆ มีไรโทรมา', 'แอดแล้วอย่ามาส่องอย่างเดียวนะ']));
       G.friends.add(n);
       this.then(1.8, () => this.offer(n));
     });
