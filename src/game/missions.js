@@ -500,14 +500,14 @@ async function notebookMission(c) {
   c.faceEachOther(t0);
   await c.talk([
     ['ครูตา', 'อ้าว มาพอดีเลย ครูทำสมุดการบ้านของ ม.4/1 หายไปเล่มนึง'],
-    ['ครูตา', 'จำได้ว่าวางไว้แถว ๆ ศาลา ห้องสมุด หรือไม่ก็โรงอาหาร'],
+    ['ครูตา', 'จำได้ว่าวางไว้แถว ๆ ศาลาแดง ห้องสมุด หรือไม่ก็โรงอาหาร'],
     ['ครูตา', 'ช่วยไปหามาให้ครูหน่อยได้ไหม ก่อนเข้าคาบหน้านะ']
   ]);
   c.control(true);
   // on the table in front of a seat
   const onTable = (room, i, top) => { const r = G.world.rooms.get(room), st = r.seats[i] || r.seats[0]; return [st.x + Math.sin(st.h) * 0.65, st.y + top, st.z + Math.cos(st.h) * 0.65]; };
   const spots = [
-    { name: 'ศาลา', p: [G.world.spots.sala[0], G.world.spots.sala[1] + 0.77, G.world.spots.sala[2] - 1.5] },
+    { name: 'ศาลาแดง', p: [G.world.spots.sala[0], G.world.spots.sala[1] + 0.77, G.world.spots.sala[2] - 1.5] },
     { name: 'ห้องสมุด', p: onTable('library', 2, 0.79) },
     { name: 'โรงอาหาร', p: onTable('canteen', 6, 0.75) }
   ];
@@ -517,7 +517,7 @@ async function notebookMission(c) {
   G.activities.scene.add(nb);
   c.onCleanup(() => G.activities.scene.remove(nb));
   c.timer(150);
-  c.obj('ตามหาสมุดการบ้าน: แถว <b>ศาลา</b>, <b>ห้องสมุด</b> หรือ <b>โรงอาหาร</b>');
+  c.obj('ตามหาสมุดการบ้าน: แถว <b>ศาลาแดง</b>, <b>ห้องสมุด</b> หรือ <b>โรงอาหาร</b>');
   for (const s of spots) { const mk = c.marker(s.p[0], s.p[1] - 0.9, s.p[2], 0x7ed957, 1.6); s.mk = mk; }
   let found = false;
   const item = G.interact.add({ x: pick.p[0], y: pick.p[1] - 0.9, z: pick.p[2], r: 2, any: true, label: 'หยิบสมุดการบ้าน', run: () => { found = true; } });

@@ -480,8 +480,8 @@ export function buildCampus(scene) {
   // four little salas in the gap between the gym and the white building (user)
   const small = smallSalas(B, P.smallSalas);
   foldingChair(B, 26.8, 36.8, Math.PI - 0.15);
-  // ศาลา: open sitting pavilion east of the plaza (what used to be drawn as toilets)
-  openSala(B, { id: 'sala', name: 'ศาลา', ...P.sala, w: 12, d: 5, roofMat: MT.roofRed, table: true });
+  // ศาลาแดง: open sitting pavilion east of the plaza (what used to be drawn as toilets); แก๊งชาย and แก๊งหญิง of ม.6/2 sit here (user)
+  openSala(B, { id: 'sala', name: 'ศาลาแดง', label: 'ศาลาแดงหน้าอาคารเขียว', ...P.sala, w: 12, d: 5, roofMat: MT.roofRed, table: true });
 
   // recycling station (ธนาคารขยะ 3R)
   world.spots.recycle = P.recycle;
@@ -789,6 +789,10 @@ function buildOutdoorNav(world, h) {
   nav.link(wk[0], 'drive16'); nav.link(wk[0], 'drive0'); nav.link(wk[0], rc); nav.link(ct, wk[1]);
   nav.link(stT, id(42, 6)); nav.link(stT, id(42, -4));
   nav.link('room:salas', wk[1]);
+  // ศาลาแดง, from both of its ends, and the table in front of the green building
+  const red = world.rooms.get('sala').ends, tb = world.rooms.get('b1table').nodes.door; // (ends: the one towards the green building first)
+  nav.link(red[0], id(42, 6)); nav.link(red[0], id(30, 6)); nav.link(red[1], id(42, -16)); nav.link(red[1], id(30, -16));
+  nav.link(tb, id(30, 6)); nav.link(tb, id(16, 6)); nav.link(tb, id(30, -4));
   // round the ends of อาคารศรีธรรมโศก to the alley behind it
   const srtN = add('srtN', -47, -34), srtS = add('srtS', -38.4, 12.2);
   nav.link(srtN, id(-26, -28));
@@ -986,6 +990,17 @@ function dressGreenBuilding(B, bld) {
   // ground floor: condensers beside the walls, dark wooden tables, then marble ones
   for (const q of [op.rx1 + 1.4, op.rx1 + 9.6, op.rx1 + 26]) acUnit(B, q, top + 0.32, zBack + 0.25, 0);
   for (const q of [g.xr0 - 1.6, op.rx1 + 2.6, op.rx1 + 6.2]) picnicTable(B, q, top, zBack + 2.5, 0);
+  { // the one nearest to ศาลาแดง is where น้ำเพชร, ตูน and ชมพู่ sit (user)
+    const q = g.xr0 - 1.6, z = zBack + 2.5, name = 'โต๊ะหน้าอาคารเขียว', y = B.frameGround(), at = (lx, lz) => W.nav.addAt(...B.toWorld(lx, top, lz), null, 'path');
+    const side = [at(q, z - 1.35), at(q, z + 1.35)], end = at(q - 1.7, z);
+    W.nav.chain([side[0], end, side[1]]);
+    const [x, , zz] = B.toWorld(q, 0, z);
+    W.rooms.set('b1table', {
+      id: 'b1table', name, label: name, type: 'yard', building: bld.id, buildingName: bld.name || 'อาคาร 1', floor: 0, teacher: null, nodes: { corr: side[1], door: side[1], center: side[1] }, center: B.toWorld(q, top, z + 1.35),
+      bounds: { x, z: zz, hx: 1.9, hz: 1.6, rot: bld.rot, y0: y, y1: y + 2.4 },
+      seats: [-1, 1].flatMap((s) => [-0.45, 0.45].map((k) => { const [sx, sy, sz] = B.toWorld(q + k, top, z + s * 0.64); return { x: sx, y: sy, z: sz, h: (s > 0 ? Math.PI : 0) + bld.rot, taken: null, node: side[s > 0 ? 1 : 0] }; }))
+    });
+  }
   for (const q of [11, 15.4, 19.6, 24.8, 29, 40.6, 45]) marbleTable(B, op.rx1 + q, top, zBack + 2.5);
   B.chunkOverride = null;
 }

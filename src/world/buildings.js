@@ -1097,7 +1097,21 @@ export function openSala(B, spec) {
   }
   const roof = gableRoofGeo(w + 1.0, d + 1.4, spec.roofH ?? 1.6, 1.2);
   B.geo(spec.roofMat || MT.roofRed, roof, { lx: 0, ly: 0.24 + eave + 0.2, lz: 0, cast: true });
-  if (spec.table) for (let i = 0; i < n; i++) B.box(MT.woodDark, -w / 2 + (i + 0.5) * (w / n), 0.24 + 0.72, 0, 1.6, 0.05, 0.8, { collide: true });
+  const mid = (i) => -w / 2 + (i + 0.5) * (w / n), nav = G.world.nav;
+  if (spec.table) for (let i = 0; i < n; i++) {
+    B.box(MT.woodDark, mid(i), 0.24 + 0.72, 0, 1.6, 0.05, 0.8, { collide: true });
+    for (const s of [-1, 1]) { B.box(MT.black, mid(i) + s * 0.62, 0.24 + 0.35, 0, 0.06, 0.7, 0.5); B.box(MT.black, mid(i) + s * 0.62, 0.24 + 0.02, 0, 0.08, 0.04, 0.7); }
+  }
+  // the seats, two on each bench: bay by bay from local -x, the bench at -z first. One
+  // can walk down between the tables and the benches, in and out at both ends
+  const at = (lx, lz, y = 0.24) => nav.addAt(...B.toWorld(lx, y, lz), null, 'path');
+  const rec = { id: spec.id, name: spec.name, label: spec.label || spec.name, type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, ends: [-1, 1].map((s) => at(s * (w / 2 + 1.1), 0, 0)), center: B.toWorld(0, 0.24, d / 2 - 1.45) };
+  const lanes = [-1, 1].map((s) => [-w / 2 + 0.2, ...Array.from({ length: n }, (_, i) => mid(i)), w / 2 - 0.2].map((x) => at(x, s * (d / 2 - 1.45))));
+  for (const l of lanes) nav.chain([rec.ends[0], ...l, rec.ends[1]]);
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (const k of [-0.55, 0.55]) rec.seats.push({ ...seatRecord(B, mid(i) + k, 0.24, s * (d / 2 - 0.55), s > 0 ? Math.PI : 0), node: lanes[s > 0 ? 1 : 0][i + 1] });
+  rec.nodes = { corr: rec.ends[0], door: rec.ends[0], center: lanes[1][1] };
+  rec.bounds = { x: spec.x, z: spec.z, hx: w / 2 + 0.2, hz: d / 2 + 0.2, rot: spec.rot || 0, y0: B.frameGround(), y1: B.frameGround() + eave };
+  G.world.rooms.set(spec.id, rec);
   const [cx, , cz] = B.toWorld(0, 0, 0);
   G.world.spots[spec.id] = [cx, 0.24 + B.frameGround(), cz];
   B.chunkOverride = null;
