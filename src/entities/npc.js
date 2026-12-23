@@ -1678,7 +1678,13 @@ export class NPCs {
     if (!n.present) n.appear(x, y, z);
     this.requestPath(n);
   }
-  speechList() { return this.list.filter((n) => n.present && n.speech && !(G.talk && G.talk.n === n)); } // (in a talk: the subtitle has it)
+  speechList() { return this.list.filter((n) => n.present && n.speech); }
+  // who of that name is near enough to be the one speaking
+  speaker(name) {
+    let best = null, bd = 16;
+    for (const n of this.list) if (n.name === name && n.present) { const d = n.pos.distanceTo(G.player.pos); if (d < bd) { bd = d; best = n; } }
+    return best;
+  }
 }
 
 const PATROL_A = ['gateIn', 'drive32', 'drive0', 'court', 'pz30,-16', 'pz2,-28', 'flag', 'pz-26,6', 'westwalk', 'pz2,6', 'pz30,6', 'drive-16', 'drive-32', 'lane1', 'drive-32', 'pz42,-28', 'pz16,-16'];

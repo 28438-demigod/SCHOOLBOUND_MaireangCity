@@ -367,7 +367,7 @@ body.touch .speedo { right: auto; left: 50%; transform: translateX(-50%); bottom
   box-shadow: 0 3px 10px rgba(0,0,0,.35); white-space: normal; text-align: center;
 }
 .bubble b { display: block; font-size: 11px; color: #1338a8; }
-.bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: rgba(255,255,255,.92); }
+.bubble::after { content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: rgba(255,255,255,.92); }
 .dmgflash { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 120px 40px rgba(200,0,0,.75); }
 .dmgflash.on { animation: dmg .6s ease-out; }
 @keyframes dmg { 0% { opacity: 1; } 100% { opacity: 0; } }

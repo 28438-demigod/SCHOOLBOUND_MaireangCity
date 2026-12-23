@@ -48,6 +48,7 @@ export class Talk {
     this.bar = el('div', 'left');
     this.root.appendChild(this.bar);
     this.root.classList.remove('hidden'); document.body.classList.add('talking');
+    this.left = this.root.offsetLeft; // (hud.js keeps the speech bubble clear of the list)
   }
   toPal(n) {
     const o = [];
@@ -57,7 +58,7 @@ export class Talk {
     if (boxes(n)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
     return o;
   }
-  hide() { this.opts = []; this.root.classList.add('hidden'); document.body.classList.remove('talking'); }
+  hide() { this.opts = []; this.left = null; this.root.classList.add('hidden'); document.body.classList.remove('talking'); }
   // let the teacher get on with their day
   drop() { this.hide(); this.next = null; if (this.n) { this.n.heed = false; this.n = null; } }
   choose(i) {

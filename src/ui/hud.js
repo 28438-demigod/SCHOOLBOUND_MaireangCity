@@ -85,6 +85,15 @@ export class HUD {
     this.subEl.innerHTML = (who ? `<span class="who">${who}:</span> ` : '') + text;
     this.subEl.classList.remove('hidden');
     this.subT = time;
+    // whoever says it has the white bubble over their head as well, as long as the words stand below
+    const words = text.replace(/\s*<span class="skip">.*$/, ''), v = this.voice, n = who && words && G.npcs && who !== G.state.name ? G.npcs.speaker(who) : null;
+    if (v && v.n.speech === v.speech && !(v.n === n && v.speech.text === words)) v.n.speech = null;
+    if (n && !(n.speech && n.speech.text === words)) n.say(words, time);
+    this.voice = n ? { n, speech: n.speech } : null;
+    if (n) { // on a phone the little map and the row of buttons are at the top: the bubble goes between and under them
+      const map = this.radarWrap.getBoundingClientRect(), row = G.touchUI && G.touchUI.btns && G.touchUI.btns.pause, r = row && row.getBoundingClientRect();
+      this.room = { left: map.width && map.top < innerHeight * 0.3 ? map.right : 0, row: r && r.width ? r : null };
+    }
   }
   banner(big, small = '', { fail = false, time = 3 } = {}) {
     this.bannerEl.innerHTML = `<div class="big${fail ? ' fail' : ''}">${big}</div>${small ? `<div class="small outline">${small}</div>` : ''}`;
@@ -164,21 +173,34 @@ export class HUD {
 
   updateBubbles() {
     const cam = G.camera;
-    const list = G.npcs ? G.npcs.speechList() : [];
-    const W = innerWidth, H = innerHeight;
+    const list = G.npcs ? G.npcs.speechList() : [], v = this.voice, lead = v && v.n.speech === v.speech ? v.n : null; // (lead: the one the player is talking with)
+    if (lead) list.sort((a, b) => (b === lead) - (a === lead));
+    const W = innerWidth, H = innerHeight, menu = lead && G.talk && G.talk.left != null ? G.talk.left : W;
     let used = 0;
     for (const n of list) {
       if (used >= 4) break;
       const d = n.pos.distanceTo(cam.position);
       if (d > (n.def.loud ? 32 : 20)) continue;
       proj.set(n.pos.x, n.pos.y + n.model.H + 0.35, n.pos.z).project(cam);
-      if (proj.z > 1 || Math.abs(proj.x) > 1.1 || Math.abs(proj.y) > 1.1) continue;
+      if (proj.z > 1 || Math.abs(proj.x) > 1.1 || (Math.abs(proj.y) > 1.1 && n !== lead)) continue;
       let b = this.bubblePool[used];
       if (!b) { b = el('div', 'bubble'); this.bubbles.appendChild(b); this.bubblePool.push(b); }
-      const html = `<b>${n.name}</b>${n.speech.text}`;
-      if (b._h !== html) { b.innerHTML = html; b._h = html; }
+      const html = `<b>${n.name}</b>${n.speech.text}`, s = clamp(8 / d, 0.65, 1.1) * (n.def.loud ? 1.25 : 1), at = (proj.x * 0.5 + 0.5) * W;
+      let x = at, y = (-proj.y * 0.5 + 0.5) * H, right = menu, wide = 220, top = 6;
+      if (n === lead) { // all of it on the screen, and beside the list of answers, not under it
+        const { left, row } = this.room;
+        if (this.root.classList.contains('cine')) top += H * 0.09;
+        if (row && left && row.left - left > 200) right = Math.min(right, row.left); else if (row) top = Math.max(top, row.bottom + 4);
+        wide = Math.min(wide, Math.floor((right - left - 12) / s));
+      }
       b.style.display = '';
-      b.style.transform = `translate(${(proj.x * 0.5 + 0.5) * W}px, ${(-proj.y * 0.5 + 0.5) * H}px) translate(-50%, -100%) scale(${clamp(8 / d, 0.65, 1.1) * (n.def.loud ? 1.25 : 1)})`;
+      if (b._h !== html || b._m !== wide) { b.innerHTML = html; b._h = html; b._m = wide; b.style.maxWidth = `${wide}px`; b._w = b.offsetWidth; b._t = b.offsetHeight; }
+      if (n === lead) {
+        const half = b._w * s / 2 + 6;
+        x = Math.max(this.room.left + half, Math.min(x, right - half)); y = clamp(y, b._t * s + top, Math.max(b._t * s + top, H * 0.6));
+      }
+      b.style.setProperty('--tail', `${clamp((at - x) / s, 14 - b._w / 2, b._w / 2 - 14)}px`);
+      b.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${s})`;
       used++;
     }
     for (let i = used; i < this.bubblePool.length; i++) this.bubblePool[i].style.display = 'none';
