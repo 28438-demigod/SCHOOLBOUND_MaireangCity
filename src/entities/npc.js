@@ -249,6 +249,7 @@ export class NPCs {
       const n = best;
       return [{ x: n.pos.x, y: n.pos.y, z: n.pos.z, r: 2.2, label: (n.def.talkLabel || 'คุยกับ') + ' ' + n.name, priority: n === this.follower ? -3 : n.questMark ? 2 : 0, run: () => this.talkTo(n) }]; // (whoever follows is always near: everything else first)
     });
+    for (const n of this.list) if (n.def.room && n.def.seat != null) { const s = G.world.rooms.get(n.def.room)?.seats[n.def.seat]; if (s) s.own = n; } // (a teacher's own chair)
     G.on('timeSkip', () => this.placeAll());
     this.placeAll();
   }
@@ -337,7 +338,7 @@ export class NPCs {
       if (!r || !r.seats.length) return null;
       const f = r.first || 0, len = r.seats.length - f; // (`first`: the seats before it are kept free)
       let s = r.seats[f + ((idx % len) + len) % len];
-      if (s.taken && s.taken !== n) { const own = r.seats.indexOf(n.seat); s = own >= f ? n.seat : r.seats.find((q, i) => i >= f && !q.taken) || null; } // (somebody has it: any free one, and stay there)
+      if ((s.taken && s.taken !== n) || (s.own && s.own !== n)) { const mine = r.seats.indexOf(n.seat); s = mine >= f ? n.seat : r.seats.find((q, i) => i >= f && !q.taken && !q.own) || null; } // (somebody has it, or it is the teacher's: any free one, and stay there)
       if (!s) { const at = this.standAt(r, n); return { key: 'in:' + r.id, type: 'spot', x: at[0], y: r.center[1], z: at[1], h: at[2], node: r.nodes.center, pose: null }; }
       return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: s.node ?? r.nodes.center, pose };
     };
