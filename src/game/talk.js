@@ -42,7 +42,7 @@ export class Talk {
     });
     this.bar = el('div', 'left');
     this.root.appendChild(this.bar);
-    this.root.classList.remove('hidden');
+    this.root.classList.remove('hidden'); document.body.classList.add('talking');
   }
   toPal(n) {
     const o = [];
@@ -54,7 +54,7 @@ export class Talk {
     if (n.type !== 'seller' && !['barber', 'barberpal'].includes(n.type)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
     return o;
   }
-  hide() { this.opts = []; this.root.classList.add('hidden'); }
+  hide() { this.opts = []; this.root.classList.add('hidden'); document.body.classList.remove('talking'); }
   // let the teacher get on with their day
   drop() { this.hide(); this.next = null; if (this.n) { this.n.heed = false; this.n = null; } }
   choose(i) {
@@ -84,15 +84,19 @@ export class Talk {
     const own = PALS_OWN[n.id] || [], told = this.told.get(n.id) || [], fresh = (l) => l.filter((b) => !told.includes(b));
     const joke = pick(fresh(own).length && (Math.random() < 0.7 || !told.length) ? fresh(own) : fresh(PALS)), [mine, theirs] = joke;
     this.told.set(n.id, [joke, ...told].slice(0, 6));
+    if (n.def.temper) { // ปรัชญา: one word of it, and they come at you
+      this.me('ถึกๆๆๆๆๆๆๆๆ', 1.6);
+      this.then(0.7, () => { if (n === G.npcs.follower) G.npcs.unfollow(); this.drop(); n.say(pick(['ใครถึก! มานี่เลย!', 'ว่าไงนะ!! มาดิ!', 'พูดอีกทีซิ!!']), 2); G.npcs.provoke(n, 0.35); });
+      return;
+    }
     if (G.time - (n.teaseAt ?? -99) > 60) n.teases = 0;
     n.teases++; n.teaseAt = G.time;
     this.me(mine, 2.8);
-    const mad = n.teases > (n.def.temper ? 1 : n.def.knife ? 2 : 3); // ปรัชญา takes one joke, not two
+    const mad = n.teases > (n.def.knife ? 2 : 3);
     this.then(2.8, () => {
       this.they(mad ? pick(PALS_FED_UP) : theirs, 3.2);
       if (!mad) { this.then(1.8, () => this.offer(n)); return; }
       this.drop();
-      if (n.def.temper) setTimeout(() => G.npcs.provoke(n), 900);
     });
   }
   askIg(n) {

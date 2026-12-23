@@ -267,7 +267,7 @@ export class HUD {
       g.strokeStyle = '#000'; g.lineWidth = 1; g.stroke();
     }
     // blips
-    const all = [...this.blips];
+    const all = [...this.blips, ...G.force.blips()];
     if (this.objTarget) all.push({ ...this.objTarget, color: '#ffd21f', icon: '●', big: true });
     if (this.waypoint) all.push({ ...this.waypoint, color: '#c86bff', icon: '▼', big: true });
     for (const b of all) {

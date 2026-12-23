@@ -142,13 +142,19 @@ export const SELLERS = [
 ];
 
 // Who comes when the teachers cannot cope (conduct.js): the police with ซ้อน้ำ at four stars,
-// soldiers with เสี่ยหนู at five. Characters of the game, nobody real.
+// the army with เสี่ยหนู at five. Characters of the game, nobody real.
+// ride: which car they come in (game/force.js); rope: down from the helicopter instead.
+// ซ้อน้ำ takes and gives two and a half times what a policeman does; เสี่ยหนู three times a soldier.
 const COP = (o) => M({ shirt: '#77664a', shirtStyle: 'short', pants: '#665740', belt: '#17120d', cap: '#584a35', badge: true, emb: '#77664a', hairStyle: 'crew', shoes: '#101010', build: 1.08, arm: 'baton', ...o });
-const GI = (o) => M({ ...ARMY, hairStyle: 'crew', build: 1.1, arm: 'baton', ...o });
-const LAW = ['หยุดนะ!', 'ยกมือขึ้น!', 'อย่าขัดขืน!'];
+const GI = (o) => M({ ...ARMY, beret: null, helmet: '#4b5437', vest: '#454d33', hairStyle: 'crew', build: 1.1, arm: 'rifle', ...o });
+const RAID = (o) => M({ shirt: '#1b1d22', shirtStyle: 'long', pants: '#1b1d22', belt: '#0e0f11', emb: '#1b1d22', shoes: '#0b0b0c', vest: '#26292f', helmet: '#15171b', mask: '#17181b', shades: true, glove: null, hairStyle: 'crew', build: 1.12, arm: 'smg', ...o });
+const TONES = [SKIN.tan, SKIN.brown, SKIN.light, SKIN.brown, SKIN.tan, SKIN.dark, SKIN.tan, SKIN.brown], TALL = [1.74, 1.7, 1.77, 1.72, 1.79, 1.71, 1.75, 1.69];
+const LAW = ['หยุดนะ!', 'ยกมือขึ้น!', 'อย่าขัดขืน!', 'ล้อมไว้ อย่าให้หนี!', 'มอบตัวซะ!'];
+const FIRE = ['หยุด ไม่งั้นยิง!', 'ล้อมมันไว้!', 'เป้าหมายอยู่นั่น!', 'ยิงคุ้มกันด้วย!', 'วางอาวุธ!'];
 export const FORCES = [
-  { id: 'sonam', type: 'boss', star: 4, name: 'ซ้อน้ำ', title: 'มากับตำรวจ', life: 14, power: 1.25, look: F({ height: 1.63, build: 1.12, shirt: '#b5172f', shirtStyle: 'long', skirt: '#1a1a1e', pants: '#1a1a1e', emb: '#b5172f', shoes: '#b5172f', hairStyle: 'bun', shades: true, amulet: true, arm: 'umbrella' }), say: ['ใครมันกล้าทำครู!', 'ซ้อมาเองเลยนะ!', 'จับมันให้ได้!'] },
-  ...[1.74, 1.7, 1.77].map((height, i) => ({ id: 'pol' + i, type: 'police', star: 4, name: 'ตำรวจ', title: 'ตำรวจ', life: 7, look: COP({ height, skin: [SKIN.tan, SKIN.brown, SKIN.light][i] }), say: LAW })),
-  { id: 'sia', type: 'boss', star: 5, name: 'เสี่ยหนู', title: 'มากับทหาร', life: 18, power: 1.5, look: M({ height: 1.72, build: 1.26, belly: 1.1, skin: SKIN.light, shirt: '#ece6d8', suit: '#f1ecdf', shirtStyle: 'long', pants: '#ece6d8', tieColor: '#c9a24a', emb: '#ece6d8', shoes: '#f4f4f4', hairStyle: 'side', shades: true, arm: 'cane' }), say: ['ล้มซ้อได้ก็เก่งนี่!', 'เสี่ยจัดการเอง!', 'ล้อมมันไว้!'] },
-  ...[1.75, 1.72, 1.78, 1.71].map((height, i) => ({ id: 'sol' + i, type: 'soldier', star: 5, name: 'ทหาร', title: 'ทหาร', life: 8, look: GI({ height, skin: [SKIN.brown, SKIN.tan, SKIN.dark, SKIN.tan][i] }), say: LAW }))
+  { id: 'sonam', type: 'boss', star: 4, boss: true, ride: 0, name: 'ซ้อน้ำ', title: 'มากับตำรวจ', life: 18, power: 1.75, look: F({ height: 1.73, build: 1.12, skin: SKIN.light, hairStyle: 'side', shirt: '#23262f', suit: '#2b2f3a', shirtStyle: 'long', pants: '#23262f', belt: '#0e0e10', tieColor: '#7a1626', emb: '#23262f', shoes: '#0e0e10', socks: '#23262f', shades: true, arm: 'umbrella' }), say: ['ใครมันกล้าทำครู!', 'ซ้อมาเอง ตำรวจล้อมไว้!', 'เด็กคนนี้ต้องโดนดี!', 'หนีซ้อไม่พ้นหรอก!'] },
+  ...TALL.map((height, i) => ({ id: 'pol' + i, type: 'police', star: 4, ride: [0, 0, 1, 1, 1, 2, 2, 2][i], name: 'ตำรวจ', title: 'ตำรวจ', life: 7, power: 0.7, look: COP({ height, skin: TONES[i] }), say: LAW })),
+  { id: 'sia', type: 'boss', star: 5, boss: true, ride: 0, gun: 'goldgun', name: 'เสี่ยหนู', title: 'มากับทหาร', life: 27, power: 2.2, look: M({ height: 1.72, build: 1.26, belly: 1.1, skin: SKIN.light, shirt: '#ece6d8', suit: '#f1ecdf', shirtStyle: 'long', pants: '#ece6d8', tieColor: '#c9a24a', emb: '#ece6d8', shoes: '#f4f4f4', hairStyle: 'side', shades: true, arm: 'cane' }), say: ['ล้มซ้อได้ก็มาเจอเสี่ย!', 'ทหาร จัดการ!', 'เสี่ยไม่เคยแพ้ใคร!', 'ยกมาทั้งกองทัพเลย!'] },
+  ...TALL.map((height, i) => ({ id: 'sol' + i, type: 'soldier', star: 5, ride: [0, 0, 1, 1, 1, 2, 2, 2][i], gun: 'rifle', name: 'ทหาร', title: 'ทหาร', life: 9, look: GI({ height, skin: TONES[7 - i] }), say: FIRE })),
+  ...[1.76, 1.73, 1.78, 1.74].map((height, i) => ({ id: 'asu' + i, type: 'soldier', star: 5, rope: i, gun: 'smg', name: 'หน่วยจู่โจม', title: 'หน่วยจู่โจม', life: 10, look: RAID({ height, skin: TONES[i] }), say: ['บุก!', 'เข้าเคลียร์พื้นที่!', 'เจอเป้าหมาย!', 'หมอบลง!'] }))
 ];

@@ -24,6 +24,7 @@ import { Talk } from './game/talk.js';
 import { Arms } from './game/weapons.js';
 import { Friends } from './game/friends.js';
 import { Bout } from './game/bout.js';
+import { Force } from './game/force.js';
 import { Activities } from './game/activities.js';
 import { Sports } from './game/sports.js';
 import { Interactions } from './game/interact.js';
@@ -31,6 +32,7 @@ import { newState, loadGame, hasSave, loadSettings, deleteSave, saveGame } from 
 import { HUD } from './ui/hud.js';
 import { UI } from './ui/menus.js';
 import { Touch } from './ui/touch.js';
+import { Wheel } from './ui/wheel.js';
 import { showLoading, showTitle, showCreator } from './ui/screens.js';
 
 const view = document.getElementById('view');
@@ -140,8 +142,10 @@ async function boot() {
   G.hud = new HUD(uiRoot);
   G.talk = new Talk(uiRoot);
   G.arms = new Arms(scene);
+  G.force = new Force(scene);
   G.friends = new Friends();
   G.bout = new Bout(uiRoot);
+  G.wheel = new Wheel(uiRoot);
   G.hud.setVisible(false);
   loading.set(0.8, 'กำลังเตรียมกราฟิก...');
   await nextFrame();
@@ -300,12 +304,14 @@ const tmpV = new THREE.Vector3();
 
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  const real = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
+  G.input.update(real);
+  G.wheel.update(real);
+  G.ui.update(real);
+  const dt = real * G.wheel.speed; // slow while a weapon is being chosen
   G.time += dt;
   wind.value = G.time;
-  G.input.update(dt);
-  G.ui.update(dt);
   const cam = G.camera;
 
   if (G.mode === 'title') {
@@ -346,6 +352,7 @@ function loop(now) {
     G.vehicles.update(dt);
     G.dogs.update(dt);
     G.npcs.update(dt);
+    G.force.update(dt);
     G.arms.update(dt);
     G.bout.update(dt);
     G.friends.update();
@@ -370,7 +377,7 @@ function loop(now) {
 
   // automatic quality: drop pixel ratio when the frame rate stays low
   if (G.settings.quality === 'auto' && !paused) {
-    autoQ.t += dt; autoQ.frames++;
+    autoQ.t += real; autoQ.frames++;
     if (autoQ.t > 4) {
       const fps = autoQ.frames / autoQ.t;
       if (fps < 28 && G.renderer.getPixelRatio() > 0.75) {

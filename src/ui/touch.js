@@ -3,6 +3,7 @@
 // gives way to buttons: steer left/right, accelerate, brake, get off, horn.
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
+import { WEAPONS } from '../entities/arms.js';
 
 export class Touch {
   constructor(root) {
@@ -49,7 +50,7 @@ export class Touch {
     addEventListener('touchend', (e) => {
       for (const tt of e.changedTouches) {
         const s0 = taps.get(tt.identifier); taps.delete(tt.identifier);
-        if (s0 && performance.now() - s0[2] < 280 && Math.hypot(tt.clientX - s0[0], tt.clientY - s0[1]) < 14 && !e.target.closest('.tc-btn,.talk,.modal-layer *')) G.skipDialog = true;
+        if (s0 && performance.now() - s0[2] < 280 && Math.hypot(tt.clientX - s0[0], tt.clientY - s0[1]) < 14 && !e.target.closest('.tc-btn,.talk,.wheel,.modal-layer *')) G.skipDialog = true;
       }
     }, { passive: true });
     const endJoy = (e) => {
@@ -81,6 +82,7 @@ export class Touch {
         e.preventDefault(); e.stopPropagation();
         b.classList.add('active');
         if (mode === 'toggle') { this.setSprint(!this.sprintToggle); return; }
+        if (mode === 'wheel') { if (G.wheel.on) G.wheel.close(); else G.input.setVirtual(action, true); b._t = performance.now(); return; }
         G.input.setVirtual(action, true);
         b._t = performance.now();
       };
@@ -90,9 +92,11 @@ export class Touch {
         b.classList.remove('active');
         // keep short taps alive for at least two frames so `pressed` sees them
         const held = performance.now() - b._t;
+        if (mode === 'wheel' && G.wheel.on && e.type === 'touchend') { const q = e.changedTouches[0], k = G.wheel.slide(q.clientX, q.clientY); if (k) G.wheel.pick(k); }
         setTimeout(() => G.input.setVirtual(action, false), held < 60 ? 70 : 0);
       };
       b.addEventListener('touchstart', down, { passive: false });
+      if (mode === 'wheel') b.addEventListener('touchmove', (e) => { e.preventDefault(); G.wheel.slide(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });
       b.addEventListener('touchend', up, { passive: false });
       b.addEventListener('touchcancel', up, { passive: false });
       this.btns[id] = b;
@@ -102,9 +106,9 @@ export class Touch {
     btn('action', '👊<br>ต่อย', 'action', 112, 22);
     btn('sprint', 'วิ่ง', 'sprint', 28, 122, '', 'toggle');
     btn('interact', 'E', 'interact', 112, 106, 'ctx big');
-    btn('vehicle', 'ขึ้นรถ', 'vehicle', 196, 30, 'sm');
+    btn('vehicle', 'ขึ้นรถ', 'vehicle', 196, 158, 'sm');
     btn('crouch', 'ย่อ', 'crouch', 196, 96, 'sm');
-    btn('weapon', '🔁<br>อาวุธ', 'weapon', 196, 158, 'sm'); // once there is one to change to
+    btn('weapon', '👊<br>อาวุธ', 'weapon', 216, 24, 'arms', 'wheel'); // opens the wheel (ui/wheel.js)
     // driving
     btn('left', '◀', 'left', 22, 34, 'drive', 'hold', 'left');
     btn('right', '▶', 'right', 124, 34, 'drive', 'hold', 'left');
@@ -153,7 +157,9 @@ export class Touch {
     this.btns.vehicle.classList.toggle('hidden', !(G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8)));
     this.btns.jump.innerHTML = p.seat ? 'ลุก' : 'กระโดด';
     const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[G.sports && G.sports.canUse(p)] || { stick: '🏏<br>ฟาด', sling: '🎯<br>ยิง' }[G.arms.inHand()] || '👊<br>ต่อย';
-    this.btns.weapon.classList.toggle('hidden', G.arms.owned.length < 2 || G.bout.on);
+    const arm = G.arms.inHand(), wl = `${WEAPONS[arm].icon}<br>${arm === 'sling' ? `<b${G.state.ammo ? '' : ' class="no"'}>${G.state.ammo}</b>` : 'อาวุธ'}`;
+    this.btns.weapon.classList.toggle('hidden', G.bout.on || !!p.seat);
+    if (this.btns.weapon._l !== wl) { this.btns.weapon.innerHTML = wl; this.btns.weapon._l = wl; }
     if (this.btns.action._l !== act) { this.btns.action.innerHTML = act; this.btns.action._l = act; }
   }
   setVisible(v) { this.root.style.display = v ? '' : 'none'; }

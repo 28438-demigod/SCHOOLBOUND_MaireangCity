@@ -162,7 +162,7 @@ export class Sky {
     scene.add(this.rainMesh);
 
     this.lampSprites = [];
-    this.lampLights = [];
+    this.lampLights = []; this.search = null; this.lent = null;
     this.dayFactor = 1;
     this.hillMats = (G.world && G.world.hillMats) || [];
   }
@@ -349,6 +349,10 @@ export class Sky {
     if (lm) lm.emissiveIntensity = lampOn * 2.5;
     if (this.lampGlowMat) this.lampGlowMat.opacity = lampOn * 0.8;
     for (const l of this.lampLights) l.intensity = lampOn * 30;
+    // the helicopter's searchlight (game/force.js) borrows the lamp that is furthest away
+    const s = this.search;
+    if (s && !this.lent) { this.lent = this.lampLights.reduce((a, l) => (Math.hypot(l.position.x - s.x, l.position.z - s.z) > Math.hypot(a.position.x - s.x, a.position.z - s.z) ? l : a)); this.lent.userData.home = this.lent.position.clone(); this.lent.color.set('#e4edff'); }
+    if (s) { this.lent.position.set(s.x, s.y + 6.5, s.z); this.lent.intensity = 90; } else if (this.lent) { this.lent.position.copy(this.lent.userData.home); this.lent.color.set('#ffd9a0'); this.lent = null; }
     const screen = getMat('screen');
     if (screen) screen.emissiveIntensity = 0.6 + night * 0.6;
   }

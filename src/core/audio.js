@@ -102,7 +102,27 @@ export class Audio {
   thud() { this.noise(0.12, { vol: 0.25, freq: 250 }); }
   kick() { this.noise(0.08, { vol: 0.3, freq: 600 }); this.tone(160, 0.08, { vol: 0.25, slide: -80 }); }
   bounce() { this.tone(220, 0.07, { vol: 0.18, slide: -60 }); }
-  siren() { for (let i = 0; i < 8; i++) this.tone(i % 2 ? 720 : 960, 0.42, { vol: 0.07, type: 'triangle', delay: i * 0.4 }); }
+  siren(k = 1) { for (let i = 0; i < 8; i++) this.tone(i % 2 ? 720 : 960, 0.42, { vol: 0.07 * k, type: 'triangle', delay: i * 0.4 }); }
+  gunshot(k = 1, big = false) {
+    this.noise(big ? 0.22 : 0.13, { vol: 0.3 * k, freq: big ? 700 : 1300, q: 0.4 }); this.noise(0.03, { vol: 0.22 * k, freq: 4200, q: 0.6 });
+    this.tone(big ? 130 : 175, 0.09, { vol: 0.2 * k, type: 'triangle', slide: -110 });
+  }
+  // the helicopter: chopped-up noise, and the whine of the turbine
+  heliStart() {
+    if (!this.ctx || this.heli) return;
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), chop = c.createGain(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), w = c.createOscillator(), wg = c.createGain();
+    s.buffer = this.noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 420; chop.gain.value = 0.5; l.type = 'sawtooth'; l.frequency.value = 10.5; lg.gain.value = 0.5; w.type = 'triangle'; w.frequency.value = 410; wg.gain.value = 0.018; g.gain.value = 0;
+    s.connect(f); f.connect(chop); l.connect(lg); lg.connect(chop.gain); chop.connect(g); w.connect(wg); wg.connect(g); g.connect(this.sfx);
+    s.start(); l.start(); w.start();
+    this.heli = { g, all: [s, l, w] };
+  }
+  heliSet(k) { if (this.heli) this.heli.g.gain.setTargetAtTime(0.62 * k * k, this.t, 0.15); }
+  heliStop() {
+    const h = this.heli;
+    if (!h) return;
+    this.heli = null; h.g.gain.setTargetAtTime(0, this.t, 0.1);
+    setTimeout(() => { for (const o of h.all) try { o.stop(); } catch (_) {} h.g.disconnect(); }, 700);
+  }
   whistle() {
     if (!this.ctx) return;
     for (let k = 0; k < 2; k++) {

@@ -671,6 +671,13 @@ export function buildBody(o, hi = true) {
     for (const s of [1, -1]) patch(dim(J2, 0.55), s * 0.052, 0.655, 0.034, 0.004, { rz: s * 0.5, nx: 2, off: 0.0064 });
     M.loft([0.834, 0.84, 0.872, 0.878], (y, i) => { const k = i === 0 || i === 3 ? 0.001 : 0.006; return [y, 0.041 * lerp(1, bw, 0.5) + k, 0.0415 + k, 0.0455 + k, 2]; }, C(18, 9), { color: dim(J2, 0.8), weight: 'spine', tilt: (th) => -0.007 * Math.cos(th) });
   }
+  if (o.vest) { // a plate carrier: front and back, straps over the shoulders, a row of pouches
+    const V = o.vest, rim = [0, 4];
+    M.loft([0.64, 0.643, 0.7, 0.786, 0.79], (y, i) => trunk(y, rim.includes(i) ? 0.003 : 0.0125), C(22, 11), { color: V, weight: waistW });
+    for (const s of [1, -1]) for (const back of [false, true]) patch(dim(V, 0.8), s * 0.05, 0.806, 0.022, 0.05, { back, ny: 3, off: 0.01 });
+    for (const x of [-0.054, -0.018, 0.018, 0.054]) M.box(dim(V, 0.72), 0.03, 0.05, 0.02, x, 0.667, surfZ(x, 0.667) + 0.018, 'spine');
+    M.box(dim(V, 0.6), 0.062, 0.022, 0.006, 0, 0.752, surfZ(0, 0.752) + 0.0145, 'spine');
+  }
   if (o.badge) { patch('#e0b84a', 0.05, 0.758, 0.02, 0.022, { off: 0.002 }); patch('#2a1d14', -0.05, 0.762, 0.04, 0.009, { off: 0.002, nx: 2 }); for (const s of [1, -1]) patch('#2a1d14', s * 0.05, 0.728, 0.034, 0.003, { off: 0.0026, nx: 2 }); }
   const emb = o.emb, chest = 0.765;
   if ((o.shirtStyle === 'short' || polo) && !o.print && !(f && adult && o.skirt)) {

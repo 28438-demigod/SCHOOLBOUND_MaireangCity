@@ -283,7 +283,7 @@ export class Player {
       inp.consume('action');
       if (!(G.sports && G.sports.tryKick(this))) { if (G.arms.inHand() === 'sling') this.draw(); else this.attack(); }
     }
-    if (ctrl && inp.pressed('weapon') && !aiming && !(this.atk && this.atk.busy > 0)) { inp.consume('weapon'); G.arms.next(); }
+    if (ctrl && inp.pressed('weapon') && !aiming && !(this.atk && this.atk.busy > 0)) { inp.consume('weapon'); G.wheel.open(); }
     this.updateAim(dt, ctrl);
     this.updateAttack(dt);
     // enter vehicle

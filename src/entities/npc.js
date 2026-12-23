@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
 import { Humanoid, dressed, npcLook, SKIN } from './humanoid.js';
-import { WEAPONS } from './arms.js';
+import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, NOI, ROAMERS, SELLERS, FORCES } from './cast.js';
 
 // --------------------------------------------------------------- content --
@@ -119,7 +119,10 @@ class NPC {
     this.speech = { text, t: dur };
     this.lastSay = G.time;
   }
-  shout() { this.say(pickOne(this.def.star ? this.def.say : LINES.chase)); }
+  shout() {
+    if (this.def.star && !this.def.boss) { if (G.time - (this.mgr.shoutT ?? -9) < 2.2) return; this.mgr.shoutT = G.time; } // (not all of them at once)
+    this.say(pickOne(this.def.star ? this.def.say : LINES.chase));
+  }
   sayRandom(kind) {
     if (this.def.star && kind !== 'thanks') { this.shout(); return; }
     const d = this.def, own = !REACT.includes(kind);
@@ -689,7 +692,7 @@ export class NPCs {
       this.decideT = 0.5;
       for (const n of this.list) {
         if (n.out) { if (n.outDay === clock.day) continue; this.revive(n); }
-        if (n.state === 'chase' || n.state === 'fall' || n.state === 'brawl' || n.state === 'flee' || n.state === 'toBike' || n.scripted) continue;
+        if (n.state === 'chase' || n.state === 'fall' || n.state === 'brawl' || n.state === 'flee' || n.state === 'toBike' || n.state === 'rope' || n.scripted) continue;
         if (n.state === 'slide' && n.slidK !== 0) continue; // finish the act first
         const g = this.decide(n);
         const key = g ? g.key : '';
@@ -751,6 +754,8 @@ export class NPCs {
         speed = this.chaseStep(n, dt);
       } else if (n.state === 'follow') {
         speed = this.followStep(n, dt);
+      } else if (n.state === 'rope') {
+        speed = G.force.ropeStep(n, dt);
       } else if (n.state === 'box') {
         speed = G.bout.step(n, dt);
       } else if (n.state === 'toBike') {
@@ -796,7 +801,7 @@ export class NPCs {
         n.heading = dampAngle(n.heading, Math.atan2(player.pos.x - n.pos.x, player.pos.z - n.pos.z), 6, dt);
       }
       // knocked, pushed or thrown somewhere else: stand on the ground there
-      if (n.state !== 'sit' && n.state !== 'walk' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
+      if (n.state !== 'sit' && n.state !== 'walk' && n.state !== 'rope' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
       // visuals
       const d2 = (n.pos.x - cam.x) ** 2 + (n.pos.z - cam.z) ** 2;
       const vis = d2 < 170 * 170;
@@ -841,13 +846,21 @@ export class NPCs {
     // three stars is as far as the school goes. With several teachers out cold the
     // police come, with ซ้อน้ำ, and after ซ้อน้ำ soldiers with เสี่ยหนู (conduct.js).
     if (stars >= 4) { for (const n of this.list) if (n.def.star === stars && !n.out) want.push(n.id); } else {
-    if (stars >= 1) want.push(['d1', 'thong', 't5', 'guard', 't1', 't8'].find(up) || 'd0');
-    if (stars >= 2) want.push('thong', 'd0');
-    if (stars >= 3) want.push('guard', 't5');
+      if (stars >= 1) want.push(['d1', 'thong', 't5', 'guard', 't1', 't8'].find(up) || 'd0');
+      if (stars >= 2) want.push('thong', 'd0');
+      if (stars >= 3) want.push('guard', 't5');
+      // the place of one who is out cold is taken by the next: it goes on until nearly
+      // the whole staff is down (conduct.js)
+      const size = [0, 1, 3, 5][stars], on = [...new Set(want)].filter(up), can = (n) => n.present && !n.out && !n.scripted && !on.includes(n.id) && STAFF.includes(n.type) && !['nurse', 'director'].includes(n.type);
+      if (on.length < size && stars) {
+        const pp = G.player.pos, more = this.list.filter(can).sort((a, b) => (b.state === 'chase') - (a.state === 'chase') || a.pos.distanceToSquared(pp) - b.pos.distanceToSquared(pp));
+        for (const n of more.slice(0, size - on.length)) on.push(n.id);
+      }
+      want.splice(0, want.length, ...on);
     }
     // release
     for (const n of this.pursuers) {
-      if (!want.includes(n.id)) { if (n.state === 'chase') n.state = 'idle'; n.goalKey = ''; n.scripted = false; n.model.set('guard', false); n.model.set('armed', false); n.hitPending = 0; n.striker = false; n.canSee = false; }
+      if (!want.includes(n.id)) { if (n.state === 'chase') n.state = 'idle'; n.goalKey = ''; n.scripted = false; n.model.set('guard', false); n.model.set('armed', false); n.model.set('aim', false); n.hitPending = 0; n.striker = n.shooter = false; n.canSee = false; if (n.state === 'rope') { n.model.set('rope', false); n.state = 'idle'; } }
     }
     this.pursuers = [];
     for (const id of want) {
@@ -857,7 +870,8 @@ export class NPCs {
         if (n.state === 'fall') continue;
         n.releaseSeat(); n.setPose(null);
         n.model.set('guard', false); n.after = null;
-        if (!n.present && n.def.star) this.arriveForce(n);
+        if (n.state === 'rope') { this.pursuers.push(n); n.canSee = false; continue; } // on the way down
+        if (!n.present && n.def.star) { if (!G.force.deliver(n, stars)) continue; if (n.state === 'rope') { this.pursuers.push(n); continue; } } // (still on the way here)
         else if (!n.present) {
           // reinforcements arrive from the admin building
           const nav = G.world.nav;
@@ -874,9 +888,23 @@ export class NPCs {
     const pp = G.player.pos, near = this.pursuers.filter((n) => n.canSee && !(n.stunT > 0));
     near.sort((a, b) => a.pos.distanceToSquared(pp) - (a.striker ? 1.5 : 0) - b.pos.distanceToSquared(pp) + (b.striker ? 1.5 : 0));
     for (const n of this.pursuers) n.striker = false;
-    near.slice(0, stars >= 5 ? 3 : stars >= 3 ? 2 : 1).forEach((n) => { n.striker = true; });
+    near.slice(0, stars >= 4 ? 3 : stars >= 3 ? 2 : 1).forEach((n) => { n.striker = true; });
+    if (stars >= 4) {
+      // where the player was seen last; out of sight for a while, they have to search
+      const at = G.player.vehicle ? G.player.vehicle.pos : pp;
+      const known = near.length || G.force.sees || !this.lastSeen || !G.conduct.arrived; // (somebody told them on the way here)
+      if (known || G.time - this.lastSeen.t < 2) { const t = known ? G.time : this.lastSeen.t; this.lastSeen = { x: at.x, y: at.y, z: at.z, t }; }
+      // three soldiers shoot at a time, taking turns, and always เสี่ยหนู
+      const guns = near.filter((n) => n.def.gun), now = guns.filter((n) => n.shooter && !n.def.boss);
+      this.turnT = (this.turnT || 0) - dt;
+      if (this.turnT <= 0 || now.length < Math.min(3, guns.filter((n) => !n.def.boss).length)) {
+        if (this.turnT <= 0) { this.turnT = 3; now.length = 0; }
+        for (const n of guns.filter((q) => !q.def.boss && !now.includes(q)).sort(() => Math.random() - 0.5)) if (now.length < 3) now.push(n);
+      }
+      for (const n of this.pursuers) n.shooter = n.def.gun && (n.def.boss ? guns.includes(n) : now.includes(n));
+    } else this.lastSeen = null;
     for (let i = 0; i < this.pursuers.length; i++) for (let j = 0; j < i; j++) { // not inside one another
-      const a = this.pursuers[i], b = this.pursuers[j], dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = Math.hypot(dx, dz);
+      const a = this.pursuers[i], b = this.pursuers[j]; if (a.state === 'rope' || b.state === 'rope') continue; const dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = Math.hypot(dx, dz);
       if (d < 0.8 && Math.abs(a.pos.y - b.pos.y) < 1) { const m = (0.8 - d) * Math.min(1, dt * 6), ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0; a.pos.x += ux * m; a.pos.z += uz * m; }
     }
   }
@@ -903,6 +931,93 @@ export class NPCs {
     n.hp = 100; if (G.time - n.hurtAt > 60) n.life = n.def.life;
   }
 
+  // Once the player has slipped away, the police and the soldiers have to come upon them again:
+  // they see what is in front of them, and somebody crouching only from nearby.
+  notices(n, dx, dz, d) {
+    if (!n.def.star || !this.lastSeen || G.time - this.lastSeen.t < 3 || d < 4) return true;
+    return d < (G.player.crouching ? 13 : 24) && dx * Math.sin(n.heading) + dz * Math.cos(n.heading) > d * 0.3;
+  }
+
+  // Where one of the force goes when the player is out of sight: to them for a few seconds,
+  // then round about the place where they were last seen.
+  hunted(n, tgt) {
+    const L = this.lastSeen;
+    if (!n.def.star || !L || G.time - L.t < 3) { n.spot = null; return tgt; }
+    if (!n.spot || G.time > n.spotT || Math.hypot(n.spot.x - n.pos.x, n.spot.z - n.pos.z) < 1.2) {
+      const l = G.world.nav.nodes.filter((q) => Math.hypot(q.x - L.x, q.z - L.z) < 24 && Math.abs(q.y - L.y) < 4);
+      n.spot = l.length ? l[Math.floor(Math.random() * l.length)] : L; n.spotT = G.time + 10; n.repath = 0;
+    }
+    return n.spot;
+  }
+
+  // Somebody with a gun: keeps a few metres off, aims, shoots in bursts when it is their
+  // turn and nobody stands in the way. Up close the butt of the rifle does (chaseStep).
+  gunStep(n, dt) {
+    const p = G.player, g = GUNS[n.def.gun], m = n.model, tgt = p.vehicle ? p.vehicle.pos : p.pos, dx = tgt.x - n.pos.x, dy = tgt.y - n.pos.y, dz = tgt.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
+    const open = p.control && p.health > 0 && !G.cutCam && !G.conduct.busy, ph = p.vehicle ? 1.1 : p.crouching ? 0.75 : 1.3;
+    n.canSee = d < 40 && Math.abs(dy) < 14 && this.notices(n, dx, dz, d) && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z);
+    m.arm = n.def.gun; m.set('guard', false); n.swingT = 0; n.hitPending = 0;
+    n.whistleT -= dt; if (n.whistleT <= 0 && d < 40) { n.whistleT = 5 + Math.random() * 5; if (Math.random() < 0.4) n.shout(); }
+    if (!n.canSee) { m.set('aim', false); m.set('armed', g.two); n.seenT = 0; n.burst = 0; return this.navTo(n, this.hunted(n, tgt), g.run, dt); }
+    n.path = null; n.repath = 0; n.seenT = (n.seenT || 0) + dt;
+    // keep the distance, and do not stand still for long
+    const [lo, hi] = g.range; let sp = 0, ux = dx / d, uz = dz / d;
+    if (d > hi) { sp = d > hi + 7 ? g.run : 2.6; }
+    else if (d < lo && !n.def.boss) { sp = 1.9; ux = -ux; uz = -uz; }
+    else {
+      n.sideT = (n.sideT || 0) - dt;
+      if (n.sideT <= 0) { n.sideT = 1.2 + Math.random() * 2; n.side = n.burst || Math.random() < 0.45 ? 0 : Math.random() < 0.5 ? 1 : -1; }
+      if (n.side) { sp = 1.3; const x = ux; ux = uz * n.side; uz = -x * n.side; }
+    }
+    if (n.burst > 0) sp = Math.min(sp, 1.1);
+    if (sp && open) {
+      const a = { x: n.pos.x + ux * sp * dt, z: n.pos.z + uz * sp * dt };
+      G.physics.resolveCircle(a, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
+      if (Math.abs(G.physics.groundAt(a.x, a.z, n.pos.y + 0.5) - n.pos.y) < 0.6) { n.pos.x = a.x; n.pos.z = a.z; this.settle(n, n.pos.y, dt); } else { n.side = 0; if (d > hi) return this.navTo(n, tgt, g.run, dt); }
+    } else sp = 0;
+    const running = sp > 3;
+    n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 9, dt);
+    m.set('aim', !running); m.set('armed', running && g.two); m.aimUp = damp(m.aimUp || 0, Math.atan2(dy + ph - 1.35, d), 10, dt);
+    if (!open || !n.shooter || running || n.seenT < 0.9) { n.burst = 0; return sp; }
+    if (n.burst > 0) {
+      n.gapT -= dt;
+      if (n.gapT <= 0) {
+        n.gapT = g.gap; n.burst--; m.recoil = 1;
+        if (!n.burst) n.atkCd = g.rest[0] + Math.random() * (g.rest[1] - g.rest[0]);
+        G.arms.gun(n, this.muzzle(n, g, dx / d, dz / d), g, d);
+        this.scatter(n);
+      }
+    } else if ((n.atkCd -= dt) <= 0) {
+      if (this.clearLine(n, tgt, d)) { n.burst = g.burst; n.gapT = 0; } else n.atkCd = 0.25;
+    }
+    return sp;
+  }
+  muzzle(n, g, ux, uz) {
+    const at = [n.pos.x + ux * 0.75, n.pos.y + 1.33, n.pos.z + uz * 0.75], pr = n.model.prop;
+    if (pr && n.model.held === n.def.gun && n.mesh.visible && n.pos.distanceTo(G.camera.position) < 40) {
+      const v = new THREE.Vector3(...g.muzzle); pr.updateWorldMatrix(true, false); pr.localToWorld(v);
+      if (Math.hypot(v.x - n.pos.x, v.z - n.pos.z) < 1.3 && Math.abs(v.y - n.pos.y - 1.3) < 0.8) { at[0] = v.x; at[1] = v.y; at[2] = v.z; }
+    }
+    return at;
+  }
+  // nobody else between the gun and the player
+  clearLine(n, t, d) {
+    const ux = (t.x - n.pos.x) / d, uz = (t.z - n.pos.z) / d;
+    return !this.list.some((q) => { if (q === n || !q.present || q.state === 'fall' || Math.abs(q.pos.y - n.pos.y) > 2) return false; const x = q.pos.x - n.pos.x, z = q.pos.z - n.pos.z, a = x * ux + z * uz; return a > 0.3 && a < d - 0.3 && Math.abs(x * uz - z * ux) < 0.42; });
+  }
+  // pupils and staff out in the open run from the shooting
+  scatter(n) {
+    if (G.time - (this.scatterT ?? -9) < 1.5) return;
+    this.scatterT = G.time;
+    const p = G.player.pos; let shouts = 2;
+    for (const q of this.list) {
+      if (!q.present || q.scripted || q.def.star || q.out || !['walk', 'idle', 'pause'].includes(q.state) || q.talkT > 0 || Math.abs(q.pos.y - p.y) > 3) continue;
+      if (q.pos.distanceTo(p) > 20 && q.pos.distanceTo(n.pos) > 14) continue;
+      this.square(q, 'flee', 7);
+      if (shouts-- > 0) q.sayRandom('scared');
+    }
+  }
+
   // Run after the player and fight, GTA style: a blow every couple of seconds,
   // each with a wind-up that can be dodged. Nobody is caught by a touch: the
   // player's health has to run out first (player.damage → conduct.caught).
@@ -911,12 +1026,18 @@ export class NPCs {
     const p = G.player;
     const tgt = p.vehicle ? p.vehicle.pos : p.pos;
     const stars = G.conduct.stars;
-    const speed = [3.4, 3.4, 3.8, 4.2, 4.5, 4.8][stars];
+    if (n.def.gun) { // guns from afar, a blow when the player is within reach
+      const near = Math.hypot(tgt.x - n.pos.x, tgt.z - n.pos.z), reach = !p.vehicle && Math.abs(tgt.y - n.pos.y) < 1.1 && near < (n.close ? 2.4 : 1.6);
+      n.close = reach && (n.def.boss || n.striker || n.close);
+      if (!n.close) return this.gunStep(n, dt);
+      n.model.arm = n.def.look.arm; n.model.set('aim', false); n.burst = 0;
+    }
+    const speed = [3.4, 3.4, 3.8, 4.2, 4.5, 4.8][stars] + (n.def.boss ? 0.35 : 0);
     const dx = tgt.x - n.pos.x, dz = tgt.z - n.pos.z, dy = tgt.y - n.pos.y;
     const d = Math.hypot(dx, dz);
     n.whistleT -= dt;
     if (n.whistleT <= 0 && d < 40) { n.whistleT = 4 + Math.random() * 3; if (n.type === 'discipline' || n.type === 'teacher') { G.audio.whistle(); if (Math.random() < 0.5) n.sayRandom('chase'); } else if (n.def.star && Math.random() < 0.6) n.shout(); }
-    const los = d < 30 && Math.abs(dy) < 2.2 && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + 1.3, tgt.z);
+    const los = d < 30 && Math.abs(dy) < 2.2 && this.notices(n, dx, dz, d) && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + 1.3, tgt.z);
     n.canSee = los;
     if (los) {
       n.path = null;
@@ -933,8 +1054,8 @@ export class NPCs {
       n.model.set('guard', !armed && d < 4); n.model.set('armed', !!n.def.look.arm && d < 8);
       // in a stopped vehicle: pulled out first
       if (p.vehicle) {
-        n.pullT = d < 1.9 && Math.abs(p.vehicle.speed) < 1.5 ? (n.pullT || 0) + dt : 0;
-        if (n.pullT > 0.9 && open) { n.pullT = 0; n.say('ลงมาจากรถเดี๋ยวนี้!'); G.vehicles.exit(p); n.atkCd = 1.2; }
+        n.pullT = d < 1.9 && !p.mount && Math.abs(p.vehicle.speed) < 1.5 ? (n.pullT || 0) + dt : 0;
+        if (n.pullT > 1.1 && open) { n.pullT = 0; n.say('ลงมาจากรถเดี๋ยวนี้!'); G.vehicles.exit(p); n.atkCd = 1.2; }
         return st > 0 ? speed : 0;
       }
       n.atkCd -= dt;
@@ -957,7 +1078,7 @@ export class NPCs {
       }
       return st > 0 ? speed : 0;
     }
-    return this.navTo(n, tgt, speed, dt);
+    return this.navTo(n, this.hunted(n, tgt), speed, dt);
   }
 
   // along the paths towards somebody who moves about
@@ -1038,7 +1159,7 @@ export class NPCs {
   land(player, n, kind, fx, fz) {
     const W = WEAPONS[kind], shot = kind === 'sling';
     const dmg = (W ? W.dmg : kind === 'kick' ? 45 : 24) * (player.sprinting && !shot ? 1.3 : 1);
-    n.hp -= dmg;
+    n.hp -= dmg * (n.def.boss ? 0.4 : 1); // (ซ้อน้ำ and เสี่ยหนู do not go down so easily)
     G.audio.noise(0.07, { vol: 0.32, freq: kind === 'stick' ? 620 : 380, q: 0.8 }); G.audio.tone(95, 0.09, { vol: 0.25, slide: -40 });
     G.state.stats.shoves++;
     const staff = STAFF.includes(n.type);
@@ -1061,7 +1182,7 @@ export class NPCs {
     } else {
       // stagger back a step
       n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
-      n.stunT = shot ? 0.8 : 1.4; // reeling: cannot chase or hit back yet, so there is a chance to run
+      n.stunT = n.def.boss ? 0.45 : shot ? 0.8 : 1.4; // reeling: cannot chase or hit back yet, so there is a chance to run
       n.hitPending = 0; n.swingT = 0; if (chasing) n.model.punch = null;
       n.releaseSeat(); n.setPose(null);
       n.pos.x += fx * (shot ? 0.12 : 0.3); n.pos.z += fz * (shot ? 0.12 : 0.3);
@@ -1080,11 +1201,11 @@ export class NPCs {
     if (how === 'brawl' && n.def.knife) { n.model.arm = 'knife'; if (G.time - (n.warnT ?? -99) > 20) { n.warnT = G.time; G.hud.notify(`<b>${n.name}</b> ชักมีดออกมา! ถอยเร็ว`, 'bad', 3); } }
   }
   // Somebody with a short temper starts it: hitting back is no offence.
-  provoke(n) {
+  provoke(n, soon = 0) {
     if (n.scripted || n.out || !n.present || ['fall', 'chase', 'brawl'].includes(n.state)) return;
     n.began = true;
-    this.square(n, 'brawl', 14);
-    n.sayRandom('angry');
+    this.square(n, 'brawl', soon ? 24 : 14);
+    if (soon) n.atkCd = soon; else n.sayRandom('angry');
   }
   // พีคุง and ไข่ด้วง stand by each other, slingshots out
   sellersUp(victim) {
@@ -1120,7 +1241,8 @@ export class NPCs {
   // out cold: they do not get up again today
   finish(n) {
     n.out = true; n.outT = 0; n.outDay = G.clock.day; n.fallT = Infinity; n.after = null; n.speech = null;
-    G.hud && G.hud.notify(`<b>${n.name}</b> หมดสภาพ ลุกไม่ขึ้นแล้ว`, 'bad', 3);
+    const s = G.conduct && (isStaff(n) || n.type === 'guard') ? G.conduct.staffOut() : null;
+    G.hud && G.hud.notify(`<b>${n.name}</b> หมดสภาพ ลุกไม่ขึ้นแล้ว${s && s.out < s.need ? ` <small>ครูหมดสภาพ ${s.out}/${s.need}</small>` : ''}`, 'bad', 3);
     G.conduct && G.conduct.beaten(n);
   }
   revive(n) {
@@ -1365,7 +1487,8 @@ export class NPCs {
     for (const k of ['guard', 'armed', 'aim']) n.model.set(k, false);
     n.model.arm = n.def.look.arm || null;
     n.hitPending = 0; n.swingT = 0; n.model.punch = null;
-    n.state = 'fall'; n.fallT = chasing ? 7 : cause === 'vehicle' ? 4 : 2.4; // a beaten pursuer stays down a while
+    n.model.set('rope', false); n.burst = 0;
+    n.state = 'fall'; n.fallT = n.def.boss ? 2.6 : chasing ? 7 : cause === 'vehicle' ? 4 : 2.4; // a beaten pursuer stays down a while
     n.knockV = new THREE.Vector3(dx * force, 0, dz * force);
     n.model.set('fall', true);
     n.heading = Math.atan2(-dx, -dz);

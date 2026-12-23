@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, fmtMoney } from '../core/util.js';
 import { WEAPONS, AMMO } from '../entities/arms.js';
+import { glowTex } from '../entities/vehicle.js';
 import { saveGame } from './state.js';
 
 const FALL = 5; // m/s², gentler than the real thing, so that a shot goes where it is pointed
@@ -17,6 +18,13 @@ export class Arms {
       m.visible = false; m.frustumCulled = false; scene.add(m);
       return { m, on: false, pos: m.position, vel: new THREE.Vector3(), t: 0, by: null, to: null, dmg: 0 };
     });
+    // the soldiers' shots: a streak of light, a flash at the muzzle, dust where it strikes
+    const add = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, ...o });
+    const tg = new THREE.BoxGeometry(0.022, 0.022, 1.5), tm = add({ color: '#ffdf8a', opacity: 0.9 }), pg = new THREE.PlaneGeometry(1, 1);
+    const pool = (n, geo, mat) => Array.from({ length: n }, () => { const m = new THREE.Mesh(geo, mat()); m.visible = false; scene.add(m); return { m, t: 0 }; });
+    this.rounds = Array.from({ length: 28 }, () => { const m = new THREE.Mesh(tg, tm); m.visible = false; scene.add(m); return { m, on: false, pos: m.position, dir: new THREE.Vector3(), t: 0, hit: false, dmg: 0, by: null, near: false }; });
+    this.flashes = pool(6, pg, () => add({ map: glowTex(), color: '#ffcf6a' }));
+    this.puffs = pool(10, pg, () => new THREE.MeshBasicMaterial({ map: glowTex(), color: '#b9ad97', transparent: true, depthWrite: false, opacity: 0.6 }));
   }
 
   // ---- what the player carries
@@ -25,11 +33,6 @@ export class Arms {
   inHand() {
     const p = G.player, k = G.state.arm;
     return k !== 'fist' && G.state.weapons.includes(k) && !p.vehicle && !p.seat && !p.down && !p.climb && !p.dismount && !(G.bout && G.bout.on) && !G.cutCam ? k : 'fist';
-  }
-  next() {
-    const l = this.owned;
-    if (l.length < 2) return;
-    this.use(l[(Math.max(0, l.indexOf(G.state.arm)) + 1) % l.length]);
   }
   use(k) {
     G.state.arm = k;
@@ -98,7 +101,57 @@ export class Arms {
     return best;
   }
 
+  // ---- the soldiers' guns. Whether a shot will hit is settled when it is fired (nearer and
+  // stiller is easier); a wall, a car or a last-moment sidestep still saves the player.
+  gun(by, from, spec, d) {
+    const p = G.player, v = p.vehicle, at = v ? v.pos : p.pos, r = this.rounds.find((q) => !q.on) || this.rounds[0], t = d / 95;
+    const [fx, fz] = v ? v.forward() : [0, 0], vx = v ? fx * v.speed : p.vel.x, vz = v ? fz * v.speed : p.vel.z, run = clamp(Math.hypot(vx, vz) / 5.5, 0, 1);
+    r.hit = Math.random() < spec.hit * (1 - 0.6 * run) * (1 - 0.65 * clamp((d - 7) / 32, 0, 1)) * (p.crouching ? 0.75 : 1);
+    const to = [at.x + vx * t, at.y + (v ? 1.0 : p.crouching ? 0.7 : 1.15) + (Math.random() - 0.5) * 0.3, at.z + vz * t];
+    if (!r.hit) { const s = (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 1.1), dx = to[0] - from[0], dz = to[2] - from[2], l = Math.hypot(dx, dz) || 1; to[0] += dz / l * s; to[2] -= dx / l * s; to[1] += (Math.random() - 0.35) * 0.9; }
+    r.on = true; r.t = 0; r.dmg = spec.dmg; r.by = by; r.near = false;
+    r.pos.set(from[0], from[1], from[2]); r.dir.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize();
+    r.m.visible = true; d3.copy(r.pos).add(r.dir); r.m.lookAt(d3);
+    const f = this.flashes.find((q) => !q.m.visible) || this.flashes[0];
+    f.m.position.copy(r.pos); f.m.scale.setScalar((spec.big ? 0.75 : 0.5) * (0.8 + Math.random() * 0.5)); f.m.visible = true; f.t = 0.05;
+    G.audio.gunshot(clamp(1.1 - d / 60, 0.25, 1), spec.big);
+  }
+  puff(x, y, z) { const f = this.puffs.find((q) => !q.m.visible) || this.puffs[0]; f.m.position.set(x, y, z); f.m.visible = true; f.t = 0.3; }
+  flyRounds(dt) {
+    const p = G.player, cam = G.camera;
+    for (const f of this.flashes) if (f.m.visible) { f.m.quaternion.copy(cam.quaternion); if ((f.t -= dt) <= 0) f.m.visible = false; }
+    for (const f of this.puffs) if (f.m.visible) { f.m.quaternion.copy(cam.quaternion); f.m.scale.setScalar(0.18 + (0.3 - f.t) * 1.3); f.m.material.opacity = f.t * 2; if ((f.t -= dt) <= 0) f.m.visible = false; }
+    for (const r of this.rounds) {
+      if (!r.on) continue;
+      r.t += dt;
+      const step = 95 * dt, u = r.dir, wall = G.physics.raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step), car = this.atCar(r, wall), len = Math.min(wall, car);
+      if (r.hit && this.atPlayer(r, u.x, u.y, u.z, len)) { r.on = r.m.visible = false; continue; }
+      if (!r.near && this.along(r, u.x, u.y, u.z, len, p.pos.x, p.pos.y, p.pos.y + 2.2, p.pos.z, 1.5) >= 0) { r.near = true; if (Math.random() < 0.5) G.audio.noise(0.07, { vol: 0.12, freq: 3600, q: 5 }); }
+      r.pos.addScaledVector(u, len);
+      if (len < step - 1e-3 || r.pos.y < G.terrain.h(r.pos.x, r.pos.z) || r.t > 0.9) {
+        r.on = r.m.visible = false;
+        if (r.t <= 0.9) { this.puff(r.pos.x - u.x * 0.1, r.pos.y - u.y * 0.1, r.pos.z - u.z * 0.1); if (r.pos.distanceTo(p.pos) < 18) G.audio.noise(0.05, { vol: 0.1, freq: car < wall ? 3200 : 1400, q: 1.5 }); }
+      }
+    }
+  }
+  // a parked or passing car stops a shot; not the one the player sits in
+  atCar(r, len) {
+    const u = r.dir, l2 = u.x * u.x + u.z * u.z || 1e-6;
+    let best = Infinity;
+    for (const v of G.vehicles.list) {
+      if (!v.spec.car || v === G.player.vehicle || Math.abs(v.pos.x - r.pos.x) > 12 || Math.abs(v.pos.z - r.pos.z) > 12) continue;
+      for (const [cx, cz] of G.vehicles.circles(v)) {
+        const t = ((cx - r.pos.x) * u.x + (cz - r.pos.z) * u.z) / l2, off = Math.hypot(r.pos.x + u.x * t - cx, r.pos.z + u.z * t - cz), R = v.spec.r * 0.92;
+        if (off > R) continue;
+        const e = Math.max(0, t - Math.sqrt(Math.max(0, R * R - off * off) / l2)), y = r.pos.y + u.y * e - v.pos.y;
+        if (t > 0 && e < len && e < best && y > 0.15 && y < v.spec.seatY + 0.85) best = e;
+      }
+    }
+    return best;
+  }
+
   update(dt) {
+    this.flyRounds(dt);
     for (const s of this.shots) {
       if (!s.on) continue;
       s.t += dt;
@@ -127,9 +180,10 @@ export class Arms {
     return y > y0 && y < y1 ? t : -1;
   }
   atPlayer(s, ux, uy, uz, len) {
-    const p = G.player;
+    const p = G.player, shot = !!s.dir; // a soldier's shot, not a pellet: a car keeps most of it out, a motorbike nothing
+    if (shot && p.vehicle && !p.down && p.health > 0 && this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + 1.9, p.pos.z, 0.8) >= 0) { p.damage(s.dmg * (p.vehicle.spec.car ? 0.35 : 1), 'โดนยิง', s.by); return true; }
     if (p.vehicle || p.down || p.health <= 0 || this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + p.bodyTop + 0.03, p.pos.z, 0.32) < 0) return false;
-    if (!(G.bout && G.bout.on)) p.damage(s.dmg + Math.random() * 3, 'โดนหนังสติ๊ก', s.by.state === 'chase' ? s.by : null);
+    if (!(G.bout && G.bout.on)) { if (shot) p.damage(s.dmg, 'โดนยิง', s.by); else p.damage(s.dmg + Math.random() * 3, 'โดนหนังสติ๊ก', s.by.state === 'chase' ? s.by : null); }
     return true;
   }
   atPeople(s, ux, uy, uz, len) {

@@ -351,7 +351,12 @@ html, body {
 body.touch .radar-wrap { top: calc(10px + var(--safe-t)); bottom: auto; width: 130px; height: 130px; }
 body.touch .radar { width: 130px; height: 130px; }
 body.touch .radar-bars { bottom: -12px; }
-body.touch .notify-stack { top: calc(190px + var(--safe-t)); }
+/* (left of the clock: nothing may lie under the buttons on the right) */
+body.touch .notify-stack { top: calc(58px + var(--safe-t)); right: calc(188px + var(--safe-r)); }
+body.touch.talking .notify-stack { right: calc(376px + var(--safe-r)); }
+body.touch .armline { display: none; } /* it is on the weapon button */
+body.touch .objective { max-width: 36vw; }
+body.touch .subtitle { bottom: calc(82px + var(--safe-b)); max-width: 42vw; }
 body.touch .notify { font-size: 13px; padding: 6px 10px; max-width: 250px; }
 body.touch .prompt { display: none; }
 body.touch .speedo { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(60px + var(--safe-b)); }
@@ -455,6 +460,15 @@ body.touch .menu.side .mfoot { display: none; }
 .ig-row .who b { display: block; color: #fff; font-size: 14px; }
 .ig-row .who small { display: block; opacity: .75; font-size: 11px; }
 .ig-row .call { font-size: 17px; }
+.ig-row { touch-action: pan-y; -webkit-touch-callout: none; }
+.ig-row.press { background: rgba(255,255,255,.2); }
+.ig-row.open { border-radius: 8px 8px 0 0; background: rgba(255,255,255,.16); }
+.ig-row .fav { font-style: normal; font-size: 12px; }
+.ig-more { margin: -6px 0 6px; padding: 4px; display: grid; gap: 4px; background: rgba(255,255,255,.16); border-radius: 0 0 8px 8px; animation: slidedown .14s ease-out; }
+.ig-more .pitem { margin: 0; padding: 10px; font-size: 14px; font-weight: 700; color: #fff; }
+.ig-more .del { color: #ff9a9a; }
+.ig-more .sure { background: #a3232c; color: #fff; }
+@keyframes slidedown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .ig-call { display: flex; align-items: center; gap: 12px; padding: 2px 2px 6px; }
 .ig-call b { display: block; font-size: 18px; line-height: 1.2; }
 .ig-call .st { opacity: .75; }
@@ -468,6 +482,26 @@ body.touch .menu.side .mfoot { display: none; }
 .crosshair.aim { width: 26px; height: 26px; margin: -13px 0 0 -13px; background: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.35); }
 .crosshair.aim::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; }
 .crosshair.aim.draw { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-color: var(--yellow); }
+/* the button that opens the wheel, and the wheel */
+.tc-btn.arms { width: 52px; height: 52px; font-size: 11px; border-color: rgba(255,255,255,.8); }
+.tc-btn.arms b.no { color: #ff6b6b; }
+body.wheeling .banner, body.wheeling .subtitle { opacity: 0 !important; }
+.wheel { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,.5), rgba(0,0,0,.28) 60%, rgba(0,0,0,.12)); pointer-events: auto; touch-action: none; animation: wheelin .13s ease-out; }
+.wheel.hidden { display: none; }
+.wheel > svg { width: min(86vh, 460px); height: min(86vh, 460px); overflow: visible; }
+.wheel .s { fill: rgba(12,14,20,.72); stroke: rgba(255,255,255,.16); stroke-width: 1.5; transition: fill .08s; }
+.wheel .i { fill: #fff; overflow: visible; }
+.wheel .cut { fill: none; stroke: #14161c; stroke-width: 2.4; stroke-linecap: round; }
+.wheel .line { fill: none; stroke: #fff; stroke-width: 2.6; }
+.wheel text { fill: #fff; font-family: var(--font-head); font-size: 15px; font-weight: 600; text-anchor: middle; }
+.wheel .none .i { opacity: .16; }
+.wheel .none text { opacity: .4; font-size: 12.5px; }
+.wheel .sel .s { fill: rgba(240,244,255,.3); stroke: var(--yellow); stroke-width: 4; }
+.wheel .none.sel .s { fill: rgba(255,255,255,.08); stroke: rgba(255,255,255,.4); stroke-width: 2; }
+.wheel .mid { position: absolute; width: min(32vh, 170px); text-align: center; color: #fff; text-shadow: 0 1px 4px #000; }
+.wheel .mid b { display: block; font-family: var(--font-head); font-size: 19px; line-height: 1.2; }
+.wheel .mid small { font-size: 12.5px; opacity: .85; line-height: 1.25; display: block; }
+@keyframes wheelin { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 /* ---------- boxing ---------- */
 .bout { position: absolute; z-index: 2; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 12px; width: min(56vw, 560px); font-family: var(--font-head); color: #fff; text-shadow: 0 1px 3px #000; }
 .bout .side { flex: 1; min-width: 0; }

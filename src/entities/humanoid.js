@@ -2,7 +2,7 @@
 // The surface itself is made in body.js. Used for the player and every NPC.
 import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
-import { armMesh } from './arms.js';
+import { armMesh, GUNS } from './arms.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
 
 export { SKIN };
@@ -80,7 +80,7 @@ export class Humanoid {
     this.mesh = mesh;
     if (o.headScale) bones.head.scale.setScalar(o.headScale);
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0 };
     this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
     this.target = { ...this.blend };
     this.speed = 0;
@@ -257,14 +257,27 @@ export class Humanoid {
       zL = lerp(zL, -0.28, guard); zR = lerp(zR, 0.28, guard); spX = lerp(spX, 0.12, guard);
     }
     // ---- a weapon carried ready, for the first person view and for squaring up
-    const armed = this.blend.armed * (1 - guard), aim = this.blend.aim;
+    const armed = this.blend.armed * (1 - guard), aim = this.blend.aim, gun = GUNS[this.arm];
+    if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 9);
     if (armed > 0.01) {
       if (this.inView && this.arm === 'stick') { aR = lerp(aR, -0.9, armed); fR = lerp(fR, -0.3, armed); zR = lerp(zR, -0.2, armed); inR = lerp(inR, -0.12, armed); } // low and to the side of the first person view
+      else if (gun && gun.two) { aR = lerp(aR, -0.18, armed); fR = lerp(fR, -1.15, armed); zR = lerp(zR, -0.16, armed); inR = lerp(inR, 0.62, armed); aL = lerp(aL, -0.62, armed); fL = lerp(fL, -1.12, armed); zL = lerp(zL, 0.02, armed); inL = lerp(inL, -0.42, armed); } // across the chest
       else if (this.arm === 'sling') { aL = lerp(aL, this.inView ? -0.92 : -0.75, armed); fL = lerp(fL, this.inView ? -0.8 : -0.95, armed); zL = lerp(zL, -0.12, armed); aR = lerp(aR, -0.5, armed); fR = lerp(fR, -1.35, armed); zR = lerp(zR, 0.18, armed); }
-      else { aR = lerp(aR, -0.62, armed); fR = lerp(fR, -1.05, armed); zR = lerp(zR, 0.06, armed); }
+      else if (this.arm === 'umbrella' || this.arm === 'cane') { aR = lerp(aR, -0.22, armed); fR = lerp(fR, -0.62, armed); zR = lerp(zR, -0.2, armed); inR = lerp(inR, -0.12, armed); } // low, off to the side
+      else { aR = lerp(aR, -0.62, armed); fR = lerp(fR, -1.05, armed); zR = lerp(zR, -0.1, armed); }
     }
     // ---- drawing a slingshot: the left arm out in front, the right hand back at the cheek
-    if (aim > 0.01) {
+    if (aim > 0.01 && gun) { // a rifle at the shoulder, both hands on it; a pistol at arm's length
+      const up = this.aimUp || 0, kick = (this.recoil || 0) * 0.12;
+      if (gun.two) {
+        aR = lerp(aR, -0.76 - up * 0.6 + kick, aim); fR = lerp(fR, -0.81 - up * 0.4 - kick, aim); zR = lerp(zR, -0.02, aim); inR = lerp(inR, 0, aim);
+        aL = lerp(aL, -1.0 - up, aim); fL = lerp(fL, -0.36, aim); zL = lerp(zL, -0.5, aim); inL = lerp(inL, -0.1, aim);
+        headX = lerp(headX, 0.06 - up * 0.6, aim); spY = lerp(spY, 0, aim); spX = lerp(spX, 0.07, aim);
+      } else {
+        aR = lerp(aR, -1.5 - up - kick * 2, aim); fR = lerp(fR, -0.07, aim); zR = lerp(zR, 0.07, aim); inR = lerp(inR, 0, aim); spY = lerp(spY, 0.12, aim); headX = lerp(headX, -up * 0.6, aim);
+      }
+      thL = lerp(thL, -0.22, aim * (1 - moving)); shL = lerp(shL, 0.24, aim * (1 - moving)); thR = lerp(thR, 0.2, aim * (1 - moving)); shR = lerp(shR, 0.12, aim * (1 - moving));
+    } else if (aim > 0.01) {
       aL = lerp(aL, -1.5 - (this.aimUp || 0), aim); fL = lerp(fL, -0.06, aim); zL = lerp(zL, -0.24, aim);
       aR = lerp(aR, -1.35 - (this.aimUp || 0) * 0.7, aim); fR = lerp(fR, -1.95 + 0.5 * (1 - (this.draw ?? 1)), aim); zR = lerp(zR, -0.3, aim); inR = lerp(inR, 0.5, aim);
       spY = lerp(spY, -0.22, aim); headX = lerp(headX, 0, aim);
@@ -304,6 +317,12 @@ export class Humanoid {
         }
       }
     }
+    // ---- sliding down a rope: both hands over the head, the feet round it
+    const rope = this.blend.rope;
+    if (rope > 0.01) {
+      aL = lerp(aL, -2.75, rope); aR = lerp(aR, -2.5, rope); fL = lerp(fL, -0.35, rope); fR = lerp(fR, -0.6, rope); zL = lerp(zL, -0.2, rope); zR = lerp(zR, 0.2, rope);
+      thL = lerp(thL, -0.75, rope); shL = lerp(shL, 1.0, rope); thR = lerp(thR, -0.4, rope); shR = lerp(shR, 0.85, rope); spX = lerp(spX, 0.05, rope); headX = lerp(headX, 0.3, rope);
+    }
     // ---- taking a hit: snap back
     if (this.hitT > 0) {
       this.hitT -= dt;
@@ -339,14 +358,14 @@ export class Humanoid {
     b.armR.rotation.set(aR, 0, zR);
     b.foreL.rotation.set(fL, 0, inL);
     b.foreR.rotation.set(fR, 0, inR);
-    this.hold(game > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 ? null : this.arm);
+    this.hold(game > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 ? null : this.arm);
     if (this.held === 'sling') this.prop.userData.pull(aim * 0.36 * (this.draw ?? 1));
     // knocked down: lie on the back
     // hands: open and relaxed, or closed to run, hold on and hit
-    const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
+    const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, rope, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
     // a skirt lies flat over the lap
     const lap = 1 - 0.5 * Math.max(sit, ride, crouch); b.lapL.scale.set(lap, 1, lap); b.lapR.scale.set(lap, 1, lap);
-    b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45, this.held === 'sling' ? 1 : 0));
+    b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45, rope, this.held === 'sling' ? 1 : gun ? 0.7 * Math.max(aim, armed) : 0));
     b.fistR.rotation.set(0, 0, 2.3 * Math.max(grip, this.o.stick || (this.held && this.held !== 'phone') ? 1 : 0, aim, this.blend.phone * 0.6, eat * 0.7, game * 0.45, cut * 0.6));
     b.root.rotation.set(-fall * Math.PI / 2, 0, 0);
     b.root.position.set(0, fall * 0.15, -fall * 0.2);

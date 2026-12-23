@@ -7,14 +7,15 @@ import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, rng, angleDiff } from '../core/util.js';
 import { roadAt, roadLength, roadNearest, roadZAt, BOUNDS } from '../world/campus.js';
 import { Humanoid, npcLook } from './humanoid.js';
+import { FONT } from '../world/textures.js';
 
 let vmatC = null, wheelC = null;
-const vmatF = () => vmatC || (vmatC = litMat({ vertexColors: true }, { roughness: 0.38, metalness: 0.25 }));
+export const vmatF = () => vmatC || (vmatC = litMat({ vertexColors: true }, { roughness: 0.38, metalness: 0.25 }));
 // feet height that puts a rider of height H on the seat
 const rideY = (spec, H) => spec.seatY + 0.06 - 0.52 * H;
 const wheelF = () => wheelC || (wheelC = litMat({ color: 0x1b1b1d }, { roughness: 0.85 }));
 
-function colored(geo, color) {
+export function colored(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
   const c = new THREE.Color(color);
@@ -24,13 +25,13 @@ function colored(geo, color) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-function bx(list, color, sx, sy, sz, x, y, z, rx = 0) {
+export function bx(list, color, sx, sy, sz, x, y, z, rx = 0) {
   const g = new THREE.BoxGeometry(sx, sy, sz);
   if (rx) g.rotateX(rx);
   g.translate(x, y, z);
   list.push(colored(g, color));
 }
-function cyl(list, color, r, h, x, y, z, axis = 'x', seg = 10) {
+export function cyl(list, color, r, h, x, y, z, axis = 'x', seg = 10) {
   const g = new THREE.CylinderGeometry(r, r, h, seg);
   if (axis === 'x') g.rotateZ(Math.PI / 2);
   if (axis === 'z') g.rotateX(Math.PI / 2);
@@ -43,7 +44,11 @@ const SPECS = {
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
   pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false, car: true },
   van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', lean: false, car: true },
-  redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true }
+  redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
+  // what the police and the army come in (game/force.js)
+  police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false, car: true },
+  jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', lean: false, car: true },
+  army: { name: 'รถบรรทุกทหาร', max: 19, accel: 4.4, brake: 11, rev: 4, wheelbase: 3.7, steer: 0.6, r: 1.1, len: 2.2, seatY: 1.35, eye: 0.7, camDist: 9, wheelR: 0.5, engine: 'car', lean: false, car: true }
 };
 
 // The seat, and where one stands to get in or on (x: left of the vehicle, z: ahead).
@@ -51,6 +56,9 @@ const SPECS = {
 for (const [k, o] of Object.entries({
   bike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, redbike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, bicycle: { seat: [0, -0.15], stand: [0.55, -0.05], mountT: 0.75 },
   pickup: { seat: [-0.4, 0.45], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
+  police: { seat: [-0.4, 0.45], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
+  jeep: { seat: [-0.42, 0.2], stand: [1.45, 0.1], mountT: 1.15, door: { x: 0.93, y: 0.62, z: 0.95, h: 1.1, w: 0.98 } },
+  army: { seat: [-0.45, 2.1], stand: [1.6, 2.0], mountT: 1.3, door: { x: 1.07, y: 0.95, z: 2.65, h: 1.35, w: 1.0 } },
   van: { seat: [-0.4, 1.35], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -125,6 +133,23 @@ function buildModel(kind, color) {
     for (const m of [-1, 1]) { bx(P, '#ffffd8', 0.36, 0.2, 0.05, m * 0.68, 0.94, 2.46); bx(P, '#b01818', 0.16, 0.42, 0.05, m * 0.82, 1.1, -2.56); bx(P, '#2a2c30', 0.16, 0.22, 0.1, m * 1.02, 1.5, 1.85); }
     bx(P, '#f4f4f0', 0.5, 0.13, 0.03, 0, 0.62, 2.54);
     for (const m of [-1, 1]) for (const z of [1.6, -1.6]) addWheel(m * 0.84, 0.36, z, 0.36, 0.26);
+  } else if (kind === 'jeep') { // a boxy four by four with a canvas roof
+    const dk = '#2c3122', g2 = '#3c4430';
+    bx(P, color, 1.86, 0.5, 4.1, 0, 0.92, 0); bx(P, color, 1.8, 0.2, 1.35, 0, 1.24, 1.32); bx(P, dk, 1.9, 0.12, 4.2, 0, 0.66, 0);
+    bx(P, g2, 1.74, 0.78, 2.5, 0, 1.56, -0.72); bx(P, '#1b2420', 1.78, 0.44, 0.92, 0, 1.56, 0.02); bx(P, '#1b2420', 1.6, 0.5, 0.05, 0, 1.52, 0.6, -0.2); bx(P, g2, 1.78, 0.07, 2.56, 0, 1.97, -0.72);
+    for (const z of [-1.9, -1.2, -0.5]) bx(P, dk, 1.8, 0.035, 0.05, 0, 2.02, z);
+    bx(P, dk, 1.3, 0.34, 0.05, 0, 1.0, 2.06); for (let i = 0; i < 6; i++) bx(P, color, 0.05, 0.3, 0.06, -0.45 + i * 0.18, 1.0, 2.07);
+    for (const m of [-1, 1]) { cyl(P, '#fff6cf', 0.11, 0.06, m * 0.74, 1.05, 2.06, 'z', 12); bx(P, '#8a1414', 0.12, 0.16, 0.05, m * 0.8, 1.02, -2.07); bx(P, dk, 0.24, 0.1, 1.0, m * 0.92, 1.2, 1.4); bx(P, dk, 0.24, 0.1, 1.0, m * 0.92, 1.2, -1.35); bx(P, dk, 0.05, 0.16, 0.2, m * 0.98, 1.4, 0.72); }
+    bx(P, dk, 1.9, 0.18, 0.16, 0, 0.62, 2.16); bx(P, dk, 1.9, 0.18, 0.12, 0, 0.62, -2.12); cyl(P, '#17181a', 0.42, 0.2, 0.3, 1.25, -2.18, 'z', 16); cyl(P, color, 0.18, 0.22, 0.3, 1.25, -2.18, 'z', 10);
+    bx(P, '#1c1e18', 0.02, 1.3, 0.02, -0.8, 2.3, -1.9);
+    for (const m of [-1, 1]) for (const z of [1.38, -1.34]) addWheel(m * 0.84, 0.44, z, 0.44, 0.28);
+  } else if (kind === 'army') { // a lorry with a canvas cover over the back
+    const dk = '#2a2f21', cv = '#59613f';
+    bx(P, dk, 1.0, 0.24, 6.6, 0, 0.86, -0.1); bx(P, color, 2.08, 1.0, 1.7, 0, 1.6, 2.1); bx(P, color, 2.0, 0.66, 1.5, 0, 2.36, 2.02); bx(P, color, 1.9, 0.08, 1.5, 0, 2.72, 2.0);
+    bx(P, '#1b2420', 1.8, 0.56, 0.05, 0, 2.36, 2.8, -0.06); bx(P, '#1b2420', 2.03, 0.46, 0.9, 0, 2.38, 2.05); bx(P, color, 1.7, 0.72, 0.34, 0, 1.42, 3.05); bx(P, dk, 1.3, 0.46, 0.04, 0, 1.42, 3.24); for (let i = 0; i < 7; i++) bx(P, color, 0.05, 0.42, 0.05, -0.54 + i * 0.18, 1.42, 3.25);
+    bx(P, dk, 2.16, 0.24, 0.2, 0, 0.86, 3.3); for (const m of [-1, 1]) { cyl(P, '#fff6cf', 0.12, 0.05, m * 0.84, 1.3, 3.22, 'z', 12); bx(P, '#8a1414', 0.16, 0.14, 0.05, m * 0.9, 1.05, -3.44); bx(P, dk, 0.06, 0.34, 0.18, m * 1.14, 2.2, 2.75); }
+    bx(P, color, 2.16, 0.5, 4.5, 0, 1.38, -1.14); bx(P, cv, 2.14, 1.16, 4.44, 0, 2.18, -1.14); bx(P, cv, 1.8, 0.16, 4.4, 0, 2.82, -1.14); for (const z of [-3.2, -2.2, -1.2, -0.2, 0.9]) bx(P, '#4b5335', 2.18, 1.2, 0.06, 0, 2.18, z); bx(P, '#14160f', 1.7, 1.1, 0.04, 0, 2.12, -3.37);
+    for (const m of [-1, 1]) for (const z of [2.05, -1.55, -2.7]) addWheel(m * 0.92, 0.5, z, 0.5, 0.32);
   } else if (kind === 'bicycle') {
     bx(P, color, 0.05, 0.05, 0.85, 0, 0.62, 0.02, 0.0);
     bx(P, color, 0.05, 0.55, 0.05, 0, 0.55, -0.22, 0.25);
@@ -149,6 +174,11 @@ function buildModel(kind, color) {
     bx(P, '#aa1111', 0.2, 0.25, 0.05, 0.75, 1.0, -2.47);
     bx(P, '#aa1111', 0.2, 0.25, 0.05, -0.75, 1.0, -2.47);
     for (const s of [-1, 1]) for (const z of [1.55, -1.55]) addWheel(s * 0.82, 0.38, z, 0.38, 0.28);
+    if (kind === 'police') { // dark red along the sides, a cover on the back, the bar for the lights
+      bx(P, '#6d1220', 1.83, 0.22, 4.92, 0, 0.62, 0); bx(P, '#6d1220', 1.735, 0.1, 1.3, 0, 1.055, 1.82);
+      bx(P, color, 1.78, 0.62, 2.35, 0, 1.38, -1.28); bx(P, '#1d2a3a', 1.8, 0.3, 1.8, 0, 1.44, -1.3); bx(P, color, 1.74, 0.07, 2.4, 0, 1.71, -1.28);
+      bx(P, '#17181b', 1.7, 0.34, 0.12, 0, 0.72, 2.55); bx(P, '#17181b', 1.36, 0.05, 0.3, 0, 1.77, 0.55); bx(P, '#17181b', 0.02, 0.9, 0.02, 0.7, 2.1, -0.4);
+    }
   }
   const body = new THREE.Mesh(mergeGeometries(P), vmatF());
   body.castShadow = true;
@@ -159,6 +189,38 @@ function buildModel(kind, color) {
   full.visible = false;
   g.add(full);
   return { group: g, wheels, body, full };
+}
+
+// Words on the doors, and the flashing lights of a police car.
+let signs = {};
+function sign(text, color) {
+  const key = text + color;
+  if (signs[key]) return signs[key];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const x = c.getContext('2d'); x.font = `800 50px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; x.fillText(text, 128, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return signs[key] = litMat({ map: t, transparent: true, alphaTest: 0.35 });
+}
+export function letter(v, text, color, spots) {
+  const l = spots.map(([w, x, y, z, ry, rx = 0]) => { const g = new THREE.PlaneGeometry(w, w / 4); if (rx) g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); return g; });
+  v.group.add(new THREE.Mesh(mergeGeometries(l), sign(text, color)));
+}
+export function lightBar(v, y, z) {
+  v.beacons = ['#ff2a2a', '#2f6bff'].map((c, i) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.13, 0.22), new THREE.MeshBasicMaterial({ color: c })), glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: glowTex(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    m.position.set((i ? -1 : 1) * 0.36, y, z); glow.position.copy(m.position); glow.position.y += 0.1; glow.visible = false;
+    v.group.add(m, glow);
+    return { m, glow, on: new THREE.Color(c), off: new THREE.Color(c).multiplyScalar(0.22) };
+  });
+}
+let glowT = null;
+export function glowTex() {
+  if (glowT) return glowT;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return glowT = new THREE.CanvasTexture(c);
 }
 
 export class Vehicle {
@@ -215,6 +277,7 @@ export class Vehicles {
     this.R = rng(99);
   }
   add(v) { this.list.push(v); this.scene.add(v.group); this.sync(v, 0); return v; }
+  remove(v) { const i = this.list.indexOf(v); if (i >= 0) { this.list.splice(i, 1); this.scene.remove(v.group); } }
 
   spawnAll() {
     const R = this.R;
@@ -250,7 +313,7 @@ export class Vehicles {
     this.spawnNakob();
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
-      if (!v || v.ai) return null;
+      if (!v || v.ai || v.route) return null;
       return [{ x: v.pos.x, y: v.pos.y, z: v.pos.z, r: 2.6, any: true, label: 'ขึ้น' + v.spec.name, run: () => this.enter(G.player, v) }];
     });
   }
@@ -316,6 +379,7 @@ export class Vehicles {
 
   tryEnter(player) {
     const v = this.nearest(player.pos.x, player.pos.z, 2.8);
+    if (v && v.route) return; // (still driving up)
     if (v && !v.ai) this.enter(player, v);
     else if (v && v.locked && Math.abs(v.speed) < 1) G.hud.subtitle('น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ', 3);
     else if (v && v.ai && Math.abs(v.speed) < 1) this.enter(player, v, true);
@@ -331,7 +395,7 @@ export class Vehicles {
       G.conduct.report('steal', v.pos, { victim: n });
       G.hud.subtitle('ชาวบ้าน', 'เฮ้ย! รถพี่นะนั่น!', 2.5);
     }
-    if (!v.borrowed && (v.owner === 'student' || (!v.owner && v.parked)) && G.conduct.report('borrow', v.pos, { vehicle: v })) v.borrowed = true;
+    if (!v.borrowed && !v.force && (v.owner === 'student' || (!v.owner && v.parked)) && G.conduct.report('borrow', v.pos, { vehicle: v })) v.borrowed = true;
     // walk up to it, then on or in: the view follows the body (mountStep)
     const [x, z] = v.toWorld(side * v.spec.stand[0], v.spec.stand[1]), far = Math.hypot(x - player.pos.x, z - player.pos.z), walk = far < 0.15 ? 0 : Math.min(0.75, far / 3);
     player.mount = { v, side, t: 0, walk, dur: v.spec.mountT, sp: walk ? far / walk : 0, x, z, from: player.pos.clone(), h0: player.heading };
@@ -503,6 +567,7 @@ export class Vehicles {
     for (const v of this.list) {
       if (v.driver === player) this.drive(v, dt);
       else if (v.ai) this.traffic(v, dt);
+      else if (v.route) G.force.steer(v, dt);
       else {
         v.speed = damp(v.speed, 0, 3, dt); if (Math.abs(v.speed) > 0.05) this.move(v, dt, false);
         // taken and left somewhere: back on the road once the player has gone away
@@ -593,7 +658,7 @@ export class Vehicles {
         if (d < m && d > 1e-4) {
           const push = (m - d) * 0.5;
           v.pos.x += dx / d * push; v.pos.z += dz / d * push;
-          if (!o.driver && !o.ai) { o.pos.x -= dx / d * push; o.pos.z -= dz / d * push; o.speed = v.speed * 0.3; o.heading += (Math.random() - 0.5) * 0.2; }
+          if (!o.driver && !o.ai && !o.route) { o.pos.x -= dx / d * push; o.pos.z -= dz / d * push; o.speed = v.speed * 0.3; o.heading += (Math.random() - 0.5) * 0.2; }
           // into somebody's motorbike: they come off it
           if (isPlayer && o.ai && o.rider && !o.spec.car) {
             const [ox2, oz2] = o.forward(), rx = fx * v.speed - ox2 * o.speed, rz = fz * v.speed - oz2 * o.speed, hitV = -(rx * dx + rz * dz) / d;
@@ -607,7 +672,7 @@ export class Vehicles {
       }
     }
     // people
-    if (G.npcs && Math.abs(v.speed) > 2.5) G.npcs.hitAt(v.pos.x + fx * L, v.pos.z + fz * L, S.r + 0.2, fx * v.speed, fz * v.speed, Math.abs(v.speed), isPlayer);
+    if (G.npcs && !v.route && Math.abs(v.speed) > 2.5) G.npcs.hitAt(v.pos.x + fx * L, v.pos.z + fz * L, S.r + 0.2, fx * v.speed, fz * v.speed, Math.abs(v.speed), isPlayer);
     // ground following
     const g = P.groundAt(v.pos.x, v.pos.z, v.pos.y + 0.4);
     if (g >= v.pos.y - 0.05) { v.pos.y = damp(v.pos.y, g, 25, dt); v.vy = 0; }
@@ -658,7 +723,7 @@ export class Vehicles {
     };
     const pp = player.vehicle ? player.vehicle.pos : player.pos;
     checkObs(pp.x, pp.z, 1.8);
-    for (const o of this.list) if (o !== v && (o.ai || o.driver)) checkObs(o.pos.x, o.pos.z, 1.6);
+    for (const o of this.list) if (o !== v && (o.ai || o.driver || o.route)) checkObs(o.pos.x, o.pos.z, 1.6);
     for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - v.pos.x) < 15 && Math.abs(n.pos.z - v.pos.z) < 15) checkObs(n.pos.x, n.pos.z, 1.4);
     if (want < 1 && ai.cruise > 0) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 1.5) { ai.waitT = -4; G.audio.horn(v.spec.car ? 'car' : 'bike'); } }
     v.speed = damp(v.speed, want, want < v.speed ? 3 : 1.2, dt);

@@ -4,6 +4,12 @@ import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { saveGame } from './state.js';
 
+// Letting go after a long press is not a tap on whatever has come under the finger by then.
+function letGo() {
+  const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); }, done = () => setTimeout(() => removeEventListener('click', eat, true), 60);
+  addEventListener('click', eat, true);
+  addEventListener('pointerup', done, { once: true }); addEventListener('pointercancel', done, { once: true });
+}
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const WAIT = 260;  // seconds from the call until a friend gives up waiting
 const STAY = 40;   // seconds they stay once the player has come
@@ -21,7 +27,21 @@ export class Friends {
     G.audio.phone();
     G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
   }
-  get list() { return G.state.ig.map((id) => G.npcs.get(id)).filter(Boolean); }
+  fav(n) { return G.state.igFav.includes(n.id); }
+  // the favourites first, the one added last at the top
+  get list() { const s = G.state, top = s.igFav.filter((id) => s.ig.includes(id)); return [...top, ...s.ig.filter((id) => !top.includes(id))].map((id) => G.npcs.get(id)).filter(Boolean); }
+  setFav(n, on) {
+    G.state.igFav = G.state.igFav.filter((id) => id !== n.id);
+    if (on) G.state.igFav.unshift(n.id);
+    saveGame(G.state);
+  }
+  remove(n) {
+    G.state.ig = G.state.ig.filter((id) => id !== n.id);
+    this.setFav(n, false);
+    if (n.meet) { if (G.hud.waypoint && Math.hypot(G.hud.waypoint.x - n.meet.x, G.hud.waypoint.z - n.meet.z) < 2) G.hud.waypoint = null; this.drop(n); }
+    if (this.track && this.track.n === n) this.track = null;
+    if (n === G.npcs.follower) G.npcs.unfollow();
+  }
   sub(n) { return n.def.cls != null ? n.title : 'นักเรียน ม.ป.'; }
 
   // ---- how they are just now
@@ -118,19 +138,47 @@ export class Friends {
   // ---- the app
   avatar(n, big = false) { return `<span class="ig-av${big ? ' big' : ''}"><i style="background:${hue(n)}">${initial(n.name)}</i></span>`; }
   // `ui`: { body, setItems(list), close } from the phone (menus.js)
+  // Tap a name to ring them up; hold it down (or right click, or →) for what else can be done.
   page(ui) {
     const { body } = ui, all = this.list;
-    body.innerHTML = `<div class="ig-head"><b>ไอจี</b><small>${all.length} คน</small></div>`;
+    body.innerHTML = `<div class="ig-head"><b>ไอจี</b><small>${all.length ? 'แตะ = โทร · กดค้าง = ตัวเลือก' : '0 คน'}</small></div>`;
     const l = el('div', 'plist');
     const rows = all.map((n) => {
-      const [dot, text] = this.status(n), e = el('div', 'pitem ig-row', `${this.avatar(n)}<span class="who"><b>${n.name}</b><small>${this.sub(n)} · ${dot} ${text}</small></span><span class="call">📞</span>`);
-      e.onclick = () => this.call(n, ui);
+      const [dot, text] = this.status(n), e = el('div', 'pitem ig-row', `${this.avatar(n)}<span class="who"><b>${this.fav(n) ? '<i class="fav">⭐</i> ' : ''}${n.name}</b><small>${this.sub(n)} · ${dot} ${text}</small></span><span class="call">📞</span>`);
+      const more = e.more = () => this.options(n, ui, e, rows);
+      let hold = 0, x = 0, y = 0, was = false;
+      const stop = () => { clearTimeout(hold); e.classList.remove('press'); };
+      e.addEventListener('pointerdown', (ev) => { was = false; if (ev.button) return; x = ev.clientX; y = ev.clientY; stop(); e.classList.add('press'); hold = setTimeout(() => { was = true; stop(); if (e.isConnected) { letGo(); if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} more(); } }, 430); });
+      e.addEventListener('pointermove', (ev) => { if (Math.hypot(ev.clientX - x, ev.clientY - y) > 10) stop(); });
+      for (const t of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(t, stop);
+      e.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (!was) { was = true; stop(); if (ev.pointerType === 'touch') letGo(); more(); } });
+      e.onclick = () => { if (was) { was = false; return; } this.call(n, ui); };
       l.appendChild(e);
       return e;
     });
     if (!rows.length) l.appendChild(el('div', 'pitem', 'ยังไม่มีเพื่อนในไอจี<br><small>ไปคุยกับเพื่อนนักเรียน แล้วเลือก <b>ขอไอจี</b> ชื่อเขาจะมาอยู่ตรงนี้</small>'));
     body.appendChild(l);
     ui.setItems(rows, 'ig');
+  }
+  // under the name that was held down: favourite, delete
+  options(n, ui, row, rows) {
+    G.audio.select();
+    const old = ui.body.querySelector('.ig-more'), same = old && old.previousSibling === row;
+    if (old) old.remove();
+    ui.body.querySelectorAll('.ig-row.open').forEach((e) => e.classList.remove('open'));
+    if (same) { ui.setItems(rows, 'ig', rows.indexOf(row)); return; }
+    const m = el('div', 'ig-more'), on = this.fav(n), f = el('div', 'pitem', on ? '☆ เอาออกจากรายการโปรด' : '⭐ รายการโปรด'), d = el('div', 'pitem del', '🗑️ ลบเพื่อน');
+    f.onclick = () => { G.audio.success(); this.setFav(n, !on); this.page(ui); if (!on) ui.body.scrollTop = 0; };
+    let sure = false;
+    d.onclick = () => {
+      if (!sure) { sure = true; G.audio.click(); d.innerHTML = `กดอีกครั้งเพื่อลบ <b>${n.name}</b>`; d.classList.add('sure'); return; }
+      G.audio.back(); this.remove(n); saveGame(G.state); this.page(ui);
+      G.hud.notify(`ลบ <b>${n.name}</b> ออกจากไอจีแล้ว`, '', 2.5);
+    };
+    m.append(f, d);
+    row.classList.add('open'); row.after(m);
+    m.scrollIntoView({ block: 'nearest' });
+    ui.setItems([f, d], 'ig-more');
   }
   call(n, ui) {
     const { body } = ui;
