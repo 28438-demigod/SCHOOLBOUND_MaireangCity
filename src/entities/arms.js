@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMat } from '../world/builder.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { FONT, texFromCanvas } from '../world/textures.js';
 
 let mat = null;
 const material = () => mat || (mat = litMat({ vertexColors: true }, { roughness: 0.6, metalness: 0.1 }));
@@ -92,6 +94,13 @@ Object.assign(PARTS, {
     p.push(box('#2a2d34', x, y, 0, 0.026, 0.022, 0.284));
     return p;
   },
+  // on the back: a black bag (the mark on it: see armMesh)
+  pack: () => {
+    const soft = (color, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w, h, d, 3, r); g.translate(x, y, z); return paint(g, color); };
+    const p = [soft('#17181c', 0, 0, 0, 0.3, 0.42, 0.13, 0.05), soft('#1f2127', 0, -0.09, 0.062, 0.25, 0.2, 0.05, 0.022), box('#c22a34', 0, 0.012, 0.085, 0.2, 0.006, 0.004), box('#e8e8e4', 0.092, 0.002, 0.088, 0.008, 0.03, 0.004), soft('#0f1013', 0, 0.215, -0.02, 0.09, 0.035, 0.014, 0.006), box('#c22a34', 0, 0.187, 0.03, 0.17, 0.005, 0.004)];
+    p.push(tube('#3f8fd0', -0.17, 0.0, 0.031, 0.031, 12).translate(0.163, 0, 0.0), tube('#f2f2ee', 0.0, 0.032, 0.019, 0.017, 10).translate(0.163, 0, 0.0), box('#0f1013', 0.158, -0.14, 0, 0.05, 0.09, 0.075)); // a bottle in the side pocket
+    return p;
+  },
   sticks: () => [rod('#d9b27a', -0.1, 0.28, 0.0065, 0.005, -0.008), rod('#d9b27a', -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)],
   guitar: () => {
     const p = [];
@@ -110,10 +119,22 @@ Object.assign(PARTS, {
   },
   speaker: () => [box('#20242c', 0, 0, 0, 0.2, 0.1, 0.075), box('#c8202a', 0, 0, 0, 0.206, 0.018, 0.08), ...[-0.055, 0.055].flatMap((x) => { const ring = (color, r, z) => { const g = new THREE.CylinderGeometry(r, r, 0.006, 16); g.rotateX(Math.PI / 2); g.translate(x, 0, z); return paint(g, color); }; return [ring('#8f959e', 0.036, 0.04), ring('#0f1013', 0.03, 0.043)]; }), box('#0f1013', 0, 0.062, 0, 0.14, 0.012, 0.02)]
 });
+// นิกเก้, which is not that other make: the name, and a tick the wrong way up
+let nikke = null;
+function nikkeMark() {
+  if (nikke) return nikke;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+  const x = c.getContext('2d'); x.fillStyle = '#f4f4f0'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.font = `italic 800 92px ${FONT}`; x.fillText('นิกเก้', 128, 100);
+  x.beginPath(); x.moveTo(34, 122); x.quadraticCurveTo(48, 104, 74, 112); x.quadraticCurveTo(140, 128, 232, 152); x.quadraticCurveTo(120, 146, 72, 134); x.quadraticCurveTo(50, 128, 34, 122); x.fill();
+  nikke = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.131), litMat({ map: texFromCanvas(c, { repeat: false }), transparent: true, alphaTest: 0.35 }, { roughness: 0.6 }));
+  return nikke;
+}
 const geos = {};
 export function armMesh(kind) {
   const m = new THREE.Mesh(geos[kind] || (geos[kind] = mergeGeometries(PARTS[kind]())), material());
   m.castShadow = true;
+  if (kind === 'pack') { const k = nikkeMark(), l = new THREE.Mesh(k.geometry, k.material); l.position.set(0, -0.09, 0.0885); m.add(l); }
   if (kind === 'sling') { // the rubber bands and the pouch: stretched back with `pull` (metres)
     const g = mergeGeometries([box('#d8a23a', 0.037, 0.5, 0.108, 0.005, 1, 0.007, {}), box('#d8a23a', -0.037, 0.5, 0.108, 0.005, 1, 0.007, {})]), pouch = new THREE.Mesh(mergeGeometries([box('#3a2417', 0, 0, 0.108, 0.075, 0.01, 0.028)]), material());
     const bands = new THREE.Mesh(g, material());

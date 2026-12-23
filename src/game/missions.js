@@ -443,7 +443,7 @@ async function tutorial(c) {
   await c.talk([
     ['ครูตา', 'ดูตารางเรียนกับภารกิจได้ในโทรศัพท์นะ' + (G.touch ? ' (ปุ่ม 📱)' : ' (กด T)')],
     ['ครูตา', 'นั่งที่โต๊ะแล้วกด E ตอนคาบเรียนเพื่อเข้าเรียน ได้คะแนนเก็บด้วย'],
-    ['ครูตา', 'พักเที่ยงไปกินข้าวที่โรงอาหารนะ ข้าวแกงปักษ์ใต้หรอยจังหู'],
+    ['ครูตา', 'พักเที่ยงไปกินข้าวที่โรงอาหารนะ ข้าวมันไก่พี่เต้ยหรอยจังหู'],
     ['ครูตา', 'ว่าง ๆ ก็เดินเล่นได้ตามสบาย จุดสีเหลืองบนแผนที่คือคนที่มีเรื่องให้ช่วย']
   ]);
   G.activities.attended.add(G.clock.day + ':' + G.clock.phase().id);
@@ -460,20 +460,19 @@ async function lunchMission(c) {
   await c.talk([
     [friend.name, 'หิวจังหู! ตังค์หมดพอดีเลย เลี้ยงข้าวหน่อยได้ม้าย?'],
     [G.state.name, 'ได้เลย วันนี้เลี้ยงเอง'],
-    [friend.name, 'ขอข้าวแกงไตปลาจานนึง กับชาเย็นนะ หรอยนัก!']
+    [friend.name, 'ขอข้าวมันไก่พี่เต้ยจานนึง กับชาเย็นลุงเล็กนะ หรอยนัก!']
   ]);
   c.control(true);
-  const stalls = G.world.rooms.get('canteen').stalls;
-  const st0 = stalls[0], st4 = stalls[4];
-  c.obj('ซื้อ <b>ข้าวแกงไตปลา</b> ที่ร้านข้าวแกงปักษ์ใต้');
+  const sells = (what) => G.world.rooms.get('canteen').stalls.find((st) => st.items.some((it) => it[0] === what)), st0 = sells('ข้าวมันไก่'), st4 = sells('ชาเย็น');
+  c.obj('ซื้อ <b>ข้าวมันไก่</b> ที่ร้านข้าวมันไก่พี่เต้ย');
   c.target(st0.front[0], st0.front[1], st0.front[2]);
   const follow = c.every(() => {
     if (friend.state === 'walk' || friend.state === 'wait') return;
     if (friend.pos.distanceTo(p.pos) > 3.5) G.npcs.walkTo(friend, p.pos.x - Math.sin(p.heading) * 1.2, p.pos.y, p.pos.z - Math.cos(p.heading) * 1.2);
   });
-  await c.event('bought', (name) => name === 'ข้าวแกงไตปลา');
+  await c.event('bought', (name) => name === 'ข้าวมันไก่');
   G.activities.food = null; // carried for the friend
-  c.obj('ซื้อ <b>ชาเย็น</b> ที่ร้านน้ำปั่น-น้ำหวาน');
+  c.obj('ซื้อ <b>ชาเย็น</b> ที่ร้านน้ำชาลุงเล็ก');
   c.target(st4.front[0], st4.front[1], st4.front[2]);
   await c.event('bought', (name) => name === 'ชาเย็น');
   G.activities.food = null;

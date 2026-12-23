@@ -896,13 +896,13 @@ export function hall(B, spec) {
   return rec;
 }
 
+// The four stalls (user). slot: where in the row of six along the wall; the two places next
+// to กอล์ฟ's table have dining tables instead (pupilTables).
 const STALLS = [
-  { name: 'ข้าวแกงปักษ์ใต้', color: 'orange', items: [['ข้าวแกงไตปลา', 30], ['ข้าวผัดกะเพรา', 35], ['ข้าวมันไก่', 35], ['แกงเหลือง', 30]] },
-  { name: 'ขนมจีนน้ำยา', color: 'red', items: [['ขนมจีนน้ำยาปู', 30], ['ขนมจีนแกงเขียวหวาน', 30], ['ผักเหนาะ', 0]] },
-  { name: 'ก๋วยเตี๋ยว', color: 'blue', items: [['ก๋วยเตี๋ยวน้ำใส', 30], ['ก๋วยเตี๋ยวต้มยำ', 35], ['เกาเหลา', 35]] },
-  { name: 'ไก่ทอด-ข้าวเหนียว', color: 'yellow', items: [['ไก่ทอด', 20], ['ข้าวเหนียว', 5], ['ลูกชิ้นทอด', 15]] },
-  { name: 'น้ำปั่น-น้ำหวาน', color: 'pink', items: [['ชาเย็น', 20], ['น้ำแดงโซดา', 15], ['โกโก้ปั่น', 25], ['น้ำเปล่า', 7]] },
-  { name: 'ข้าวพี่น้อย', color: 'turquoise', items: [['ข้าวราดแกง 2 อย่าง', 35], ['ข้าวไข่เจียวหมูสับ', 30], ['ข้าวหมูกระเทียม', 35], ['ข้าวผัดหมู', 35]] }
+  { slot: 2, name: 'ก๋วยเตี๋ยวป้าจอย', color: 'pink', show: 'noodle', items: [['ก๋วยเตี๋ยวน้ำใส', 30], ['ก๋วยเตี๋ยวต้มยำ', 35], ['เกาเหลา', 35]] },
+  { slot: 3, name: 'ข้าวมันไก่พี่เต้ย', color: 'yellow', show: 'chicken', items: [['ข้าวมันไก่', 35], ['ข้าวมันไก่ทอด', 35], ['ข้าวมันไก่ผสม', 40], ['ไก่สับจานเล็ก', 25]] },
+  { slot: 4, name: 'น้ำชาลุงเล็ก', color: 'orange', show: 'tea', items: [['ชาเย็น', 20], ['ชาดำเย็น', 15], ['ชาร้อน', 15], ['โกโก้เย็น', 25], ['น้ำเปล่า', 7]] },
+  { slot: 5, name: 'ข้าวพี่น้อย', color: 'turquoise', items: [['ข้าวราดแกง 2 อย่าง', 35], ['ข้าวไข่เจียวหมูสับ', 30], ['ข้าวหมูกระเทียม', 35], ['ข้าวผัดหมู', 35]] }
 ];
 export { STALLS };
 
@@ -910,14 +910,14 @@ function furnishCanteen(B, rec, w, d, P) {
   // stalls along the back long side (local +x side when d > w is the long axis)
   const alongX = w >= d;
   const L = alongX ? w : d;
-  const n = STALLS.length;
+  const n = 6;
   rec.stalls = [];
-  for (let i = 0; i < n; i++) {
-    const t = (i / (n - 1) - 0.5) * (alongX ? L - 8 : L - 13); // (a long hall keeps its two far corners for a last table and the co-op)
+  for (let i = 0; i < STALLS.length; i++) {
+    const t = (STALLS[i].slot / (n - 1) - 0.5) * (alongX ? L - 8 : L - 13); // (a long hall keeps its two far corners for a last table and the co-op)
     let x, z, rot;
     if (alongX) { x = t; z = d / 2 - 2.6; rot = Math.PI; }
     else { x = -w / 2 + 2.6; z = t; rot = Math.PI / 2; }
-    stall(B, x, P, z, rot, STALLS[i].name, STALLS[i].items.filter((it) => it[1] > 0), STALLS[i].color);
+    stall(B, x, P, z, rot, STALLS[i].name, STALLS[i].items, STALLS[i].color, STALLS[i].show);
     const front = alongX ? B.toWorld(x, P, z - 1.3) : B.toWorld(x + 1.3, P, z);
     const vendor = alongX ? B.toWorld(x, P, z + 0.75) : B.toWorld(x - 0.75, P, z);
     rec.stalls.push({ ...STALLS[i], front, vendor, h: (alongX ? Math.PI : Math.PI / 2) + B.frame.rot });
@@ -947,7 +947,8 @@ function furnishCanteen(B, rec, w, d, P) {
   // over the open front as well, where the road goes by
   if (!alongX) B.plane(signMat('โรงอาหาร ม.ป.', { bg: '#c0392b', fg: '#fff', w: 512, h: 128, border: '#ffd21f' }), w / 2 + 0.25, P + 3.75, 0, 5, 1.1, { rot: Math.PI / 2 });
   sink(B, alongX ? -w / 2 + 2 : w / 2 - 1, P, alongX ? -d / 2 + 1 : d / 2 - 5, alongX ? 0 : -Math.PI / 2, 4);
-  if (!alongX) { golfTable(B, w, d, P); coopCorner(B, rec, w, d, P); }
+  rec.staffSeats = rec.seats.length; // (the teachers sit at these)
+  if (!alongX) { golfTable(B, w, d, P); pupilTables(B, rec, w, d, P); coopCorner(B, rec, w, d, P); }
 }
 
 // กอล์ฟบาร์เบอร์ (user): nothing that looks like a shop. One more dining table in the
@@ -989,6 +990,37 @@ function golfTable(B, w, d, P) {
   });
   // golf: where he stands to cut, behind the bench. cam: over the table, looking back at them
   G.world.spots.barber = { ring: at(tx + 0.35, -d / 2 + 1.4), golf: [...at(tx + 1.24, mz), rot - H], cam: at(tx - 0.24, mz - 0.06), look: at(tx + 0.65, mz - 0.17) };
+}
+
+// Two more dining tables where two stalls were, next to กอล์ฟ's (user): the nearer one is
+// หนาม's, who sits there all day with แพร, ปลื้ม, ฟ่าง and อันดา (cast.js), with a place left
+// for one more; at the other whoever comes to eat.
+function pupilTables(B, rec, w, d, P) {
+  const nav = G.world.nav, H = Math.PI / 2, tx = -3.2, zs = [0, 1].map((i) => (i / 5 - 0.5) * (d - 13)), gap = (zs[0] + zs[1]) / 2, ax = -w / 2 + 4.4;
+  const at = (lx, lz) => nav.addAt(...B.toWorld(lx, P, lz), null, 'hall');
+  // down the aisle, and through between the two tables to the benches by the wall
+  const aisle = [zs[0], gap, zs[1]].map((z) => at(ax, z)), through = at(tx - 1.4, gap), back = zs.map((z) => at(tx - 1.4, z));
+  nav.chain([rec.hallNodes[0], ...aisle, rec.hallNodes[3]]);
+  nav.link(aisle[1], through); nav.link(through, back[0]); nav.link(through, back[1]);
+  const seat = (i, s, k) => ({ ...seatRecord(B, tx + s * 0.65, P, zs[i] + k, -s * H), node: s > 0 ? aisle[i * 2] : back[i] });
+  for (const z of zs) canteenTable(B, tx, P, z, H);
+  for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) rec.seats.push(seat(1, s, k));
+  rec.seats.push(seat(0, 1, 0.58));
+  G.world.rooms.set('namtable', {
+    id: 'namtable', name: 'โต๊ะของหนาม', label: 'โต๊ะของหนาม (ข้างโต๊ะกอล์ฟ โรงอาหาร)', type: 'yard', building: 'canteen', buildingName: 'โรงอาหาร', floor: 0, teacher: null,
+    seats: [seat(0, -1, 0), seat(0, 1, -0.58), seat(0, 1, 0), seat(0, -1, 0.58), seat(0, -1, -0.58)],
+    nodes: { corr: aisle[0], door: aisle[0], center: aisle[0] }, center: B.toWorld(tx + 1.6, P, zs[0])
+  });
+  // what they are having: a plate each, and glasses of tea
+  const top = P + 0.76;
+  for (const [x, k] of [[-0.24, 0], [0.24, -0.58], [-0.24, 0.58], [-0.24, -0.58]]) {
+    const z = zs[0] + k, s = Math.sign(x);
+    B.cylinder(MT.white, tx + x, top + 0.014, z, 0.12, 0.085, 0.028, 16); B.cylinder(MT.creamPlain, tx + x, top + 0.034, z + 0.01, 0.075, 0.09, 0.022, 10);
+    B.box(MT.orange, tx + x - s * 0.02, top + 0.046, z - 0.03, 0.05, 0.016, 0.05); B.box(MT.steel, tx + x + s * 0.02, top + 0.034, z + 0.08, 0.15, 0.006, 0.014);
+  }
+  for (const [x, k, m] of [[-0.05, 0.16, MT.orange], [0.08, -0.36, MT.orange], [-0.1, 0.42, MT.red], [-0.06, -0.4, MT.woodDark], [0.2, 0.1, MT.orange]]) {
+    B.cylinder(MT.glass, tx + x, top + 0.06, zs[0] + k, 0.036, 0.03, 0.12, 10); B.cylinder(m, tx + x, top + 0.045, zs[0] + k, 0.031, 0.028, 0.085, 8);
+  }
 }
 
 // สหกรณ์โรงเรียน in the other far corner: a counter with shelves and a fridge

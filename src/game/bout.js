@@ -62,7 +62,7 @@ export class Bout {
     p.spawn(ax, ay, az, h); p.pitch = -0.06; p.stamina = 100;
     p.gloves = RED; p.setLook(p.look);
     this.take(n, bx, by, bz, h + Math.PI, 'box');
-    n.model.wear({ ...n.def.look, cap: null, strap: null, glove: BLUE });
+    n.model.wear({ ...n.def.look, cap: null, strap: null, packStraps: null, glove: BLUE });
     n.model.arm = null; n.model.bare = true;
     if (d1 && !d1.out && !['chase', 'fall'].includes(d1.state) && d1 !== G.npcs.follower) { const [x, y, z] = this.at(0.2, 1.7); this.take(d1, x, y, z, Math.atan2(r.x - x, r.z - z)); }
     this.gather();

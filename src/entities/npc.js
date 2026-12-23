@@ -6,7 +6,7 @@ import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
 import { Humanoid, dressed, npcLook, SKIN } from './humanoid.js';
 import { dealAgain, pupilLook, pupilOver } from './looks.js';
 import { WEAPONS, GUNS } from './arms.js';
-import { CAST, ATHLETES, NOI, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS } from './cast.js';
+import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS } from './cast.js';
 
 // --------------------------------------------------------------- content --
 const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นน้ำ', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
@@ -186,7 +186,7 @@ export class NPCs {
         npc.lineK = lineEnd[ci] = lineK;
         npc.lunchSeat = Math.floor(R() * 1000);
         npc.lunchStay = R() < 0.65;
-        if (npc.lunchStay) { npc.stallK = eaters++ % nst; npc.stallI = queue[npc.stallK]++; }
+        if (npc.lunchStay) { if (eaters < 4) npc.lunchSeat = world.rooms.get('canteen').staffSeats + eaters; npc.stallK = eaters++ % nst; npc.stallI = queue[npc.stallK]++; }
         npc.breakOut = R() < 0.4;
         if (den) npc.den = ++dens;
         // four more boys join them there at breaks
@@ -210,11 +210,12 @@ export class NPCs {
     ];
     for (const s of staff) this.add(s, R);
     const canteen = world.rooms.get('canteen');
-    const vNames = ['ป้าแกง', 'ป้าขนมจีน', 'พี่ก๋วยเตี๋ยว', 'ป้าไก่ทอด', 'พี่น้ำปั่น', NOI.name];
-    canteen.stalls.forEach((st, i) => {
-      const npc = this.add({ id: 'v' + i, name: vNames[i], type: 'vendor', title: 'ร้าน' + st.name, look: i === 5 ? NOI.look : npcLook({ type: 'vendor', female: i !== 2 && i !== 4 }, R), say: i === 5 ? NOI.say : undefined, stall: i }, R);
-      npc.stall = st;
-    });
+    for (let k = 0; k < 6; k++) { // (six places; the dice are thrown for each as before)
+      const i = canteen.stalls.findIndex((st) => st.slot === k), st = canteen.stalls[i];
+      if (k < 5) npcLook({ type: 'vendor', female: k !== 2 && k !== 4 }, R);
+      if (!st) { R(); R(); continue; }
+      this.add({ id: 'v' + i, type: 'vendor', title: 'ร้าน' + st.name, stall: i, ...VENDORS[i] }, R).stall = st;
+    }
     // ---- villagers walking along the road
     for (let i = 0; i < 4; i++) {
       const npc = this.add({ id: 'vil' + i, name: 'ชาวบ้าน', type: 'villager', title: 'ชาวบ้านไม้เรียง', look: npcLook({ type: 'villager' }, R) }, R);
@@ -416,7 +417,7 @@ export class NPCs {
       if (id === 'assembly') return spot('line', -24, 0.03, lineZ, Math.PI / 2);
       if (n.id === 't5') return { key: 'chair', type: 'seat', seat: sp.coachSeat, node: world.nav.nearest(sp.coachSeat.x, sp.coachSeat.y, sp.coachSeat.z, 2.5), pose: 'sit' }; // his folding chair by the track
       if (n.def.feeds && !ph.period) { const d = sp.dogs; return spot('feed', d.x, d.y, d.z, 0, 'crouch'); }
-      if (id === 'lunch') return seatGoal(room('canteen'), 200 + hi * 4, 'eat');
+      if (id === 'lunch') return seatGoal(room('canteen'), (200 + hi * 4) % room('canteen').staffSeats, 'eat');
       if (n.def.plays) return deskGoal(n.def.room);
       return place();
     }
@@ -434,7 +435,7 @@ export class NPCs {
     if (t === 'office') {
       if (weekend || min < 430 || min > 1000) return hideGoal('home', 'houses');
       if (id === 'assembly' && LINE.includes(n.id)) return spot('line', -24, 0.03, lineZ, Math.PI / 2);
-      if (id === 'lunch' && n.def.lunch) return seatGoal(room('canteen'), 220 + n.castK * 3, 'eat');
+      if (id === 'lunch' && n.def.lunch) return seatGoal(room('canteen'), (220 + n.castK * 3) % room('canteen').staffSeats, 'eat');
       if (n.def.slides) return { key: 'slide', type: 'slide' };
       if (n.def.breaks && !ph.period) return { key: 'wander', type: 'wander', area: 'plaza' };
       if (n.def.route && !(n.def.room && ph.period && (ph.period + clock.dow) % 2 === 0)) return { key: 'patrol', type: 'patrol', route: PATROL_COURT };

@@ -811,6 +811,11 @@ function buildOutdoorNav(world, h) {
   nav.link(mbE, bankPath[0]); nav.link(mbW, bankPath[bankPath.length - 1]);
   nav.link(mbE, id(30, 6)); nav.link(mbE, id(42, 6)); nav.link(mbW, id(-26, 6));
   const ptE = add('petanque', -36.6, 21); nav.link(ptE, mbW);
+  // on the courts themselves: from circle to circle, and through between the benches of the roof strip
+  const pt = (lx, lz) => nav.add(...((q) => [q[0], 0, q[1]])(localToWorld(P.petanque.x, P.petanque.z, P.petanque.rot, lx, lz)), null, 'path');
+  const rings = world.spots.petanque.courts.map((c) => nav.add(c.x, 0, c.z, null, 'path')), pass = [-1, 1].map((sx) => [-1.6, 1.6].map((lz) => pt(sx * 2.4, lz)));
+  for (const s of [0, 1]) { const r = rings.slice(s * 3, s * 3 + 3); nav.chain([...r, r[0]]); for (const a of r) for (const b of pass[s]) nav.link(a, b); nav.link(pass[0][s], pass[1][s]); }
+  nav.link(rings[2], nav.id('courtN')); nav.link(rings[4], nav.id('courtN')); nav.link(rings[5], ptE); nav.link(rings[3], mbW); nav.link(rings[5], mbW);
   // the track round อาคารการงาน, past the motorcycle garage
   const wbN = add('wbN', 90, -36), wbS = add('wbS', 90, 23);
   const east = [[95.5, -30], [95.5, -14], [95.5, 2], [95.5, 16]].map(([x, z], i) => add('wbE' + i, x, z));

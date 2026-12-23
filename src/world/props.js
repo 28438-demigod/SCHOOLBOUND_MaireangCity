@@ -196,15 +196,32 @@ export function bench(B, x, y, z, rot = 0, len = 1.8) {
   B.collider(x, y + 0.24, z, len, 0.48, 0.42, { rot, tag: 'furn' });
 }
 
-export function stall(B, x, y, z, rot, name, items, color = 'red') {
+export function stall(B, x, y, z, rot, name, items, color = 'red', show = null) {
   const m = MT[color] || MT.red;
   part(B, MT.steel, x, z, rot, 0, y + 0.45, 0, 2.6, 0.9, 0.8, { collide: true });
   part(B, m, x, z, rot, 0, y + 0.45, 0.405, 2.6, 0.7, 0.01);
   part(B, MT.steel, x, z, rot, 0, y + 0.93, 0, 2.7, 0.06, 0.9);
-  // pots
-  for (let i = 0; i < 3; i++) {
-    const [dx, dz] = rotXZ(-0.8 + i * 0.8, -0.1, rot);
-    B.cylinder(MT.steel, x + dx, y + 1.08, z + dz, 0.2, 0.18, 0.26, 10);
+  // on the counter: pots; or what they sell there
+  const on = (m, ox, oy, oz, rTop, rBot, h, seg = 10) => { const [dx, dz] = rotXZ(ox, oz, rot); B.cylinder(m, x + dx, y + oy, z + dz, rTop, rBot, h, seg); };
+  for (let i = 0; i < 3; i++) if (!show || (i === 0 && show !== 'tea') || (i === 2 && show === 'noodle')) on(MT.steel, -0.8 + i * 0.8, 1.08, -0.1, 0.2, 0.18, 0.26);
+  if (show === 'chicken') { // a glass case with chickens on hooks, a chopping block
+    part(B, MT.glass, x, z, rot, 0.72, y + 1.22, 0.12, 0.96, 0.52, 0.36); part(B, MT.steel, x, z, rot, 0.72, y + 1.49, 0.12, 1.0, 0.03, 0.4); part(B, MT.steel, x, z, rot, 0.72, y + 1.43, 0.12, 0.92, 0.014, 0.014);
+    for (let i = 0; i < 4; i++) {
+      const [dx, dz] = rotXZ(0.38 + i * 0.225, 0.12, rot), m = i % 2 ? MT.bronze : MT.creamPlain;
+      B.geo(m, new THREE.SphereGeometry(0.075, 10, 8).scale(0.85, 1.35, 0.8), { lx: x + dx, ly: y + 1.24, lz: z + dz, rot }); on(m, 0.38 + i * 0.225, 1.365, 0.12, 0.018, 0.03, 0.1, 7);
+      for (const s of [-1, 1]) on(m, 0.38 + i * 0.225 + s * 0.034, 1.12, 0.12, 0.024, 0.013, 0.11, 7);
+    }
+    on(MT.wood, -0.18, 0.99, 0.02, 0.17, 0.17, 0.07, 16); part(B, MT.steel, x, z, rot, -0.14, y + 1.032, 0.03, 0.2, 0.008, 0.1); part(B, MT.black, x, z, rot, -0.3, y + 1.034, 0.03, 0.11, 0.022, 0.028);
+  } else if (show === 'noodle') { // bowls, a stack of them, chopsticks, jars of chilli and sugar
+    for (let i = 0; i < 4; i++) on(MT.white, -0.3, 1.0 + i * 0.028, 0.12, 0.1, 0.055, 0.05, 14);
+    for (const ox of [0.0, 0.26]) { on(MT.white, ox, 0.995, 0.16, 0.1, 0.055, 0.06, 14); on(MT.bronze, ox, 1.02, 0.16, 0.088, 0.088, 0.012, 14); on(MT.greenDark, ox + 0.02, 1.03, 0.17, 0.025, 0.03, 0.012, 6); }
+    on(MT.red, 0.46, 1.02, 0.2, 0.036, 0.036, 0.12, 10); for (let i = 0; i < 5; i++) on(MT.wood, 0.446 + i * 0.007, 1.12, 0.195 + (i % 2) * 0.014, 0.004, 0.004, 0.2, 4);
+    for (const [ox, m] of [[-0.52, MT.red], [-0.43, MT.white]]) on(m, ox, 1.0, 0.24, 0.036, 0.036, 0.08, 10);
+  } else if (show === 'tea') { // the urn, tins of milk, glasses of iced tea in a row, the cloth strainer
+    on(MT.steel, -0.92, 1.2, -0.06, 0.17, 0.17, 0.48, 16); on(MT.steel, -0.92, 1.47, -0.06, 0.05, 0.17, 0.07, 16); on(MT.black, -0.92, 1.525, -0.06, 0.022, 0.022, 0.04, 8); part(B, MT.bronze, x, z, rot, -0.92, y + 1.05, 0.15, 0.03, 0.03, 0.09);
+    for (let i = 0; i < 3; i++) { on(i === 1 ? MT.white : MT.blue, -0.5 + i * 0.1, 1.02, -0.22, 0.042, 0.042, 0.11, 12); on(MT.steel, -0.5 + i * 0.1, 1.078, -0.22, 0.042, 0.042, 0.006, 12); }
+    for (let i = 0; i < 6; i++) { const m = [MT.orange, MT.orange, MT.woodDark, MT.orange, MT.plumPack, MT.woodDark][i]; on(MT.glass, 0.02 + i * 0.19, 1.045, 0.2, 0.05, 0.038, 0.17, 12); on(m, 0.02 + i * 0.19, 1.03, 0.2, 0.043, 0.034, 0.125, 10); }
+    on(MT.steel, 0.45, 1.05, -0.16, 0.1, 0.085, 0.18, 14); on(MT.paper, 0.45, 1.17, -0.16, 0.085, 0.085, 0.05, 12); on(MT.steel, 0.78, 1.04, -0.16, 0.075, 0.085, 0.15, 14); on(MT.steel, 0.9, 1.07, -0.16, 0.012, 0.018, 0.08, 6);
   }
   // back counter + sign
   part(B, MT.steel, x, z, rot, 0, y + 0.45, -1.4, 2.6, 0.9, 0.6, { collide: true });

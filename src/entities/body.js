@@ -675,6 +675,10 @@ export function buildBody(o, hi = true) {
     const t = i / C(32, 16) * 2 * Math.PI, y = 0.695 + 0.132 * Math.sin(t) + (j - 0.5) * 0.024, q = trunk(y, (knit ? 0.006 : 0.0045)), [x, z] = section(q, t);
     return [x, y, z];
   }, { out: null, color: o.strap, weight: 'spine', tile: TILE.plain });
+  if (o.packStraps) { // the two straps of a bag on the back (arms.js pack): over the shoulders, down the chest, back under the arms
+    const way = curve([[0, 0.775, 2.62, 0, -0.12], [1, 0.815, 2.35, -0.003, -0.1], [2, 0.8385, 1.57, -0.0075, 0], [3, 0.822, 0.86, -0.003, 0.1], [4, 0.785, 0.6, 0, 0.12], [5, 0.74, 0.53, 0, 0.115], [6, 0.7, 0.57, 0.002, 0.1], [7, 0.668, 0.82, 0.008, 0.06], [8, 0.652, 1.3, 0.011, 0], [9, 0.648, 1.9, 0.011, 0], [10, 0.648, 2.45, 0.011, 0]]);
+    for (const s of [1, -1]) M.grid(C(31, 14), 3, (i, j) => { const q = way(i / C(30, 13) * 10), y = q[1] + (j - 1) * q[3], [x, z] = section(trunk(y, j === 1 ? 0.0078 : 0.0045), q[2] + (j - 1) * q[4]); return [s * x, y, z]; }, { out: null, color: o.packStraps, weight: 'spine', tile: TILE.plain });
+  }
   if (o.jacket) { // a padded winter jacket: seams all round, a zip, a knitted hem, a high collar
     const J2 = o.jacket;
     for (const y of [0.645, 0.7, 0.755]) M.loft([y - 0.002, y, y + 0.002], (v, i) => { const q = trunk(v, i === 1 ? 0.0035 : 0.0052); return q; }, C(22, 11), { color: dim(J2, 0.62), weight: waistW });
@@ -837,6 +841,10 @@ export function buildBody(o, hi = true) {
   if (o.cap) {
     dome((a) => 0.026 - 0.006 * ss(1, 2, a), (a, s) => lerp(0.0085, 0.0145, s), o.cap);
     M.grid(4, 11, (i, j) => { const t = (j / 10 * 2 - 1) * 0.95, p = at(t, 0.0285, 0.0085), k = Math.min(i, 2) / 2, reach = 0.05 * Math.pow(Math.cos(t * 1.35), 0.7); return [p[0] * (1 + 0.05 * k), p[1] - 0.006 * k - 0.05 * k * Math.abs(p[0]) - (i === 3 ? 0.004 : 0), p[2] + (reach || 0) * (i === 3 ? 0 : k)]; }, { out: [0, 1, 0.2], color: dim(o.cap, 0.85), weight: 'head' });
+    if (o.capMark) { // the mark of นิกเก้ on the front: a tick, but upside down
+      const t = [[-0.5, -0.1, 0.02], [-0.3, 0.16, 0.12], [-0.05, 0.08, 0.13], [0.25, -0.08, 0.08], [0.55, -0.26, 0.01]];
+      M.grid(t.length, 2, (i, j) => { const [u, v, w] = t[i]; return at(u * 0.42, 0.047 + (v + (j - 0.5) * w * 1.6) * 0.03, 0.0165); }, { out: [0, 0, 1], color: o.capMark, weight: 'head' });
+    }
   }
   return M.done();
 }
