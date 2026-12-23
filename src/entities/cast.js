@@ -165,7 +165,7 @@ const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe:
 export const CLASSMATES = [
   { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0' }),
     say: ['หมาตัวนี้ชื่ออะไรไม่รู้ แต่มันรู้จักเรา', 'หิวอีกแล้วหู เที่ยงยัง?', 'ไปซื้อลูกชิ้นมาให้หมาไม้นึง'], angry: ['อย่ามาเล่นแรงนะ เราหนักกว่า!', 'จะเอาใช่ม้าย!'] },
-  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ต้า', at: ['smallsalas', 1], boxer: true, tough: 1.2, power: 1.2, haste: 1.8, pace: 1.5, rise: 2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop' }),
+  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ต้า', at: ['smallsalas', 1], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 1.8, pace: 1.5, rise: 2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop' }),
     say: ['เย็นนี้ไปซ้อมห้องครูปอ', 'งานวัดปีนี้ขึ้นชกอีก มาเชียร์ด้วย', 'การ์ดอย่าตก จำไว้เลย'], angry: ['มาดิ ซ้อมมาทุกวัน!', 'เข้ามาเลย!'], hit: ['ช้าไป!', 'การ์ดตก!'] },
   // the girls of ม.5/2, always together
   { ...GANG_G, id: 'fa', k: 5, name: 'ฟ้า', at: ['b2-under1', 8], over: HOODY(NAVY), look: GIRL({ height: 1.63, skin: SKIN.tan, hairStyle: 'pony', fringe: 'see', look: 91 }), say: ['วันนี้ไปนั่งโต๊ะเดิมนะ', 'รอแฝดก่อน เดี๋ยวตามมา', 'ถ่ายรูปกัน ๆ ครบหกคนพอดี'] },

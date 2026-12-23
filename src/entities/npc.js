@@ -221,7 +221,7 @@ export class NPCs {
     for (const o of [...ROAMERS, ...SELLERS, ...FORCES]) this.add(o, R2);
     CLASSMATES.forEach((o, i) => { // pupils like the others: the same bells, lessons and line
       const n = this.add(o, R2), sit = typeof o.at[0] === 'string';
-      n.seatIdx = o.k * 7 + o.cls * 3; n.arrive = 414 + i * 2; n.stays = true; n.leave = 1002 + i * 2;
+      n.seatIdx = o.k * 7 + o.cls * 3; n.arrive = 414 + i * 2; n.stays = !o.home; n.leave = o.home ? 931 : 1002 + i * 2;
       n.hang = sit ? [-33, -20] : o.at; n.hangA = i; n.hangI = i; n.hoopI = 0; n.lineK = o.band ? 0 : ++lineEnd[o.cls];
       n.lunchSeat = 60 + i; n.lunchStay = false; n.breakOut = true;
       if (sit) n.table = [rm(o.at[0]), o.at[1]];
@@ -354,7 +354,6 @@ export class NPCs {
       const ci = n.def.cls;
       if (n.def.band && (id === 'assembly' || id === 'after')) return this.bandSpot(n, id === 'after');
       if (id === 'after' && n.def.fan) return seatGoal(room('music'), 2);
-      if (id === 'after' && n.def.boxer) return seatGoal(room('boxing'), 1);
       if (n.den) return this.hangGoal(n); // all day
       if (id === 'morning') return this.hangGoal(n);
       if (id === 'assembly') {
