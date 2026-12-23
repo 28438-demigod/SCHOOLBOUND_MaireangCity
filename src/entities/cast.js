@@ -1,7 +1,7 @@
 // The school's staff: only the people on the list the student council wrote
 // for the game. Each entry: who they are, what they wear, where they spend the
 // day and what they say.
-import { SKIN, PALE } from './face.js';
+import { SKIN, PALE, FAIR } from './face.js';
 
 const KHAKI = { shirt: '#b9a57a', pants: '#a8956a', shirtStyle: 'long', emb: '#7a6a45' };
 const ARMY = { shirt: '#5d6845', pants: '#56613f', shirtStyle: 'long', shoes: '#15130f', belt: '#2a2d1e', camo: ['#3d4a2c', '#7b7a52', '#4a3f2a', '#6f7d55'], beret: '#3a1f24' };
@@ -139,8 +139,9 @@ export const ATHLETES = [
     say: ['ยืดเส้นก่อนวิ่งทุกครั้งนะ', 'เมื่อวานซ้อมหนัก ขายังตึงอยู่เลย'] },
   { id: 'arm', name: 'อาร์ม', title: 'นักกีฬาวิ่ง', post: [24, 42.6], look: RUN({ hairStyle: 'short', height: 1.76, build: 1.08 }),
     say: ['แข่งคราวหน้าต้องได้เหรียญ', 'ใครเร็วสุดในกลุ่มหรือ? ก็ไข่โอ้ตนั่นแหละ'] },
-  { id: 'dan', name: 'แดน', title: 'นักกีฬาวิ่ง', post: [22.2, 44], look: RUN({ hairStyle: 'spiky', height: 1.7, skin: SKIN.brown }),
-    say: ['พักแป๊บ เดี๋ยววิ่งต่อ', 'รองเท้าคู่นี้วิ่งดีจัง'] }
+  // (of ม.4/1: with that class in the daytime, at the track before and after school and at weekends)
+  { id: 'dan', name: 'แดน', title: 'ม.4/1 · นักกีฬาวิ่ง', cls: 6, k: 15, dressK: 1, at: ['smallsalas', 6], post: [22.2, 44], look: RUN({ hairStyle: 'spiky', height: 1.7, skin: SKIN.brown }),
+    say: ['พักแป๊บ เดี๋ยววิ่งต่อ', 'รองเท้าคู่นี้วิ่งดีจัง', 'เลิกเรียนเจอกันที่ลู่นะ'] }
 ].map((o) => ({ type: 'athlete', squad: true, walk: 1.4, ...o }));
 
 // Two pupils who wander about the school with their eyes on the ground, and the two who
@@ -161,6 +162,7 @@ export const ROAMERS = [
 const HOODY = (c) => ({ shirt: c, shirtStyle: 'long', hoodie: c, crest: false, emb: c, collar: '#f4f5f2' });
 const NAVY = '#2450a8', RED = '#c22a34', YELLOW = '#e8b92a';
 const GIRL = (o) => F({ adult: false, headScale: 1.045, ...o }), GANG_G = { type: 'student', cls: 9, title: 'ม.5/2', gang: 'girls52' }, GANG_B = { type: 'student', cls: 9, title: 'ม.5/2', gang: 'boys52' };
+const G41 = { type: 'student', cls: 6, title: 'ม.4/1', gang: 'm41' };
 const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe: 'part', look: 90 };
 export const CLASSMATES = [
   { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0' }),
@@ -181,7 +183,14 @@ export const CLASSMATES = [
   { id: 'khiao', type: 'student', cls: 7, title: 'ม.4/4', k: 6, name: 'เขียว', at: ['smallsalas', 12], touchy: 7, look: PUPIL({ height: 1.75, build: 1.15, belly: 0.6, skin: SKIN.dark, hairStyle: 'short', down: 0.44, hunch: 0.12, soil: 1 }),
     say: ['...', 'เสื้อนี้เพิ่งซักเมื่อวาน...', 'ช่วยพ่อกรีดยางมา ยังไม่ได้นอนเลย'], angry: ['พอแล้ว!!', 'ทนมานานแล้วนะ!'] },
   { id: 'than', type: 'student', cls: 8, title: 'ม.5/1', k: 5, name: 'ธัน', at: ['petsalas', 1], look: PUPIL({ height: 1.66, build: 0.85, skin: SKIN.light, hairStyle: 'side', brows: true, arm: 'bag' }),
-    say: ['กระเป๋าใบนี้เบา เพราะลืมเอาหนังสือมา', 'มองคิ้วเราทำไม', 'เห็นคะน้าม้าย... เปล่า ๆ ไม่มีไหร'], angry: ['เล่นแรงไปแล้วนะ!', 'กระเป๋าเรา! ระวังดิ!'] }
+    say: ['กระเป๋าใบนี้เบา เพราะลืมเอาหนังสือมา', 'มองคิ้วเราทำไม', 'เห็นคะน้าม้าย... เปล่า ๆ ไม่มีไหร'], angry: ['เล่นแรงไปแล้วนะ!', 'กระเป๋าเรา! ระวังดิ!'] },
+  // the player's own class: nearly always at the tables under the white building and in the little salas beside it
+  { ...G41, id: 'thee', k: 9, name: 'ที', at: ['smallsalas', 4], look: PUPIL({ height: 1.69, build: 0.95, skin: SKIN.light, hairStyle: 'twoblock', fringe: 'low', watch: '#15161a' }), say: ['นั่งนี่แหละ ลมเย็นดี', 'กี่โมงแล้ว... อ๋อ นาฬิกาอยู่ที่เรานี่เอง', 'ผมยาวแล้ว ครูยังไม่เห็น เงียบ ๆ ไว้'] },
+  { ...G41, id: 'thanat', k: 10, name: 'ธนัท', at: ['smallsalas', 5], look: PUPIL({ height: 1.65, build: 1.27, belly: 1.05, skin: SKIN.tan, hairStyle: 'side' }), say: ['พลังในตัวเรายังไม่ตื่น... รอก่อน', 'เมื่อคืนดูถึงตอนจบเลย', 'ใครมีขนมบ้าง'] },
+  { ...G41, id: 'tonkhao', k: 11, name: 'ต้นข้าว', at: ['b2-under1', 0], look: GIRL({ height: 1.56, build: 0.84, skin: SKIN.dark, socks: SKIN.dark, hairStyle: 'pony', fringe: 'see', look: 95 }), say: ['โต๊ะนี้ของห้องเรา', 'คาบนี้ครูเข้าม้าย?', 'ใครลืมสมุดไว้ใต้โต๊ะนิ'] },
+  { ...G41, id: 'baitong', k: 12, name: 'ใบตอง', at: ['b2-under1', 1], look: GIRL({ height: 1.63, build: 0.91, skin: SKIN.light, hairStyle: 'long', fringe: 'part', look: 96 }), say: ['นั่งใต้อาคารเย็นกว่าในห้องอีก', 'รอจูนกับโบอิ้งก่อน', 'การบ้านเสร็จแล้ว ห้ามขอลอกนะ'] },
+  { ...G41, id: 'june', k: 13, name: 'จูน', at: ['b2-under1', 2], look: GIRL({ height: 1.58, build: 1.15, belly: 0.5, skin: FAIR, hairStyle: 'wavy', waves: 2.1, fringe: 'side', look: 97 }), say: ['ผมหยักศกธรรมชาตินะ ไม่ได้ดัด', 'ไปซื้อน้ำกันม้าย', 'ขำอะไรกัน เล่าให้ฟังมั่ง'] },
+  { ...G41, id: 'boeing', k: 14, name: 'โบอิ้ง', at: ['b2-under1', 3], look: GIRL({ height: 1.6, build: 1.14, belly: 0.55, skin: SKIN.light, hairStyle: 'bob', fringe: 'full', look: 98 }), say: ['ใครเอาปากกาเราไป', 'เที่ยงนี้เราเลี้ยงลูกชิ้น', 'นั่งด้วยกันดิ ที่ว่างอยู่'] }
 ].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));
 
 // A man of the village who walks up and down the road past the school with his eyes on the

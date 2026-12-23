@@ -376,7 +376,8 @@ function buildHair(M, o, hi, HC, at) {
   } else if (st === 'twoblock') {
     shell(H1(line(0.041, 0.002, -0.026)), (a, s) => (s < 0.3 ? 0.002 : 0.004), {}); // shaved sides
     shell((a) => 0.028 + 0.002 * ss(0.8, 1.6, a), (a, s) => top(a, s, 0.0075, 0.0155), { bumpy: 0.002 });
-    panel(-0.85, 0.85, 0.06, (th) => 0.019 + 0.006 * Math.sin(th * 2.6 - 0.4), { jag: 0.011, strand: 4, bulge: 0.0065, n: 26 });
+    if (o.fringe === 'low') panel(-0.98, 0.98, 0.0605, (th) => 0.0088 + 0.0022 * Math.sin(th * 2.4 - 0.5) - 0.003 * ss(0.6, 0.98, Math.abs(th)), { jag: 0.0075, strand: 3, bulge: 0.0085, n: 30 }); // over the eyebrows, nearly to the eyes
+    else panel(-0.85, 0.85, 0.06, (th) => 0.019 + 0.006 * Math.sin(th * 2.6 - 0.4), { jag: 0.011, strand: 4, bulge: 0.0065, n: 26 });
   } else if (st === 'curly') {
     shell(H1(line(0.036, -0.004, -0.03)), (a, s) => top(a, s, 0.009, 0.0175), { bumpy: 0.0095, cols: hi ? 30 : 14, rows: hi ? 9 : 5 });
     const n = hi ? 26 : 9; for (let i = 0; i < n; i++) { const q = Math.sqrt((i + 0.5) / n), a = i * 2.39996, th = Math.atan2(Math.sin(a), Math.cos(a)); lock(th, 0.062 - q * q * 0.03, 0.0115, [Math.sin(a) * 0.6 + Math.cos(i * 4) * 0.9, -0.1, Math.cos(a) * 0.6 + Math.sin(i * 4) * 0.9], 0.0125, 0.0092, [Math.cos(i * 3) * 0.005, -0.004, Math.sin(i * 3) * 0.005], 0.9); }
@@ -438,7 +439,7 @@ function buildHair(M, o, hi, HC, at) {
     const ear = st === 'ear', bob = st === 'bob', long = st === 'long' || st === 'wavy' || st === 'half', wavy = st === 'wavy', tied = !ear && !bob && !long;
     const fr = o.fringe || (tied ? 'side' : 'see');
     shell(tied ? H1(line(0.042, 0.002, -0.036)) : (a) => curve([[0, 0.044], [0.5, 0.037], [0.95, 0.014], [1.25, -0.014], [Math.PI, -0.03]])(a)[1], (a, s, th) => top(a, s, tied ? 0.005 : 0.009, tied ? 0.0095 : 0.0125) - (fr === 'part' || fr === 'back' ? 0.003 * gauss(Math.sin(th), 0, 0.09) * (Math.cos(th) > 0 ? 1 : 0) * s : 0), {});
-    if (!tied) curtain(ear ? 1.12 : 1.02, ear ? -0.04 : bob ? -0.06 : wavy ? -0.135 : -0.15, 0.0125, long ? 0.012 : bob ? 0.0155 : 0.013, { spread: long ? 0.12 : bob ? 0.05 : 0.02, back: long ? 0.014 : 0, curl: bob ? 0.007 : ear ? 0.004 : 0, layer: long ? 0.045 : 0, wave: wavy ? 0.0045 : 0 });
+    if (!tied) curtain(ear ? 1.12 : 1.02, ear ? -0.04 : bob ? -0.06 : wavy ? -0.135 : -0.15, 0.0125, long ? 0.012 : bob ? 0.0155 : 0.013, { spread: long ? (o.waves ? 0.2 : 0.12) : bob ? 0.05 : 0.02, back: long ? 0.014 : 0, curl: bob ? 0.007 : ear ? 0.004 : 0, layer: long ? 0.045 : 0, wave: wavy ? 0.0045 * (o.waves || 1) : 0 });
     // the fringe: straight, thin, parted in the middle, swept to one side; or combed back
     const free = tied ? { o0: 0.0085, o1: 0.0065 } : {};
     if (fr === 'full') panel(-0.92, 0.92, 0.0595, (th) => 0.0195 - 0.007 * ss(0.55, 0.92, Math.abs(th)), { ...free, jag: 0.0032, strand: 3, bulge: 0.0045, n: 30 });

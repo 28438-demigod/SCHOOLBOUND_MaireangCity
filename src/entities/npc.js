@@ -9,8 +9,8 @@ import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, NOI, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS } from './cast.js';
 
 // --------------------------------------------------------------- content --
-const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นข้าว', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
-const NAMES_F = ['ฝ้าย', 'เมย์', 'ออม', 'แพรว', 'มายด์', 'ฟ้าใส', 'ใบเตย', 'ข้าวหอม', 'น้ำ', 'พลอย', 'แพม', 'มุก', 'จูน', 'ปราง', 'ขิม', 'ใบบัว', 'ญา', 'แก้ม', 'เฟิร์น', 'ไอซ์', 'น้ำฝน', 'ดาว', 'มิ้นท์', 'ส้ม', 'อิงฟ้า', 'เอิง', 'ปิ่น', 'นุ่น'];
+const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นน้ำ', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
+const NAMES_F = ['ฝ้าย', 'เมย์', 'ออม', 'แพรว', 'มายด์', 'ฟ้าใส', 'ใบเตย', 'ข้าวหอม', 'น้ำ', 'พลอย', 'แพม', 'มุก', 'มะลิ', 'ปราง', 'ขิม', 'ใบบัว', 'ญา', 'แก้ม', 'เฟิร์น', 'ไอซ์', 'น้ำฝน', 'ดาว', 'มิ้นท์', 'ส้ม', 'อิงฟ้า', 'เอิง', 'ปิ่น', 'นุ่น'];
 
 export const LINES = {
   student: [
@@ -152,7 +152,8 @@ export class NPCs {
     let mi = 0, fi = 0; dealAgain();
     let dens = 0, gyms = 0, hoopers = 0;
     const rm = (id) => world.rooms.get(id), tables = [];
-    for (let i = 0; i < 9; i++) tables.push([rm('smallsalas'), (i * 5) % 16], [rm(i % 2 ? 'b2-under1' : 'b2-under2'), [9, 5, 10, 15, 4, 7, 14, 3, 8][i]]); // (the tables of the ม.5/2 gangs left free)
+    for (let i = 0; i < 8; i++) { if (i < 6) tables.push([rm('smallsalas'), [15, 0, 13, 2, 14, 3][i]]); tables.push([rm('b2-under2'), [9, 13, 10, 15, 11, 12, 14, 8][i]]); } // (the tables of the ม.5/2 gangs left free, and those of ม.4/1)
+    const own41 = [['b2-under1', 4], ['b2-under1', 5], ['b2-under2', 4], ['b2-under1', 6], ['b2-under2', 5], ['b2-under2', 6], ['smallsalas', 8], ['smallsalas', 9], ['b2-under1', 7]];
     const crowd = new Map(), nst = world.rooms.get('canteen').stalls.length, queue = Array(nst).fill(0); // (at the canteen's stalls)
     let eaters = 0;
     const lineEnd = []; // how far back each class stands at assembly
@@ -182,9 +183,11 @@ export class NPCs {
         npc.lineK = lineEnd[ci] = lineK;
         npc.lunchSeat = Math.floor(R() * 1000);
         npc.lunchStay = R() < 0.65;
+        if (ci === PLAYER_CLASS) { npc.lounge = true; npc.lunchStay = false; }
         if (npc.lunchStay) { npc.stallK = eaters++ % nst; npc.stallI = queue[npc.stallK]++; }
         npc.breakOut = R() < 0.4;
         if (den) npc.den = ++dens;
+        else if (npc.lounge) npc.table = [rm(own41[k][0]), own41[k][1]];
         // four more boys join them there at breaks
         else if (!female && ci !== PLAYER_CLASS && k === 2 && gyms < 4) { npc.gymWc = ++gyms; npc.breakOut = true; npc.lunchStay = false; }
         // some have their usual seats in the little salas and at the tables under the white building
@@ -198,7 +201,10 @@ export class NPCs {
       if (o.type === 'teacher') { npc.arrive = 400 + R() * 40; npc.leave = 990 + R() * 60; }
     });
     // ---- the athletes at the track
-    for (const o of ATHLETES) this.add(o, R);
+    for (const o of ATHLETES) {
+      const n = this.add(o, R);
+      if (o.cls != null) { n.lounge = true; n.seatIdx = o.k * 7 + o.cls * 3; n.hang = [-33, -20]; n.hangI = 20; n.hangA = 0; n.hoopI = 0; n.table = [rm(o.at[0]), o.at[1]]; n.lineK = ++lineEnd[o.cls]; n.ownSeat = this.seatIndexFor(rm('m41'), o.cls, o.k); }
+    }
     // ---- gate and shop
     const staff = [
       { id: 'guard', name: 'ลุงยาม', type: 'guard', title: 'ยามโรงเรียน', look: npcLook({ type: 'guard' }, R), walk: 1.1 },
@@ -226,6 +232,7 @@ export class NPCs {
       n.lunchSeat = 60 + i; n.lunchStay = false; n.breakOut = true;
       if (o.rise) n.model.spring = Math.max(1, o.rise / 2.5);
       if (sit) n.table = [rm(o.at[0]), o.at[1]];
+      if (o.cls === PLAYER_CLASS) { n.lounge = true; n.ownSeat = this.seatIndexFor(rm('m41'), o.cls, o.k); }
     });
     for (const o of VILLAGERS) this.add(o, R2);
     // interaction provider (talk)
@@ -246,8 +253,8 @@ export class NPCs {
 
   // Half the pupils come in PE clothes and half in uniform, taking turns by the day; on
   // Thursdays ม.ต้น are all scouts and guides.
-  wearOf(def) { const c = G.clock; return c.dow === 3 && (def.cls < 6 || def.junior) ? 'scout' : (def.dressK + c.day) % 2 ? 'pe' : 'uniform'; }
-  wearing(def, k) { return { ...dressed(def.look, k), ...(k === 'scout' ? {} : def.over) }; }
+  wearOf(def) { const c = G.clock; if (def.type === 'athlete' && !this.schoolDay()) return 'run'; return c.dow === 3 && (def.cls < 6 || def.junior) ? 'scout' : (def.dressK + c.day) % 2 ? 'pe' : 'uniform'; }
+  wearing(def, k) { if (k === 'run') return def.kit; return { ...dressed(def.look, k), ...(k === 'scout' ? {} : def.over) }; }
   dress(n) {
     const k = this.wearOf(n.def);
     if (k === n.wears) return;
@@ -257,7 +264,7 @@ export class NPCs {
 
   add(def, R) {
     const wears = def.dressK != null ? this.wearOf(def) : null;
-    if (wears) def = { ...def, look: this.wearing(def, wears) };
+    if (wears) { def = { ...def, kit: def.look }; def.look = this.wearing(def, wears); } // (kit: what they have on when it is neither)
     const n = new NPC(this, def, R);
     n.wears = wears;
     this.list.push(n);
@@ -309,6 +316,20 @@ export class NPCs {
     return L;
   }
   subjectTeacher(subj) { return this.list.find((n) => n.def.subj && n.def.subj.includes(subj)) || null; }
+  // ม.4/1 are nearly always at the tables under the white building and in the little salas
+  // beside it, all day long: in any two periods running about one in five of them is in
+  // class. (Not on the player's first day, while somebody shows them round.) (user)
+  stayOut(n, period) {
+    if (!n.lounge || (period === 1 && G.missions && G.missions.active && G.missions.active.def.id === 'first_day')) return false;
+    return (G.clock.day * 3 + ((period - 1) >> 1) * 2 + n.def.k * 3) % 5 !== 0;
+  }
+  schoolDay() { const c = G.clock, id = c.phase().id; return !c.weekend && (!!c.phase().period || ['assembly', 'break', 'lunch'].includes(id)); }
+  // into the running kit and out of it, when nobody is looking
+  changeKit(n) {
+    if (this.wearOf(n.def) === n.wears) return;
+    const c = G.camera.position, dx = n.pos.x - c.x, dz = n.pos.z - c.z, d = Math.hypot(dx, dz), e = G.camera.matrixWorld.elements;
+    if (!n.present || d > 45 || (d > 3 && -(dx * e[8] + dz * e[10]) < 0)) this.dress(n);
+  }
   peClass(period) {
     const clock = G.clock;
     if (clock.subjectRoom(period) === 'field') return PLAYER_CLASS;
@@ -364,13 +385,14 @@ export class NPCs {
         return spot('line', p[0], 0.03, p[1], -Math.PI / 2);
       }
       if (ph.period) {
+        if (this.stayOut(n, ph.period)) return this.hangGoal(n);
         const rid = this.lessons(ph.period).cls.get(ci), r = room(rid);
         if (rid === 'recycle') return spot('recycle', sp.recycle[0] + Math.cos(n.hangA) * 2.4, 0, sp.recycle[1] - 0.6 + Math.sin(n.hangA) * 1.2, 0, 'crouch');
         return r ? seatGoal(r, rid === 'm41' ? n.ownSeat : n.seatIdx) : this.peGoal(n, ph.period);
       }
       if (id === 'break') { // out to friends, or still in the room of the lesson before
         const rid = this.lessons(2).cls.get(ci), r = room(rid);
-        return n.breakOut || !r ? this.hangGoal(n) : seatGoal(r, rid === 'm41' ? n.ownSeat : n.seatIdx);
+        return n.breakOut || n.lounge || !r ? this.hangGoal(n) : seatGoal(r, rid === 'm41' ? n.ownSeat : n.seatIdx);
       }
       if (id === 'lunch') {
         const c = room('canteen');
@@ -390,6 +412,14 @@ export class NPCs {
       return this.hangGoal(n);
     }
     if (t === 'athlete') {
+      if (n.def.cls != null) { // แดน: a pupil of ม.4/1 by day, in running kit at the track the rest of the time
+        this.changeKit(n);
+        if (this.schoolDay()) {
+          if (id === 'assembly') { const p = world.lineup[n.def.cls].row[n.lineK]; return spot('line', p[0], 0.03, p[1], -Math.PI / 2); }
+          const r = ph.period && !this.stayOut(n, ph.period) ? room(this.lessons(ph.period).cls.get(n.def.cls)) : null;
+          return r ? seatGoal(r, r.id === 'm41' ? n.ownSeat : n.seatIdx) : this.hangGoal(n, id === 'lunch');
+        }
+      }
       if (n.id === 'eggoat' ? min < 330 || min >= 1200 : min < 400 || min > 1090) return hideGoal('home', 'roadW');
       if (n.def.jog != null) return { key: 'laps', type: 'patrol', route: n.laps || (n.laps = TRACK_ROUTE.map((_, i) => TRACK_ROUTE[(i + n.def.jog) % 12])), run: true };
       const [x, z] = n.def.post;
@@ -554,7 +584,7 @@ export class NPCs {
   hangGoal(n, lunch = false) {
     if (n.def.dogs) { const d = G.world.spots.dogs; return { key: 'dogs', type: 'spot', x: n.hang[0], y: d.y, z: n.hang[1], h: Math.atan2(d.x - n.hang[0], d.z - n.hang[1]), pose: 'crouch' }; }
     if (n.den || n.gymWc) { const r = G.world.rooms.get('backwc'), i = (n.den || n.gymWc + 8) - 1; return { key: 'backwc' + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
-    if (n.table) { const [r, i] = n.table, q = r.seats[i]; if (!q.taken || q.taken === n) return { key: 'table' + r.id + i, type: 'seat', seat: q, node: q.node ?? r.nodes.center, pose: lunch && n.def.at ? 'eat' : 'sit' }; }
+    if (n.table) { const [r, i] = n.table, q = r.seats[i]; if (!q.taken || q.taken === n) return { key: 'table' + r.id + i, type: 'seat', seat: q, node: q.node ?? r.nodes.center, pose: lunch && (n.def.at || n.lounge) ? 'eat' : n.lounge && n.def.k % 4 === 1 ? 'game' : 'sit' }; } // (game: on their phone)
     let [cx, cz] = n.hang, i = n.hangI;
     if (lunch && n.def.k % 3 === 0) { const c = G.world.spots.hoops[0]; cx = c[0] + 3; cz = c[2] + 4; i = n.hoopI; }
     // rings of 6, 12, 18... people around the spot, about a metre apart
@@ -1361,6 +1391,7 @@ export class NPCs {
     let first = true;
     for (const n of this.list) {
       if (!n.def.squad || n === victim || !n.present || n.scripted) continue;
+      if ((n.def.cls ?? victim.def.cls) != null && n.pos.distanceTo(victim.pos) > 45) continue; // (แดน in class does not hear them at the track, nor they him)
       if (n.state === 'fall') { if (!n.out) n.after = 'brawl'; continue; }
       n.fightT = 45;
       if (n.state === 'brawl') continue;

@@ -7,7 +7,7 @@ export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); retur
 export const gauss = (x, m, s) => Math.exp(-((x - m) / s) * ((x - m) / s));
 export const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 
-export const PALE = '#f2d2b6'; // (two pupils only; not offered to the player)
+export const PALE = '#f2d2b6', FAIR = '#d9a884'; // (a few pupils only; not offered to the player)
 export const SKIN = { light: '#e8b98f', tan: '#c99572', brown: '#b07a55', dark: '#8a5a3c' };
 
 // ---------------------------------------------------------------- skull ---
@@ -44,7 +44,7 @@ export const chinTo = (y, long, nup = 0) => y + long * ss(-0.004, -0.058, y) + n
 // Everyone in every skin; grown-ups have lines the young have not.
 export const FACES = [];
 for (const years of [0, 1, 2]) for (const girl of [false, true]) for (const skin of Object.values(SKIN)) FACES.push({ girl, years, skin });
-FACES.push({ girl: true, years: 0, skin: PALE });
+FACES.push({ girl: true, years: 0, skin: PALE }, { girl: true, years: 0, skin: FAIR });
 export function faceIndex(o) {
   const find = (skin) => FACES.findIndex((f) => f.girl === !!o.female && f.years === yearsOf(o) && f.skin === skin), i = find(o.skin);
   return i < 0 ? find(SKIN.tan) : i;
