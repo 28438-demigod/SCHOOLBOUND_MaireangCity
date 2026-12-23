@@ -12,6 +12,7 @@ import {
 import { T } from './textures.js';
 import { posterTexture } from './posters.js';
 import { ATHLETES } from '../entities/cast.js';
+import { WEAPONS, AMMO } from '../entities/arms.js';
 
 const WALLS = {
   lime: ['limeWin', 'limePlain', 'limeVent'],
@@ -713,7 +714,7 @@ function armsStall(B, x, y0, z) {
     B.box(MT.steel, tx, t + 0.02, tz, 0.36, 0.025, 0.28);
     for (let k = 0; k < 20; k++) B.geo(MT.orange, new THREE.SphereGeometry(0.021, 7, 5), { lx: tx - 0.13 + (k % 5) * 0.063 + (k > 14 ? 0.03 : 0), ly: t + 0.052, lz: tz - 0.09 + Math.floor(k / 5) * 0.058 });
   }
-  B.plane(signMat('ไม้คมแฝก 150 · หนังสติ๊ก 90 · กระสุน 20', { bg: '#c9a06a', fg: '#2b1a10', w: 768, h: 112, border: '' }), x, t - 0.11, z - 0.392, 1.7, 0.2, { rot: Math.PI });
+  B.plane(signMat(`ไม้คมแฝก ${WEAPONS.stick.price} · หนังสติ๊ก ${WEAPONS.sling.price} · กระสุน ${AMMO.price}`, { bg: '#c9a06a', fg: '#2b1a10', w: 768, h: 112, border: '' }), x, t - 0.11, z - 0.392, 1.7, 0.2, { rot: Math.PI });
   return [seatRecord(B, x - 0.55, y0, z + 0.66, Math.PI), seatRecord(B, x + 0.5, y0, z + 0.66, Math.PI)];
 }
 // ห้องศิลปะ: pictures on the back wall, two easels and pots of brushes
