@@ -49,7 +49,7 @@ const LINE = CAST.filter((o) => o.type === 'discipline' || (o.type === 'teacher'
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 const LIFE = 10; // punches, kicks and stamps somebody takes before they stay down for the day
 export const PLAYER_CLASS = 6;
-const OWN_CLASSES = [PLAYER_CLASS, 9, 11]; // ม.4/1, ม.5/2 and ม.6/2
+const OWN_CLASSES = [PLAYER_CLASS, 9, 10, 11]; // ม.4/1, ม.5/2, ม.6/1 and ม.6/2
 const BAND = ['kan', 'kit', 'gan', 'bat']; // the MP band
 export const PLAYER_SEAT = 7;
 
@@ -150,7 +150,7 @@ export class NPCs {
   spawnAll() {
     const R = this.R;
     const world = G.world;
-    // ---- students: 5 per class; in ม.4/1, ม.5/2 and ม.6/2 only the pupils of the council's list (cast.js) (user)
+    // ---- students: 5 per class; in ม.4/1, ม.5/2, ม.6/1 and ม.6/2 only the pupils of the council's list (cast.js) (user)
     let mi = 0, fi = 0; dealAgain();
     let dens = 0, gyms = 0, hoopers = 0;
     const rm = (id) => world.rooms.get(id), tables = [];
@@ -162,7 +162,7 @@ export class NPCs {
       const n = ci === PLAYER_CLASS ? 9 : 5;
       let lineK = lineEnd[ci] = 0;
       for (let k = 0; k < n; k++) {
-        // the eight who sit eating บ๊วยจอมพลัง behind the toilet beside the gym all day are
+        // the ones who sit eating บ๊วยจอมพลัง behind the toilet beside the gym all day are
         // boys, and so (see footballGoal) are the ones who play football (user)
         const den = ci % 3 !== 0 && k === 4;
         const female = R() < 0.5 && !den;
