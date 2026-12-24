@@ -942,7 +942,7 @@ export class NPCs {
         n.model.lookUp = damp(n.model.lookUp || 0, n.talkT > 0 || n.state === 'brawl' ? 1 : 0, 6, dt);
         if (n.def.nervous) this.skits.nervous(n, dt);
         if (n.def.trains && (n.goalKey === 'laps') !== (n.wears === 'run') && (d2 > 900 || this.behind(n))) this.dress(n); // changes for running, and back, where the player does not see it
-        if (d2 < 90 * 90) n.model.update(dt, speed);
+        if (d2 < 90 * 90 || Math.abs(n.model.target.sit - n.model.blend.sit) > 0.05) n.model.update(dt, speed); // (far away: only until they have sat down or stood up)
         n.mesh.position.copy(n.pos);
         n.mesh.rotation.y = n.heading;
         if (n.def.slides) { // lie along the slope while sliding

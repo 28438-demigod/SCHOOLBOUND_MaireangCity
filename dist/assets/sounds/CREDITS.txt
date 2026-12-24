@@ -29,8 +29,6 @@ OpenSFX, the sounds of OpenTTD (source package openttd-opensfx 1.0.3)
   https://github.com/OpenTTD/OpenSFX  [crash]
 * "Old bus start". Original 't_start1.mp3' by 'roscoetoon'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
   https://github.com/OpenTTD/OpenSFX  [diesel_idle]
-* "Modern bus start". Original 'london bus approaches & leaves.wav' by 'icmusic'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
-  https://github.com/OpenTTD/OpenSFX  [diesel_run]
 * "Truck/old bus start, pull away". Original 'file0375.mp3' by 'saphix'. Edited by 'Wuzzy' - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
   https://github.com/OpenTTD/OpenSFX  [diesel_start]
 * "Applause". Original 'Approx 850 - Enthusiast Audience.wav' by 'lonemonk'. Edited by 'Wuzzy' - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)

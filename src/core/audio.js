@@ -17,7 +17,7 @@ const VOICES = {
   moped: { two: true, loops: ['moped'], idle: 42, top: 96, gears: [0.4, 1.1], vol: 0.4 },
   car: { loops: ['car_idle', 'car_run'], idle: 30, top: 112, gears: [0.17, 0.32, 0.52, 0.76, 1.1], vol: 0.36, start: 'car_start' },
   racer: { loops: ['car_idle', 'car_run', 'bike_top'], idle: 32, top: 140, gears: [0.2, 0.36, 0.56, 0.78, 1.1], vol: 0.5, start: 'car_start' },
-  diesel: { loops: ['diesel_idle', 'diesel_run'], idle: 26, top: 100, gears: [0.16, 0.32, 0.54, 0.78, 1.1], vol: 0.42, start: 'diesel_start' }
+  diesel: { loops: ['diesel_idle', 'car_run'], idle: 24, top: 85, gears: [0.16, 0.32, 0.54, 0.78, 1.1], vol: 0.42, start: 'diesel_start' }
 };
 for (const V of Object.values(VOICES)) V.loops = V.loops.filter((n) => BANK[n]);
 
