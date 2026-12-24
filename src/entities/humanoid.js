@@ -160,7 +160,7 @@ export class Humanoid {
   update(dt, speed) {
     const b = this.bones, J = this.J, H = this.H;
     this.t += dt;
-    for (const k in this.blend) this.blend[k] = damp(this.blend[k], this.target[k], k === 'air' ? 12 : k === 'fall' && this.spring && !this.target.fall ? 8 * this.spring : 8, dt); // (spring: how fast they are up again)
+    for (const k in this.blend) this.blend[k] = damp(this.blend[k], this.target[k], k === 'air' ? 12 : 8, dt);
     // getting on a vehicle: straddled (or seated) further and further (vehicle.js)
     const mo = this.mount;
     if (mo) this.blend.ride = this.target.ride = ss(mo.car ? 0.36 : 0.34, 0.9, mo.u);

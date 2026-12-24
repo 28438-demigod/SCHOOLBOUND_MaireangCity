@@ -235,7 +235,6 @@ export class NPCs {
       n.seatIdx = o.k * 7 + o.cls * 3; n.arrive = 414 + w; n.stays = !o.home; n.leave = o.home ? 931 : 1002 + w;
       n.hang = sit || !o.at ? [-33, -20] : o.at; n.hangA = i; n.hangI = i; n.hoopI = 0; n.lineK = o.band || o.day ? 0 : ++lineEnd[o.cls];
       n.lunchSeat = 60 + i; n.lunchStay = false; n.breakOut = true;
-      if (o.rise) n.model.spring = Math.max(1, o.rise / 2.5);
       if (sit) n.table = [rm(o.at[0]), o.at[1]];
       if (o.cls === PLAYER_CLASS) { n.lounge = true; n.ownSeat = this.seatIndexFor(rm('m41'), o.cls, o.k); }
     });
@@ -859,8 +858,9 @@ export class NPCs {
         if (n.out) { // carried off once nobody is looking
           n.outT += dt;
           if (n.outT > 60 || (n.outT > 20 && n.pos.distanceTo(player.pos) > 25)) { n.hide(); continue; }
-        } else if (n.fallT <= 0) {
+        } else if (n.fallT <= 0 && n.fly == null) {
           n.model.set('fall', false); n.state = 'idle'; n.goalKey = '';
+          if (n.def.up) { n.model.blend.fall = 0; n.model.hitT = n.def.stagger || 0; } // (on their feet at once: only reeling is seen)
           // back on their feet: square up to the player, or run off
           if (n.after && !n.scripted) this.square(n, n.after);
           n.after = null;
@@ -1312,6 +1312,7 @@ export class NPCs {
     const chasing = n.state === 'chase';
     this.blame(n, chasing);
     const beaten = this.hurt(n, (W ? W.life : 1) * k);
+    G.audio.ouch(n, beaten);
     // how they take it: students and villagers fight back or run;
     // staff leave it to the discipline system (stars + chase)
     if (!staff && !chasing && !n.scripted && n.state !== 'brawl' && n.state !== 'flee') {
@@ -1322,7 +1323,7 @@ export class NPCs {
     if (n.def.squad) this.rally(n);
     if (n.def.shooter) this.sellersUp(n);
     if (beaten || n.hp <= 0 || (kind === 'kick' && n.hp < 60 && !chasing)) {
-      this.knock(n, fx, fz, kind === 'kick' || kind === 'stick' || kind === 'popgun' ? 3.2 : 2.2, 'fight');
+      this.knock(n, fx, fz, kind !== 'punch' ? 3.2 : 2.2, 'fight');
       n.hp = 100;
       if (beaten) this.finish(n);
     } else {
@@ -1365,7 +1366,7 @@ export class NPCs {
   hitRider(v, fx, fz, force) {
     const n = G.vehicles.unseat(v, fx, fz, force, 'fight');
     if (!n) return false;
-    G.audio.blow('punch', 1, n.pos);
+    G.audio.blow('punch', 1, n.pos); G.audio.ouch(n);
     G.state.stats.shoves++;
     this.blame(n, false); this.hurt(n);
     n.after = Math.random() < 0.5 ? 'brawl' : 'flee';
@@ -1419,11 +1420,13 @@ export class NPCs {
     G.audio.blow('stomp', 1, n.pos);
     G.state.stats.shoves++;
     n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
-    n.fallT = Math.max(n.fallT, 1.6);
+    n.fallT = Math.max(n.fallT, n.def.up ?? 1.6);
     this.blame(n, !!n.downChase);
     if (n.def.squad) this.rally(n);
     if (n.def.shooter) this.sellersUp(n);
-    if (this.hurt(n)) this.finish(n);
+    const beaten = this.hurt(n);
+    G.audio.ouch(n, beaten);
+    if (beaten) this.finish(n);
     else if (Math.random() < 0.4) n.sayRandom(STAFF.includes(n.type) ? 'staffHit' : 'angry');
     return true;
   }
@@ -1646,12 +1649,12 @@ export class NPCs {
     n.model.arm = n.def.look.arm || null;
     n.hitPending = 0; n.swingT = 0; n.model.punch = null;
     n.model.set('rope', false); n.burst = 0;
-    n.state = 'fall'; n.fallT = n.def.boss ? 2.6 : chasing ? 7 : (cause === 'vehicle' ? 4 : 2.4) / (n.def.rise || 1); // a beaten pursuer stays down a while
+    n.state = 'fall'; n.fallT = n.def.up ?? (n.def.boss ? 2.6 : chasing ? 7 : cause === 'vehicle' ? 4 : 2.4); // a beaten pursuer stays down a while. up: how long ตาต้า does
     n.knockV = new THREE.Vector3(dx * force, 0, dz * force);
     n.model.set('fall', true);
     n.heading = Math.atan2(-dx, -dz);
     n.path = null;
-    if (cause === 'vehicle') G.audio.blow('kick', 1, n.pos);
+    if (cause === 'vehicle') { G.audio.blow('kick', 1, n.pos); G.audio.ouch(n, true); }
     G.audio.thud(n.pos);
     const isStaff = STAFF.includes(n.type);
     n.sayRandom(isStaff ? 'staffHit' : cause === 'vehicle' ? 'scared' : 'angry');
@@ -1682,7 +1685,7 @@ export class NPCs {
           if (speed > 7) { n.fly = clamp(speed * 0.26, 2, 5.5); n.spin = (Math.random() < 0.5 ? -1 : 1) * Math.min(6, speed * 0.3); }
           if (this.hurt(n, share * (n.def.boss ? 10 : Math.max(LIFE, n.def.life || LIFE)))) this.finish(n);
         }
-        else { n.state = 'fall'; n.fallT = 2; n.knockV = new THREE.Vector3(vx / l * 3, 0, vz / l * 3); n.model.set('fall', true); }
+        else { n.state = 'fall'; n.fallT = n.def.up ?? 2; n.knockV = new THREE.Vector3(vx / l * 3, 0, vz / l * 3); n.model.set('fall', true); G.audio.blow('kick', 1, n.pos); G.audio.ouch(n, true); }
       }
     }
     return hits;

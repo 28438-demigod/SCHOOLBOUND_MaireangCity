@@ -108,6 +108,7 @@ export class Bout {
     this.foe = Math.max(0, this.foe - w);
     G.audio.blow(blocked ? 'block' : kind);
     if (!blocked) {
+      G.audio.ouch(n, this.foe <= 0);
       n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
       if (!(n.firm > 0)) { // rocked, but not by every blow: they get their own in between, or cover up
         n.stunT = n.def.stagger || (kind === 'kick' ? 0.45 : 0.26); n.firm = 1.1 + Math.random() * 0.5;
@@ -125,7 +126,7 @@ export class Bout {
     const p = G.player;
     this.hp = Math.max(0, this.hp - w * (p.crouching ? 0.45 : 1));
     p.shake = Math.min(1, p.shake + w / 26);
-    G.audio.hit(); G.hud.flashDamage();
+    G.audio.hit(this.hp <= 0); G.hud.flashDamage();
     if (Math.random() < 0.35) this.shout();
     if (this.hp <= 0) this.finish(false);
   }

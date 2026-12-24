@@ -6,6 +6,24 @@ loudness, some of them slowed down, sped up, laid over one another or made to ru
 that were made from each.
 
 
+C-Dogs SDL (package cdogs-sdl-data)
+-----------------------------------
+* recordings by CGEffex - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://freesound.org/people/CGEffex/sounds/98341/  [block, heavy, hurt, punch, stick]
+* recordings by creativeheroes - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://freesound.org/people/creativeheroes/sounds/84353/  [cry_m]
+* recordings by JohnsonBrandEditing - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://freesound.org/people/JohnsonBrandEditing/sounds/173944/  [cry_m, yell_m]
+* recordings by tcrocker68 - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://freesound.org/people/tcrocker68/sounds/235595/ and https://freesound.org/people/tcrocker68/sounds/235592/  [cry_f, yell_f]
+* recordings by Archeos - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://freesound.org/people/Archeos/sounds/261419/  [cry_f, yell_f]
+
+pygame
+------
+* "punch", from the examples of pygame - public domain
+  https://www.pygame.org/  [heavy, hurt, punch]
+
 Wikimedia Commons
 -----------------
 * "Gunshots 8", aradlaw - public domain
@@ -81,12 +99,7 @@ earshot, by Leon Lin (MIT licence, below) - https://github.com/Leonxlnx/earshot
 * step-puddle  [step_wet], made from recordings in the public domain (CC0 1.0): "Shoes in the Water" by BigSoundBank
 * step-mud  [step_wet], made from recordings in the public domain (CC0 1.0): "Steps in the Mud" by BigSoundBank
 * land-concrete  [land], made from recordings in the public domain (CC0 1.0): "Jumping on Concrete #2" by BigSoundBank; "Jumping on concrete #1" by BigSoundBank
-* punch-body  [punch, heavy, hurt], made from recordings in the public domain (CC0 1.0): "Punch #2" by BigSoundBank; "Punch #5" by BigSoundBank; "Punch #4" by BigSoundBank; "Punch #6" by BigSoundBank; "Fist Punch or kick" by rcroller; "Face Punch, Body Impact, 4x" by Kinoton
-* cut_hit-punch  [punch]
-* hurt-thud  [heavy, hurt]
-* knock-table  [stick, chip], made from recordings in the public domain (CC0 1.0): "Knock on Wood.wav" by thatkellytrna
-* hit-wood  [stick]
-* hit-slap  [block]
+* punch-body  [punch, heavy, stick, hurt], made from recordings in the public domain (CC0 1.0): "Punch #2" by BigSoundBank; "Punch #5" by BigSoundBank; "Punch #4" by BigSoundBank; "Punch #6" by BigSoundBank; "Fist Punch or kick" by rcroller; "Face Punch, Body Impact, 4x" by Kinoton
 * person-fall  [fall], made from recordings in the public domain (CC0 1.0): "Body fall #4" by BigSoundBank; "Body fall #5" by BigSoundBank
 * whoosh-plank  [swing], made from recordings in the public domain (CC0 1.0): "Whoosh #6" by BigSoundBank; "Whoosh #9" by BigSoundBank
 * swing-heavy  [swing]
@@ -98,6 +111,7 @@ earshot, by Leon Lin (MIT licence, below) - https://github.com/Leonxlnx/earshot
 * slapstick-crack  [sling], made from recordings in the public domain (CC0 1.0): "VCSL" by Versilian Studios
 * cork-bottle  [pop], made from recordings in the public domain (CC0 1.0): "Champagne Cork" by KenRT; "Cork pop 2" by Andre_Desartistes; "Wine Stopper #3" by BigSoundBank
 * gunshot-rifle  [shot], made from recordings in the public domain (CC0 1.0): "Shot of Winchester Magnum XTR" by BigSoundBank
+* knock-table  [chip], made from recordings in the public domain (CC0 1.0): "Knock on Wood.wav" by thatkellytrna
 * saucepan-hit  [ping], made from recordings in the public domain (CC0 1.0): "Copper saucepan base 8cm" by BigSoundBank; "Copper cooker bottom 10cm (Sample)" by BigSoundBank; "Copper saucepan bottom 7 cm (Sample)" by BigSoundBank
 * can-drop  [ping], made from recordings in the public domain (CC0 1.0): "Tin can #4" by BigSoundBank
 * whoosh_fast-whistle  [whizz]

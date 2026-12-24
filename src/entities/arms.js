@@ -24,7 +24,7 @@ const rod = (color, z0, z1, r0, r1 = r0, x = 0, y = 0, seg = 9) => { const g = n
 export const WEAPONS = {
   fist: { name: 'มือเปล่า', icon: '👊' },
   stick: { name: 'ไม้คมแฝก', icon: '🏏', reach: 2.05, dmg: 60, life: 2, dur: 0.56, price: 150 },
-  sling: { name: 'หนังสติ๊ก', icon: '🎯', dmg: 34, life: 1, dur: 0.75, price: 150, load: 'ammo' },
+  sling: { name: 'หนังสติ๊ก', icon: '🎯', dmg: 60, life: 2, dur: 0.75, price: 150, load: 'ammo' },
   // a home-made bamboo popgun, the size of an arm: shoots hard green fruit, two of which are enough for anybody ordinary
   popgun: { name: 'ฉับโผงยักษ์', icon: '🎋', dmg: 60, life: 5, head: 2, dur: 0.9, price: 5000, load: 'shells', shell: 50, max: 99 }
 };

@@ -113,7 +113,7 @@ export class Player {
     if (n <= 0 || this.health <= 0 || (G.bout && G.bout.on)) return;
     this.health = Math.max(0, this.health - n);
     this.shake = Math.min(1, this.shake + n / 40);
-    G.audio.hit();
+    G.audio.hit(this.health <= 0);
     G.hud && G.hud.flashDamage();
     if (this.health <= 0 && G.conduct) {
       const cop = by || G.conduct.arrester();
@@ -481,7 +481,7 @@ export class Player {
   // ---- camera ----
   // Driving, the view stays locked ahead of the vehicle. Looking around holds the
   // new direction until the player asks for the road again (`recenter`).
-  get ridePitch() { return this.mode === 'fp' ? -0.2 : -0.12; } // (first person: the handlebars in view)
+  get ridePitch() { return this.mode === 'fp' && this.vehicle && this.vehicle.spec.car ? -0.17 : -0.2; } // (down on the road from a little higher; first person: the handlebars in view)
   get lookedAway() { return !!this.vehicle && !this.recentering && (Math.abs(this.lookOffset) > 0.12 || Math.abs(this.pitch - this.ridePitch) > 0.3); }
   faceAhead() { this.lookOffset = 0; this.pitch = this.ridePitch; this.recentering = false; }
 
@@ -518,6 +518,12 @@ export class Player {
         m.bones.head.getWorldPosition(tmpV);
         const fx = Math.sin(h), fz = Math.cos(h);
         ex = tmpV.x + fx * k; ey = tmpV.y + 0.1; ez = tmpV.z + fz * k;
+        // riding, a little over one's own head; driving, out over the bonnet, since nobody can see through these windscreens
+        const on = v || off.v;
+        if (on) {
+          const E = on.spec.view, q = !E ? ek : mo ? smooth01(Math.max(0, mo.t - mo.walk) / (mo.dur * 0.55)) : off ? 1 - smooth01(off.t / (off.dur * 0.6)) : 1;
+          if (E) { ex = lerp(ex, on.pos.x + Math.sin(on.heading) * E[1], q); ey = lerp(ey, on.pos.y + E[0], q); ez = lerp(ez, on.pos.z + Math.cos(on.heading) * E[1], q); } else { ey += 0.18 * q; ex -= fx * 0.2 * q; ez -= fz * 0.2 * q; }
+        }
       } else {
         const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
         const b = G.settings.headBob ? this.bob : 0;
@@ -536,7 +542,7 @@ export class Player {
       // third person orbit with collision
       const foot = mo ? mo.from : this.pos, on = v || (off && off.v), at = on ? on.pos : foot;
       const tx = lerp(foot.x, at.x, ek), tz = lerp(foot.z, at.z, ek);
-      const ty = lerp(foot.y + (this.seat ? 1.1 : this.crouching ? 1.1 : 1.55), at.y + 1.3, ek);
+      const ty = lerp(foot.y + (this.seat ? 1.1 : this.crouching ? 1.1 : 1.55), at.y + (on && on.spec.car ? Math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) : 1.6), ek); // (over the rider's shoulder, over the roof of a car)
       const close = this.aim && this.aim.k > 0.01 ? 1 - 0.45 * this.aim.k : 1; // nearer over the shoulder while aiming
       const dist = on ? lerp(this.tpDist, Math.max(this.tpDist, on.camDist), ek) : this.tpDist * close;
       const pitch = clamp(this.pitch, -1.2, 0.9);

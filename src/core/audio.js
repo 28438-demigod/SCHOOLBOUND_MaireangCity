@@ -1,6 +1,7 @@
 // Sound. The effects are recordings (assets/sounds; CREDITS.txt there says where each one is from),
 // cut and levelled so that they are all equally loud at volume 1. One that has not come in yet, or
 // cannot be loaded, is synthesised instead; the music, the anthem and the band always are.
+import { G } from './game.js';
 import { clamp, lerp, rng } from './util.js';
 import BANK from './sounds.json';
 
@@ -238,8 +239,18 @@ export class Audio {
     if (this.play(n, { punch: 0.6, heavy: 0.68, stick: 0.62, block: 0.36 }[n] * vol, o)) return;
     this.noise(0.07, { vol: 0.32 * vol, freq: { stick: 620, stomp: 260, block: 700 }[kind] || 380, q: 0.8 }); this.tone(95, 0.09, { vol: 0.25 * vol, slide: -40 });
   }
+  // The one who is hit cries out, just after the blow: `big` when it brings them down for good. Everybody has a
+  // voice of their own (the player: no `n`), and enough breath for two cries a second.
+  ouch(n = null, big = false) {
+    const who = n || G.player, L = n ? n.def.look || {} : {};
+    if (!big && G.time - (who.criedT ?? -9) < 0.45) return;
+    if (!who.pitch) { let h = 7; for (const c of n ? n.def.id : 'me') h = (h * 31 + c.charCodeAt(0)) % 997; who.pitch = 0.95 + h / 997 * 0.12 + (n && (n.def.junior || n.def.cls < 6) ? 0.06 : 0) - (L.adult ? 0.07 : 0); }
+    who.criedT = G.time;
+    if (this.play((big ? 'yell_' : 'cry_') + (L.female ? 'f' : 'm'), (n ? 0.52 : 0.4) * (big ? 1.1 : 1), { rate: who.pitch, vary: 0.03, delay: 0.06, at: n && n.pos, near: 4, far: 36 })) return;
+    this.tone((L.female ? 430 : 260) * who.pitch, big ? 0.45 : 0.24, { vol: 0.08, type: 'sawtooth', attack: 0.02, slide: -90, delay: 0.06 });
+  }
   // the player is hurt
-  hit() { if (this.play('hurt', 0.62)) return; this.noise(0.18, { vol: 0.4, freq: 300, q: 0.7 }); this.tone(110, 0.15, { vol: 0.3, slide: -60 }); }
+  hit(big = false) { this.ouch(null, big); if (this.play('hurt', 0.62)) return; this.noise(0.18, { vol: 0.4, freq: 300, q: 0.7 }); this.tone(110, 0.15, { vol: 0.3, slide: -60 }); }
   // somebody or something heavy comes down
   thud(at = null, vol = 1) { if (!this.play('fall', 0.46 * vol, { at, near: 5, far: 34 })) this.noise(0.12, { vol: 0.25 * vol, freq: 250 }); }
   gong(delay = 0) { if (!this.play('gong', 0.42, { vary: 0, delay })) for (const [f, v] of [[620, 0.2], [1240, 0.1], [1870, 0.06]]) this.tone(f, 0.7, { vol: v, type: 'sine', delay }); }

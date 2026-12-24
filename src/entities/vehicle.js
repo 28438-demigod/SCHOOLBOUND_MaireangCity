@@ -81,16 +81,16 @@ const SPECS = {
 };
 
 // The seat, and where one stands to get in or on (x: left of the vehicle, z: ahead).
-// Thai cars have the wheel on the right.
+// Thai cars have the wheel on the right. view: the driver's eye in first person (above the ground, ahead), in front of the windscreen.
 for (const [k, o] of Object.entries({
   bike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, redbike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, bicycle: { seat: [0, -0.15], stand: [0.55, -0.05], mountT: 0.75 },
-  pickup: { seat: [-0.4, 0.45], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
-  police: { seat: [-0.4, 0.45], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
-  jeep: { seat: [-0.42, 0.2], stand: [1.45, 0.1], mountT: 1.15, door: { x: 0.93, y: 0.62, z: 0.95, h: 1.1, w: 0.98 } },
-  army: { seat: [-0.45, 2.1], stand: [1.6, 2.0], mountT: 1.3, door: { x: 1.07, y: 0.95, z: 2.65, h: 1.35, w: 1.0 } },
-  tuner: { seat: [-0.38, 0.05], stand: [1.36, 0.1], mountT: 1.15, door: { x: 0.87, y: 0.26, z: 0.72, h: 0.96, w: 1.12 } },
+  pickup: { seat: [-0.4, 0.45], view: [1.72, 1.6], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
+  police: { seat: [-0.4, 0.45], view: [1.72, 1.6], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
+  jeep: { seat: [-0.42, 0.2], view: [1.85, 0.8], stand: [1.45, 0.1], mountT: 1.15, door: { x: 0.93, y: 0.62, z: 0.95, h: 1.1, w: 0.98 } },
+  army: { seat: [-0.45, 2.1], view: [2.6, 2.95], stand: [1.6, 2.0], mountT: 1.3, door: { x: 1.07, y: 0.95, z: 2.65, h: 1.35, w: 1.0 } },
+  tuner: { seat: [-0.38, 0.05], view: [1.42, 0.5], stand: [1.36, 0.1], mountT: 1.15, door: { x: 0.87, y: 0.26, z: 0.72, h: 0.96, w: 1.12 } },
   chengA: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, chengB: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 },
-  van: { seat: [-0.4, 1.35], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
+  van: { seat: [-0.4, 1.35], view: [1.98, 2.25], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
 // kg, with somebody on it (collisions: Vehicles.hit)
 for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, van: 2000, tuner: 1200, chengA: 180, chengB: 180, police: 1900, jeep: 1900, army: 5200 })) SPECS[k].mass = mass;
