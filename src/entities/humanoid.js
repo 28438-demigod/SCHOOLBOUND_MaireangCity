@@ -392,7 +392,7 @@ export class Humanoid {
     b.armR.rotation.set(aR, 0, zR);
     b.foreL.rotation.set(fL, 0, inL);
     b.foreR.rotation.set(fR, 0, inR);
-    this.hold(game > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 || ((this.arm === 'bag' || this.arm === 'boom') && (fall > 0.3 || this.blend.guard > 0.4 || crouch > 0.5)) ? null : this.arm);
+    this.hold(game > 0.5 || phone > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 || ((this.arm === 'bag' || this.arm === 'boom') && (fall > 0.3 || this.blend.guard > 0.4 || crouch > 0.5)) ? null : this.arm);
     if (this.held === 'sling') this.prop.userData.pull(aim * 0.36 * (this.draw ?? 1));
     if (this.gear) this.stow(strum, drum, Math.max(sit, ride));
     // knocked down: lie on the back

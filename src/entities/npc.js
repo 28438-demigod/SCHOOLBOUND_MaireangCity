@@ -1297,8 +1297,8 @@ export class NPCs {
       if (beaten) this.finish(n);
     } else {
       // stagger back a step
-      n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
-      n.stunT = n.def.boss ? 0.45 : shot ? 0.8 : 1.4; // reeling: cannot chase or hit back yet, so there is a chance to run
+      n.model.hitT = n.def.stagger || 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
+      n.stunT = n.def.stagger ? n.def.stagger * 2 : n.def.boss ? 0.45 : shot ? 0.8 : 1.4; // (fightStep: at double speed) reeling: cannot chase or hit back yet, so there is a chance to run
       n.hitPending = 0; n.swingT = 0; if (chasing) n.model.punch = null;
       n.releaseSeat(); n.setPose(null);
       n.pos.x += fx * (shot ? 0.12 : 0.3); n.pos.z += fz * (shot ? 0.12 : 0.3);
@@ -1313,7 +1313,7 @@ export class NPCs {
   // turn on the player, or run from them
   square(n, how = 'brawl', sec = how === 'brawl' ? (n.def.shooter ? 30 : 10) : 5) {
     n.releaseSeat(); n.setPose(null);
-    n.state = how; n.fightT = sec; n.atkCd = 0.7; n.path = null; n.after = null; n.repath = 0;
+    n.state = how; n.fightT = sec; n.atkCd = n.def.stagger ? 0.25 : 0.7; n.seeT = 0; n.path = null; n.after = null; n.repath = 0;
     if (how === 'brawl' && n.def.knife) { n.model.arm = 'knife'; if (G.time - (n.warnT ?? -99) > 20) { n.warnT = G.time; G.hud.notify(`<b>${n.name}</b> ชักมีดออกมา! ถอยเร็ว`, 'bad', 3); } }
   }
   // Somebody with a short temper starts it: hitting back is no offence.
@@ -1532,25 +1532,30 @@ export class NPCs {
 
   // a student squaring up to the player, or running away from them
   fightStep(n, dt) {
-    const p = G.player;
+    const p = G.player, knife = n.def.knife;
     n.fightT -= dt;
     const dx = p.pos.x - n.pos.x, dz = p.pos.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
-    if (n.fightT <= 0 || p.vehicle || d > (n.def.squad ? 130 : n.def.shooter ? 45 : 25) || p.health <= 0 || (G.conduct && G.conduct.busy)) { this.calm(n); return 0; }
+    if (n.fightT <= 0 || p.vehicle || d > (n.def.squad ? 130 : n.def.shooter ? 45 : knife ? 40 : 25) || p.health <= 0 || (G.conduct && G.conduct.busy)) { this.calm(n); return 0; }
     if (n.def.shooter && n.state === 'brawl') return this.shootStep(n, dt, dx, dz, d);
     if (n.stunT > 0) { n.stunT -= dt * 2; if (n.def.power) return 0; }
     let sp = 0, ux = 0, uz = 0;
     if (n.state === 'flee') { sp = 3.7; ux = -dx / d; uz = -dz / d; }
     else {
-      const knife = n.def.knife;
       n.model.set('guard', !knife); n.model.set('armed', !!knife);
+      const hold = n.def.squad && !n.striker, run = (n.def.squad ? 4.9 : knife ? 5.7 : n.def.power && !n.def.pace ? 4.2 : 3.4) * (n.def.pace || 1);
+      if (n.def.bumps) { // the two who mean it: round walls and corners as well
+        n.seeT = (n.seeT || 0) - dt;
+        if (n.seeT <= 0) { n.seeT = 0.25; n.sees = d < 1.5 || (Math.abs(p.pos.y - n.pos.y) < 1.2 && G.physics.lineOfSight(n.pos.x, n.pos.y + 0.7, n.pos.z, p.pos.x, p.pos.y + 0.7, p.pos.z)); if (n.sees) { n.path = null; n.repath = 0; } }
+        if (!n.sees) { n.atkCd -= dt; n.hitPending = 0; return this.navTo(n, p.pos, run, dt); }
+      }
       n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 12, dt);
-      const hold = n.def.squad && !n.striker;
-      if (d > (hold ? 2.4 : 0.95)) { sp = (d > 3 ? (n.def.squad ? 4.9 : n.def.power && !n.def.pace ? 4 : 3.4) : 1.4) * (n.def.pace || 1); ux = dx / d; uz = dz / d; }
+      // running all the way in, a knife even while they stab; those waiting their turn come up at a walk
+      if (d > (hold ? 2.4 : 0.95)) { sp = Math.min(hold && d < 3.4 ? 1.4 : knife || d > 1.7 ? run : 2.2, (d - 0.9) / Math.max(dt, 1e-3)); ux = dx / d; uz = dz / d; }
       n.atkCd -= dt;
-      if (!hold && d < 1.3 && n.atkCd <= 0 && Math.abs(p.pos.y - n.pos.y) < 1) {
+      if (!hold && d < (knife ? 1.9 : 1.3) && n.atkCd <= 0 && Math.abs(p.pos.y - n.pos.y) < 1) {
         const haste = n.def.haste || 1, quick = Math.max(1, haste / 2); // (very fast hands: one after the other, and each blow is shorter)
         n.atkCd = ((n.def.squad ? 1.2 : 0.9) + Math.random() * 0.7) / haste + (haste > 1 ? Math.max(-dt, n.atkCd) : 0);
-        // a stab takes a moment to wind up: time to step back out of it
+        // a stab takes a moment to wind up: only running gets the player out of it, or a blow first
         n.model.punch = knife ? { kind: 'stab', side: 1, t: 0, dur: 0.8 } : { kind: 'punch', side: haste > 1 ? (n.side = -(n.side || 1)) : Math.random() < 0.5 ? 1 : -1, t: 0, dur: 0.34 / quick };
         n.hitPending = knife ? 0.4 : 0.12 / quick;
         if (knife) n.atkCd = 1.7 + Math.random() * 0.6;
@@ -1617,9 +1622,11 @@ export class NPCs {
     if (cause === 'vehicle') G.conduct && G.conduct.report('hit', n.pos, { victim: n });
   }
 
-  // vehicles hitting people
-  hitAt(x, z, r, vx, vz, speed, byPlayer) {
-    if (speed < 2.5) return;
+  // Vehicles hitting people: returns how many went down. `weight`: a car 1, less on two wheels.
+  // At full speed nobody gets up again today; slower, it costs a part of what they can take.
+  hitAt(x, z, r, vx, vz, speed, byPlayer, weight = 1) {
+    if (speed < 2.5) return 0;
+    let hits = 0;
     for (const n of this.list) {
       if (!n.present || n.state === 'fall') continue;
       const d = Math.hypot(n.pos.x - x, n.pos.z - z);
@@ -1630,10 +1637,17 @@ export class NPCs {
           n.pos.x += sx * sg * m; n.pos.z += sz * sg * m;
           continue;
         }
-        if (byPlayer) this.knock(n, vx / l, vz / l, Math.min(8, speed * 0.6), 'vehicle');
+        if (byPlayer) {
+          hits++;
+          const share = Math.pow(clamp((speed * weight - 2.5) / 10.5, 0, 1.2), 1.4); // (a car: 47 km/h and over)
+          this.knock(n, vx / l, vz / l, Math.min(11, speed * 0.62), 'vehicle');
+          if (speed > 7) { n.fly = clamp(speed * 0.26, 2, 5.5); n.spin = (Math.random() < 0.5 ? -1 : 1) * Math.min(6, speed * 0.3); }
+          if (this.hurt(n, share * (n.def.boss ? 10 : Math.max(LIFE, n.def.life || LIFE)))) this.finish(n);
+        }
         else { n.state = 'fall'; n.fallT = 2; n.knockV = new THREE.Vector3(vx / l * 3, 0, vz / l * 3); n.model.set('fall', true); }
       }
     }
+    return hits;
   }
 
   pushPlayer(pos, r) {

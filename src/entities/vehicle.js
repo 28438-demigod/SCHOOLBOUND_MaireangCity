@@ -72,6 +72,8 @@ for (const [k, o] of Object.entries({
   tuner: { seat: [-0.38, 0.05], stand: [1.36, 0.1], mountT: 1.15, door: { x: 0.87, y: 0.26, z: 0.72, h: 0.96, w: 1.12 } },
   van: { seat: [-0.4, 1.35], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
+// kg, with somebody on it (collisions: Vehicles.hit)
+for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, van: 2000, tuner: 1200, police: 1900, jeep: 1900, army: 5200 })) SPECS[k].mass = mass;
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // Where a body is while getting on (u from 0, standing beside, to 1, seated), in
@@ -264,6 +266,7 @@ export class Vehicle {
     this.pos = new THREE.Vector3(x, (opts.y || 0) + (G.terrain ? G.terrain.h(x, z) : 0), z);
     this.heading = heading;
     this.speed = 0;
+    this.knock = null; // { x, z, w }: thrown sideways and round by a collision
     this.steerAng = 0;
     this.lean = 0;
     this.vy = 0;
@@ -619,7 +622,7 @@ export class Vehicles {
       else if (v.ai) this.traffic(v, dt);
       else if (v.route) G.force.steer(v, dt);
       else {
-        v.speed = damp(v.speed, 0, 3, dt); if (Math.abs(v.speed) > 0.05) this.move(v, dt, false);
+        v.speed = damp(v.speed, 0, 3, dt); if (Math.abs(v.speed) > 0.05 || v.knock) this.move(v, dt, false);
         // taken and left somewhere: back on the road once the player has gone away
         if (v.round && !v.rider.present) { v.goneT = v.pos.distanceTo(player.pos) > 90 ? (v.goneT || 0) + dt : 0; if (v.goneT > 25) this.backToTraffic(v); }
       }
@@ -682,6 +685,13 @@ export class Vehicles {
     const ox = v.pos.x, oz = v.pos.z;
     v.pos.x += fx * v.speed * dt;
     v.pos.z += fz * v.speed * dt;
+    const K = v.knock;
+    if (K) { // sliding on after a collision, until the tyres hold again
+      v.pos.x += K.x * dt; v.pos.z += K.z * dt; v.heading += K.w * dt;
+      const l = Math.hypot(K.x, K.z), left = l > 0 ? Math.max(0, l - (v.fallen ? 5.5 : 4.6) * dt) / l * Math.exp(-0.5 * dt) : 0;
+      K.x *= left; K.z *= left; K.w *= Math.exp(-2.4 * dt);
+      if (l < 0.2 && Math.abs(K.w) < 0.12) v.knock = null;
+    }
     // collisions (front, back, centre circles)
     const P = G.physics;
     let hit = 0;
@@ -694,6 +704,7 @@ export class Vehicles {
         v.pos.z += c.z - (v.pos.z + fz * L * k);
         hit++;
         if (P.lastNormal) {
+          if (K) { const into = K.x * P.lastNormal.x + K.z * P.lastNormal.z; if (into < 0) { K.x -= 1.3 * into * P.lastNormal.x; K.z -= 1.3 * into * P.lastNormal.z; } }
           const dot = fx * P.lastNormal.x + fz * P.lastNormal.z;
           if (dot < -0.6 && Math.abs(v.speed) > 4 && isPlayer) this.crash(v);
         }
@@ -708,7 +719,7 @@ export class Vehicles {
         if (d < m && d > 1e-4) {
           const push = (m - d) * 0.5;
           v.pos.x += dx / d * push; v.pos.z += dz / d * push;
-          if (!o.driver && !o.ai && !o.route) { o.pos.x -= dx / d * push; o.pos.z -= dz / d * push; o.speed = v.speed * 0.3; o.heading += (Math.random() - 0.5) * 0.2; }
+          if (!o.driver && !o.route && (!o.ai || o.hitT > 0)) { o.pos.x -= dx / d * push; o.pos.z -= dz / d * push; }
           // into somebody's motorbike: they come off it
           if (isPlayer && o.ai && o.rider && !o.spec.car) {
             const [ox2, oz2] = o.forward(), rx = fx * v.speed - ox2 * o.speed, rz = fz * v.speed - oz2 * o.speed, hitV = -(rx * dx + rz * dz) / d;
@@ -717,12 +728,16 @@ export class Vehicles {
               if (n) { G.conduct.report('hit', o.pos, { victim: n }); G.player.shake = Math.min(1, G.player.shake + 0.5); if (Math.random() < 0.6) n.after = 'brawl'; }
             }
           }
-          if (isPlayer && Math.abs(v.speed) > 5) { G.audio.thud(); v.speed *= 0.5; }
+          this.hit(v, o, dx / d, dz / d, (ax + bx2) / 2, (az + bz2) / 2, isPlayer);
+          if (isPlayer && v.driver !== G.player) return; // (thrown off)
         }
       }
     }
     // people
-    if (G.npcs && !v.route && Math.abs(v.speed) > 2.5) G.npcs.hitAt(v.pos.x + fx * L, v.pos.z + fz * L, S.r + 0.2, fx * v.speed, fz * v.speed, Math.abs(v.speed), isPlayer);
+    if (G.npcs && !v.route && Math.abs(v.speed) > 2.5) {
+      const e = v.speed < 0 ? -L : L, hits = G.npcs.hitAt(v.pos.x + fx * e, v.pos.z + fz * e, S.r + 0.2, fx * v.speed, fz * v.speed, Math.abs(v.speed), isPlayer, S.car ? 1 : v.kind === 'bicycle' ? 0.45 : 0.93);
+      if (hits) { v.speed *= Math.pow(S.car ? 0.6 : v.kind === 'bicycle' ? 0.35 : 0.45, hits); G.player.shake = Math.min(1, G.player.shake + 0.35); } // each one takes a good part of the speed
+    }
     // ground following
     const g = P.groundAt(v.pos.x, v.pos.z, v.pos.y + 0.4);
     if (g >= v.pos.y - 0.05) { v.pos.y = damp(v.pos.y, g, 25, dt); v.vy = 0; }
@@ -736,12 +751,55 @@ export class Vehicles {
     G.audio.hit();
     const sp = Math.abs(v.speed);
     v.speed *= -0.25;
-    if (!v.spec.car && sp > 9) {
-      this.exit(G.player, true);
-      G.player.vel.y = 4;
-      G.player.damage(sp * 1.8, 'รถล้ม');
-      G.hud.notify('รถล้ม! ระวังหน่อยนะ', 'bad');
-    } else G.player.shake = 0.6;
+    if (!v.spec.car && sp > 9) this.spill(v, sp); else G.player.shake = 0.6;
+  }
+  // the player comes off a motorbike or a bicycle, which goes down
+  spill(v, sp) {
+    v.fallSide = v.lean > 0 ? 1 : v.lean < 0 ? -1 : Math.random() < 0.5 ? -1 : 1;
+    this.exit(G.player, true);
+    v.fallen = 0.001;
+    G.player.vel.y = 4;
+    G.player.damage(sp * 1.8, 'รถล้ม');
+    G.hud.notify('รถล้ม! ระวังหน่อยนะ', 'bad');
+  }
+
+  // Two vehicles meet. (nx, nz) points from `o` to `v`, (px, pz) is where they touch. Each is
+  // thrown back by how heavy the other one is and how fast they came together.
+  velOf(q) { const [fx, fz] = q.forward(), K = q.knock; return [fx * q.speed + (K ? K.x : 0), fz * q.speed + (K ? K.z : 0)]; }
+  hit(v, o, nx, nz, px, pz, isPlayer) {
+    const [ax, az] = this.velOf(v), [bx2, bz2] = this.velOf(o), rel = (ax - bx2) * nx + (az - bz2) * nz;
+    if (rel > -0.4) return 0;
+    const a = v.spec.mass, b = o.spec.mass, j = -1.5 * rel / (1 / a + 1 / b), da = j / a, db = j / b;
+    this.shove(v, nx * da, nz * da, px, pz); this.shove(o, -nx * db, -nz * db, px, pz);
+    const hard = -rel, near = clamp(1 - G.player.pos.distanceTo(v.pos) / 45, 0, 1);
+    if (hard > 2 && near > 0) { G.audio.thud(); G.audio.noise(0.16, { vol: 0.34 * near * Math.min(1, hard / 12), freq: 900, q: 0.6 }); if (hard > 7) G.audio.noise(0.3, { vol: 0.2 * near, freq: 3200, q: 1.4 }); }
+    if (isPlayer || o.driver === G.player) {
+      const mine = isPlayer ? da : db, my = isPlayer ? v : o;
+      if (hard > 2) G.player.shake = Math.min(1, G.player.shake + hard / 14);
+      if (!my.spec.car && mine > 6.5) this.spill(my, mine);
+      else if (my.spec.car && mine > 7) G.player.damage((mine - 6) * 1.6, 'รถชน');
+      if (hard > 4 && o.ai && o.spec.car && !(G.time - (this.crossT ?? -99) < 6)) { this.crossT = G.time; G.audio.horn('car'); G.hud.subtitle(o === this.van ? 'น้ากบรถตู้' : 'ชาวบ้าน', ['เฮ้ย! ขับรถประสาไหรนิ!', 'รถพี่! ดูทางมั่งดิน้อง!', 'โอ๊ย กันชนใหม่ของพี่!'][Math.floor(Math.random() * 3)], 2.6); }
+    }
+    return hard;
+  }
+  // a push of (dx, dz) metres a second at (px, pz): along its wheels a driven one keeps it as
+  // speed, everything else slides and turns. Parked bikes fall over.
+  shove(q, dx, dz, px, pz) {
+    const [fx, fz] = q.forward(), S = q.spec, dv = Math.hypot(dx, dz), steered = q.driver || q.route, K = q.knock || (q.knock = { x: 0, z: 0, w: 0 });
+    const rx = px - q.pos.x, rz = pz - q.pos.z;
+    K.w = clamp(K.w + (rz * dx - rx * dz) / (S.len * S.len + 0.8) * (steered ? 0.35 : 0.8), -3.2, 3.2);
+    if (steered) { const along = dx * fx + dz * fz; q.speed += along; dx -= along * fx; dz -= along * fz; }
+    else if (q.ai && dv > 1.2) { K.x += fx * q.speed * 0.6; K.z += fz * q.speed * 0.6; q.speed = 0; q.hitT = 2.2; }
+    K.x += dx; K.z += dz;
+    if (dv > 4 && !steered) { q.pos.y += 0.06; q.vy = Math.min(2.8, dv * 0.32); } // (off the ground for a moment)
+    if (!S.car && !q.driver && !q.ai && dv > 2 && !(q.fallen > 0)) { q.fallen = 0.001; q.fallSide = dx * fz - dz * fx > 0 ? -1 : 1; }
+  }
+  // on the road again after being knocked off it
+  rejoin(v) {
+    const r = roadNearest(v.pos.x, v.pos.z), ai = v.ai;
+    ai.s = clamp(r.s, this.roadMin, this.roadMax);
+    ai.off = (v.pos.x - r.x) * r.tz * ai.dir - (v.pos.z - r.z) * r.tx * ai.dir - ai.lane;
+    v.speed = 0; v.knock = null; v.hitT = 0;
   }
 
   honked(v) {
@@ -756,6 +814,7 @@ export class Vehicles {
 
   traffic(v, dt) {
     const ai = v.ai;
+    if (v.hitT > 0) { v.hitT -= dt; v.speed = damp(v.speed, 0, 3, dt); v.steerAng = 0; this.move(v, dt, false); if (v.ai && v.hitT <= 0) this.rejoin(v); return; } // (run into: gathering their wits)
     if (v.getOn) { // picking the bike up and swinging a leg over it
       const g = v.getOn, M = v.riderModel, u = Math.min(1, (g.t += dt) / 1.1), q = mountAt(v.spec, M.H, u, g.side);
       M.mount = { u, side: g.side, car: false }; M.mesh.position.set(q.x, q.y, q.z); M.mesh.rotation.y = q.h; v.speed = 0;
@@ -817,7 +876,7 @@ export class Vehicles {
     v.group.rotation.set(0, v.heading, 0, 'YXZ');
     v.group.rotation.z = v.lean;
     v.wheelRot += v.speed * (dt || 0) / S.wheelR;
-    const still = !v.driver && !v.ai && Math.abs(v.speed) < 0.05;
+    const still = !v.driver && !v.ai && Math.abs(v.speed) < 0.05 && !v.knock;
     if (v.fallen) v.group.position.y += 0.12 * v.fallen;
     if (v.full && v.full.visible !== still) {
       v.full.visible = still; v.body.visible = !still;

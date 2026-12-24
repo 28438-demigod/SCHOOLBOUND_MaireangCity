@@ -17,6 +17,7 @@ export class UI {
   open(name, node, onKey, { pause = false, lock = false } = {}) {
     this.close(true);
     this.modal = name;
+    this.setPhone(name === 'phone');
     this.node = node;
     this.onKey = onKey;
     this.layer.appendChild(node);
@@ -31,16 +32,21 @@ export class UI {
     this.layer.innerHTML = '';
     if (this.pausedByModal) G.paused = false;
     this.modal = null; this.node = null; this.onKey = null;
+    this.setPhone(false);
     if (!silent && cb) cb();
     if (!silent && !G.touch && G.running) G.input.requestLock();
     if (!silent && G.touch && G.running && G.settings.fullscreen !== false && G.enterFullscreen) G.enterFullscreen();
   }
 
+  // the one thing that can be open while the player walks on (player.js, input.js)
+  setPhone(on) { G.input.phone = on; document.body.classList.toggle('phoning', on); }
+
   update(dt) {
     const inp = G.input;
     if (this.modal && this.onKey) {
       for (const a of ['up', 'down', 'confirm', 'cancel', 'pause', 'phone', 'map', 'interact', 'left', 'right']) {
-        if (inp.menuPressed(a)) { inp.consume(a); this.onKey(a); break; }
+        const k = inp.phone ? { left: 'navL', right: 'navR' }[a] || a : a;
+        if (inp.menuPressed(k)) { inp.consume(k); this.onKey(a); break; }
       }
       if (this.modal === 'map') this.drawMap();
       return;
@@ -303,7 +309,7 @@ export class UI {
     const home = () => {
       if (cur === 'music') this.leaveRadio();
       cur = null; sel = Math.min(sel, APPS.length - 1);
-      body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>`;
+      body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>${G.touch ? '' : '<div class="phone-hint">เล่นไปเดินไปได้: WASD เดิน · ลูกศรเลือก · ลากเมาส์หันมอง</div>'}`;
       const grid = el('div', 'apps');
       items = APPS.map((a, i) => {
         const e = el('div', 'app' + (i === sel ? ' sel' : ''), `<div class="ico" style="background:${a.bg}">${a.ico}</div>${a.name}`);

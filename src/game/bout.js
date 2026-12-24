@@ -110,7 +110,7 @@ export class Bout {
     if (!blocked) {
       n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
       if (!(n.firm > 0)) { // rocked, but not by every blow: they get their own in between, or cover up
-        n.stunT = kind === 'kick' ? 0.45 : 0.26; n.firm = 1.1 + Math.random() * 0.5;
+        n.stunT = n.def.stagger || (kind === 'kick' ? 0.45 : 0.26); n.firm = 1.1 + Math.random() * 0.5;
         if (n.hitPending > 0 && Math.random() < 0.5) { n.hitPending = 0; n.model.punch = null; }
         if (Math.random() < 0.35) n.guardUp = n.stunT + 0.6;
       }
@@ -184,7 +184,9 @@ export class Bout {
   verdict() {
     const n = this.n, won = this.won;
     for (let i = 0; i < 2; i++) this.gong(i * 0.28);
-    if (won) { G.audio.success(); G.state.money += 40; G.state.conduct = Math.min(100, G.state.conduct + 1); G.hud.banner(this.ko ? 'ชนะน็อก! 🥊' : 'ชนะคะแนน! 🥊', `ชนะ ${n.name} · ครูปอให้ค่าขนม ฿40`, { time: 3.6 }); }
+    const first = won && G.state.boutDay !== G.clock.day; // (the prize money: once a day)
+    if (first) { G.state.boutDay = G.clock.day; G.state.money += 40; }
+    if (won) { G.audio.success(); G.state.conduct = Math.min(100, G.state.conduct + 1); G.hud.banner(this.ko ? 'ชนะน็อก! 🥊' : 'ชนะคะแนน! 🥊', `ชนะ ${n.name} · ${first ? 'ครูปอให้ค่าขนม ฿40' : 'ค่าขนมวันนี้รับไปแล้ว พรุ่งนี้มาใหม่'}`, { time: 3.6 }); }
     else { G.audio.fail(); G.hud.banner(this.ko ? 'แพ้น็อก' : 'แพ้คะแนน', `${n.name} ชนะ ไว้แก้มือใหม่นะ`, { fail: true, time: 3.6 }); }
     G.hud.subtitle(n.name, won ? pick(['ยอมแล้ว ๆ หมัดหนักจัง', 'เก่งนิ คราวหน้าขอแก้มือ', 'โอ๊ย ไปซ้อมมาจากไหน']) : pick(['สนุกดีนิ ไว้ชกกันใหม่', 'การ์ดตกนะเรา ไปซ้อมมาใหม่', 'เจ็บม้าย? ไปกินน้ำกัน']), 3.4);
   }

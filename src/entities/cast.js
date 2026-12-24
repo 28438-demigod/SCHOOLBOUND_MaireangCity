@@ -166,7 +166,8 @@ export const ROAMERS = [
 // lessons they follow (npc.js CLASSES), `title`: the class they say they are in. at: [room,
 // seat] where they sit with their friends at breaks, or a place in the yard.
 // Against an ordinary pupil: tough = blows they take, power = how hard they hit, haste = how
-// fast they strike, pace = how fast they move in a fight, rise = how fast they are up again.
+// fast they strike, pace = how fast they move in a fight, rise = how fast they are up again,
+// stagger = seconds they reel from a blow.
 // touchy: teased that many times, they go for the player.
 // day: where they stay all day instead (a room and their `place` in it, or the pétanque courts).
 // gang: they come to school and go home together. loud: heard from further off.
@@ -180,7 +181,7 @@ const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe:
 export const CLASSMATES = [
   { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0' }),
     say: ['หมาตัวนี้ชื่ออะไรไม่รู้ แต่มันรู้จักเรา', 'หิวอีกแล้วหู เที่ยงยัง?', 'ไปซื้อลูกชิ้นมาให้หมาไม้นึง'], angry: ['อย่ามาเล่นแรงนะ เราหนักกว่า!', 'จะเอาใช่ม้าย!'] },
-  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ต้า', at: ['smallsalas', 1], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 6, pace: 1.5, rise: 10, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop', cap: '#141519', capMark: '#f1f1ee', gear: 'pack', packStraps: '#1d1f25' }),
+  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ตาต้า', at: ['smallsalas', 1], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 6, pace: 1.5, rise: 10, stagger: 0.2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop', cap: '#141519', capMark: '#f1f1ee', gear: 'pack', packStraps: '#1d1f25' }),
     say: ['เย็นนี้ไปซ้อมห้องครูปอ', 'งานวัดปีนี้ขึ้นชกอีก มาเชียร์ด้วย', 'การ์ดอย่าตก จำไว้เลย'], angry: ['มาดิ ซ้อมมาทุกวัน!', 'เข้ามาเลย!'], hit: ['ช้าไป!', 'การ์ดตก!'] },
   // the girls of ม.5/2, always together
   { ...GANG_G, id: 'fa', k: 5, name: 'ฟ้า', at: ['b2-under1', 8], over: HOODY(NAVY), look: GIRL({ height: 1.63, skin: SKIN.tan, hairStyle: 'pony', fringe: 'see', look: 91 }), say: ['วันนี้ไปนั่งโต๊ะเดิมนะ', 'รอแฝดก่อน เดี๋ยวตามมา', 'ถ่ายรูปกัน ๆ ครบหกคนพอดี'] },
@@ -218,7 +219,7 @@ export const CLASSMATES = [
   { ...G62, gang: 'greentable', id: 'namphet', k: 14, name: 'น้ำเพชร', at: ['b1table', 0], look: GIRL({ height: 1.67, build: 0.95, skin: SKIN.light, hairStyle: 'long', fringe: 'part', clip: '#f4f4f4', look: 103 }), say: ['นั่งข้างพั้นช์แล้วไม่ง่วงเลย', 'ตูนอย่าแย่งขนมชมพู่ดิ', 'เย็นนี้กลับพร้อมกันนะพั้นช์'] },
   { ...G62, gang: 'greentable', id: 'toon', k: 15, name: 'ตูน', at: ['b1table', 2], look: GIRL({ height: 1.69, build: 1.42, belly: 1.45, shoulders: 0.9, skin: SKIN.dark, socks: SKIN.dark, hairStyle: 'pony', fringe: 'full', hairband: '#5ab84a', look: 104 }), say: ['ผักในจานใครไม่กิน เอามานี่', 'เดินช้า ๆ ก็ถึงเหมือนกัน', 'สองคนนั้นหวานกันอีกแล้ว ชมพู่ดูดิ'] },
   { ...G62, gang: 'greentable', id: 'chomphu', k: 16, name: 'ชมพู่', at: ['b1table', 3], look: GIRL({ height: 1.65, build: 0.96, skin: PALE, hairStyle: 'half', fringe: 'see', bow: '#ff8fb0', look: 105 }), say: ['ชมพู่คนนะ ไม่ใช่ผลไม้', 'โบว์อันนี้เพิ่งซื้อมา สวยม้าย', 'หมาครูเรย์มองขนมเราอีกแล้ว'] },
-  // ม.6/1 (ต้า is above, ไข่โอ้ต at the track)
+  // ม.6/1 (ตาต้า is above, ไข่โอ้ต at the track)
   { ...G61, id: 'tiwly', k: 6, name: 'ทิวลี่', day: 'art', place: 26, pose: 'play', loud: true, look: PUPIL({ height: 1.8, build: 1.42, belly: 1.45, shoulders: 0.9, skin: SKIN.dark, hairStyle: 'ear', fringe: 'side', hairband: '#ff6f9c' }),
     say: ['ว้ายยย! ใครเอาพู่กันเบอร์แปดของหนูไปคะ!!', 'เดินเบา ๆ ค่ะคุณ! สีหกหมดแล้ว!!', 'รูปนี้สวยมาก หนูวาดเอง จบนะคะ!', 'ห้องศิลปะอยู่ชั้นนี้ค่า! ไม่ใช่ทางลัด!!', 'ได้ยินถึงสนามเลยหรือคะ? ดีค่ะ!!'], angry: ['ว้าย! มือหนักนักนะคะ!!', 'เดี๋ยวแม่สาดสีเลยค่ะ!!'] },
   { ...G61, gang: 'girls61', id: 'khaofang', k: 7, name: 'ข้าวฟ่าง', at: ['salas', 6], look: GIRL({ height: 1.55, build: 1.42, belly: 1.45, shoulders: 0.9, skin: SKIN.light, hairStyle: 'braids', fringe: 'see', band: '#f2c21c', look: 106 }), say: ['...หือ? เมื่อกี้ใครเรียกเรานะ', 'เดินมาทำไหรตรงนี้นะ ลืมแล้ว', 'วันนี้วันพุธใช่ม้าย... อ้าว ไม่ใช่หรือ'] },

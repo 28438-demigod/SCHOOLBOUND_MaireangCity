@@ -28,8 +28,11 @@ const KEYMAP = {
   opt2: ['Digit2', 'Numpad2'],
   opt3: ['Digit3', 'Numpad3'],
   opt4: ['Digit4', 'Numpad4'],
-  weapon: ['KeyX']
+  weapon: ['KeyX'],
+  navL: ['ArrowLeft'], navR: ['ArrowRight'] // in the phone
 };
+// With the phone out the letters walk and the arrows move about its screen.
+const PHONE = { forward: ['KeyW'], back: ['KeyS'], left: ['KeyA'], right: ['KeyD'], up: ['ArrowUp'], down: ['ArrowDown'] };
 
 export class Input {
   constructor(dom) {
@@ -49,6 +52,7 @@ export class Input {
     this.enabled = true;
     this.mouseButtons = new Set();
     this.wheel = 0;
+    this.phone = false; this.dragging = false; // (phone out: the mouse is free for its screen, and drags the view beside it)
     this.lastDevice = 'kbm';
 
     addEventListener('keydown', (e) => {
@@ -60,9 +64,9 @@ export class Input {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.mouseButtons.clear(); });
     addEventListener('mousemove', (e) => {
-      if (this.locked) { this.mouse.x += e.movementX || 0; this.mouse.y += e.movementY || 0; }
+      if (this.locked || (this.phone && this.dragging && e.buttons)) { this.mouse.x += e.movementX || 0; this.mouse.y += e.movementY || 0; }
     });
-    addEventListener('mousedown', (e) => { if (this.locked) this.mouseButtons.add(e.button); });
+    addEventListener('mousedown', (e) => { if (this.locked) this.mouseButtons.add(e.button); this.dragging = !(e.target && e.target.closest && e.target.closest('.phone')); });
     addEventListener('mouseup', (e) => this.mouseButtons.delete(e.button));
     addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
@@ -86,7 +90,7 @@ export class Input {
     if (this.virtual.get(action)) return true;
     if (action === 'action' && this.mouseButtons.has(0)) return true;
     if (action === 'interact' && this.mouseButtons.has(2)) return true;
-    const ks = KEYMAP[action];
+    const ks = (this.phone && PHONE[action]) || KEYMAP[action];
     if (ks) for (const k of ks) if (this.keys.has(k)) return true;
     if (this.pad && this.pad.held.has(action)) return true;
     return false;
@@ -120,8 +124,8 @@ export class Input {
     if (b(1)) held.add('cancel');
     if (b(12)) held.add('up');
     if (b(13)) held.add('down');
-    if (b(14)) held.add('opt1');
-    if (b(15)) held.add('opt2');
+    if (b(14)) { held.add('opt1'); held.add('navL'); }
+    if (b(15)) { held.add('opt2'); held.add('navR'); }
     if (b(13)) held.add('opt3');
     if (b(12)) held.add('opt4');
     if (b(4)) held.add('weapon');

@@ -123,7 +123,7 @@ export class Player {
 
   update(dt) {
     const inp = G.input;
-    const canLook = !G.ui.modal && !G.cutCam;
+    const phone = G.ui.modal === 'phone', canLook = (!G.ui.modal || phone) && !G.cutCam;
     if (canLook) {
       if (this.vehicle) {
         const o = this.lookOffset - inp.look.x;
@@ -155,6 +155,7 @@ export class Player {
     }
     if (this.dismount) { this.updateModel(dt, 0); G.vehicles.dismountStep(this, dt); return; }
     this.model.set('ride', false);
+    this.model.set('phone', phone && !this.seat && !this.down);
 
     if (this.seat) {
       const wantsUp = this.control && (Math.hypot(inp.move.x, inp.move.y) > 0.5 || inp.pressed('jump'));
@@ -177,7 +178,8 @@ export class Player {
 
     // ---- movement ----
     const ctrl = this.control && !G.ui.modal;
-    let mx = ctrl ? inp.move.x : 0, my = ctrl ? inp.move.y : 0;
+    const stroll = ctrl || (phone && this.control); // (eyes on the phone: walking, and nothing else)
+    let mx = stroll ? inp.move.x : 0, my = stroll ? inp.move.y : 0;
     if (this.autoWalk) { mx = this.autoWalk.x; my = this.autoWalk.y; }
     const mag = Math.min(1, Math.hypot(mx, my));
     if (ctrl && inp.pressed('crouch')) this.crouching = !this.crouching;
@@ -195,6 +197,7 @@ export class Player {
     if (this.atk && this.atk.busy > 0) speed *= 0.55;
     const aiming = !!(this.aim && this.aim.on);
     if (aiming) speed = Math.min(speed, 1.9);
+    if (phone) speed = Math.min(speed, 2.1);
 
     // camera-relative direction
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
@@ -456,7 +459,7 @@ export class Player {
     if (!m.arm) m.set('aim', false);
     m.update(dt, speed);
     m.mesh.position.copy(this.pos);
-    m.mesh.rotation.y = this.heading;
+    m.mesh.rotation.set(0, this.heading, 0); // (upright again after a fall from a leaning motorbike)
     const fp = this.mode === 'fp' && !G.cutCam && !this.forceShowHead;
     m.bones.head.scale.setScalar(fp ? 0.001 : 1);
     // in first person, hide arms when sitting/riding so they do not block the view
