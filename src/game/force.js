@@ -127,7 +127,7 @@ class Heli {
     this.nose = damp(this.nose || 0, clamp(ahead * 0.012, -0.1, 0.24), 2, dt);
     this.group.rotation.set(this.nose, this.heading, this.bank + Math.sin(G.time * 1.3) * 0.012, 'YXZ');
     this.rotor.rotation.y += dt * 31; this.tail.rotation.x += dt * 47;
-    G.audio.heliSet(clamp(1 - this.pos.distanceTo(G.camera.position) / 130, 0, 1));
+    G.audio.heliSet(clamp(1 - this.pos.distanceTo(G.camera.position) / 130, 0, 1), G.audio.from(this.pos)[1]);
     const night = eye && G.sky.dayFactor < 0.55;
     this.beam.visible = this.pool.visible = !!night; if (!night) G.sky.search = null;
     if (night) {
@@ -261,7 +261,7 @@ export class Force {
       const order = [...spots.slice(c.k), ...spots.slice(0, c.k)], at = order.find(([x, z]) => { const g = P.groundAt(x, z, y + 0.6); return Math.abs(g - y) < 0.7 && P.free(x, g + 0.35, z, 0.28, 1.3) && P.lineOfSight(v.pos.x, y + 1.2, v.pos.z, x, y + 1.2, z) && !G.npcs.list.some((q) => q.present && Math.hypot(q.pos.x - x, q.pos.z - z) < 0.5); });
       if (!at) { G.npcs.arriveForce(n); return true; }
       n.appear(at[0], y, at[1], v.heading + (at[2] > 0 ? 1 : -1) * Math.PI / 2);
-      if (v.pos.distanceTo(G.player.pos) < 40) G.audio.thud();
+      G.audio.door(v.pos);
       this.fresh(n);
       return true;
     }
@@ -305,9 +305,9 @@ export class Force {
     r.still = Math.hypot(v.pos.x - x0, v.pos.z - z0) < 1 * dt ? r.still + dt : Math.max(0, r.still - dt); // (held up by something)
     const near = pd < 13 && Math.abs(p.y - v.pos.y) < 3 && G.physics.lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z);
     if (left < 0.6 || r.still > 1.6 || r.t > 32 || (near && r.t > 2)) { this.halt(v); return; }
-    G.audio.engineStart(v.id, 'car'); G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) + 0.15, clamp(1 - pd / 70, 0, 1));
+    G.audio.engineStart(v.id, S.voice || 'car'); const [loud, side] = G.audio.from(v.pos, 7, 75); G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) + 0.15, loud, side);
   }
-  halt(v) { v.route = null; v.parked = true; v.speed *= 0.4; G.audio.engineStop(v.id); if (v.pos.distanceTo(G.player.pos) < 45) G.audio.noise(0.35, { vol: 0.12, freq: 1700, q: 3 }); }
+  halt(v) { const fast = Math.abs(v.speed); v.route = null; v.parked = true; v.speed *= 0.4; G.audio.engineStop(v.id); G.audio.screech(clamp(fast / 8, 0.3, 1), v.pos); }
 
   // ---- while they are here, and going home
   // the cars left behind: away once nobody is looking (`hard`: at once)

@@ -646,7 +646,7 @@ async function penaltyMission(c) {
     const bx = ball.pos.x - x, bz = ball.pos.z - z;
     if (Math.hypot(bx, bz) < 0.75 && ball.pos.y - keeper.pos.y < 2.0 && ball.vel.length() > 2) {
       const vlx = ball.vel.x * ca - ball.vel.z * sa;
-      if (vlx > 0) { ball.vel.x *= -0.4; ball.vel.z *= -0.4; ball.vel.y = 2; G.audio.thud(); keeper.say('เซฟ!'); }
+      if (vlx > 0) { ball.vel.x *= -0.4; ball.vel.z *= -0.4; ball.vel.y = 2; G.audio.blow('block', 1.2, ball.pos); keeper.say('เซฟ!'); }
     }
   });
   for (shot = 0; shot < 5; shot++) {

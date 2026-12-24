@@ -66,18 +66,18 @@ function wire(r, color) {
 const SPECS = {
   bike: { name: 'มอเตอร์ไซค์', max: 17, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
-  pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false, car: true },
-  van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', lean: false, car: true },
-  redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
+  pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
+  van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', voice: 'diesel', lean: false, car: true },
+  redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   // ครูบอล's: low, wide and loud. Its film is so dark that nobody is seen inside
-  tuner: { name: 'รถแต่งครูบอล', max: 31, accel: 8.6, brake: 15, rev: 5, wheelbase: 2.56, steer: 0.55, r: 0.88, len: 1.3, seatY: 0.42, eye: 0.68, camDist: 6, wheelR: 0.32, engine: 'car', lean: false, car: true, tinted: true },
+  tuner: { name: 'รถแต่งครูบอล', max: 31, accel: 8.6, brake: 15, rev: 5, wheelbase: 2.56, steer: 0.55, r: 0.88, len: 1.3, seatY: 0.42, eye: 0.68, camDist: 6, wheelR: 0.32, engine: 'car', voice: 'racer', lean: false, car: true, tinted: true },
   // two pupils' motorbikes (user), ทรงเชง: slim, thin wheels, the seat cut flat, let down a little
-  chengA: { name: 'มอไซค์แต่งของตูน', max: 20, accel: 7.8, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
-  chengB: { name: 'มอไซค์แต่งของดรีม', max: 20, accel: 7.8, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
+  chengA: { name: 'มอไซค์แต่งของตูน', max: 20, accel: 7.8, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
+  chengB: { name: 'มอไซค์แต่งของดรีม', max: 20, accel: 7.8, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   // what the police and the army come in (game/force.js)
-  police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', lean: false, car: true },
-  jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', lean: false, car: true },
-  army: { name: 'รถบรรทุกทหาร', max: 19, accel: 4.4, brake: 11, rev: 4, wheelbase: 3.7, steer: 0.6, r: 1.1, len: 2.2, seatY: 1.35, eye: 0.7, camDist: 9, wheelR: 0.5, engine: 'car', lean: false, car: true }
+  police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
+  jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', voice: 'diesel', lean: false, car: true },
+  army: { name: 'รถบรรทุกทหาร', max: 19, accel: 4.4, brake: 11, rev: 4, wheelbase: 3.7, steer: 0.6, r: 1.1, len: 2.2, seatY: 1.35, eye: 0.7, camDist: 9, wheelR: 0.5, engine: 'car', voice: 'diesel', lean: false, car: true }
 };
 
 // The seat, and where one stands to get in or on (x: left of the vehicle, z: ahead).
@@ -549,8 +549,8 @@ export class Vehicles {
   mounted(player, v) {
     player.mount = null; player.model.mount = null; v.fallen = 0;
     v.openDoor(1, 0);
-    if (v.spec.car) G.audio.thud();
-    if (v.spec.engine) G.audio.engineStart(v.id, v.spec.engine);
+    if (v.spec.car) G.audio.door();
+    G.audio.engineStop(v.id); if (v.spec.engine) G.audio.engineStart(v.id, v.spec.voice || v.spec.engine, true);
   }
 
   // `quick`: thrown off, arrested or fainted — no climbing down
@@ -594,7 +594,7 @@ export class Vehicles {
     v.openDoor(m.side, q.door);
     if (u > 0) return true;
     M.mount = null; player.dismount = null; v.openDoor(1, 0); mesh.rotation.set(0, player.heading, 0);
-    if (v.spec.car) G.audio.thud();
+    if (v.spec.car) G.audio.door();
     return false;
   }
 
@@ -689,6 +689,24 @@ export class Vehicles {
       if (v.fallen > 0 && !v.driver) v.fallen = Math.min(1, v.fallen + dt * 2.6);
       this.sync(v, dt);
     }
+    this.passing(dt);
+  }
+  // the engines of those who ride past: the three nearest
+  passing(dt) {
+    if ((this.passT = (this.passT || 0) - dt) > 0) return;
+    this.passT = 0.06;
+    const A = G.audio, near = [], hush = (v) => { if (v.heard) { v.heard = false; if (!v.driver && !v.route) A.engineStop(v.id); } };
+    for (const v of this.list) {
+      const [k, side] = v.ai && v.spec.engine ? A.from(v.pos, 5, 65) : [0];
+      if (k > 0.004) near.push([k, side, v]); else hush(v);
+    }
+    near.sort((a, b) => b[0] - a[0]).forEach(([k, side, v], i) => {
+      if (i > 2) { hush(v); return; }
+      const [fx, fz] = v.forward(), dx = A.ear.x - v.pos.x, dz = A.ear.z - v.pos.z, to = (fx * dx + fz * dz) / Math.max(1, Math.hypot(dx, dz)) * v.speed;
+      v.heard = true;
+      A.engineStart(v.id, v.spec.voice || (+v.id.slice(3) % 2 ? 'moped' : 'bike'));
+      A.engineSet(v.id, Math.abs(v.speed) / v.spec.max, k, side, 1 + clamp(to / 340, -0.06, 0.06)); // (higher as it comes, lower as it goes)
+    });
   }
 
   drive(v, dt) {
@@ -808,8 +826,8 @@ export class Vehicles {
   }
 
   crash(v) {
-    G.audio.hit();
     const sp = Math.abs(v.speed);
+    G.audio.crash(clamp(sp / 16, 0.15, 1), sp > 11 && !!v.spec.car);
     v.speed *= -0.25;
     if (!v.spec.car && sp > 9) this.spill(v, sp); else G.player.shake = 0.6;
   }
@@ -832,13 +850,13 @@ export class Vehicles {
     const a = v.spec.mass, b = o.spec.mass, j = -1.5 * rel / (1 / a + 1 / b), da = j / a, db = j / b;
     this.shove(v, nx * da, nz * da, px, pz); this.shove(o, -nx * db, -nz * db, px, pz);
     const hard = -rel, near = clamp(1 - G.player.pos.distanceTo(v.pos) / 45, 0, 1);
-    if (hard > 2 && near > 0) { G.audio.thud(); G.audio.noise(0.16, { vol: 0.34 * near * Math.min(1, hard / 12), freq: 900, q: 0.6 }); if (hard > 7) G.audio.noise(0.3, { vol: 0.2 * near, freq: 3200, q: 1.4 }); }
+    if (hard > 2 && near > 0) G.audio.crash(Math.min(1, hard / 12), hard > 7, isPlayer || o.driver === G.player ? null : v.pos);
     if (isPlayer || o.driver === G.player) {
       const mine = isPlayer ? da : db, my = isPlayer ? v : o;
       if (hard > 2) G.player.shake = Math.min(1, G.player.shake + hard / 14);
       if (!my.spec.car && mine > 6.5) this.spill(my, mine);
       else if (my.spec.car && mine > 7) G.player.damage((mine - 6) * 1.6, 'รถชน');
-      if (hard > 4 && o.ai && (o.spec.car || o === this.toonBike) && !(G.time - (this.crossT ?? -99) < 6)) { this.crossT = G.time; G.audio.horn(o.spec.car ? 'car' : 'bike'); G.hud.subtitle(o === this.van ? 'น้ากบรถตู้' : o === this.toonBike ? 'ตูน' : 'ชาวบ้าน', ['เฮ้ย! ขับรถประสาไหรนิ!', 'รถพี่! ดูทางมั่งดิน้อง!', 'โอ๊ย กันชนใหม่ของพี่!'][Math.floor(Math.random() * 3)], 2.6); }
+      if (hard > 4 && o.ai && (o.spec.car || o === this.toonBike) && !(G.time - (this.crossT ?? -99) < 6)) { this.crossT = G.time; G.audio.horn(o.spec.car ? 'car' : 'bike', o.pos); G.hud.subtitle(o === this.van ? 'น้ากบรถตู้' : o === this.toonBike ? 'ตูน' : 'ชาวบ้าน', ['เฮ้ย! ขับรถประสาไหรนิ!', 'รถพี่! ดูทางมั่งดิน้อง!', 'โอ๊ย กันชนใหม่ของพี่!'][Math.floor(Math.random() * 3)], 2.6); }
     }
     return hard;
   }
@@ -894,7 +912,7 @@ export class Vehicles {
     checkObs(pp.x, pp.z, 1.8);
     for (const o of this.list) if (o !== v && (o.ai || o.driver || o.route)) checkObs(o.pos.x, o.pos.z, 1.6);
     for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - v.pos.x) < 15 && Math.abs(n.pos.z - v.pos.z) < 15) checkObs(n.pos.x, n.pos.z, 1.4);
-    if (want < 1 && ai.cruise > 0) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 1.5) { ai.waitT = -4; G.audio.horn(v.spec.car ? 'car' : 'bike'); } }
+    if (want < 1 && ai.cruise > 0) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 1.5) { ai.waitT = -4; G.audio.horn(v.spec.car ? 'car' : 'bike', v.pos); } }
     v.speed = damp(v.speed, want, want < v.speed ? 3 : 1.2, dt);
     ai.s += v.speed * dt * ai.dir;
     if (ai.s > this.roadMax || ai.s < this.roadMin) {

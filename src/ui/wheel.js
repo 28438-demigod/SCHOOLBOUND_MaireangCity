@@ -44,7 +44,7 @@ export class Wheel {
     this.root.classList.remove('hidden');
     document.body.classList.add('wheeling');
     this.hover(own.includes(G.state.arm) ? G.state.arm : 'fist', true);
-    G.audio.tone(520, 0.07, { vol: 0.08, type: 'triangle' });
+    G.audio.select();
   }
   close() {
     if (!this.on) return;
@@ -64,7 +64,7 @@ export class Wheel {
     const has = G.arms.owned.includes(k), [b, s] = this.root.querySelectorAll('.mid > *');
     b.textContent = WEAPONS[k].name;
     s.textContent = !has ? 'ซื้อได้ที่ห้องการงานอาชีพ 1' : WEAPONS[k].load ? `${k === 'popgun' ? 'สองนัดจอด · ' : ''}กระสุน ${G.state[WEAPONS[k].load]} ${k === 'popgun' ? 'นัด' : 'ลูก'}` : k === 'fist' ? 'ต่อยและเตะ' : 'แรงกว่าหมัด 2 เท่า';
-    if (!quiet) G.audio.tone(980, 0.03, { vol: 0.05, type: 'square' });
+    if (!quiet) G.audio.move();
   }
   // which one lies in this direction from the middle
   toward(x, y) { const n = this.slots.length, a = Math.atan2(x, -y); return this.slots[(Math.round(a / (Math.PI * 2 / n)) + n) % n]; }

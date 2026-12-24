@@ -331,6 +331,10 @@ body.phoning .subtitle { left: calc((100% - 330px - var(--safe-r)) / 2); max-wid
 .keys-table { font-size: 14px; line-height: 1.9; }
 
 .info-card { background: rgba(255,255,255,.06); border-radius: 8px; padding: 8px 12px; margin: 6px 0; font-size: 14px; line-height: 1.5; }
+.credits { font-size: 13px; margin: 6px 0; }
+.credits summary { cursor: pointer; padding: 6px 0; color: #9fb7ff; }
+.credits ul { margin: 4px 0; padding-left: 18px; line-height: 1.6; overflow-wrap: anywhere; }
+.credits a { color: inherit; }
 
 @media (max-height: 460px) {
   .radar-wrap, .radar { width: 132px; height: 132px; }

@@ -4,6 +4,10 @@ import { G } from '../core/game.js';
 import { el, fmtMoney, fmtTime } from '../core/util.js';
 import { DAYS, TIMETABLE, SCHEDULE, SUBJECT_ROOM } from '../game/clock.js';
 import { saveGame, saveSettings } from '../game/state.js';
+import CREDITS from '../core/credits.json';
+
+const LICENCES = { 'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/', 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC0 1.0': 'https://creativecommons.org/publicdomain/zero/1.0/' };
+const plain = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), link = (url, s) => `<a href="${url}" target="_blank" rel="noopener">${plain(s)}</a>`;
 
 export class UI {
   constructor(root) {
@@ -246,7 +250,10 @@ export class UI {
       คติพจน์ "รักสถาบัน ยึดมั่นคุณธรรม นำวิชาการ ประสานชุมชน"</div>
       <p style="font-size:13px;opacity:.8">ผังโรงเรียนในเกมจำลองจากภาพถ่ายดาวเทียมและภาพกิจกรรมบนเว็บไซต์โรงเรียน บางอาคาร/ห้องเป็นการอนุมาน
       ตัวละครทุกคนในเกมเป็นตัวละครสมมติ ไม่ได้อ้างอิงบุคคลจริง</p>
-      <p style="font-size:13px;opacity:.8">SCHOOLBOUND: MAIREANG CITY — เวอร์ชันเบต้า 0.1 · สร้างด้วย Three.js · กราฟิก เสียง และเพลงสร้างขึ้นด้วยโค้ดทั้งหมด</p>`,
+      <p style="font-size:13px;opacity:.8">SCHOOLBOUND: MAIREANG CITY — เวอร์ชันเบต้า 0.1 · สร้างด้วย Three.js · ภาพและเพลงสร้างขึ้นด้วยโค้ดทั้งหมด ส่วนเสียงเอฟเฟกต์มาจากเสียงที่เจ้าของแจกให้ใช้ฟรีบนอินเตอร์เน็ต</p>
+      <details class="credits"><summary>ที่มาของเสียงเอฟเฟกต์</summary>
+      <p>ทุกเสียงผ่านการตัด ปรับความดัง ซ้อนกัน หรือทำให้เล่นวน จึงไม่เหมือนต้นฉบับ รายละเอียดของแต่ละไฟล์อยู่ใน assets/sounds/CREDITS.txt</p>
+      <ul>${CREDITS.map(([t, lic, url]) => `<li>${link(url, t)} · ${LICENCES[lic] ? link(LICENCES[lic], lic) : lic}</li>`).join('')}</ul></details>`,
     { title: 'เกี่ยวกับ', name: 'about', buttons: [{ label: 'ปิด', onClick: () => { if (back) { back(); return true; } } }] });
   }
 

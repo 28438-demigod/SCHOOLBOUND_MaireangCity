@@ -112,7 +112,7 @@ export class Skits {
     const a = this.a, b = this.b, q = this.box;
     this.up = false; this.still = 0;
     if (b.present || a.present) { // set down gently, the fish unharmed
-      const P = G.physics, x = q.position.x, z = q.position.z; q.position.y = P.groundAt(x, z, q.position.y, 0) + 0.035; q.rotation.x = 0; q.rotation.z = 0; G.audio.thud && q.position.distanceTo(G.player.pos) < 20 && G.audio.noise(0.1, { vol: 0.12, freq: 700, q: 0.7 });
+      const P = G.physics, x = q.position.x, z = q.position.z; q.position.y = P.groundAt(x, z, q.position.y, 0) + 0.035; q.rotation.x = 0; q.rotation.z = 0; G.audio.thud(q.position, 0.3);
     }
     for (const n of [a, b]) { this.letGo(n); if (n.state === 'carry') n.state = 'idle'; if (FREE.includes(n.state)) { n.goalKey = ''; if (n.present && !n.out) n.say(pick(PUT), 2.2); } }
   }
@@ -159,7 +159,7 @@ export class Skits {
     }
     if (D.s === 1) {
       go(Math.min(0, u + 1.3 * dt), v); D.v -= 13 * dt; n.pos.y += D.v * dt;
-      if (n.pos.y <= q.floor) { n.pos.y = q.floor; D.s = 2; D.t = 0; D.stay = 4.5 + Math.random() * 2; m.set('air', false); m.landDip = 1; m.landAmt = 1; if (near) { G.audio.thud(); G.audio.noise(0.25, { vol: 0.16, freq: 900, q: 0.6 }); } }
+      if (n.pos.y <= q.floor) { n.pos.y = q.floor; D.s = 2; D.t = 0; D.stay = 4.5 + Math.random() * 2; m.set('air', false); m.landDip = 1; m.landAmt = 1; if (near) G.audio.thud(n.pos); }
       return 0;
     }
     if (D.s === 2) {

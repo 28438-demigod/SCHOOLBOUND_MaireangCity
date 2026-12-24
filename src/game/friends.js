@@ -25,7 +25,7 @@ export class Friends {
     if (this.has(n) || this.full) return;
     G.state.ig.push(n.id);
     saveGame(G.state);
-    G.audio.phone();
+    G.audio.message();
     G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว (${this.list.length}/${MOST}) <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
   }
   fav(n) { return G.state.igFav.includes(n.id); }
@@ -138,7 +138,7 @@ export class Friends {
   }
   call(n, ui) {
     const { body } = ui;
-    G.audio.phone();
+    G.audio.ring();
     body.innerHTML = `<div class="ig-call">${this.avatar(n, true)}<div><b>${n.name}</b><small class="st">กำลังโทร...</small></div></div><div class="ig-ans ans"></div>`;
     const st = body.querySelector('.st'), ans = body.querySelector('.ans'), l = el('div', 'plist');
     body.appendChild(l);

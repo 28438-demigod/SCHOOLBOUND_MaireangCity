@@ -71,7 +71,7 @@ export class Dogs {
 
   pet(d) {
     d.happy = 4; d.state = 'sit'; d.t = 4; d.sp = 0;
-    G.audio.tone(520, 0.07, { vol: 0.12, slide: -160 });
+    G.audio.bark(d.pos);
     G.hud.subtitle(d.name, this.R.pick(['โฮ่ง! (หางกระดิกใหญ่เลย)', 'หงิง ๆ (ชอบให้ลูบหัว)', 'โฮ่ง ๆ!']), 2.5);
   }
 

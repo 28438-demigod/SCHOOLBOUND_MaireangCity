@@ -38,8 +38,7 @@ export class Arms {
   }
   use(k) {
     G.state.arm = k;
-    G.audio.click();
-    G.audio.noise(0.08, { vol: 0.08, freq: 900 });
+    G.audio.arm();
   }
 
   // ---- shooting. `by`: the pupil who shoots, or null for the player
@@ -57,7 +56,7 @@ export class Arms {
     s.m.visible = true;
     const near = by ? clamp(1 - by.pos.distanceTo(G.player.pos) / 25, 0.2, 1) : 1;
     if (kind === 'popgun') { G.audio.pop(near); this.puff(from[0] + d3.x * 0.35, from[1] + d3.y * 0.35, from[2] + d3.z * 0.35); return s; }
-    G.audio.tone(320, 0.09, { vol: 0.16 * near, slide: -180 }); G.audio.noise(0.05, { vol: 0.14 * near, freq: 2400, q: 0.7 });
+    G.audio.sling(near);
     return s;
   }
   // The player lets go of the pouch: at what is under the crosshair, or at somebody very
@@ -126,7 +125,7 @@ export class Arms {
     r.m.visible = true; d3.copy(r.pos).add(r.dir); r.m.lookAt(d3);
     const f = this.flashes.find((q) => !q.m.visible) || this.flashes[0];
     f.m.position.copy(r.pos); f.m.scale.setScalar((spec.big ? 0.75 : 0.5) * (0.8 + Math.random() * 0.5)); f.m.visible = true; f.t = 0.05;
-    G.audio.gunshot(clamp(1.1 - d / 60, 0.25, 1), spec.big);
+    G.audio.gunshot(1, spec.big, by.pos);
   }
   puff(x, y, z) { const f = this.puffs.find((q) => !q.m.visible) || this.puffs[0]; f.m.position.set(x, y, z); f.m.visible = true; f.t = 0.3; }
   flyRounds(dt) {
@@ -138,11 +137,11 @@ export class Arms {
       r.t += dt;
       const step = 95 * dt, u = r.dir, wall = G.physics.raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step), car = this.atCar(r, wall), len = Math.min(wall, car);
       if (r.hit && this.atPlayer(r, u.x, u.y, u.z, len)) { r.on = r.m.visible = false; continue; }
-      if (!r.near && this.along(r, u.x, u.y, u.z, len, p.pos.x, p.pos.y, p.pos.y + 2.2, p.pos.z, 1.5) >= 0) { r.near = true; if (Math.random() < 0.5) G.audio.noise(0.07, { vol: 0.12, freq: 3600, q: 5 }); }
+      if (!r.near && this.along(r, u.x, u.y, u.z, len, p.pos.x, p.pos.y, p.pos.y + 2.2, p.pos.z, 1.5) >= 0) { r.near = true; if (Math.random() < 0.5) G.audio.whizz(); }
       r.pos.addScaledVector(u, len);
       if (len < step - 1e-3 || r.pos.y < G.terrain.h(r.pos.x, r.pos.z) || r.t > 0.9) {
         r.on = r.m.visible = false;
-        if (r.t <= 0.9) { this.puff(r.pos.x - u.x * 0.1, r.pos.y - u.y * 0.1, r.pos.z - u.z * 0.1); if (r.pos.distanceTo(p.pos) < 18) G.audio.noise(0.05, { vol: 0.1, freq: car < wall ? 3200 : 1400, q: 1.5 }); }
+        if (r.t <= 0.9) { this.puff(r.pos.x - u.x * 0.1, r.pos.y - u.y * 0.1, r.pos.z - u.z * 0.1); G.audio.chip(r.pos, car < wall); }
       }
     }
   }
@@ -178,7 +177,7 @@ export class Arms {
       if (hit) { this.stop(s); continue; }
       s.pos.x += ux * wall; s.pos.y += uy * wall; s.pos.z += uz * wall;
       if (wall < step - 1e-4 || s.pos.y < G.terrain.h(s.pos.x, s.pos.z) || s.t > 3) {
-        if (s.t < 3 && s.pos.distanceTo(G.player.pos) < 30) G.audio.noise(0.04, { vol: 0.1, freq: 1500, q: 1.2 });
+        if (s.t < 3) G.audio.chip(s.pos);
         this.stop(s);
       }
     }

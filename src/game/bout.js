@@ -106,7 +106,7 @@ export class Bout {
     if (this.phase !== 'fight') return false;
     const blocked = n.guardUp > 0 && Math.random() < 0.75, w = (kind === 'kick' ? 5.4 : 3.6) * (0.85 + Math.random() * 0.3) / this.tough * (blocked ? 0.25 : 1);
     this.foe = Math.max(0, this.foe - w);
-    G.audio.noise(0.07, { vol: blocked ? 0.18 : 0.34, freq: blocked ? 700 : 340, q: 0.8 }); G.audio.tone(95, 0.09, { vol: blocked ? 0.1 : 0.25, slide: -40 });
+    G.audio.blow(blocked ? 'block' : kind);
     if (!blocked) {
       n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
       if (!(n.firm > 0)) { // rocked, but not by every blow: they get their own in between, or cover up
@@ -153,7 +153,7 @@ export class Bout {
       m.punch = kick ? { kind: 'kick', side: 1, t: 0, dur: 0.62 / quick } : { kind: 'punch', side: n.side, t: 0, dur: 0.44 / quick };
       n.hitPending = (kick ? 0.26 : 0.17) / quick; n.blow = kick ? 9 : 5.5;
       n.atkCd = (combo ? 0.42 : 0.95 + Math.random() * 0.9) / haste + (haste > 1 ? Math.max(-dt, n.atkCd) : 0);
-      G.audio.noise(0.08, { vol: 0.07, freq: 1700, q: 0.6 });
+      G.audio.swing(0.8);
     }
     if (n.hitPending > 0) {
       n.hitPending -= dt;
@@ -183,14 +183,14 @@ export class Bout {
   }
   verdict() {
     const n = this.n, won = this.won;
-    for (let i = 0; i < 2; i++) this.gong(i * 0.28);
+    for (let i = 0; i < 2; i++) G.audio.gong(i * 0.28);
+    if (won) G.audio.cheer(); else G.audio.clap();
     const first = won && G.state.boutDay !== G.clock.day; // (the prize money: once a day)
     if (first) { G.state.boutDay = G.clock.day; G.state.money += 40; }
     if (won) { G.audio.success(); G.state.conduct = Math.min(100, G.state.conduct + 1); G.hud.banner(this.ko ? 'ชนะน็อก! 🥊' : 'ชนะคะแนน! 🥊', `ชนะ ${n.name} · ${first ? 'ครูปอให้ค่าขนม ฿40' : 'ค่าขนมวันนี้รับไปแล้ว พรุ่งนี้มาใหม่'}`, { time: 3.6 }); }
     else { G.audio.fail(); G.hud.banner(this.ko ? 'แพ้น็อก' : 'แพ้คะแนน', `${n.name} ชนะ ไว้แก้มือใหม่นะ`, { fail: true, time: 3.6 }); }
     G.hud.subtitle(n.name, won ? pick(['ยอมแล้ว ๆ หมัดหนักจัง', 'เก่งนิ คราวหน้าขอแก้มือ', 'โอ๊ย ไปซ้อมมาจากไหน']) : pick(['สนุกดีนิ ไว้ชกกันใหม่', 'การ์ดตกนะเรา ไปซ้อมมาใหม่', 'เจ็บม้าย? ไปกินน้ำกัน']), 3.4);
   }
-  gong(delay = 0) { for (const [f, v] of [[620, 0.2], [1240, 0.1], [1870, 0.06]]) G.audio.tone(f, 0.7, { vol: v, type: 'sine', delay }); }
 
   // ---- back to an ordinary day
   restore() {
@@ -217,7 +217,7 @@ export class Bout {
       const c = Math.ceil(this.count - 0.6);
       this.count -= dt;
       const now = Math.ceil(this.count - 0.6);
-      if (now !== c && now >= 0) { if (now > 0) { G.audio.countdown(false); G.hud.banner(String(now), '', { time: 0.8 }); } else { this.gong(); this.gong(0.25); G.hud.banner('ชก!', G.touch ? 'ปุ่มต่อย: หมัด หมัด เตะ · ย่อ = หลบให้เบาลง' : 'คลิกซ้าย: หมัด หมัด เตะ · C = ย่อหลบให้เบาลง', { time: 1.6 }); this.phase = 'fight'; p.control = true; } }
+      if (now !== c && now >= 0) { if (now > 0) { G.audio.countdown(false); G.hud.banner(String(now), '', { time: 0.8 }); } else { G.audio.gong(); G.audio.gong(0.25); G.hud.banner('ชก!', G.touch ? 'ปุ่มต่อย: หมัด หมัด เตะ · ย่อ = หลบให้เบาลง' : 'คลิกซ้าย: หมัด หมัด เตะ · C = ย่อหลบให้เบาลง', { time: 1.6 }); this.phase = 'fight'; p.control = true; } }
       p.vel.set(0, 0, 0);
     } else if (this.phase === 'fight') {
       this.t -= dt; this.cheerT -= dt;

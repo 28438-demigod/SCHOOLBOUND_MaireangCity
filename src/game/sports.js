@@ -133,7 +133,7 @@ export class Sports {
       const g = G.physics.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.2) + b.r;
       if (b.pos.y < g) {
         b.pos.y = g;
-        if (b.vel.y < -1.2) { b.vel.y = -b.vel.y * (b.kind === 'basket' ? 0.72 : 0.5); if (b.kind === 'basket') G.audio.bounce(); }
+        if (b.vel.y < -1.2) { b.vel.y = -b.vel.y * (b.kind === 'basket' ? 0.72 : 0.5); G.audio.bounce(b.pos, b.kind === 'basket' ? 1 : 0.45); }
         else b.vel.y = 0;
         const f = Math.pow(b.kind === 'basket' ? 0.4 : 0.55, h);
         b.vel.x *= f; b.vel.z *= f;
@@ -152,13 +152,13 @@ export class Sports {
           if (prevY >= h[1] && b.pos.y < h[1] && Math.hypot(b.pos.x - h[0], b.pos.z - h[2]) < 0.24 && b.vel.y < 0) {
             G.emit('hoop', b.shotFrom || 0);
             G.state.stats.hoops++;
-            G.audio.success();
+            G.audio.success(); G.audio.clap(0.7);
             G.hud.notify(b.shotFrom > 6.75 ? '🏀 3 คะแนน!' : '🏀 ลงห่วง!', 'money', 2);
             b.vel.x *= 0.2; b.vel.z *= 0.2;
           } else if (Math.abs(b.pos.y - h[1]) < 0.08) {
             // rim bounce
             const d = Math.hypot(b.pos.x - h[0], b.pos.z - h[2]);
-            if (d > 0.2 && d < 0.3) { b.vel.x = -b.vel.x * 0.5 + (Math.random() - 0.5); b.vel.z = -b.vel.z * 0.5 + (Math.random() - 0.5); b.vel.y = Math.abs(b.vel.y) * 0.4; G.audio.bounce(); }
+            if (d > 0.2 && d < 0.3) { b.vel.x = -b.vel.x * 0.5 + (Math.random() - 0.5); b.vel.z = -b.vel.z * 0.5 + (Math.random() - 0.5); b.vel.y = Math.abs(b.vel.y) * 0.4; G.audio.bounce(b.pos, 0.7); }
           }
         }
       }
@@ -184,7 +184,7 @@ export class Sports {
         const sp = 7 + Math.random() * 6;
         b.vel.set(ax / L * sp + (Math.random() - 0.5) * 4, Math.random() * 3, az / L * sp + (Math.random() - 0.5) * 4);
         b.lastTouch = n;
-        G.audio.kick();
+        G.audio.kick(b.pos);
         if (n.pos.distanceTo(p.pos) < 25 && Math.random() < 0.3) n.say(Math.random() < 0.5 ? 'ส่งมา ๆ!' : 'ยิงเลยหู!');
       }
     }
@@ -201,7 +201,7 @@ export class Sports {
           this.lastGoalT = G.time;
           b.vel.multiplyScalar(0.2);
           G.emit('goal', i, b.lastTouch);
-          if (b.lastTouch === 'player') { G.state.stats.goals++; G.hud.banner('โกล!!!', 'ยิงประตูได้!', { time: 2 }); G.audio.success(); }
+          if (b.lastTouch === 'player') { G.state.stats.goals++; G.hud.banner('โกล!!!', 'ยิงประตูได้!', { time: 2 }); G.audio.success(); G.audio.cheer(); }
           setTimeout(() => { if (!G.missions.active || G.missions.active.def.id !== 'penalty') { const fc = G.world.spots.fieldCenter; b.pos.set(fc[0], G.physics.footing(fc[0], 0, fc[2]) + 0.3, fc[2]); b.vel.set(0, 0, 0); } }, 2500);
         }
       }

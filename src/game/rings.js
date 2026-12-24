@@ -72,7 +72,7 @@ export class Rings {
   tryOn({ title, sub, field, choices, ok, done, onChosen }) {
     const st = G.state, old = st.look[field];
     let kept = old, timer = 0;
-    const wear = (id) => { if (G.player.look[field] !== id) { const seat = G.player.seat; G.player.setLook({ ...st.look, [field]: id }); if (seat) { G.player.model.set('sit', true); G.player.model.lookYaw = this.turned; } } };
+    const wear = (id) => { if (G.player.look[field] !== id) { const seat = G.player.seat; G.player.setLook({ ...st.look, [field]: id }); if (field === 'hair') G.audio.scissors(); else G.audio.rustle(); if (seat) { G.player.model.set('sit', true); G.player.model.lookYaw = this.turned; } } };
     G.ui.menu({
       title, sub, ok, name: 'tryon', start: Math.max(0, choices.findIndex(([id]) => id === old)),
       onFocus: (it) => { clearTimeout(timer); timer = setTimeout(() => { if (G.ui.modal === 'tryon') wear(it.id); }, 90); },
@@ -106,7 +106,7 @@ export class Rings {
     p.spawn(x - ux * 0.25, y, z - uz * 0.25, h);
     const done = this.pose([x + ux * 1.15, y + 1.45, z + uz * 1.15], [x - ux * 0.25, y + 0.98, z - uz * 0.25]);
     p.stamina = 100;
-    G.audio.splash();
+    G.audio.splash(); G.audio.zip();
     const shop = new Map(OUTFIT_SHOP), setOf = (id) => OUTFITS[id].set || id, has = (id) => G.state.outfitsOwned.includes(setOf(id));
     this.tryOn({
       title: 'เปลี่ยนชุด', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`, field: 'outfit', ok: 'ใส่ชุดนี้', done,

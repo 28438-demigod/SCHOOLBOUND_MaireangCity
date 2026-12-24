@@ -1,7 +1,7 @@
 // Build script: bundles the game into dist/ as plain files that work
 // from any static host (GitHub Pages) or straight from the file system.
 import * as esbuild from 'esbuild';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const watch = process.argv.includes('--watch');
 const serve = process.argv.includes('--serve');
@@ -14,6 +14,7 @@ function copyStatic() {
     .replace('<script type="module" src="src/main.js"></script>', '<script src="game.js"></script>');
   writeFileSync('dist/index.html', html);
   cpSync('style.css', 'dist/style.css');
+  rmSync('dist/assets', { recursive: true, force: true }); // (what is no longer in assets/ goes)
   cpSync('assets', 'dist/assets', { recursive: true });
 }
 

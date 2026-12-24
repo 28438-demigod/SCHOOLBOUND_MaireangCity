@@ -851,7 +851,7 @@ export class NPCs {
           const g = G.physics.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5);
           if (n.fly < 0 && n.pos.y <= g) {
             n.pos.y = g; n.knockV.multiplyScalar(0.65); n.spin *= 0.3;
-            if (n.pos.distanceTo(player.pos) < 30) G.audio.thud();
+            if (n.pos.distanceTo(player.pos) < 30) G.audio.thud(n.pos);
             n.fly = n.fly < -3 ? -n.fly * 0.28 : null;
           }
         } else n.knockV.multiplyScalar(Math.max(0, 1 - dt * 4));
@@ -1181,7 +1181,7 @@ export class NPCs {
     const dx = tgt.x - n.pos.x, dz = tgt.z - n.pos.z, dy = tgt.y - n.pos.y;
     const d = Math.hypot(dx, dz);
     n.whistleT -= dt;
-    if (n.whistleT <= 0 && d < 40) { n.whistleT = 4 + Math.random() * 3; if (n.type === 'discipline' || n.type === 'teacher') { G.audio.whistle(); if (Math.random() < 0.5) n.sayRandom('chase'); } else if (n.def.star && Math.random() < 0.6) n.shout(); }
+    if (n.whistleT <= 0 && d < 40) { n.whistleT = 4 + Math.random() * 3; if (n.type === 'discipline' || n.type === 'teacher') { G.audio.whistle(n.pos); if (Math.random() < 0.5) n.sayRandom('chase'); } else if (n.def.star && Math.random() < 0.6) n.shout(); }
     const los = d < 30 && Math.abs(dy) < 2.2 && this.notices(n, dx, dz, d) && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + 1.3, tgt.z);
     n.canSee = los;
     if (los) {
@@ -1210,7 +1210,7 @@ export class NPCs {
         n.atkCd = [2, 2.1, 1.9, 1.7, 1.55, 1.4][stars] + Math.random() * 0.7;
         n.model.punch = stick ? { kind: 'swing', side: 1, t: 0, dur: 0.95 } : { kind: 'punch', side: Math.random() < 0.5 ? 1 : -1, t: 0, dur: 0.6 };
         n.hitPending = stick ? 0.57 : 0.18; n.swingT = n.model.punch.dur;
-        if (d < 12) G.audio.noise(0.09, { vol: 0.09, freq: 1500, q: 0.6 });
+        G.audio.swing(1, stick, n.pos);
       }
       if (n.hitPending > 0) {
         n.hitPending -= dt;
@@ -1306,7 +1306,7 @@ export class NPCs {
     const W = WEAPONS[kind], shot = kind === 'sling' || kind === 'popgun';
     const dmg = (W ? W.dmg : kind === 'kick' ? 45 : 24) * (player.sprinting && !shot ? 1.3 : 1) * k;
     n.hp -= dmg * (n.def.boss ? 0.4 : 1) / (n.def.tough || 1); // (ซ้อน้ำ and เสี่ยหนู do not go down so easily)
-    G.audio.noise(0.07, { vol: 0.32, freq: kind === 'stick' ? 620 : 380, q: 0.8 }); G.audio.tone(95, 0.09, { vol: 0.25, slide: -40 });
+    G.audio.blow(shot ? 'shot' : kind, 1, n.pos);
     G.state.stats.shoves++;
     const staff = STAFF.includes(n.type);
     const chasing = n.state === 'chase';
@@ -1365,7 +1365,7 @@ export class NPCs {
   hitRider(v, fx, fz, force) {
     const n = G.vehicles.unseat(v, fx, fz, force, 'fight');
     if (!n) return false;
-    G.audio.noise(0.07, { vol: 0.32, freq: 380, q: 0.8 }); G.audio.tone(95, 0.09, { vol: 0.25, slide: -40 });
+    G.audio.blow('punch', 1, n.pos);
     G.state.stats.shoves++;
     this.blame(n, false); this.hurt(n);
     n.after = Math.random() < 0.5 ? 'brawl' : 'flee';
@@ -1416,7 +1416,7 @@ export class NPCs {
   stomp(player) {
     const n = this.downed(player);
     if (!n) return false;
-    G.audio.noise(0.09, { vol: 0.34, freq: 260, q: 0.8 }); G.audio.thud();
+    G.audio.blow('stomp', 1, n.pos);
     G.state.stats.shoves++;
     n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
     n.fallT = Math.max(n.fallT, 1.6);
@@ -1466,7 +1466,7 @@ export class NPCs {
     if (n.slidK === 0) { // at the top: wave, look down the bank
       n.heading = dampAngle(n.heading, out + Math.PI, 5, dt);
       m.set('wave', n.slideT < 1.6);
-      if (n.slideT > 2.4) { next(1); m.set('fall', true); if (G.player.pos.distanceTo(n.pos) < 25) { G.audio.thud(); n.say(n.def.say[0]); } }
+      if (n.slideT > 2.4) { next(1); m.set('fall', true); if (G.player.pos.distanceTo(n.pos) < 25) { G.audio.thud(n.pos, 0.7); n.say(n.def.say[0]); } }
       return 0;
     }
     if (n.slidK === 1) { // sliding on the back, feet first
@@ -1651,7 +1651,8 @@ export class NPCs {
     n.model.set('fall', true);
     n.heading = Math.atan2(-dx, -dz);
     n.path = null;
-    G.audio.thud();
+    if (cause === 'vehicle') G.audio.blow('kick', 1, n.pos);
+    G.audio.thud(n.pos);
     const isStaff = STAFF.includes(n.type);
     n.sayRandom(isStaff ? 'staffHit' : cause === 'vehicle' ? 'scared' : 'angry');
     n.shoved++;

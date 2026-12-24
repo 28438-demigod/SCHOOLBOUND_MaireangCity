@@ -320,7 +320,7 @@ function loop(now) {
     orbitA += dt * 0.04;
     cam.position.set(14 + Math.cos(orbitA) * 105, 38 + Math.sin(orbitA * 0.7) * 8, 18 + Math.sin(orbitA) * 105);
     cam.lookAt(8, 2, 12);
-    G.dtGame = dt;
+    G.dtGame = dt; G.audio.still(true);
     G.npcs.update(dt);
     G.vehicles.update(dt);
     G.dogs.update(dt);
@@ -351,6 +351,7 @@ function loop(now) {
 
   const paused = G.paused;
   G.dtGame = paused ? 0 : dt;
+  G.audio.still(paused);
   if (!paused) {
     G.clock.update(dt);
     G.player.update(dt);
@@ -369,11 +370,19 @@ function loop(now) {
     G.activities.update(dt);
     G.state.stats.playSeconds += dt;
     const p = G.player.pos;
-    let crowd = 0;
-    for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - p.x) < 25 && Math.abs(n.pos.z - p.z) < 25) crowd++;
-    G.audio.updateAmbient(dt, { day: G.sky.dayFactor, rain: G.sky.rain, crowd: Math.min(1, crowd / 25), indoor: G.sky.covered(p.x, p.y + 1.9, p.z) ? 1 : 0 });
+    // the voices round about, and those in the canteen (12 x 30 m)
+    let crowd = 0, eating = 0;
+    const hall = G.world.rooms.get('canteen').center, off = Math.hypot(Math.max(0, Math.abs(p.x - hall[0]) - 6), Math.max(0, Math.abs(p.z - hall[2]) - 15));
+    for (const n of G.npcs.list) {
+      if (!n.present || Math.abs(n.pos.x - p.x) > 45 || Math.abs(n.pos.z - p.z) > 45) continue;
+      if (Math.abs(n.pos.x - p.x) < 25 && Math.abs(n.pos.z - p.z) < 25) crowd++;
+      if (off < 24 && Math.abs(n.pos.x - hall[0]) < 6 && Math.abs(n.pos.z - hall[2]) < 15) eating++;
+    }
+    const M = G.clock.minute, lesson = (M > 500 && M < 710) || (M > 770 && M < 920); // (in class they are quieter)
+    G.audio.updateAmbient(dt, { day: G.sky.dayFactor, rain: G.sky.rain, crowd: Math.min(1, crowd / 25) * (lesson ? 0.45 : 1), cafe: Math.min(1, eating / 14) * Math.max(0, 1 - off / 24) ** 2, indoor: G.sky.covered(p.x, p.y + 1.9, p.z) ? 1 : 0, minute: M });
   }
   G.player.updateCamera(dt, cam);
+  { const d = cam.getWorldDirection(tmpV), p = G.cutCam ? cam.position : G.player.pos; G.audio.hear(p.x, p.y + (G.cutCam ? 0 : 1.5), p.z, Math.atan2(d.x, d.z)); }
   cullDetail(dt, cam);
   G.sky.update(paused ? 0 : dt, G.clock.minute, cam.position);
   G.hud.update(dt);

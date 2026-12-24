@@ -1,0 +1,165 @@
+Sounds of SCHOOLBOUND: MAIREANG CITY
+=====================================
+
+Every file in this folder was cut out of the sources below and changed: shortened, filtered, brought to one
+loudness, some of them slowed down, sped up, laid over one another or made to run in a loop. In brackets: the sounds of the game
+that were made from each.
+
+
+Wikimedia Commons
+-----------------
+* "Gunshots 8", aradlaw - public domain
+  https://commons.wikimedia.org/wiki/File:Gunshots_8.ogg  [shot]
+* "Striking a bell 15cm large", stephan - public domain
+  https://commons.wikimedia.org/wiki/File:Striking_a_bell_15cm_large.ogg  [bell, gong]
+* "WWS Policemotorbike8211engine", Work With Sounds / Technical Museum of Slovenia - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://commons.wikimedia.org/wiki/File:WWS_Policemotorbike8211engine.ogg  [bike_hi, bike_idle, bike_lo, bike_mid, bike_start]
+* "Pulsar2", Ashish j29 - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://commons.wikimedia.org/wiki/File:Pulsar2.ogg  [bike_top]
+* "Moped driving by", stephan - public domain
+  https://commons.wikimedia.org/wiki/File:Moped_driving_by.ogg  [moped]
+* "Douzen kids on playground", stephan - public domain
+  https://commons.wikimedia.org/wiki/File:Douzen_kids_on_playground.ogg  [cafe, kids]
+
+OpenSFX, the sounds of OpenTTD (source package openttd-opensfx 1.0.3)
+---------------------------------------------------------------------
+* "Modern car horn". Original 'claxon.wav' by 'han1'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://github.com/OpenTTD/OpenSFX  [horn_bike]
+* "Crash". Original 'crash.wav' by 'sagetyrtle'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://github.com/OpenTTD/OpenSFX  [crash]
+* "Old bus start". Original 't_start1.mp3' by 'roscoetoon'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://github.com/OpenTTD/OpenSFX  [diesel_idle]
+* "Modern bus start". Original 'london bus approaches & leaves.wav' by 'icmusic'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://github.com/OpenTTD/OpenSFX  [diesel_run]
+* "Truck/old bus start, pull away". Original 'file0375.mp3' by 'saphix'. Edited by 'Wuzzy' - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://github.com/OpenTTD/OpenSFX  [diesel_start]
+* "Applause". Original 'Approx 850 - Enthusiast Audience.wav' by 'lonemonk'. Edited by 'Wuzzy' - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  https://github.com/OpenTTD/OpenSFX  [cheer]
+* "Tropical: Bird (1)". Original 'Bird Noise - 1.wav' by 'SpaceJoe'. Edited by 'Wuzzy' - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://github.com/OpenTTD/OpenSFX  [bird]
+* "Tropical: Bird (2)". Original 'Bird Noise - 12.wav' by 'SpaceJoe'. Edited by 'Wuzzy' - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  https://github.com/OpenTTD/OpenSFX  [bird]
+
+SuperTuxKart (package supertuxkart-data)
+----------------------------------------
+* "Car Accelerating", SnapJunkie - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  http://soundbible.com/1456-Car-Accelerating.html  [car_run]
+* "10 Second Applause", Mike Koenig - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  http://soundbible.com/989-10-Second-Applause.html  [clap]
+* "exotic-birds", James "swiftoid" Swift - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  http://freesound.org/people/swiftoid/sounds/182501/  [bird]
+* "Lightning Strike Summer Storm", Mike Koenig, edited by Marianne Gagnon - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  http://soundbible.com/318-Lightning-Strike-Summer-Storm.html  [thunder]
+
+Red Eclipse (package redeclipse-data)
+-------------------------------------
+* ambience of a wood ("cycadas"), Dob "dobroide" Roide - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  http://www.freesound.org/samplesViewSingle.php?id=34580 and id=7292  [cicada]
+* ambience of a wood ("forest3"), Dob "dobroide" Roide - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  http://www.freesound.org/samplesViewSingle.php?id=34580 and id=7292  [day]
+
+OpenRCT2 OpenSoundEffects (package openrct2-opensfx)
+----------------------------------------------------
+* "thunder_4", Karst van Galen Last (AuraSpecs) - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://github.com/OpenRCT2/OpenSoundEffects  [thunder]
+
+Made for this game
+------------------
+* the siren of the police (a horn swept up and down by a program)  [siren]
+
+earshot, by Leon Lin (MIT licence, below) - https://github.com/Leonxlnx/earshot
+-------------------------------------------------------------------------------
+* coins-floor  [coins], made from recordings in the public domain (CC0 1.0): "Coins #1" by BigSoundBank
+* coin-bright  [coins]
+* countdown-beep  [beep]
+* countdown-go  [go]
+* step-concrete  [step_concrete], made from recordings in the public domain (CC0 1.0): "Footsteps, Shoe on Concrete" by BigSoundBank; "Step, Shoe on Stone Staircase" by BigSoundBank
+* step-heels  [step_concrete], made from recordings in the public domain (CC0 1.0): "Heels #1" by BigSoundBank
+* step-leaves  [step_grass], made from recordings in the public domain (CC0 1.0): "Feet in leaves #2" by BigSoundBank
+* land-grass  [step_grass], made from recordings in the public domain (CC0 1.0): "Jumping on Grass #1" by BigSoundBank; "Jumping on grass #2" by BigSoundBank
+* step-tile  [step_tile], made from recordings in the public domain (CC0 1.0): "R10-05-Footsteps on Hard Tile Floor.wav" by craigsmith; "Footsteps, Tile, Male Sneakers, Slow Pace.wav" by SpliceSound
+* step-pebbles  [step_track], made from recordings in the public domain (CC0 1.0): "Footsteps on Gravels #3" by BigSoundBank; "Footsteps on gravels #1" by BigSoundBank; "Footsteps on gravels #2" by BigSoundBank; "Footsteps on Gravels #4" by BigSoundBank
+* land-dirt  [step_track, land], made from recordings in the public domain (CC0 1.0): "Jumping on dirt road #1" by BigSoundBank
+* step-puddle  [step_wet], made from recordings in the public domain (CC0 1.0): "Shoes in the Water" by BigSoundBank
+* step-mud  [step_wet], made from recordings in the public domain (CC0 1.0): "Steps in the Mud" by BigSoundBank
+* land-concrete  [land], made from recordings in the public domain (CC0 1.0): "Jumping on Concrete #2" by BigSoundBank; "Jumping on concrete #1" by BigSoundBank
+* punch-body  [punch, heavy, hurt], made from recordings in the public domain (CC0 1.0): "Punch #2" by BigSoundBank; "Punch #5" by BigSoundBank; "Punch #4" by BigSoundBank; "Punch #6" by BigSoundBank; "Fist Punch or kick" by rcroller; "Face Punch, Body Impact, 4x" by Kinoton
+* cut_hit-punch  [punch]
+* hurt-thud  [heavy, hurt]
+* knock-table  [stick, chip], made from recordings in the public domain (CC0 1.0): "Knock on Wood.wav" by thatkellytrna
+* hit-wood  [stick]
+* hit-slap  [block]
+* person-fall  [fall], made from recordings in the public domain (CC0 1.0): "Body fall #4" by BigSoundBank; "Body fall #5" by BigSoundBank
+* whoosh-plank  [swing], made from recordings in the public domain (CC0 1.0): "Whoosh #6" by BigSoundBank; "Whoosh #9" by BigSoundBank
+* swing-heavy  [swing]
+* whoosh-sweep  [swing], made from recordings in the public domain (CC0 1.0): "Straw broom" by BigSoundBank
+* swish-cane  [swing_stick, sling]
+* swish-stick  [swing_stick]
+* ball-kick  [kick], made from recordings in the public domain (CC0 1.0): "Ball Kicked" by BigSoundBank
+* ball-bounce  [bounce], made from recordings in the public domain (CC0 1.0): "Balloon against wall #2" by BigSoundBank
+* slapstick-crack  [sling], made from recordings in the public domain (CC0 1.0): "VCSL" by Versilian Studios
+* cork-bottle  [pop], made from recordings in the public domain (CC0 1.0): "Champagne Cork" by KenRT; "Cork pop 2" by Andre_Desartistes; "Wine Stopper #3" by BigSoundBank
+* gunshot-rifle  [shot], made from recordings in the public domain (CC0 1.0): "Shot of Winchester Magnum XTR" by BigSoundBank
+* saucepan-hit  [ping], made from recordings in the public domain (CC0 1.0): "Copper saucepan base 8cm" by BigSoundBank; "Copper cooker bottom 10cm (Sample)" by BigSoundBank; "Copper saucepan bottom 7 cm (Sample)" by BigSoundBank
+* can-drop  [ping], made from recordings in the public domain (CC0 1.0): "Tin can #4" by BigSoundBank
+* whoosh_fast-whistle  [whizz]
+* whistle-referee  [whistle], made from recordings in the public domain (CC0 1.0): "Referee whistle sound.wav" by Rosa-Orenes256
+* car_horn-honk  [horn_car], made from recordings in the public domain (CC0 1.0): "Recent Car Horn #2" by BigSoundBank; "Horn #12" by BigSoundBank; "Horn #3" by BigSoundBank; "Car horn #4" by BigSoundBank; "Recent car horn #1" by BigSoundBank
+* bicycle_bell-ring  [bicycle], made from recordings in the public domain (CC0 1.0): "Bicycle Bell #3" by BigSoundBank; "Bell Bike #5" by BigSoundBank
+* car_door-slam  [door], made from recordings in the public domain (CC0 1.0): "Car door #1" by Joseph Sardin; "Car door #3" by Joseph Sardin; "Car Door #4" by Joseph Sardin
+* car_trunk-slam  [door, crash], made from recordings in the public domain (CC0 1.0): "Car trunk #1" by Joseph Sardin; "Car trunk #2" by Joseph Sardin
+* metal-drop  [crash], made from recordings in the public domain (CC0 1.0): "Falling sheet steel bar #1" by BigSoundBank
+* glass-break  [glass], made from recordings in the public domain (CC0 1.0): "Broken glass" by BigSoundBank; "Glass breaking_northern87" by northern87
+* tyres-screech  [screech], made from recordings in the public domain (CC0 1.0): "Screeching tires #2" by BigSoundBank
+* car_engine-start  [car_start, car_idle], made from recordings in the public domain (CC0 1.0): "Big diesel engine" by BigSoundBank; "Car, Starting and Departure" by BigSoundBank; "Small gasoline engine" by BigSoundBank
+* helicopter-rotor  [heli], made from recordings in the public domain (CC0 1.0): "Helicopter #2" by BigSoundBank
+* splash-plunge  [splash], made from recordings in the public domain (CC0 1.0): "Tiny Splash (by dslrguide)" by dslrguide; "Splash-eau-goudron1.wav (by rombart)" by rombart
+* drink-pour  [drink], made from recordings in the public domain (CC0 1.0): "Glass of Soda" by BigSoundBank; "Hot Water in Mug #2" by BigSoundBank; "Cold water in mug #1" by BigSoundBank
+* apple-bite  [eat], made from recordings in the public domain (CC0 1.0): "Eat a Rusk" by BigSoundBank
+* zipper-jacket  [zip], made from recordings in the public domain (CC0 1.0): "Zip #7" by BigSoundBank; "Zip #8" by BigSoundBank
+* scissors-cut  [scissors], made from recordings in the public domain (CC0 1.0): "Scissors" by BigSoundBank
+* page-turn  [page], made from recordings in the public domain (CC0 1.0): "Pages that Turn #9" by BigSoundBank; "Pages that Turn #5" by BigSoundBank; "Pages that turn #6" by BigSoundBank
+* crowd-cheer  [cheer], made from recordings in the public domain (CC0 1.0): "Crowd Cheering" by SoundsExciting; "Medium crowd cheering 02" by misjoc; "Short Crowd Cheer 2.flac" by qubodup
+* dog-bark  [bark], made from recordings in the public domain (CC0 1.0): "Barking Dog #2" by BigSoundBank; "Old dog barking #2" by BigSoundBank; "Single Dog Bark" by kwahmah_02
+* dog-small  [bark], made from recordings in the public domain (CC0 1.0): "LBS_FX DOG Small Alert Bark001.wav" by LittleBigSounds; "Barking of a Spitz" by BigSoundBank; "Small dog bark" by giddster
+* rooster-crow  [cock], made from recordings in the public domain (CC0 1.0): "Rooster Song" by BigSoundBank; "Cock Song #1" by BigSoundBank
+* frog-croak  [frog], made from recordings in the public domain (CC0 1.0): "One frog" by BigSoundBank
+* chirp-robin  [bird], made from recordings in the public domain (CC0 1.0): "Robin #5" by BigSoundBank; "Robin #7" by BigSoundBank; "Robin #1" by BigSoundBank
+* thunder-crack  [thunder], made from recordings in the public domain (CC0 1.0): "Thunder Clap in May.wav (by captainbenwick)" by captainbenwick; "Thunder Clap (by DaniloSFX)" by DaniloSFX
+* night-crickets  [night], made from recordings in the public domain (CC0 1.0): "Campaign at Night #4" by Joseph Sardin
+* wind-gale  [wind], made from recordings in the public domain (CC0 1.0): "Strong Wind in a Village" by Joseph Sardin
+* rain-street  [rain], made from recordings in the public domain (CC0 1.0): "Summer Rain on Terrace" by Joseph Sardin
+* rain-tin_roof  [roof], made from recordings in the public domain (CC0 1.0): "rain medium on metal roof ext like porch.flac" by kyles
+* plate-set  [cafe], made from recordings in the public domain (CC0 1.0): "Large Plate, set on Table" by BigSoundBank; "Small plate, set on table" by BigSoundBank
+* plate-ceramic  [cafe], made from recordings in the public domain (CC0 1.0): "Teaspoon, placed on a plate" by BigSoundBank
+* cutlery-plate  [cafe], made from recordings in the public domain (CC0 1.0): "Cutlery, on table" by BigSoundBank; "Teaspoon, placed on a plate" by BigSoundBank
+* spoon-stir  [cafe], made from recordings in the public domain (CC0 1.0): "Spoon into a Mug of Coffee" by BigSoundBank
+
+SFX Kit, by Wyzowl (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/) - https://github.com/wyzowl/sfx-kit
+--------------------------------------------------------------------------------------------------------------------
+* click-button-soft [click], click-toggle-on-soft [select], click-toggle-off-soft [back], pop-medium-out [phone], pop-small-in [pickup], notification-message-in-clear [message], notification-success-ding-ding [checkpoint], notification-success-flourish [success], notification-failure-fall [fail], phone-ring-modern [ring], foley-fabric-slide [cloth], foley-fabric-touch [cloth]
+
+
+The licence of earshot
+----------------------
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

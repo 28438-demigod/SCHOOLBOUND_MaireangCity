@@ -224,7 +224,7 @@ export class Player {
           // a running jump carries you further
           if (this.sprinting) { this.vel.x += dirX * 0.9; this.vel.z += dirZ * 0.9; }
           this.stamina = Math.max(0, this.stamina - 4);
-          G.audio.noise(0.06, { vol: 0.07, freq: 500 });
+          G.audio.jump();
         }
       } else if (!this.onGround) this.tryClimb(false, dirX, dirZ);
       if (this.climb) { this.updateModel(dt, 0); return; }
@@ -275,7 +275,7 @@ export class Player {
     if (this.onGround && hs > 0.5) {
       this.stepAcc += moved;
       const stride = this.sprinting ? 1.25 : this.crouching ? 0.7 : 0.85;
-      if (this.stepAcc > stride) { this.stepAcc = 0; G.audio.step(surfaceAt(this.pos.x, this.pos.y, this.pos.z), this.crouching ? 0.4 : this.sprinting ? 1.2 : 0.8); }
+      if (this.stepAcc > stride) { this.stepAcc = 0; G.audio.step(surfaceAt(this.pos.x, this.pos.y, this.pos.z), this.crouching ? 0.4 : this.sprinting ? 1.2 : 0.8, G.sky.rain > 0.25 && !G.sky.covered(this.pos.x, this.pos.y + 1.9, this.pos.z)); }
       this.bobPhase += dt * hs * 2.1;
     }
     this.bob = damp(this.bob, this.onGround ? clamp(hs / 4, 0, 1.4) : 0, 8, dt);
@@ -357,7 +357,7 @@ export class Player {
     this.heading = Math.atan2(dx, dz);
     this.vel.set(0, 0, 0); this.onGround = false; this.crouching = false;
     this.model.set('air', false);
-    G.audio.noise(0.1, { vol: 0.12, freq: 900 });
+    G.audio.climb();
     return true;
   }
 
@@ -397,7 +397,7 @@ export class Player {
     if (A.on || A.cool > 0) return;
     if (!G.state.ammo) { A.cool = 0.8; G.audio.back(); G.hud.notify('กระสุนหมด ไปซื้อที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
     A.on = true; A.t = 0;
-    G.audio.noise(0.2, { vol: 0.05, freq: 700, q: 2 });
+    G.audio.stretch();
   }
   // ฉับโผง: a press is a shot, and then the plunger has to be drawn again
   pop() {
@@ -444,7 +444,7 @@ export class Player {
     a.step = (a.step + 1) % 3; a.last = G.time; a.guardT = 2.5;
     this.punchCam = { t: 0, dur, side: kind === 'punch' ? side : 0 };
     this.stamina = Math.max(0, this.stamina - (kind === 'punch' ? 3 : 6));
-    G.audio.noise(0.09, { vol: 0.09, freq: 1800, q: 0.6 });
+    G.audio.swing(1, kind === 'stick');
   }
   updateAttack(dt) {
     const a = this.atk || (this.atk = { busy: 0, step: 0, last: -9, queued: false, guardT: 0 });

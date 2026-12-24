@@ -112,6 +112,7 @@ export function runQuiz({ subject = 'โรงเรียน', count = 3, title
     wrap.appendChild(p);
     let btns = [], answer = 0, timerEl = null;
     const show = () => {
+      G.audio.page();
       const [q, choices] = bank[qi];
       const order = shuffle(choices.map((c, i) => i));
       answer = order.indexOf(0);
