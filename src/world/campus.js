@@ -109,7 +109,7 @@ export const P = {
   backWc: { x: -51.5, z: -50.5, rot: 0 },  // the students' dirty toilet beside the gym; behind it they eat บ๊วยจอมพลัง (user)
   phra: { x: 35.6, z: 12.9, rot: Math.PI / 2 }, // ศาลาพระ, off the end of อาคาร 1 (user; small square in the satellite image)
   petanque: { x: -51, z: 20, rot: 0.2 },   // six courts south of ศรีธรรมโศก and the old toilets (user)
-  petSalas: { id: 'petsalas', name: 'ศาลาข้างลานเปตอง', rot: 0.26, at: [[16.1, -1, -38.8], [15.1, -1, -35.1]] }, // two pavilions between the courts and the bins; ครูบอล's red car stands in front of them (user; vehicle.js)
+  petSalas: { id: 'petsalas', name: 'ศาลาข้างลานเปตอง', rot: 0.26, long: true, at: [[16.1, -1, -38.8], [15.1, -1, -35.1]] }, // two pavilions between the courts and the bins; ครูบอล's red car stands in front of them (user; vehicle.js)
   workshop: { x: 80, z: -5, rot: Math.PI / 2 }, // อาคารการงาน, the green single-storey block beside the drive
   // โรงอาหาร: the old blue building beside the futsal dome (user), level with the
   // lower road like the court (user). Its open side faces that road

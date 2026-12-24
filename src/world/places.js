@@ -316,10 +316,11 @@ export function oldSalas(B, spec) {
 // Four little salas in the gap between the gym and the white building (user): a
 // step, four posts, a low hip roof, benches on three sides round a small table. The
 // two on either side of the gym's door open towards it. `spec.at`: [z, side open, x].
-// The same again, two of them, beside the pétanque courts (`id`, `name`, `rot`).
+// `long`: the two beside the pétanque courts: no table, a long bench down either side under
+// a small roof, open in front and behind (user).
 export function smallSalas(B, spec) {
-  const w = 2.7, d = 2.7, y0 = 0.14, eave = 2.2, world = G.world, out = [];
-  const { id = 'smallsalas', name = 'ศาลาข้างโรงยิม', rot: turned = 0 } = spec, at = spec.at.map(([z, open, x = spec.x]) => [x, z, open]), n = at.length, ct = Math.cos(turned), st = Math.sin(turned);
+  const { id = 'smallsalas', name = 'ศาลาข้างโรงยิม', rot: turned = 0, long = false } = spec, [w, d] = long ? [2.5, 3.3] : [2.7, 2.7], y0 = 0.14, eave = long ? 2.1 : 2.2, world = G.world, out = [];
+  const at = spec.at.map(([z, open, x = spec.x]) => [x, z, open]), n = at.length, ct = Math.cos(turned), st = Math.sin(turned);
   // the middle of them all, and how far they reach from it along their own axes
   const mid = [0, 1].map((k) => (Math.min(...at.map((q) => q[k])) + Math.max(...at.map((q) => q[k]))) / 2), far = [(x, z) => x * ct - z * st, (x, z) => x * st + z * ct].map((f) => Math.max(...at.map(([x, z]) => Math.abs(f(x - mid[0], z - mid[1])))));
   const rec = {
@@ -334,7 +335,7 @@ export function smallSalas(B, spec) {
     B.box(MT.corridorTile, 0, y0 + 0.004, 0, w - 0.1, 0.01, d - 0.1, { cast: false });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(MT.white, sx * (w / 2 - 0.13), y0 + eave / 2, sz * (d / 2 - 0.13), 0.16, eave, 0.16, { collide: 'wall', cast: true });
     for (const s of [-1, 1]) { B.box(MT.white, 0, y0 + eave, s * (d / 2 - 0.13), w, 0.14, 0.12); B.box(MT.white, s * (w / 2 - 0.13), y0 + eave, 0, 0.12, 0.14, d); }
-    B.geo(i % 2 ? MT.roofBlue : MT.roofRed, hipRoofGeo(w + 0.6, d + 0.6, 0.85, 1.4), { lx: 0, ly: y0 + eave + 0.06, lz: 0, cast: true });
+    B.geo(i % 2 ? MT.roofBlue : MT.roofRed, long ? gableRoofGeo(d + 0.5, w + 0.5, 0.62, 1.4) : hipRoofGeo(w + 0.6, d + 0.6, 0.85, 1.4), { lx: 0, ly: y0 + eave + 0.06, lz: 0, rot: long ? Math.PI / 2 : 0, cast: true });
     const seat = (cx, cz, len, rot, face, at) => {
       B.box(MT.wood, cx, y0 + 0.43, cz, len, 0.06, 0.36, { rot, cast: true });
       const c = Math.cos(rot), s = Math.sin(rot);
@@ -342,12 +343,15 @@ export function smallSalas(B, spec) {
       B.collider(cx, y0 + 0.23, cz, len, 0.46, 0.36, { rot, tag: 'furn' });
       for (const q of at) rec.seats.push(seatAt(B, cx + q * c, y0, cz - q * s, face));
     };
-    seat(0, -open * (d / 2 - 0.36), w - 0.62, 0, open > 0 ? 0 : Math.PI, [-0.45, 0.45]);
-    for (const s of [-1, 1]) seat(s * (w / 2 - 0.36), open * 0.12, 1.3, Math.PI / 2, -s * Math.PI / 2, [0]);
-    B.cylinder(MT.marble, 0, y0 + 0.62, 0, 0.36, 0.35, 0.06, 16, { cast: true });
-    B.cylinder(MT.marble, 0, y0 + 0.3, 0, 0.1, 0.16, 0.6, 10);
-    B.collider(0, y0 + 0.33, 0, 0.6, 0.66, 0.6, { tag: 'furn' });
-    const gy = B.frameGround(), front = z + open * (d / 2 + 0.6), [nx, , nz] = B.toWorld(0.6, 0, open * 0.75), [ox, , oz] = B.toWorld(0, 0, open * (d / 2 + 0.6)), node = world.nav.add(nx, 0, nz, i ? null : 'room:' + id, 'path');
+    if (long) for (const s of [-1, 1]) seat(s * (w / 2 - 0.4), 0, d - 0.64, Math.PI / 2, -s * Math.PI / 2, [-0.85, 0, 0.85]);
+    else {
+      seat(0, -open * (d / 2 - 0.36), w - 0.62, 0, open > 0 ? 0 : Math.PI, [-0.45, 0.45]);
+      for (const s of [-1, 1]) seat(s * (w / 2 - 0.36), open * 0.12, 1.3, Math.PI / 2, -s * Math.PI / 2, [0]);
+      B.cylinder(MT.marble, 0, y0 + 0.62, 0, 0.36, 0.35, 0.06, 16, { cast: true });
+      B.cylinder(MT.marble, 0, y0 + 0.3, 0, 0.1, 0.16, 0.6, 10);
+      B.collider(0, y0 + 0.33, 0, 0.6, 0.66, 0.6, { tag: 'furn' });
+    }
+    const gy = B.frameGround(), front = z + open * (d / 2 + 0.6), [nx, , nz] = B.toWorld(long ? 0 : 0.6, 0, open * (long ? 0.3 : 0.75)), [ox, , oz] = B.toWorld(0, 0, open * (d / 2 + 0.6)), node = world.nav.add(nx, 0, nz, i ? null : 'room:' + id, 'path');
     for (const q of rec.seats) if (q.node == null) q.node = node;
     out.push({ front, out: [ox, oz], node });
     if (!i) { rec.nodes = { corr: node, door: node, center: node }; rec.bounds.y0 = gy; rec.bounds.y1 = gy + 2.4; rec.center = [x, gy + y0, z]; }

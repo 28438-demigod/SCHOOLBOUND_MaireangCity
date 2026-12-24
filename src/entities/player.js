@@ -62,7 +62,7 @@ export class Player {
     this.pos.set(x, y, z); this.vel.set(0, 0, 0);
     this.yaw = this.heading = yaw; this.pitch = 0;
     this.seat = null; this.onGround = true; this.minVy = 0; this.dismount = null; this.model.mount = null;
-    this.model.clearModes(); this.down = false;
+    this.model.clearModes(); this.model.mesh.visible = true; this.down = false;
   }
 
   get eyeHeight() {

@@ -513,6 +513,8 @@ export class Vehicles {
     player.yaw = player.heading = v.heading;
     player.lookOffset = 0; player.recentering = false;
     player.model.set('ride', false);
+    player.model.mesh.visible = true; // (inside a car it is not drawn: sync)
+    if (v.home) v.day = G.clock.day; // (stays where it was left, today)
     if (quick || bail || Math.abs(v.speed) > 3 || player.health <= 0 || u0 < 0.3) player.vel.set(v.speed * Math.sin(v.heading) * 0.5, 0, v.speed * Math.cos(v.heading) * 0.5);
     else { v.speed = 0; v.steerAng = 0; player.vel.set(0, 0, 0); player.dismount = { v, side, t: (1 - u0) * v.spec.mountT * 0.85, dur: v.spec.mountT * 0.85 }; }
     G.emit('exitVehicle', v);

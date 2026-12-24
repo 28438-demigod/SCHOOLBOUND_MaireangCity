@@ -7,6 +7,7 @@ import { Humanoid, dressed, npcLook, SKIN } from './humanoid.js';
 import { dealAgain, pupilLook, pupilOver } from './looks.js';
 import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS } from './cast.js';
+import { BUMPED } from '../game/banter.js';
 
 // --------------------------------------------------------------- content --
 const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นน้ำ', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
@@ -1635,10 +1636,7 @@ export class NPCs {
       const d = Math.hypot(dx, dz), min = r + 0.26;
       if (d < min && d > 1e-4) {
         const push = min - d;
-        if (n.def.temper && ['walk', 'idle', 'pause'].includes(n.state) && !G.conduct.stars) { // short-tempered: bumping into them once is a warning
-          if (G.time - (n.bumpAt ?? -99) > 25) { n.bumpAt = G.time; n.say('เดินดูทางมั่ง! ชนทำไหร'); }
-          else if (G.time - n.bumpAt > 2.5) { n.bumpAt = -99; this.provoke(n); }
-        }
+        if (n.def.bumps && ['walk', 'idle', 'pause'].includes(n.state) && !G.conduct.stars) this.bump(n, -(G.player.vel.x * dx + G.player.vel.z * dz) / d);
         if (n.state === 'follow') { // steps aside: never in the way in a doorway
           n.pos.x -= (dx + dz * 0.6) / d * push; n.pos.z -= (dz - dx * 0.6) / d * push;
           G.physics.resolveCircle(n.pos, 0.25, n.pos.y + 0.45, n.pos.y + 1.7);
@@ -1650,6 +1648,21 @@ export class NPCs {
         } else { pos.x += dx / d * push; pos.z += dz / d * push; }
       }
     }
+  }
+
+  // The player walks into somebody who does not put up with it (cast.js `bumps`). Each time they
+  // are touched anew counts, and shoving on against them; not when it is they who walk into the player.
+  bump(n, speed) {
+    const t = G.time, apart = t - (n.touchT ?? -99);
+    n.touchT = t;
+    if (speed < 0.5 || (apart < 0.5 && t - (n.bumpT ?? -99) < 1.8) || t - (n.bumpT ?? -99) < 0.7) return;
+    if (n.moodDay !== G.clock.day) { n.moodDay = G.clock.day; n.mood = n.def.bumps[0] + Math.floor(Math.random() * (n.def.bumps[1] - n.def.bumps[0] + 1)); n.bumped = 0; }
+    if (t - (n.bumpT ?? -99) > 90) n.bumped = 0; // (forgotten by now)
+    n.bumpT = t; n.bumped++;
+    const words = BUMPED[n.id], last = n.bumped >= n.mood, text = pickOne(last ? words[words.length - 1] : words[Math.min(n.bumped - 1, words.length - 2)]);
+    n.say(text, 2.2); G.hud.subtitle(n.name, text, 2.2);
+    if (last) { n.bumped = 0; if (G.talk.n === n) G.talk.drop(); this.provoke(n, 0.35); }
+    else if (n.state !== 'pause') { n.state = 'pause'; n.waitT = 1; n.path = null; n.heading = Math.atan2(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); }
   }
 
   // teachers that can see a point (for the conduct system)

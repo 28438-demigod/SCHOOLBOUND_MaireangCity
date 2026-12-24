@@ -155,10 +155,11 @@ export const ATHLETES = [
 // Two pupils who wander about the school with their eyes on the ground, and the two who
 // sell things in the workshop. (Made-up people: the names and looks are the council's.)
 // power: how hard they hit against an ordinary pupil. life: blows they can take.
+// bumps: walked into that many times they strike at once; between the two, by the mood of the day.
 export const ROAMERS = [
-  { id: 'prachya', type: 'roamer', name: 'ปรัชญา', title: 'ม.3/3', junior: true, dressK: 1, walk: 1.3, temper: true, power: 1.5, life: 5, loop: 0, look: PUPIL({ height: 1.8, build: 1.22, skin: SKIN.light, hairStyle: 'crew', down: 0.42, hunch: 0.1 }),
+  { id: 'prachya', type: 'roamer', name: 'ปรัชญา', title: 'ม.3/3', junior: true, dressK: 1, walk: 1.3, temper: true, bumps: [2, 2], power: 1.5, life: 5, loop: 0, look: PUPIL({ height: 1.8, build: 1.22, skin: SKIN.light, hairStyle: 'crew', down: 0.42, hunch: 0.1 }),
     say: ['อย่ามายุ่ง', 'มองไหร', 'หลีกไป', 'วันนี้อารมณ์ไม่ดี'], angry: ['อยากมีเรื่องหรือ!', 'หาเรื่องหรือ!', 'มาดิ!'], hit: ['หนอย!', 'เจอนี่!'] },
-  { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'ม.6/4', dressK: 0, walk: 1.15, knife: true, touchy: 4, power: 5, loop: 1, look: PUPIL({ height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1, gear: 'speaker' }),
+  { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'ม.6/4', dressK: 0, walk: 1.15, knife: true, touchy: 4, bumps: [2, 3], power: 5, loop: 1, look: PUPIL({ height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1, gear: 'speaker' }),
     say: ['...', 'หลีกหน่อย', 'เดินดูพื้นอยู่ อย่ากวน', 'ไม่มีไหร'], angry: ['อย่ามาแตะ!', 'เตือนแล้วนะ!'], hit: ['บอกแล้วว่าอย่า!'] }
 ];
 // Pupils the council added by nickname, each with things of their own. `cls`: the class whose
