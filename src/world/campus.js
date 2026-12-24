@@ -1049,7 +1049,7 @@ function roadDrain(B) {
   for (let x = x0 - 0.5; x > a; x -= 1) cover(x, true);
   for (let x = x1 + 0.5; x < b; x += 1) cover(x, true);
   B.box(MT.concreteDark, a - mx - 0.05, -g0 + 0.02, 0, 0.1, 0.084, w + 0.2, { cast: false }); B.box(MT.concreteDark, b - mx + 0.05, -g0 + 0.02, 0, 0.1, 0.084, w + 0.2, { cast: false });
-  for (const [u0, u1] of [[a, x0 - 1.05], [x1 + 1.05, b]]) if (u1 > u0) B.box(MT.darkGray, (u0 + u1) / 2 - mx, -g0 + 0.004, 0, u1 - u0, 0.02, w, { cast: false }); // (the dark between the covers)
+  for (const [u0, u1] of [[a, x0 - 0.9], [x1 + 0.9, b]]) if (u1 > u0) B.box(MT.darkGray, (u0 + u1) / 2 - mx, -g0 + 0.004, 0, u1 - u0, 0.02, w, { cast: false }); // (the dark between the covers)
   // somebody put a cone there once
   const cone = (m, y, r0, r1, h) => B.cylinder(m, 62.95 - mx, -g0 + y, -26.62 - mz, r1, r0, h, 14, { cast: true });
   const or = M('coneOrange', { color: 0xf26a1b, rough: 0.6, keep: true });
