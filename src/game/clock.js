@@ -40,8 +40,14 @@ export const SUBJECT_ROOM = {
   'การงานอาชีพ': 'home-ec', 'กิจกรรม 3R': 'recycle', 'คณิตศาสตร์': 'math3', 'ภาษาไทย': 'thai1', 'สังคมศึกษา': 'social2', 'ประวัติศาสตร์': 'social2', 'ศิลปะ': 'art', 'สุขศึกษา': 'health'
 };
 
+// The setting "always day" (user: so that there are always pupils in the school): only the
+// hours at school are played, 07:30 to 16:40, and then the next school day begins
+// (activities.js nextMorning). Nights and weekends are passed over.
+export const SCHOOL_DAY = [450, 1000];
+
 export class Clock {
   constructor(state) {
+    this.always = false;
     this.minute = state.minute ?? 435;
     this.day = state.day ?? 0;
     this.scale = 0.5; // game minutes per real second
@@ -70,6 +76,20 @@ export class Clock {
     return s ? (SUBJECT_ROOM[s] || 'm41') : null;
   }
 
+  // always day: outside the hours that are played; the clock stands until the new day begins
+  get over() { return this.always && (this.weekend || this.minute < SCHOOL_DAY[0] || this.minute >= SCHOOL_DAY[1]); }
+  // on to the next morning at school
+  toMorning() {
+    const before = this.minute, day0 = this.day;
+    if (this.minute >= SCHOOL_DAY[0]) this.day++;
+    while (this.weekend) this.day++;
+    this.minute = SCHOOL_DAY[0];
+    this.last = this.phase();
+    this.lastMinute = this.minute;
+    G.emit('timeSkip', before, this.minute);
+    if (this.day !== day0) G.emit('newDay', this.day);
+  }
+
   // jump forward to a minute (same or next day)
   skipTo(min, nextDay = false) {
     const before = this.minute, day0 = this.day;
@@ -92,7 +112,7 @@ export class Clock {
   }
 
   update(dt) {
-    if (this.frozen) return;
+    if (this.frozen || this.over) return;
     this.minute += dt * this.scale;
     if (this.minute >= 1440) { this.minute -= 1440; this.day++; G.emit('newDay', this.day); }
     const mi = Math.floor(this.minute);

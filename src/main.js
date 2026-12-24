@@ -68,7 +68,7 @@ G.applySettings = () => {
   G.input.invertY = s.invertY;
   G.camera.fov = s.fov; G.camera.updateProjectionMatrix();
   G.audio.setVolumes({ master: s.volume, music: s.music, sfx: s.sfx });
-  if (G.clock) G.clock.scale = s.timeScale;
+  if (G.clock) { G.clock.scale = s.timeScale; G.clock.always = !!s.alwaysDay; }
   if (G.sky) G.sky.setAlwaysDay(s.alwaysDay);
   if (G.quality !== (s.quality === 'auto' ? detectQuality() : s.quality)) applyQuality();
 };
@@ -245,6 +245,7 @@ function startGame(state, isNew) {
   p.health = state.health ?? 100; p.hunger = state.hunger ?? 80;
   if (!isNew && state.pos) p.spawn(state.pos[0], state.pos[1], state.pos[2], state.pos[3]);
   else p.spawn(66.5, 0, 87, Math.PI);
+  if (G.clock.over) G.clock.toMorning(); // (always day, and saved in the evening)
   G.conduct.lineChecked = G.clock.day;
   G.activities.init();
   G.npcs.placeAll();

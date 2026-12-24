@@ -366,7 +366,7 @@ export class NPCs {
     if (ph.period && n.def.teach && !weekend) { const g = teaching(); if (g) return g; }
 
     if (t === 'student') {
-      if (weekend || min < n.arrive || min >= n.leave || id === 'night' || id === 'dawn' || id === 'late' || id === 'evening') return hideGoal(n.leaveNode || 'roadW', n.leaveNode || 'roadW');
+      if (!clock.always && (weekend || min < n.arrive || min >= n.leave || id === 'night' || id === 'dawn' || id === 'late' || id === 'evening')) return hideGoal(n.leaveNode || 'roadW', n.leaveNode || 'roadW');
       const ci = n.def.cls;
       if (n.def.day === 'petanque') return { key: 'petanque', type: 'wander', area: 'petanque' };
       if (n.def.sells) { const q = room(n.def.day).stand; return { ...spot('stay:' + n.def.day, q.x, q.y, q.z, q.h), node: q.node }; }
@@ -403,7 +403,7 @@ export class NPCs {
       }
       if (id === 'after') {
         if (n.stays) return n.gymWc || n.def.at || n.def.look.female ? this.hangGoal(n) : this.footballGoal(n);
-        return hideGoal('home', n.leaveNode || 'roadW');
+        return clock.always ? this.hangGoal(n) : hideGoal('home', n.leaveNode || 'roadW'); // (always day: nobody goes home)
       }
       return this.hangGoal(n);
     }
@@ -414,7 +414,7 @@ export class NPCs {
       return spot('warmup', x, G.terrain.h(x, z), z, n.def.face ?? Math.atan2(22.6 - x, 42.7 - z));
     }
     if (t === 'teacher') {
-      if (weekend || min < n.arrive || min >= n.leave || !['morning', 'assembly', 'break', 'lunch', 'after'].includes(id) && !ph.period) return hideGoal('home', 'houses');
+      if (weekend || min < n.arrive || (min >= n.leave && !clock.always) || !['morning', 'assembly', 'break', 'lunch', 'after'].includes(id) && !ph.period) return hideGoal('home', 'houses');
       const hi = TEACHERS.findIndex((x) => x.id === n.id);
       if (n.def.stay) return place();
       if (id === 'assembly') return spot('line', -24, 0.03, lineZ, Math.PI / 2);

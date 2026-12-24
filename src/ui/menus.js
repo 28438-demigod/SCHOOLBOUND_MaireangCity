@@ -197,6 +197,7 @@ export class UI {
       s.sensitivity = parseFloat($('st-sens').value); s.fov = parseFloat($('st-fov').value);
       s.volume = parseFloat($('st-vol').value); s.music = parseFloat($('st-mus').value);
       s.timeScale = parseFloat($('st-time').value);
+      if ($('st-day').checked && !s.alwaysDay && G.running) G.hud.notify('☀️ กลางวันตลอด: มีเพื่อน ๆ อยู่เต็มโรงเรียนทั้งวันทุกวัน');
       s.alwaysDay = $('st-day').checked; s.invertY = $('st-inv').checked; s.headBob = $('st-bob').checked;
       if ($('st-fs')) s.fullscreen = $('st-fs').checked;
       const q = p.querySelector('#st-q .choice.on'); if (q) s.quality = q.dataset.q;

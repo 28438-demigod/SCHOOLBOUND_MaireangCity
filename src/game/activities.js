@@ -10,6 +10,7 @@ import { inRoom } from './conduct.js';
 import { PLAYER_CLASS, PLAYER_SEAT } from '../entities/npc.js';
 import { T } from '../world/textures.js';
 import { saveGame } from './state.js';
+import { SCHOOL_DAY } from './clock.js';
 import { roadZAt } from '../world/campus.js';
 
 const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
@@ -259,6 +260,7 @@ export class Activities {
   sleepFor(minutes) {
     const c = G.clock, left = (465 - c.minute + 1440) % 1440, dow = (c.day + (c.minute > 465 ? 1 : 0)) % 7;
     const woken = left > 0 && left <= minutes && dow < 5, slept = woken ? left : minutes;
+    if (c.always && c.minute + slept >= SCHOOL_DAY[1]) { c.toMorning(); return { woken: false, slept }; } // (always day: to the next morning at school)
     c.advance(slept + (woken ? 0.01 : 0)); // (just past 07:45, not a rounding error before it)
     if (woken) {
       const p = G.player, [x, z] = G.world.spots.playerLine;
@@ -294,13 +296,30 @@ export class Activities {
     }, 1500);
   }
 
+  // Always day: the hours at school are over, so the next school day begins, with the player
+  // where they are. It waits for the end of a mission, a fight in the ring or a chase.
+  nextMorning() {
+    const p = G.player, c = G.clock;
+    this.forced = true; p.control = false;
+    G.hud.fade(true);
+    setTimeout(() => {
+      if (p.seat) p.stand();
+      c.toMorning();
+      p.health = 100; p.stamina = 100; p.hunger = Math.max(75, p.hunger);
+      G.ui.doSave();
+      G.hud.fade(false);
+      p.control = true; this.forced = false;
+      G.hud.banner(`วัน${c.dayName}`, 'เช้าวันใหม่ที่ ม.ป. — เพื่อน ๆ มากันครบแล้ว');
+    }, 900);
+  }
+
   // ------------------------------------------------------- going home --
   goHome() {
     const p = G.player;
     G.hud.fade(true);
     p.control = false;
     setTimeout(() => {
-      G.clock.skipTo(G.clock.weekend && G.clock.dow === 5 ? 420 : 410, true);
+      if (G.clock.always) G.clock.toMorning(); else G.clock.skipTo(G.clock.weekend && G.clock.dow === 5 ? 420 : 410, true);
       p.spawn(66.5, 0, 86, Math.PI);
       p.health = 100; p.stamina = 100; p.hunger = 75;
       G.conduct.clear(false);
@@ -459,6 +478,7 @@ export class Activities {
       this.flag.rotation.y = -0.6;
     }
     this.updateFans(dt);
+    if (G.clock.over && !this.forced && !this.asleep && p.control && !p.down && !p.dismount && !p.climb && !G.ui.modal && !G.missions.active && !G.conduct.busy && !G.conduct.stars && !G.bout.on) this.nextMorning();
     // forced home late at night
     const m = G.clock.minute;
     if (m >= 1320 && !this.forced && !this.asleep && !G.missions.active && !G.conduct.busy && this.roomAt(p.pos)?.id !== 'nurse') { // (sleeping in the nurse's room is allowed)
