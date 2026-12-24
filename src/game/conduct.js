@@ -255,7 +255,7 @@ export class Conduct {
       const r = G.world.rooms.get('nurse');
       p.spawn(r.center[0], r.center[1], r.center[2], 0);
       if (r.seats[0]) p.sitAt(r.seats[0]);
-      p.health = 70; p.stamina = 100; p.hunger = Math.max(p.hunger, 40);
+      p.health = 70; p.stamina = 100;
       G.clock.advance(60);
       G.hud.fade(false);
       p.control = true;

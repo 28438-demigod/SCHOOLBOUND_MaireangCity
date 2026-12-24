@@ -799,7 +799,7 @@ export class Vehicles {
       if (hits) { v.speed *= Math.pow(S.car ? 0.6 : v.kind === 'bicycle' ? 0.35 : 0.45, hits); G.player.shake = Math.min(1, G.player.shake + 0.35); } // each one takes a good part of the speed
     }
     // ground following
-    const g = P.groundAt(v.pos.x, v.pos.z, v.pos.y + 0.4);
+    const g = P.groundAt(v.pos.x, v.pos.z, v.pos.y + 0.4, 0.12, false);
     if (g >= v.pos.y - 0.05) { v.pos.y = damp(v.pos.y, g, 25, dt); v.vy = 0; }
     else { v.vy -= 18 * dt; v.pos.y = Math.max(g, v.pos.y + v.vy * dt); if (v.pos.y <= g) { if (v.vy < -8 && isPlayer) G.player.damage(-v.vy * 1.5, 'รถตก'); v.vy = 0; } }
     // world bounds

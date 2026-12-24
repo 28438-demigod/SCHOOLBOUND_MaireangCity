@@ -1,0 +1,195 @@
+// Little scenes that go on by themselves in the school yard (user):
+//  - ศรีพุท and ขาวมี (ม.1/2), who carry a tank of fighting fish up and down together;
+//  - ประธานต้นอ้อ, who steps into the open drain beside the road between the canteen and
+//    the futsal court, every single time;
+//  - the smell round เขียว and เมฆ, who come to school in muddy clothes.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { G } from '../core/game.js';
+import { clamp, damp, lerp } from '../core/util.js';
+import { litMat } from '../world/builder.js';
+import { texFromCanvas } from '../world/textures.js';
+
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const LEN = 0.8, WIDE = 0.29, HIGH = 0.27, GAP = 1.36; // the tank; how far apart the two walk
+const FREE = ['walk', 'wait', 'pause', 'idle'];
+
+const PUT = ['วาง ๆ ๆ เดี๋ยวปลาตกใจ!', 'ปลาก่อน! วางตู้ก่อน!'];
+const LIFT = ['นับสามนะ หนึ่ง สอง ฮึบ!', 'เอ้า ยก! เบา ๆ นะ'];
+const SPLASH = ['โอ๊ย!! ท่ออีกแล้ว!', 'เฮ้ย! ฝาท่อไปไหน!', 'อ้าว... ตุ้บ!'];
+const DOWN = ['ทำเรื่องขอฝาท่อไปสามรอบแล้วนะ', 'ประธานสบายดี ไม่ต้องถ่ายรูป', 'วาระแรกของสภานักเรียน: ฝาท่อ', 'ในนี้เย็นดีนะ จริง ๆ'];
+const OUT = ['ไม่มีใครเห็นใช่ม้าย...', 'โอเค ไปต่อ งานสภารออยู่', 'พรุ่งนี้จะเดินอีกฝั่ง... มั้ง'];
+
+// ---- the tank: four rooms, a fish in each (they would fight)
+function fishGeo(body, fin) {
+  const P = [], add = (g, c) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const q = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) q.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); P.push(g); };
+  const fan = (cx, cy, r, a0, a1, c, w = 0.12) => { // a fin like a fan, both sides, its edge in waves
+    const v = [], n = 12, at = (i) => { const a = a0 + (a1 - a0) * i / n, q = r * (1 + (i % 2 ? w : -w)); return [0.004 * (i % 2 ? 1 : -1), cy + Math.sin(a) * q, cx + Math.cos(a) * q]; };
+    for (let i = 0; i < n; i++) { const a = [0, cy, cx], b = at(i), d = at(i + 1); v.push(...a, ...b, ...d, ...a, ...d, ...b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); add(g, c);
+  };
+  { const g = new THREE.SphereGeometry(1, 10, 7); g.scale(0.0095, 0.0125, 0.034); add(g, body); }
+  fan(-0.026, 0, 0.056, Math.PI * 0.62, Math.PI * 1.38, fin); fan(-0.004, 0.006, 0.04, Math.PI * 0.42, Math.PI * 0.8, fin); fan(0.0, -0.006, 0.046, Math.PI * 1.15, Math.PI * 1.66, fin);
+  for (const s of [1, -1]) { const g = new THREE.SphereGeometry(0.0028, 6, 5); g.translate(s * 0.0072, 0.003, 0.024); add(g, '#0c0c0e'); }
+  return mergeGeometries(P);
+}
+function tank() {
+  const g = new THREE.Group(), P = [], box = (c, x, y, z, w, h, d) => { const b = new THREE.BoxGeometry(w, h, d).toNonIndexed(); b.deleteAttribute('uv'); b.translate(x, y, z); const q = new THREE.Color(c), n = b.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) q.toArray(a, i * 3); b.setAttribute('color', new THREE.BufferAttribute(a, 3)); P.push(b); };
+  box('#8a6238', 0, 0.011, 0, WIDE + 0.03, 0.022, LEN + 0.03); box('#d8c79a', 0, 0.031, 0, WIDE - 0.012, 0.018, LEN - 0.012); // the board they hold, and sand
+  for (const y of [0.026, HIGH + 0.018]) { for (const s of [1, -1]) { box('#15161a', s * WIDE / 2, y, 0, 0.012, 0.012, LEN + 0.012); box('#15161a', 0, y, s * LEN / 2, WIDE + 0.012, 0.012, 0.012); } }
+  for (const x of [1, -1]) for (const z of [1, -1]) box('#15161a', x * WIDE / 2, HIGH / 2 + 0.02, z * LEN / 2, 0.01, HIGH, 0.01);
+  for (const k of [-1, 0, 1]) box('#2c3a44', 0, 0.02 + (HIGH - 0.03) / 2, k * LEN / 4, WIDE - 0.01, HIGH - 0.03, 0.005);
+  for (const [z, c, h] of [[-0.34, '#3f8a3a', 0.12], [-0.13, '#58a344', 0.09], [0.06, '#3f8a3a', 0.13], [0.33, '#6bb24c', 0.1]]) for (const d of [-0.012, 0, 0.012]) box(c, -0.09 + d * 2, 0.04 + h / 2, z + d, 0.008, h * (1 - Math.abs(d) * 18), 0.004); // weed
+  const solid = new THREE.Mesh(mergeGeometries(P), litMat({ vertexColors: true }, { roughness: 0.6 })); solid.castShadow = true;
+  const water = new THREE.Mesh(new THREE.BoxGeometry(WIDE - 0.008, HIGH - 0.075, LEN - 0.008), new THREE.MeshBasicMaterial({ color: 0x7fd0e6, transparent: true, opacity: 0.2, depthWrite: false }));
+  water.position.y = 0.04 + (HIGH - 0.075) / 2;
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(WIDE, HIGH, LEN), new THREE.MeshBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.13, depthWrite: false }));
+  glass.position.y = 0.022 + HIGH / 2; glass.renderOrder = 2;
+  g.add(solid, water, glass);
+  const mat = litMat({ vertexColors: true, side: THREE.DoubleSide }, { roughness: 0.45 });
+  g.userData.fish = [['#b3121c', '#e8323a'], ['#17318f', '#3a78e8'], ['#e9e4da', '#f29ab8'], ['#0f6a62', '#29c0a6']].map(([a, b], i) => { const m = new THREE.Mesh(fishGeo(a, b), mat); m.scale.setScalar(1.25); m.userData.z = (i - 1.5) * LEN / 4; m.position.set(0, 0.14, m.userData.z); g.add(m); return m; });
+  return g;
+}
+
+export class Skits {
+  constructor(mgr) { this.mgr = mgr; this.up = true; this.k = 1; this.box = null; this.from = new THREE.Vector3(); this.airs = []; }
+
+  init() {
+    this.a = this.mgr.get('sriphut'); this.b = this.mgr.get('khaomi');
+    this.box = tank(); this.box.visible = false; this.mgr.scene.add(this.box);
+    const c = document.createElement('canvas'); c.width = 32; c.height = 128;
+    const x = c.getContext('2d'), fade = x.createLinearGradient(0, 0, 0, 128); fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(0.3, '#fff'); fade.addColorStop(0.75, '#fff'); fade.addColorStop(1, 'rgba(255,255,255,0)');
+    x.strokeStyle = fade; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= 40; i++) x.lineTo(16 + Math.sin(i / 40 * Math.PI * 4) * 8, 6 + i * 2.9); x.stroke();
+    const map = texFromCanvas(c, { repeat: false });
+    for (const n of this.mgr.list) if (n.def.smell) {
+      const g = new THREE.Group(); g.visible = false; this.mgr.scene.add(g);
+      for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xb9c46a, transparent: true, depthWrite: false, opacity: 0 })); s.scale.set(0.1, 0.38, 1); g.add(s); }
+      this.airs.push({ n, g });
+    }
+  }
+
+  // ---- the two with the tank. `up`: they are carrying it; otherwise it stands on the ground
+  // at `box` and they go back to it, one at each end, as soon as they can.
+  goal(n) {
+    if (this.up) return n === this.b ? { key: 'carry', type: 'carry' } : { key: 'patrol', type: 'patrol', route: n.def.route };
+    const h = this.box.rotation.y, s = n === this.b ? 1 : -1, p = this.box.position, x = p.x + Math.sin(h) * s * GAP / 2, z = p.z + Math.cos(h) * s * GAP / 2;
+    return { key: 'totank', type: 'spot', x, y: p.y, z, h: h + (s > 0 ? Math.PI : 0), pose: null };
+  }
+  // a new day, or the clock has jumped
+  reset() { this.up = !(this.a && [this.a, this.b].some((n) => n.out && n.outDay === G.clock.day)); this.k = 1; if (!this.up && !this.box.visible) { const w = G.world.nav.nodes[G.world.nav.id(this.a.def.route[0])]; this.box.position.set(w.x, w.y, w.z); this.box.visible = true; } }
+  // ขาวมี takes hold of the other end
+  join(n) {
+    n.state = 'carry'; n.path = null; n.targetHeading = null;
+    if (!this.a.present) { n.hide(); return; }
+    n.appear(this.a.pos.x - Math.sin(this.a.heading) * GAP, this.a.pos.y, this.a.pos.z - Math.cos(this.a.heading) * GAP, this.a.heading);
+  }
+  holds(n) { return this.up && this.a.present && this.b.present && (n === this.a || n === this.b); }
+  listening(n) { return this.up && (n === this.a || n === this.b) && (this.a.heed || this.b.heed); }
+  // Where ศรีพุท goes, the tank and the other one follow, like a trailer; they face each
+  // other, so one of them always walks backwards.
+  trail(n, dt) {
+    const a = this.a, px = n.pos.x, pz = n.pos.z;
+    let dx = px - a.pos.x, dz = pz - a.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) { dx = -Math.sin(a.heading); dz = -Math.cos(a.heading); d = 1; }
+    n.pos.x = a.pos.x + dx / d * GAP; n.pos.z = a.pos.z + dz / d * GAP;
+    this.mgr.settle(n, a.pos.y, dt);
+    return Math.min(3, Math.hypot(n.pos.x - px, n.pos.z - pz) / Math.max(dt, 1e-3));
+  }
+  hold(n, dt) {
+    const o = n === this.a ? this.b : this.a, m = n.model, dx = o.pos.x - n.pos.x, dz = o.pos.z - n.pos.z, h = Math.atan2(dx, dz), p = G.player.pos;
+    n.heading = h; n.targetHeading = null; m.set('carry', true);
+    const mx = n.pos.x - (n.hx ?? n.pos.x), mz = n.pos.z - (n.hz ?? n.pos.z); n.hx = n.pos.x; n.hz = n.pos.z;
+    if (Math.abs(mx) + Math.abs(mz) > 1e-4) m.back = mx * dx + mz * dz < 0 ? -1 : 1;
+    let look = 0; if (n.talkT > 0) { look = Math.atan2(p.x - n.pos.x, p.z - n.pos.z) - h; look = clamp(Math.atan2(Math.sin(look), Math.cos(look)), -1.15, 1.15); }
+    m.lookYaw = damp(m.lookYaw || 0, look, 6, dt);
+  }
+  letGo(n) { const m = n.model; m.set('carry', false); m.back = 1; m.lookYaw = 0; }
+  put() {
+    const a = this.a, b = this.b, q = this.box;
+    this.up = false; this.still = 0;
+    if (b.present || a.present) { // set down gently, the fish unharmed
+      const P = G.physics, x = q.position.x, z = q.position.z; q.position.y = P.groundAt(x, z, q.position.y, 0) + 0.035; q.rotation.x = 0; q.rotation.z = 0; G.audio.thud && q.position.distanceTo(G.player.pos) < 20 && G.audio.noise(0.1, { vol: 0.12, freq: 700, q: 0.7 });
+    }
+    for (const n of [a, b]) { this.letGo(n); if (n.state === 'carry') n.state = 'idle'; if (FREE.includes(n.state)) { n.goalKey = ''; if (n.present && !n.out) n.say(pick(PUT), 2.2); } }
+  }
+  carry(dt) {
+    const a = this.a, b = this.b, q = this.box; if (!a) return;
+    if (this.up) {
+      if (!a.present && !b.present) { q.visible = false; return; } // (gone home, and the tank with them)
+      if (a.present && !b.present && !b.out) this.join(b);
+      if (!a.present && b.present && b.state === 'carry') { b.hide(); return; }
+      if (a.scripted || b.scripted || a.out || b.out || !FREE.includes(a.state) || b.state !== 'carry') { if (b.present && b.state !== 'carry' && b.goalKey === 'carry' && FREE.includes(b.state) && !b.out) this.join(b); else { this.put(); return; } }
+      q.visible = true; this.k = Math.min(1, this.k + dt / 0.5);
+      const A = a.model.reach, B = b.model.reach, ya = a.pos.y + A[1], yb = b.pos.y + B[1], k = ss(0, 1, this.k), sway = Math.sin(G.time * 5.2) * 0.012 * clamp(a.model.speed, 0, 1);
+      const x = (a.pos.x + b.pos.x) / 2, y = (ya + yb) / 2 - 0.02, z = (a.pos.z + b.pos.z) / 2;
+      q.position.set(lerp(this.from.x, x, this.k < 1 ? k : 1), lerp(this.from.y, y, this.k < 1 ? k : 1), lerp(this.from.z, z, this.k < 1 ? k : 1));
+      q.rotation.order = 'YXZ'; q.rotation.y = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z); q.rotation.x = Math.atan2(ya - yb, GAP) * k; q.rotation.z = sway;
+    } else {
+      if (!a.present && !b.present) { if (!a.out && !b.out) this.up = true; return; }
+      const at = (n) => n.present && !n.out && !n.scripted && n.state === 'idle' && n.goalKey === 'totank' && n.goal && Math.hypot(n.pos.x - n.goal.x, n.pos.z - n.goal.z) < 0.3;
+      this.still = at(a) && at(b) ? (this.still || 0) + dt : 0;
+      if (this.still > 0.9) { this.up = true; this.k = 0; this.from.copy(q.position); a.goalKey = ''; b.goal = { key: 'carry', type: 'carry' }; b.goalKey = 'carry'; b.state = 'carry'; a.say(pick(LIFT), 2.2); }
+    }
+    // the fish go to and fro, each in its own room
+    if (q.position.distanceToSquared(G.camera.position) < 900) q.userData.fish.forEach((f, i) => {
+      const t = G.time * (0.5 + i * 0.09) + i * 2.1, u = Math.sin(t), turn = Math.cos(t);
+      f.position.set(u * 0.085, 0.13 + Math.sin(t * 1.7 + i) * 0.025, f.userData.z + Math.sin(t * 0.6) * 0.03);
+      f.rotation.set(0, Math.atan2(clamp(turn * 4, -1, 1), 0.25) + Math.sin(G.time * 9 + i) * 0.12, 0);
+    });
+  }
+
+  // ---- ประธานต้นอ้อ and the drain. s: 0 walks on, 1 falls, 2 stands in it, 3 climbs out, 4 dusts off
+  trip(n) { n.state = 'drain'; n.path = null; n.trip = { s: 0, t: 0, v: 0, said: 0 }; }
+  inDrain(n) { return n.state === 'drain' && n.trip.s === 2; }
+  help(n) { if (this.inDrain(n)) { n.trip.helped = true; n.trip.t = 99; } }
+  tripStep(n, dt) {
+    const D = n.trip, q = G.world.spots.drain, m = n.model, mid = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2, near = n.pos.distanceTo(G.player.pos) < 22;
+    D.t += dt;
+    if (D.s === 0) {
+      if (n.heed) return 0;
+      n.heading = -Math.PI / 2; n.pos.x -= 1.25 * dt; n.pos.z = damp(n.pos.z, z, 6, dt); n.pos.y = q.y;
+      if (n.pos.x < q.x1 - 0.1) { D.s = 1; D.t = 0; m.set('air', true); m.airV = -1; n.say(pick(SPLASH), 2.6); }
+      return 1.25;
+    }
+    if (D.s === 1) {
+      n.pos.x = Math.max(mid, n.pos.x - 1.3 * dt); D.v -= 13 * dt; n.pos.y += D.v * dt;
+      if (n.pos.y <= q.floor) { n.pos.y = q.floor; D.s = 2; D.t = 0; D.stay = 4.5 + Math.random() * 2; m.set('air', false); m.landDip = 1; m.landAmt = 1; if (near) { G.audio.thud(); G.audio.noise(0.25, { vol: 0.16, freq: 900, q: 0.6 }); } }
+      return 0;
+    }
+    if (D.s === 2) {
+      n.pos.set(damp(n.pos.x, mid, 8, dt), q.floor, z);
+      if (n.heed && !D.helped) { D.t = Math.min(D.t, D.stay - 1); return 0; }
+      if (D.t > 2.7 && !D.said) { D.said = 1; n.say(pick(DOWN), 3); if (near) { m.set('wave', true); setTimeout(() => m.set('wave', false), 1500); } }
+      if (D.t > D.stay) { D.s = 3; D.t = 0; D.x = n.pos.x; m.climbKind = 'climb'; n.heading = -Math.PI / 2; m.set('wave', false); }
+      return 0;
+    }
+    if (D.s === 3) {
+      const u = Math.min(1, D.t / (D.helped ? 0.75 : 1.2)); m.climbT = u;
+      n.pos.y = lerp(q.floor, q.y, ss(0.1, 0.72, u)); n.pos.x = lerp(D.x, q.x0 - 0.42, ss(0.45, 1, u));
+      if (u >= 1) { m.climbT = null; m.landDip = 0.6; m.landAmt = 0.4; D.s = 4; D.t = 0; if (!D.helped) n.say(pick(OUT), 2.8); }
+      return 0;
+    }
+    if (D.t < 1.4 || n.heed) return 0;
+    n.trip = null; n.patrolI++; this.mgr.requestPath(n, G.world.nav.id('drainB'));
+    return 0;
+  }
+  // knocked over, or the clock jumped, in the middle of it
+  untrip(n) { if (!n.trip) return; n.trip = null; n.model.climbT = null; n.model.set('air', false); n.model.set('wave', false); }
+
+  update(dt) {
+    this.carry(dt);
+    const p = G.player, q = G.world.spots.drain;
+    // the player can go down there as well
+    if (q && !p.vehicle && p.onGround && p.pos.y < q.y - 0.5 && p.pos.x > q.x0 - 0.1 && p.pos.x < q.x1 + 0.1 && p.pos.z > q.z0 - 0.1 && p.pos.z < q.z1 + 0.1) { if (!this.fell) { this.fell = true; G.audio.thud(); G.hud.notify('ตกท่อ! <b>กดกระโดด</b>เพื่อปีนขึ้น', '', 3.5); } } else if (p.onGround) this.fell = false;
+    // the smell: three wavy lines going up, for whoever comes near
+    for (const { n, g } of this.airs) {
+      const d = n.present && n.state !== 'fall' && !n.out ? n.pos.distanceTo(p.pos) : 99, on = d < 13;
+      g.visible = on; if (!on) continue;
+      const low = n.model.blend.sit > 0.5 || n.model.blend.crouch > 0.5 ? 0.45 : 0, H = n.model.H - low;
+      g.position.copy(n.pos);
+      g.children.forEach((s, i) => { const t = (G.time * 0.42 + i / 3) % 1; s.position.set(Math.sin(i * 2.1 + 0.6) * 0.24, H * 0.72 + t * 0.62, Math.cos(i * 2.1 + 0.6) * 0.24); s.material.opacity = 0.62 * Math.sin(Math.PI * t) * clamp((13 - d) / 4, 0, 1); });
+      if (d < 2 && n.smeltDay !== G.clock.day && !G.cutCam && p.control) { n.smeltDay = G.clock.day; G.hud.notify(`💨 กลิ่นโคลนกับเหงื่อจาก <b>${n.name}</b> ${n.def.smell}`, '', 3.5); }
+    }
+  }
+}

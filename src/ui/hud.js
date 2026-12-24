@@ -142,7 +142,7 @@ export class HUD {
     [...this.starsEl.children].forEach((s, i) => s.classList.toggle('on', i < c.stars));
     this.starsEl.classList.toggle('flash', c.stars > 0 && !c.seen);
     this.starsEl.style.visibility = c.stars > 0 ? 'visible' : 'hidden';
-    this.conductEl.textContent = `ความประพฤติ ${st.conduct}/100 · หิว ${Math.round(p.hunger)}%`;
+    this.conductEl.textContent = `ความประพฤติ ${st.conduct}/100`;
     const arm = G.arms.inHand(), load = WEAPONS[arm].load, armHtml = arm === 'fist' ? '' : `${WEAPONS[arm].icon} ${load ? `<b${st[load] ? '' : ' class="no"'}>${st[load]}</b>` : WEAPONS[arm].name}`;
     if (armHtml !== this._arm) { this._arm = armHtml; this.armEl.innerHTML = armHtml; this.armEl.classList.toggle('hidden', !armHtml); }
     this.hpBar.firstChild.style.width = p.health + '%';

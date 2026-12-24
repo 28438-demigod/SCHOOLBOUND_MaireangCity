@@ -242,7 +242,7 @@ function startGame(state, isNew) {
   p.setLook(state.look);
   p.mode = 'fp';
   p.forceShowHead = false;
-  p.health = state.health ?? 100; p.hunger = state.hunger ?? 80;
+  p.health = state.health ?? 100;
   if (!isNew && state.pos) p.spawn(state.pos[0], state.pos[1], state.pos[2], state.pos[3]);
   else p.spawn(66.5, 0, 87, Math.PI);
   if (G.clock.over) G.clock.toMorning(); // (always day, and saved in the evening)
@@ -411,7 +411,7 @@ function bootFailed(e) {
 function captureSave() {
   const p = G.player;
   if (!p.vehicle && p.onGround && !G.missions.active) G.state.pos = [p.pos.x, p.pos.y, p.pos.z, p.yaw];
-  G.state.minute = G.clock.minute; G.state.day = G.clock.day; G.state.health = p.health; G.state.hunger = p.hunger;
+  G.state.minute = G.clock.minute; G.state.day = G.clock.day; G.state.health = p.health;
   return JSON.parse(JSON.stringify(G.state));
 }
 const hot = window.claude && window.claude.hot;

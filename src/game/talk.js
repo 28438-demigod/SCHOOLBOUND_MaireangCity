@@ -53,6 +53,7 @@ export class Talk {
   toPal(n) {
     const o = [];
     if (n.type === 'seller') o.push(['ดูของที่ขาย', () => { this.drop(); G.arms.shop(n); }]);
+    if (G.npcs.skits.inDrain(n)) o.push(['ช่วยดึงขึ้นมา', () => this.pullUp(n)]);
     if (n.def.sells) o.push(['ซื้อบ๊วยจอมพลัง', () => { this.drop(); G.activities.plumMenu(n); }]);
     o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
     if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
@@ -85,6 +86,10 @@ export class Talk {
   then(sec, run) { this.next = { t: sec, run }; }
 
   // ---- pupils
+  pullUp(n) { // a hand for ประธานต้นอ้อ (skits.js)
+    this.me('จับมือไว้ ฮึบ!', 1.4); G.npcs.skits.help(n);
+    this.then(1.3, () => { this.they(pick(['ขอบใจนะ! เรื่องนี้เก็บเป็นความลับด้วย', 'ขอบคุณมาก! สมัยหน้าเลือกเราอีกนะ']), 2.8); this.drop(); });
+  }
   teasePal(n) {
     const own = [...(PALS_OWN[n.id] || []), ...(PALS_OWN[n.def.gang] || [])], told = this.told.get(n.id) || [], fresh = (l) => l.filter((b) => !told.includes(b));
     const joke = pick(fresh(own).length ? fresh(own) : own.length > 2 ? own.filter((b) => b !== told[0]) : fresh(PALS)), [mine, theirs] = joke; // (their own first, then round again, or the common ones)
@@ -123,7 +128,7 @@ export class Talk {
         this.then(1.8, () => this.offer(n));
         return;
       }
-      this.they(n.def.temper ? 'เออ เอาไป ทักมาเรื่องดี ๆ ละกัน' : n.def.knife ? '...ได้ แต่ตอบช้านะ' : fun ? pick(['ฮ่า ๆ คุยหนุกดี อะ เอาไปเลย', 'เห็นว่าตลกหรอกนะ ถึงให้', 'กวนดีนิ... แอดมาเลย']) : pick(['ได้ดิ แอดมาเลย', 'เอาไปเลย อย่าลืมกดหัวใจให้ด้วยนะ', 'ได้ ๆ มีไรโทรมา', 'แอดแล้วอย่ามาส่องอย่างเดียวนะ']));
+      this.they(n.def.temper ? 'เออ เอาไป ทักมาเรื่องดี ๆ ละกัน' : n.def.pen ? '...ได้ แต่ตอบช้านะ' : fun ? pick(['ฮ่า ๆ คุยหนุกดี อะ เอาไปเลย', 'เห็นว่าตลกหรอกนะ ถึงให้', 'กวนดีนิ... แอดมาเลย']) : pick(['ได้ดิ แอดมาเลย', 'เอาไปเลย อย่าลืมกดหัวใจให้ด้วยนะ', 'ได้ ๆ มีไรโทรมา', 'แอดแล้วอย่ามาส่องอย่างเดียวนะ']));
       G.friends.add(n);
       this.then(1.8, () => this.offer(n));
     });

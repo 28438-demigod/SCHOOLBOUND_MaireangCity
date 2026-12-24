@@ -32,7 +32,7 @@ export class Bout {
     if (G.missions.active) return 'เธอมีธุระอยู่ไม่ใช่หรือ ทำให้เสร็จก่อนค่อยมา';
     if (m > 970 || m < 430 || G.clock.weekend) return 'ห้องชกมวยปิดแล้วนิ ไว้วันหลังนะ';
     if (G.time - (n.noAt ?? -999) < 75) return pick(['บอกแล้วไงว่าไม่!', 'ถามอีกก็ไม่ชก', 'ไม่เอา ๆ พอเลย']);
-    const yes = c.temper || c.boxer ? 1 : c.knife ? 0.25 : c.squad ? 0.85 : c.look.female ? 0.3 : 0.65;
+    const yes = c.temper || c.boxer ? 1 : c.pen ? 0.25 : c.squad ? 0.85 : c.look.female ? 0.3 : 0.65;
     if (Math.random() < yes) return null;
     n.noAt = G.time;
     return pick(['ไม่เอาหู เจ็บตัวเปล่า ๆ', 'วันนี้ไม่ไหว เมื่อวานเพิ่งซ้อมมา', 'แม่ให้มาเรียน ไม่ได้ให้มาชก', 'ไม่ชกหรอก เดี๋ยวแว่น... เอ้ย เดี๋ยวการบ้านไม่เสร็จ', 'ไปชวนคนอื่นเถอะ เราสายดูอย่างเดียว']);
@@ -52,7 +52,7 @@ export class Bout {
     const p = G.player, n = this.n;
     const r = this.ring, d1 = G.npcs.get('d1'); // (at once: the screen is black for a moment while it happens)
     this.on = true; this.hp = 100; this.foe = 100; this.t = TIME; this.count = 3.6; this.down = null; this.cheerT = 1;
-    this.power = (n.def.power && !n.def.knife ? n.def.power : 1) * (n.def.squad ? 1.1 : 1);
+    this.power = (n.def.power && !n.def.pen ? n.def.power : 1) * (n.def.squad ? 1.1 : 1);
     this.tough = n.def.tough ? n.def.tough : n.def.temper ? 1.15 : n.def.look.female || n.def.look.build < 0.95 ? 0.85 : 1; // how much it takes
     this.hadHealth = p.health;
     G.hud.waypoint = null;

@@ -13,6 +13,8 @@ import { saveGame } from './state.js';
 import { SCHOOL_DAY } from './clock.js';
 import { roadZAt } from '../world/campus.js';
 
+// what there is to eat: name, price, health it gives back (0: not food)
+const SIT_DOWN = 1.2;
 const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
 const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['บ๊วยจอมพลัง', 5, 3], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
 
@@ -22,7 +24,7 @@ const PLUMS = [['บ๊วยจอมพลัง 1 ซอง', 5, 60, 'ซอ�
 export class Activities {
   constructor(scene) {
     this.scene = scene;
-    this.food = null;           // carried food {name, hunger}
+    this.food = null;           // carried food {name, heal}
     this.attended = new Set();  // "day:period"
     this.litter = [];
     this.leaves = [];
@@ -48,7 +50,7 @@ export class Activities {
     if (coop) I.add({ x: coop.center[0], y: coop.center[1], z: coop.center[2], r: 3.2, dy: 1, label: 'ซื้อของ: สหกรณ์โรงเรียน', when: () => G.clock.minute > 450 && G.clock.minute < 960 && !G.clock.weekend, run: () => this.coopMenu() });
     // ---------- water coolers (free drink)
     for (const [x, y, z] of [[-33.2, 0.25, -2], [64.2, canteen.center[1], -58.6]]) I.add({ x, y, z, r: 1.8, label: 'ดื่มน้ำเย็น (ฟรี)', run: () => {
-      G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3); G.audio.drink(); G.hud.notify('ชื่นใจ! แรงเต็ม 💧');
+      G.player.stamina = 100; G.audio.drink(); G.hud.notify('ชื่นใจ! แรงเต็ม 💧');
     } });
     // ---------- the green building's toilet (stepping on the red ring there does the same)
     const wash = W.rooms.get('toiletM');
@@ -75,7 +77,7 @@ export class Activities {
     I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => !G.conduct.stars && Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
       const n = this.plumFriend();
       this.plumAt = G.clock.minute + G.clock.day * 1440;
-      G.player.stamina = 100; G.player.hunger = Math.min(100, G.player.hunger + 3);
+      G.player.stamina = 100;
       G.audio.pickup();
       G.hud.subtitle(n.name, 'เอาไปเม็ดนึง บ๊วยจอมพลัง เปรี้ยวจี๊ด แรงมาเลย!', 3);
       G.hud.notify('ได้<b>บ๊วยจอมพลัง</b> แรงเต็ม');
@@ -142,15 +144,15 @@ export class Activities {
   // ------------------------------------------------------------- food --
   foodMenu(title, items, sub) {
     G.ui.menu({
-      title, sub: `เงินของคุณ ${fmtMoney(G.state.money)} · หิว ${Math.round(G.player.hunger)}%`,
-      items: items.map(([name, price, hunger]) => ({
-        label: name, price, desc: hunger ? `อิ่มขึ้น +${Math.round(hunger)}%` : 'ของใช้',
+      title, sub: `เงินของคุณ ${fmtMoney(G.state.money)} · เลือด ${Math.round(G.player.health)}/100`,
+      items: items.map(([name, price, heal]) => ({
+        label: name, price, desc: heal ? `❤️ เลือด +${Math.round(heal)} <small>(นั่งกิน +${Math.round(heal * SIT_DOWN)})</small>` : 'ของใช้',
         disabled: G.state.money < price,
         onSelect: () => {
           G.state.money -= price;
           G.audio.cash();
           G.state.stats.foodEaten++;
-          if (hunger) { this.food = { name, hunger }; G.hud.notify(`ได้ <b>${name}</b> แล้ว — หาที่นั่งกิน หรือกด E เพื่อยืนกิน`); }
+          if (heal) { this.food = { name, heal }; G.hud.notify(`ได้ <b>${name}</b> แล้ว — หาที่นั่งกิน หรือกด E เพื่อยืนกิน`); }
           else G.hud.notify(`ซื้อ ${name} แล้ว`);
           G.emit('bought', name, title);
         }
@@ -162,7 +164,7 @@ export class Activities {
     const st = G.state, item = ([label, price, sec, line]) => ({ label, price, desc: `แรงเต็ม วิ่งไม่เหนื่อย ${sec / 60} นาที`, disabled: st.money < price, onSelect: () => {
       if (st.money < price) return;
       st.money -= price; G.audio.cash(); G.audio.eat();
-      const p = G.player; p.pep = Math.min(600, Math.max(0, p.pep || 0) + sec); p.stamina = 100; p.hunger = Math.min(100, p.hunger + 3);
+      const p = G.player; p.pep = Math.min(600, Math.max(0, p.pep || 0) + sec); p.stamina = 100;
       n.talkT = 3; n.say(line); G.hud.subtitle(n.name, line, 2.6);
       G.hud.notify(`กิน<b>บ๊วยจอมพลัง</b> วิ่งไม่เหนื่อยอีก ${Math.ceil(p.pep / 60)} นาที`, 'money');
       G.emit('bought', 'บ๊วยจอมพลัง', n.name);
@@ -175,9 +177,9 @@ export class Activities {
     const m = G.ui.menu({
       title: 'สหกรณ์โรงเรียน', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`,
       items: [
-        ...items.map(([name, price, hunger]) => ({ label: name, price, desc: hunger ? `อิ่มขึ้น +${hunger}%` : 'เครื่องเขียน', disabled: G.state.money < price, onSelect: () => {
+        ...items.map(([name, price, heal]) => ({ label: name, price, desc: heal ? `❤️ เลือด +${heal}` : 'เครื่องเขียน', disabled: G.state.money < price, onSelect: () => {
           G.state.money -= price; G.audio.cash();
-          if (hunger) { G.player.hunger = Math.min(100, G.player.hunger + hunger); G.audio.drink(); G.hud.notify(`กิน${name} อิ่มขึ้น`); }
+          if (heal) { const got = this.heal(heal); G.audio.drink(); G.hud.notify(`กิน${name} ${got ? `เลือด <b>+${got}</b>` : 'หรอยดี (เลือดเต็มอยู่แล้ว)'}`, 'money'); }
           else { G.state.inventory[name] = (G.state.inventory[name] || 0) + 1; G.hud.notify(`ได้${name}แล้ว`); }
         } })),
         ...OUTFIT_SHOP.map(([id, price, name]) => ({ label: '👕 ' + name, price: owned.includes(id) ? null : price, right: owned.includes(id) ? 'มีแล้ว' : null, disabled: owned.includes(id) || G.state.money < price,
@@ -185,17 +187,18 @@ export class Activities {
       ]
     });
   }
+  // food gives health back; returns how much of it
+  heal(n) { const p = G.player, was = Math.round(p.health); p.health = Math.min(100, p.health + n); return Math.round(p.health) - was; }
   eat(sitting) {
     const f = this.food;
     if (!f) return;
     this.food = null;
     const p = G.player;
-    p.hunger = Math.min(100, p.hunger + f.hunger * (sitting ? 1.2 : 1));
-    p.health = Math.min(100, p.health + (sitting ? 25 : 12));
+    const got = this.heal(f.heal * (sitting ? SIT_DOWN : 1)); // (a proper meal at a table does more good)
     p.stamina = 100;
     G.audio.eat();
     if (sitting) p.model.set('eat', true), setTimeout(() => p.model.set('eat', false), 4000);
-    G.hud.notify(`${sitting ? 'นั่งกิน' : 'กิน'} <b>${f.name}</b> — หรอยจังหู! 😋`, 'money');
+    G.hud.notify(`${sitting ? 'นั่งกิน' : 'กิน'} <b>${f.name}</b> — หรอยจังหู! 😋 ${got ? `เลือด <b>+${got}</b>` : '<small>เลือดเต็มอยู่แล้ว</small>'}`, 'money');
     G.emit('ate', f.name, sitting);
   }
 
@@ -285,10 +288,10 @@ export class Activities {
     G.hud.fade(true);
     setTimeout(() => {
       const day = G.clock.day;
-      const { woken, slept } = this.sleepFor(480);
+      const { woken } = this.sleepFor(480);
       p.model.set('fall', false); p.down = false;
       if (!woken) p.spawn(b.at[0], b.at[1], b.at[2], b.h + Math.PI);
-      p.health = 100; p.stamina = 100; p.hunger = Math.max(20, p.hunger - 25 * slept / 480);
+      p.health = 100; p.stamina = 100;
       p.control = true;
       this.asleep = false;
       G.hud.fade(false);
@@ -305,7 +308,7 @@ export class Activities {
     setTimeout(() => {
       if (p.seat) p.stand();
       c.toMorning();
-      p.health = 100; p.stamina = 100; p.hunger = Math.max(75, p.hunger);
+      p.health = 100; p.stamina = 100;
       G.ui.doSave();
       G.hud.fade(false);
       p.control = true; this.forced = false;
@@ -321,7 +324,7 @@ export class Activities {
     setTimeout(() => {
       if (G.clock.always) G.clock.toMorning(); else G.clock.skipTo(G.clock.weekend && G.clock.dow === 5 ? 420 : 410, true);
       p.spawn(66.5, 0, 86, Math.PI);
-      p.health = 100; p.stamina = 100; p.hunger = 75;
+      p.health = 100; p.stamina = 100;
       G.conduct.clear(false);
       G.ui.doSave();
       G.hud.fade(false);

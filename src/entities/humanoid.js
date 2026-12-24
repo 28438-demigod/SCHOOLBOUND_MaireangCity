@@ -81,7 +81,8 @@ export class Humanoid {
     this.mesh = mesh;
     if (o.headScale) bones.head.scale.setScalar(o.headScale);
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, carry: 0 };
+    this.back = 1; // -1: walking backwards
     if (o.gear) { this.gear = armMesh(o.gear); bones.spine.add(this.gear); } // carried on a strap
     this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
     this.target = { ...this.blend };
@@ -129,7 +130,7 @@ export class Humanoid {
     if (what !== 'phone' && what !== 'clippers') {
       this.prop = armMesh(what);
       const left = what === 'sling';
-      this.prop.position.set((left ? -0.005 : 0.005) * this.H, y + (what === 'knife' ? -0.01 : 0), 0.004);
+      this.prop.position.set((left ? -0.005 : 0.005) * this.H, y + (what === 'pen' ? -0.012 : 0), 0.004);
       (left ? this.bones.foreL : this.bones.foreR).add(this.prop);
       return;
     }
@@ -146,6 +147,8 @@ export class Humanoid {
       if (k > 0.5) { g.position.set(-0.05 * H, y(0.635), (0.105 + deep) * H); g.rotation.set(-0.12, 0, -1.22); } else { g.position.set(-0.01 * H, y(0.66), -(0.1 + deep * 0.6) * H); g.rotation.set(0, Math.PI, 0.34); }
     } else if (this.o.gear === 'drum') { g.visible = drum > 0.5 && sit < 0.5; g.position.set(0, y(0.585), (0.175 + deep) * H); g.rotation.set(0.14, 0, 0); } else { g.visible = sit < 0.5; g.position.set(0.112 * H, y(0.56), 0.02 * H); g.rotation.set(0, Math.PI / 2, 0); }
   }
+  // how far in front, and how high, the hands are when it carries something (skits.js)
+  get reach() { const J = this.J, U = J.shoulder - J.elbow, F = J.elbow - J.wrist + 0.035 * this.H; return [-U * Math.sin(CARRY[0]) - F * Math.sin(CARRY[0] + CARRY[1]), J.shoulder - U * Math.cos(CARRY[0]) - F * Math.cos(CARRY[0] + CARRY[1])]; }
   dispose() { for (const g of this.geo) if (g) g.dispose(); this.mesh.skeleton.dispose(); }
 
   set(mode, on = true) { this.target[mode] = on ? 1 : 0; }
@@ -162,7 +165,7 @@ export class Humanoid {
     this.speed = damp(this.speed, speed, 10, dt);
     const sp = this.speed;
     const moving = clamp(sp / 1.2, 0, 1);
-    this.phase += dt * (sp > 4 ? 4 + (sp - 4) * 0.25 : sp) * 4.4 / (H / 1.7); // (a fast runner takes longer steps, not ever more of them)
+    this.phase += this.back * dt * (sp > 4 ? 4 + (sp - 4) * 0.25 : sp) * 4.4 / (H / 1.7); // (a fast runner takes longer steps, not ever more of them)
     const ph = this.phase;
     const run = clamp((sp - 2.5) / 2.3, 0, 1);
     const air = this.blend.air;
@@ -216,6 +219,12 @@ export class Humanoid {
       aL = lerp(aL, -0.5 + j, game); aR = lerp(aR, -0.5 + j, game); fL = lerp(fL, -1.5 + Math.sin(this.t * 11) * 0.02, game); fR = lerp(fR, -1.5 + Math.sin(this.t * 13) * 0.02, game);
       zL = lerp(zL, -0.12, game); zR = lerp(zR, 0.12, game); inL = -0.36 * game; inR = 0.36 * game;
       headX = lerp(headX, 0.42, game); spX = lerp(spX, 0.14, game);
+    }
+    // carrying one end of something heavy: both arms out in front, a little back in the back
+    const carry = this.blend.carry;
+    if (carry > 0.01) {
+      aL = lerp(aL, CARRY[0], carry); aR = lerp(aR, CARRY[0], carry); fL = lerp(fL, CARRY[1], carry); fR = lerp(fR, CARRY[1], carry);
+      zL = lerp(zL, 0.03, carry); zR = lerp(zR, -0.03, carry); spX = lerp(spX, -0.05, carry); spY = lerp(spY, 0, carry); headX = lerp(headX, 0.12, carry);
     }
     // cutting somebody's hair: both hands at the head in front, the right one working
     const cut = this.blend.cut;
@@ -414,7 +423,7 @@ export class Humanoid {
     if (this.gear) this.stow(strum, drum, Math.max(sit, ride));
     // knocked down: lie on the back
     // hands: open and relaxed, or closed to run, hold on and hit
-    const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, rope, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
+    const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, rope, carry, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
     // a skirt lies flat over the lap
     const lap = 1 - 0.5 * Math.max(sit, ride, crouch); b.lapL.scale.set(lap, 1, lap); b.lapR.scale.set(lap, 1, lap);
     b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45, rope, this.held === 'sling' ? 1 : gun ? 0.7 * Math.max(aim, armed) : 0));
@@ -439,6 +448,7 @@ function bendWrist(geo, J) {
   }
 }
 
+const CARRY = [-0.26, -0.98]; // the upper arms and the forearms
 const SIT = 1.45; // thighs a little below level, so the soles rest on the floor
 function ss(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 

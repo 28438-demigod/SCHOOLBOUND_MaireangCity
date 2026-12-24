@@ -1,5 +1,5 @@
 // What people carry in their hands: ไม้คมแฝก, the slingshot, a policeman's baton, a
-// knife, an umbrella, a walking stick. Each is one small mesh in the frame of the
+// ballpoint pen, an umbrella, a walking stick. Each is one small mesh in the frame of the
 // forearm: -y runs on to the fingers, +z is up when the arm is held out in front.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -61,7 +61,11 @@ const PARTS = {
     return p;
   },
   baton: () => [rod('#141518', -0.09, 0.44, 0.0165, 0.0155), rod('#2a2c31', -0.1, 0.05, 0.019), rod('#3a3d44', 0.05, 0.058, 0.026)],
-  knife: () => [box('#1b1b1e', 0, 0.0, 0, 0.018, 0.1, 0.026), box('#9aa0a6', 0, -0.054, 0, 0.022, 0.008, 0.036), box('#d9dee3', 0, -0.115, 0.001, 0.0035, 0.115, 0.022), box('#eef2f5', 0, -0.176, 0.004, 0.003, 0.022, 0.013, { x: -0.3 })],
+  // ชูมิวสิค's pen: blue, with its clip and button, held like a dagger; rather larger than life, to be seen
+  pen: () => { const y = (c, y0, y1, r0, r1 = r0) => { const g = new THREE.CylinderGeometry(r1, r0, Math.abs(y1 - y0), 12); g.translate(0, (y0 + y1) / 2, 0); return paint(g, c); };
+    return [y('#1d55c4', -0.11, 0.07, 0.0095), y('#e9edf2', -0.118, -0.11, 0.0098), y('#c9ced6', -0.15, -0.118, 0.0035, 0.009), y('#15161a', -0.156, -0.15, 0.0016, 0.003), y('#e9edf2', 0.07, 0.078, 0.0098), y('#1b1c20', 0.078, 0.1, 0.0055), box('#dfe3e8', 0.0115, 0.045, 0, 0.003, 0.055, 0.006)]; },
+  // a clipboard with the business of the pupils' council
+  board: () => [box('#7a5230', -0.012, -0.12, 0.02, 0.008, 0.3, 0.215), box('#f6f6f1', -0.018, -0.13, 0.02, 0.004, 0.26, 0.19), box('#c9ced6', -0.02, 0.012, 0.02, 0.012, 0.022, 0.08), ...[0, 1, 2, 3, 4, 5].map((i) => box('#8a93a6', -0.0205, -0.04 - i * 0.034, 0.02, 0.001, 0.005, 0.15))],
   // rolled up, with a curved handle
   umbrella: () => [rod('#15161b', 0.02, 0.6, 0.026, 0.012), rod('#d8dce2', 0.6, 0.68, 0.006, 0.003), rod('#d8dce2', 0.015, 0.03, 0.028), rod('#2b1a12', -0.1, 0.02, 0.011), box('#2b1a12', 0, 0.018, -0.105, 0.02, 0.05, 0.02)],
   // guns: the grip in the hand, the barrel running on past the fingers, the stock back over the forearm

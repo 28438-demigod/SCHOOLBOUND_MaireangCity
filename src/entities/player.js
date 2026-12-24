@@ -32,7 +32,7 @@ export class Player {
     this.onGround = true;
     this.crouching = false;
     this.sprinting = false;
-    this.health = 100; this.stamina = 100; this.hunger = 80;
+    this.health = 100; this.stamina = 100;
     this.staminaLock = 0;
     this.mode = 'fp';
     this.tpDist = 3.2;
@@ -105,7 +105,7 @@ export class Player {
   // standing (with the run button on or off), sitting, riding
   catchBreath(dt) {
     this.staminaRegenDelay = (this.staminaRegenDelay || 0) - dt;
-    if (this.staminaRegenDelay <= 0) this.stamina = Math.min(100, this.stamina + dt * (this.hunger > 20 ? 20 : 8));
+    if (this.staminaRegenDelay <= 0) this.stamina = Math.min(100, this.stamina + dt * 20);
   }
 
   // `by`: the teacher who landed the blow (see npc.js chaseStep)
@@ -142,9 +142,8 @@ export class Player {
     }
     if (inp.wheelDelta && this.mode === 'tp') this.tpDist = clamp(this.tpDist + inp.wheelDelta * 0.4, 1.6, 7);
 
-    // hunger / regen
-    this.hunger = Math.max(0, this.hunger - dt * 0.07 * (this.sprinting ? 2 : 1));
-    if (this.hunger > 35 && this.health < 70) this.health = Math.min(70, this.health + dt * 0.6);
+    // health comes back by itself as far as 70; the rest takes something to eat (activities.js)
+    if (this.health > 0 && this.health < 70) this.health = Math.min(70, this.health + dt * 0.6);
 
     if (this.vehicle || this.seat) { this.sprinting = false; this.catchBreath(dt); }
     if (this.vehicle) {
@@ -193,7 +192,6 @@ export class Player {
     else this.catchBreath(dt);
     let speed = this.crouching ? 1.5 : this.sprinting ? runSpeed(G.state.fitness || 0) : (mag < 0.55 && inp.lastDevice !== 'kbm' ? 1.7 : 2.6);
     if (G.input.held('walk')) speed = 1.6;
-    if (this.hunger <= 0) speed *= 0.85;
     if (this.atk && this.atk.busy > 0) speed *= 0.55;
     const aiming = !!(this.aim && (this.aim.on || this.aim.pop > 0));
     if (aiming && this.aim.on) speed = Math.min(speed, 1.9);
@@ -318,6 +316,7 @@ export class Player {
     const P = G.physics;
     if (this.vehicle || this.seat || this.climb || !P || (G.bout && G.bout.on)) return false; // (not out over the ropes)
     const r = this.radius, feet = this.pos.y, x0 = this.pos.x, z0 = this.pos.z;
+    if (!fromGround && this.jumpFromY == null && P.pits.some((q) => x0 > q.x0 && x0 < q.x1 && z0 > q.z0 && z0 < q.z1)) return false; // (stepped into the drain: down they go)
     // reach: from standing you can pull yourself up ~2 m; in the air, anything
     // your hands get to (the top within ~1.25 m of your feet)
     const maxTop = fromGround ? feet + 2.05 : Math.min((this.jumpFromY ?? feet) + 2.05, feet + 1.25);

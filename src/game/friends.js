@@ -69,7 +69,7 @@ export class Friends {
   }
   where(n) {
     if (this.away(n)) return pick(['อยู่บ้านแล้ว ไว้เจอกันที่โรงเรียนนะ', 'หลบบ้านแล้ว พรุ่งนี้ค่อยเจอกัน']);
-    const at = this.placeName(n.pos.x, n.pos.y, n.pos.z);
+    const at = G.npcs.skits.inDrain(n) ? 'ในท่อข้างโรงอาหาร อย่าถามว่าลงมาได้ไง' : this.placeName(n.pos.x, n.pos.y, n.pos.z);
     this.track = { n, until: G.time + 60 };
     G.hud.waypoint = { x: n.pos.x, z: n.pos.z, y: n.pos.y }; G.hud.routeT = 0;
     return this.inLesson(n) ? `เรียนอยู่ที่${at} กระซิบอยู่เนี่ย` : pick([`อยู่${at}`, `ตอนนี้อยู่${at}`, `อยู่${at} มาหาได้เลย`]);

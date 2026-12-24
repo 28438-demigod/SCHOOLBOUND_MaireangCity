@@ -12,6 +12,7 @@ export class Physics {
     this.cell = cellSize;
     this.grid = new Map();
     this.colliders = [];
+    this.pits = []; // {x0, x1, z0, z1, floor}
     this._out = [];
   }
 
@@ -70,8 +71,10 @@ export class Physics {
   }
 
   // Highest walkable surface under (x,z) that is not above `maxY`.
-  groundAt(x, z, maxY, margin = 0.12) {
+  // `pits`: openings in the ground for people to fall into (wheels roll over them).
+  groundAt(x, z, maxY, margin = 0.12, pits = true) {
     let g = G.terrain ? G.terrain.h(x, z) : 0;
+    if (pits) for (const q of this.pits) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) g = Math.min(g, q.floor);
     const list = this.query(x - 0.5, z - 0.5, x + 0.5, z + 0.5);
     for (const c of list) {
       if (!c.walkable || c.maxY > maxY || c.maxY <= g) continue;
