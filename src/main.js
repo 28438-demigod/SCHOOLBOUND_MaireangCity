@@ -26,6 +26,7 @@ import { Friends } from './game/friends.js';
 import { Bout } from './game/bout.js';
 import { Force } from './game/force.js';
 import { Activities } from './game/activities.js';
+import { Delivery } from './game/delivery.js';
 import { Sports } from './game/sports.js';
 import { Interactions } from './game/interact.js';
 import { newState, loadGame, hasSave, loadSettings, deleteSave, saveGame } from './game/state.js';
@@ -145,6 +146,7 @@ async function boot() {
   G.arms = new Arms(scene);
   G.force = new Force(scene);
   G.friends = new Friends();
+  G.delivery = new Delivery();
   G.bout = new Bout(uiRoot);
   G.wheel = new Wheel(uiRoot);
   G.hud.setVisible(false);
@@ -235,6 +237,7 @@ function startGame(state, isNew) {
   G.audio.init();
   G.audio.startAmbient();
   G.state = state;
+  G.delivery.begin();
   G.clock.minute = state.minute; G.clock.day = state.day; G.clock.frozen = false;
   G.clock.last = G.clock.phase();
   G.clock.scale = G.settings.timeScale;
@@ -356,9 +359,11 @@ function loop(now) {
     G.clock.update(dt);
     G.player.update(dt);
     G.vehicles.update(dt);
+    G.loose.update(dt);
     G.dogs.update(dt);
     G.npcs.update(dt);
     G.force.update(dt);
+    G.delivery.update(dt);
     G.arms.update(dt);
     G.bout.update(dt);
     G.friends.update();

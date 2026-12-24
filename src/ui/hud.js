@@ -285,6 +285,20 @@ export class HUD {
       for (const [x, z] of this.route) { const [rx, ry] = toR(x, z); g.lineTo(rx, ry); }
       g.stroke();
     }
+    // where they look for the player, wider and wider; and at one or two stars, when nobody
+    // tells the staff where to go, which way each of them is looking (npc.js hunters)
+    const area = G.npcs && G.npcs.searching(), scale = MAP_SCALE * zoom, sneak = G.conduct && (G.conduct.stars === 1 || G.conduct.stars === 2);
+    if (area) {
+      const [rx, ry] = toR(area.x, area.z);
+      g.fillStyle = 'rgba(255,50,50,.16)'; g.strokeStyle = `rgba(255,90,90,${(0.55 + 0.3 * Math.sin(G.time * 5)).toFixed(2)})`; g.lineWidth = 3;
+      g.beginPath(); g.arc(rx, ry, area.r * scale, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    if (sneak) for (const n of G.npcs.list) {
+      if (!n.present || !G.npcs.looksOut(n) || Math.abs(n.pos.x - pos.x) + Math.abs(n.pos.z - pos.z) > 75) continue;
+      const [rx, ry] = toR(n.pos.x, n.pos.z), a = Math.PI / 2 + Math.PI + yaw - n.heading, wide = n.type === 'guard' ? 1.2 : 1.55; // (heading 0 is +z, down on the map)
+      g.fillStyle = n.state === 'chase' ? 'rgba(255,70,70,.2)' : 'rgba(110,170,255,.2)';
+      g.beginPath(); g.moveTo(rx, ry); g.arc(rx, ry, 15 * scale, a - wide, a + wide); g.closePath(); g.fill();
+    }
     // teachers (blue) + pursuers (red)
     if (G.npcs) for (const n of G.npcs.list) {
       if (!n.present) continue;

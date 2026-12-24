@@ -14,6 +14,7 @@ import {
 import { shrineSala, petanqueGround, dirtyToilet, oldToilet, oldSalas, smallSalas, foldingChair } from './places.js';
 import { classroomBlock, hall, shed, openSala, futsalDome, house, roadShop, waterTower } from './buildings.js';
 import { beamGeo } from './builder.js';
+import { Loose } from './loose.js';
 import { Vegetation } from './trees.js';
 import { hillMaterial } from './sky.js';
 import { Terrain, drapeGeo, terrainSplat } from './terrain.js';
@@ -116,6 +117,7 @@ export const P = {
   canteen: { x: 60, z: -45.6, rot: 0 },
   garage: { x: 90, z: -14.5, rot: -Math.PI / 2 }, // the motorcycle garage behind อาคารการงาน (user; long white roof in the satellite image)
   sala: { x: 40, z: -3.5, rot: Math.PI / 2 },        // ศาลา (sitting pavilion, red roof)
+  redSalas: { id: 'redsalas', name: 'ศาลาเล็กข้างศาลาแดง', x: 40, rot: Math.PI / 2, red: true, at: [[-13.75, -1], [-18.25, -1]] }, // two small ones beside it, open towards the plaza: แก๊งชิมิ are often here (user)
   court: { x: 57.6, z: -6 },            // futsal court under the green fabric dome
   hoopCourt: { x: 18, z: -21 },       // basketball hoops on the east side of the plaza
   deputy: { x: 99, z: 36, rot: Math.PI / 2 }, // ห้องท่านรองชำนาญ, near the fence (user)
@@ -151,6 +153,7 @@ function decalMat(key, opts) {
 
 export function buildCampus(scene) {
   initMaterials();
+  G.loose = new Loose();
   const world = G.world = {
     nav: new NavGraph(),
     rooms: new Map(),
@@ -484,6 +487,7 @@ export function buildCampus(scene) {
   foldingChair(B, 26.8, 36.8, Math.PI - 0.15);
   // ศาลาแดง: open sitting pavilion east of the plaza (what used to be drawn as toilets); แก๊งชาย and แก๊งหญิง of ม.6/2 sit here (user)
   openSala(B, { id: 'sala', name: 'ศาลาแดง', label: 'ศาลาแดงหน้าอาคารเขียว', ...P.sala, w: 12, d: 5, roofMat: MT.roofRed, table: true });
+  const redSalas = smallSalas(B, P.redSalas);
 
   // recycling station (ธนาคารขยะ 3R)
   world.spots.recycle = P.recycle;
@@ -634,20 +638,18 @@ export function buildCampus(scene) {
 
   // ------------------------------------------------------- roadside ----
   const L = roadLength();
-  const poles = [];
   for (let s = 10; s < L; s += 38) {
-    const p = roadAt(s);
+    let p = roadAt(s);
+    if (p.x > 53 && p.x < 82) p = roadAt(s + 82 - p.x); // (not in the middle of the gateway)
     if (p.x < BOUNDS.x0 - 40 || p.x > BOUNDS.x1 + 40) continue;
     const nnx = -p.tz, nnz = p.tx, sg = nnz > 0 ? -1 : 1;
     const x = p.x + nnx * sg * 6.5, z = p.z + nnz * sg * 6.5;
-    powerPole(B.setFrame(0, 0, 0, 0), x, 0, z);
-    poles.push([x, 8.4 + TR.h(x, z), z]);
+    powerPole(B.setFrame(0, 0, 0, 0), x, 0, z, Math.atan2(nnx, nnz)); // (its arm across the road)
   }
-  buildWires(scene, poles);
   // street lamps on the driveway + plaza
   B.setFrame(0, 0, 0, 0);
   for (let z = -30; z <= 55; z += 17) lampPost(B, 72.6, 0, z, Math.PI);
-  for (const [x, z] of [[-30, -31], [10, -31], [43, -30], [-32, 10], [44, 8]]) lampPost(B, x, 0, z, 0, 6);
+  for (const [x, z] of [[-30, -31], [10, -31], [43, -30], [-32, 10], [43.4, 9.1]]) lampPost(B, x, 0, z, 0, 6);
   // benches around the plaza + trash bins
   for (const [x, z, r] of [[-10, -31.5, 0], [0, -31.5, 0], [44, -15, Math.PI / 2], [44, 0, Math.PI / 2], [-32.5, 20, -Math.PI / 2]]) bench(B, x, 0, z, r, 2.2);
   trashBins(B, 22, 0, -31.5, 0);
@@ -738,13 +740,14 @@ export function buildCampus(scene) {
   veg.build(scene);
 
   // -------------------------------------------------- outdoor nav -------
-  buildOutdoorNav(world, { main, admin, ws, deputy, canteen, dome, ringNodes, gIn, gOut, small, pet: petSalas });
+  buildOutdoorNav(world, { main, admin, ws, deputy, canteen, dome, ringNodes, gIn, gOut, small, pet: petSalas, red: redSalas });
 
   // ----------------------------------------- distant hills (Khao Luang) --
   buildHills(scene);
 
   // finish
   B.build(scene);
+  G.loose.build(scene, MT);
   world.batcher = B;
   world.staticMeshes = B.meshes;
   return world;
@@ -797,11 +800,15 @@ function buildOutdoorNav(world, h) {
   const wk = [66.8, 58, 49.8].map((x, i) => add('walk' + i, x, 9.95)), stT = add('walkTop', 45.7, 9.95);
   nav.chain([...wk, stT]);
   nav.link(wk[0], 'drive16'); nav.link(wk[0], 'drive0'); nav.link(wk[0], rc); nav.link(ct, wk[1]);
-  nav.link(stT, id(42, 6)); nav.link(stT, id(42, -4));
+  nav.link(stT, id(42, 6)); nav.link(stT, id(42, -4)); // (mbE as well, below)
   nav.link('room:salas', wk[1]);
   // ศาลาแดง, from both of its ends, and the table in front of the green building
   const red = world.rooms.get('sala').ends, tb = world.rooms.get('b1table').nodes.door; // (ends: the one towards the green building first)
-  nav.link(red[0], id(42, 6)); nav.link(red[0], id(30, 6)); nav.link(red[1], id(42, -16)); nav.link(red[1], id(30, -16));
+  nav.link(red[0], id(42, 6)); nav.link(red[0], id(30, 6)); nav.link(red[1], id(30, -16));
+  { // the two small ones past its far end: round either side of them (between them runs the way from pz30 to pz42)
+    const [w, e] = [37.9, 42.2].map((x) => nav.add(x, 0, -11.2, null, 'path')), f = h.red.map((q) => { const k = nav.add(q.out[0], 0, q.out[1], null, 'path'); nav.link(k, q.node); nav.link(k, id(30, -16)); return k; });
+    nav.chain([id(42, -16), e, red[1], w, ...f]);
+  }
   nav.link(tb, id(30, 6)); nav.link(tb, id(16, 6)); nav.link(tb, id(30, -4));
   // round the ends of อาคารศรีธรรมโศก to the alley behind it
   const srtN = add('srtN', -47, -34), srtS = add('srtS', -38.4, 12.2);
@@ -826,7 +833,7 @@ function buildOutdoorNav(world, h) {
   const [wx, wz] = mb(41, 2);
   const mbE = add('mbE', 39.6, 10.6), mbW = add('mbW', wx, wz); // (east: round ศาลาพระ)
   nav.link(mbE, bankPath[0]); nav.link(mbW, bankPath[bankPath.length - 1]);
-  nav.link(mbE, id(30, 6)); nav.link(mbE, id(42, 6)); nav.link(mbW, id(-26, 6));
+  nav.link(mbE, stT); nav.link(mbE, id(30, 6)); nav.link(mbE, id(42, 6)); nav.link(mbW, id(-26, 6));
   const ptE = add('petanque', -36.6, 21); nav.link(ptE, mbW);
   // on the courts themselves: from circle to circle, and through between the benches of the roof strip
   const pt = (lx, lz) => nav.add(...((q) => [q[0], 0, q[1]])(localToWorld(P.petanque.x, P.petanque.z, P.petanque.rot, lx, lz)), null, 'path');
@@ -1060,10 +1067,7 @@ function openDrain(B, D) {
   for (const [u0, u1] of [[a, -h - 0.9], [h + 0.9, b]]) if (u1 > u0) B.box(MT.darkGray, (u0 + u1) / 2, -g0 + 0.004, 0, u1 - u0, 0.02, w, { cast: false }); // (the dark between the covers)
   // somebody put a cone there once
   const cx = az ? D.cone[1] - mz : D.cone[0] - mx, cz = az ? mx - D.cone[0] : D.cone[1] - mz;
-  const cone = (m, q, r0, r1, hh) => B.cylinder(m, cx, -g0 + q, cz, r1, r0, hh, 14, { cast: true });
-  const or = M('coneOrange', { color: 0xf26a1b, rough: 0.6, keep: true });
-  B.box(or, cx, -g0 + 0.065, cz, 0.36, 0.035, 0.36, { cast: true }); cone(or, 0.2, 0.13, 0.093, 0.24); cone(MT.white, 0.37, 0.093, 0.065, 0.1); cone(or, 0.51, 0.065, 0.028, 0.18);
-  B.collider(cx, -g0 + 0.3, cz, 0.2, 0.6, 0.2, { tag: 'furn', walkable: false });
+  G.loose.cone(...B.toWorld(cx, -g0 + 0.048, cz), B.frame.rot, B.collider(cx, -g0 + 0.3, cz, 0.2, 0.6, 0.2, { tag: 'furn', walkable: false }));
   // the sides, to stand against and climb out over
   for (const s of [-1, 1]) {
     B.collider(0, -g0 - deep / 2, s * (w / 2 + 0.4), L + 1.6, deep, 0.8, { tag: 'floor' });
@@ -1139,26 +1143,6 @@ function campusPads(TR) {
   for (let i = 1; i < zs.length; i++) slope('z', zs[i - 1], zs[i], ROAD_X, 2.6, hs[i - 1], hs[i], 2.2);
 }
 
-function buildWires(scene, poles) {
-  const pts = [];
-  for (let w = -1; w <= 1; w += 2) {
-    for (let i = 1; i < poles.length; i++) {
-      const a = poles[i - 1], b = poles[i];
-      if (Math.hypot(a[0] - b[0], a[2] - b[2]) > 60) continue;
-      const n = 8;
-      for (let k = 0; k < n; k++) {
-        const t0 = k / n, t1 = (k + 1) / n;
-        const sag = (t) => -Math.sin(t * Math.PI) * 0.9;
-        pts.push(a[0] + (b[0] - a[0]) * t0, a[1] + sag(t0), a[2] + (b[2] - a[2]) * t0 + w * 0.6,
-          a[0] + (b[0] - a[0]) * t1, a[1] + sag(t1), a[2] + (b[2] - a[2]) * t1 + w * 0.6);
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x222222 }));
-  scene.add(lines);
-}
 
 function buildHills(scene) {
   // a ring of low-poly hills on the horizon; Khao Luang range to the west

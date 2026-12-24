@@ -12,7 +12,7 @@ const TIME = 90; // seconds in the ring
 const RED = '#c8202a', BLUE = '#1f4fc4';
 const CHEER = ['เอาเลย ๆ!', 'ซ้าย! ขวา! เตะ!', 'หลบสิหู!', 'โห! หมัดเมื่อกี้!', 'สู้ ๆ!', 'การ์ดสูงไว้!', 'เข้าไป ๆ!', 'หรอยจังหู คู่นี้!'];
 
-export const boxes = (n) => !n.def.sells && !['seller', 'barber', 'barberpal'].includes(n.type); // (they are at work)
+export const boxes = (n) => !n.def.sells && !['seller', 'barber'].includes(n.type); // (they are at work)
 
 export class Bout {
   constructor(root) {

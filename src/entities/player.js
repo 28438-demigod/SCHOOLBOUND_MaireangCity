@@ -5,6 +5,7 @@ import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
 import { WEAPONS } from './arms.js';
+import { place, tilt } from './chassis.js';
 
 export const PLAYER_HEIGHT = 1.71;
 export const EYE = 1.60;
@@ -20,6 +21,7 @@ export function playerLookOpts(look = {}) {
 
 const UP = new THREE.Vector3(0, 1, 0);
 const tmpV = new THREE.Vector3();
+const DRAW = WEAPONS.sling.draw; // seconds to draw a slingshot as far as it goes
 const smooth01 = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
 export class Player {
@@ -396,7 +398,7 @@ export class Player {
     const A = this.aim || (this.aim = { on: false, t: 0, cool: 0 });
     if (A.on || A.cool > 0) return;
     if (!G.state.ammo) { A.cool = 0.8; G.audio.back(); G.hud.notify('กระสุนหมด ไปซื้อที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
-    A.on = true; A.t = 0;
+    A.on = true; A.t = 0; A.full = false;
     G.audio.stretch();
   }
   // ฉับโผง: a press is a shot, and then the plunger has to be drawn again
@@ -418,11 +420,13 @@ export class Player {
     if (A.on) {
       A.t += dt;
       if (!ctrl || G.arms.inHand() !== 'sling') A.on = false;
-      else if (!G.input.held('action') && A.t > 0.34) { A.on = false; A.cool = 0.3; G.arms.shoot(A.t / 0.8); }
+      else if (!G.input.held('action') && A.t > 0.34) { A.on = false; A.cool = 0.3; G.arms.shoot(A.t / DRAW); }
+      if (A.on && !A.full && A.t >= DRAW) { A.full = true; G.audio.tone(980, 0.05, { vol: 0.09, type: 'triangle' }); } // (as far as it goes)
     }
     A.k = damp(A.k || 0, A.on ? 1 : A.pop > 0 ? 0.6 : 0, 10, dt);
-    m.set('aim', A.on || A.pop > 0); m.draw = A.on ? clamp((A.t - 0.08) / 0.72, 0, 1) : 0; m.aimUp = clamp(this.pitch, -0.9, 0.9);
-    G.hud.cross.classList.toggle('draw', A.on);
+    m.set('aim', A.on || A.pop > 0); m.draw = A.on ? clamp((A.t - 0.08) / (DRAW - 0.08), 0, 1) : 0; m.aimUp = clamp(this.pitch, -0.9, 0.9);
+    G.hud.cross.classList.toggle('draw', A.on); G.hud.cross.classList.toggle('full', A.on && !!A.full);
+    if (A.on) G.hud.cross.style.setProperty('--pull', clamp(A.t / DRAW, 0, 1).toFixed(2));
   }
 
   // ---- fighting: punch, punch, kick (GTA style) ----
@@ -505,9 +509,14 @@ export class Player {
         this.lookOffset = damp(this.lookOffset, 0, 12, dt); this.pitch = damp(this.pitch, this.ridePitch, 12, dt);
         if (Math.abs(this.lookOffset) < 0.01 && Math.abs(this.pitch - this.ridePitch) < 0.01) this.faceAhead();
       } else if (!this.lookedAway) this.lookOffset = damp(this.lookOffset, 0, 3, dt); // a slight nudge is not a turn
-      yaw = v.heading + this.lookOffset;
+      // from behind, the view does not whirl round with a car that spins or rolls over: it comes after
+      const wild = !!(v.tum || v.tip || (v.knock && Math.abs(v.knock.w) > 0.6));
+      if (!wild && !this.camLag) this.camH = v.heading; else { this.camH = dampAngle(this.camH, v.heading, wild ? 2.5 : 8, dt); this.camLag = wild || Math.abs(angleDiff(this.camH, v.heading)) > 0.01; }
+      yaw = (this.mode === 'fp' ? v.heading : this.camH) + this.lookOffset;
       this.yaw = yaw;
     }
+    this.hillCam = damp(this.hillCam || 0, v ? clamp(v.pitch, -0.5, 0.5) * 0.6 : 0, 3, dt); // (uphill and downhill it looks along the slope)
+    const on = v || (off && off.v);
     cam.rotation.order = 'YXZ';
     if (this.mode === 'fp') {
       let ex, ey, ez;
@@ -519,10 +528,10 @@ export class Player {
         const fx = Math.sin(h), fz = Math.cos(h);
         ex = tmpV.x + fx * k; ey = tmpV.y + 0.1; ez = tmpV.z + fz * k;
         // riding, a little over one's own head; driving, out over the bonnet, since nobody can see through these windscreens
-        const on = v || off.v;
         if (on) {
           const E = on.spec.view, q = !E ? ek : mo ? smooth01(Math.max(0, mo.t - mo.walk) / (mo.dur * 0.55)) : off ? 1 - smooth01(off.t / (off.dur * 0.6)) : 1;
-          if (E) { ex = lerp(ex, on.pos.x + Math.sin(on.heading) * E[1], q); ey = lerp(ey, on.pos.y + E[0], q); ez = lerp(ez, on.pos.z + Math.cos(on.heading) * E[1], q); } else { ey += 0.18 * q; ex -= fx * 0.2 * q; ez -= fz * 0.2 * q; }
+          if (E) { place(on, 0, E[0], E[1], tmpV); ex = lerp(ex, tmpV.x, q); ey = lerp(ey, tmpV.y, q); ez = lerp(ez, tmpV.z, q); } else { ey += 0.18 * q; ex -= fx * 0.2 * q; ez -= fz * 0.2 * q; }
+          if (on.tum || on.tip || on.ease) ey = Math.max(ey, G.physics.groundAt(ex, ez, ey + 0.6) + 0.2);
         }
       } else {
         const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
@@ -537,15 +546,16 @@ export class Player {
       const fx = this.camFx, pc = this.punchCam;
       let pp = 0, pr = 0;
       if (pc) { pc.t += dt; const u = pc.t / pc.dur, k = Math.sin(Math.PI * Math.min(1, u)); pp = pc.side ? -0.025 * k : -0.07 * k; pr = -pc.side * 0.035 * k; if (u >= 1) this.punchCam = null; }
-      cam.rotation.set(this.pitch + (fx ? fx.pitch : 0) + pp, yaw + Math.PI, (v ? -v.lean * 0.5 : 0) + (fx ? fx.roll : 0) + pr);
+      cam.rotation.set(this.pitch + (fx ? fx.pitch : 0) + pp, yaw + Math.PI, (fx ? fx.roll : 0) + pr);
+      if (on) cam.quaternion.premultiply(tilt(on, ek, 0.5)); // (the view leans, climbs and turns over with it)
     } else {
       // third person orbit with collision
-      const foot = mo ? mo.from : this.pos, on = v || (off && off.v), at = on ? on.pos : foot;
+      const foot = mo ? mo.from : this.pos, at = on ? on.pos : foot;
       const tx = lerp(foot.x, at.x, ek), tz = lerp(foot.z, at.z, ek);
       const ty = lerp(foot.y + (this.seat ? 1.1 : this.crouching ? 1.1 : 1.55), at.y + (on && on.spec.car ? Math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) : 1.6), ek); // (over the rider's shoulder, over the roof of a car)
       const close = this.aim && this.aim.k > 0.01 ? 1 - 0.45 * this.aim.k : 1; // nearer over the shoulder while aiming
       const dist = on ? lerp(this.tpDist, Math.max(this.tpDist, on.camDist), ek) : this.tpDist * close;
-      const pitch = clamp(this.pitch, -1.2, 0.9);
+      const pitch = clamp(this.pitch + this.hillCam, -1.2, 0.9);
       const cp = Math.cos(pitch), spch = Math.sin(pitch);
       const bx = -Math.sin(yaw) * cp, by = -spch, bz = -Math.cos(yaw) * cp;
       const sideX = -Math.cos(yaw) * 0.45, sideZ = Math.sin(yaw) * 0.45;

@@ -170,7 +170,7 @@ export class Missions {
       }
     }
     this.rings.update(blips);
-    G.friends.blips(blips);
+    G.friends.blips(blips); G.delivery.blips(blips);
     { const s = G.npcs.get('peekung'); if (s.present && s.goalKey === 'sell') blips.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, color: '#c9a06a', icon: '🎯' }); }
     // shops as permanent blips
     blips.push({ x: CP.canteen.x, z: CP.canteen.z, color: '#ff8a3d', icon: '🍛' });

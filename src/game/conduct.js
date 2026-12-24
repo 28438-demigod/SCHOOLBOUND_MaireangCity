@@ -1,8 +1,10 @@
 // "ระดับความผิด" — the school version of a wanted level. Stars come only from
 // something the player does to somebody (hitting, running over, snatching a
-// vehicle, speeding on after a warning). How many depends on how many people it was,
-// not on how long it goes on: the same person hit again and again adds nothing. Never from missing a class or being
-// somewhere. Teachers chase and fight; break line of sight to cool off. Health
+// vehicle, speeding on after a warning), never from missing a class or being somewhere.
+// Any of it is one star: teachers who see the player come running, but nobody tells them
+// where to look (npc.js hunters). More stars only for teachers out cold on that day (user):
+// two of them, two stars, and more people search in a widening circle; five, three stars,
+// and they always know where the player is. Break line of sight to cool off. Health
 // 0 with a teacher there = BUSTED (ครูออย's staff room in อาคารการงาน), otherwise ห้องพยาบาล.
 import { G } from '../core/game.js';
 import { clamp } from '../core/util.js';
@@ -11,21 +13,23 @@ import { isStaff } from '../entities/npc.js';
 
 export const OFFENCES = {
   fight: { label: 'ชกต่อยเพื่อน', stars: 1, points: 4 },
-  hitTeacher: { label: 'ทำร้ายครู', stars: 2, points: 12 },
-  resist: { label: 'สู้กับครู', stars: 2, points: 3 },
-  hitAdult: { label: 'ทำร้ายผู้อื่น', stars: 2, points: 8 },
-  hit: { label: 'ขับรถชนคน', stars: 2, points: 10 },
+  hitTeacher: { label: 'ทำร้ายครู', stars: 1, points: 12 },
+  resist: { label: 'สู้กับครู', stars: 1, points: 3 },
+  hitAdult: { label: 'ทำร้ายผู้อื่น', stars: 1, points: 8 },
+  hit: { label: 'ขับรถชนคน', stars: 1, points: 10 },
   speeding: { label: 'ขับรถเร็วในโรงเรียน', stars: 1, points: 3 },
   borrow: { label: 'เอารถคนอื่นไปขี่', stars: 0, points: 1 },
-  steal: { label: 'แย่งรถชาวบ้าน', stars: 2, points: 8 }
+  steal: { label: 'แย่งรถชาวบ้าน', stars: 1, points: 8 }
 };
-const SCHOOL_MAX = 3; // stars; past that it takes teachers out cold
+const SCHOOL_MAX = 3; // stars; past that the police come
+const OUT = [0, 0, 2, 5]; // so many teachers out cold on one day for two stars, for three (user)
 const POLICE_AT = 0.7; // this part of the whole staff out cold on one day, and the police come (user)
 
 export class Conduct {
   constructor() {
     this.stars = 0;
     this.forget();
+    this.sentAt = 0; // since when there are so many
     this.unseen = 0;
     this.seen = false;
     this.cool = {};
@@ -36,15 +40,16 @@ export class Conduct {
     this.lineChecked = -1;
     this.wasInside = null; // not looked at yet
   }
-  forget() { this.pupils = new Set(); this.staff = new Set(); this.adults = new Set(); }
+  forget() { this.who = new Set(); }
   // How bad it is by now, with this one added. { fresh: somebody new, level: stars }
   count(type, who) {
-    const o = OFFENCES[type], id = who ? who.id : '', add = (set) => { const f = !!id && !set.has(id); if (id) set.add(id); return f; };
-    if (type === 'fight') { const fresh = add(this.pupils), k = this.pupils.size; return { fresh, level: k >= 6 ? 3 : k >= 3 ? 2 : 1 }; }
-    if (type === 'hitTeacher' || type === 'resist') { if (!isStaff(who) && who.type !== 'guard') return { fresh: false, level: 0 }; const fresh = add(this.staff); return { fresh, level: this.staff.size >= 3 ? 3 : 2 }; }
-    if (['hitAdult', 'hit', 'steal'].includes(type)) { const fresh = add(this.adults); return { fresh, level: this.adults.size >= 4 ? 3 : 2 }; }
-    return { fresh: true, level: o.stars };
+    const o = OFFENCES[type], id = who ? who.id : '', fresh = !id || !this.who.has(id);
+    if ((type === 'hitTeacher' || type === 'resist') && !isStaff(who) && who.type !== 'guard') return { fresh: false, level: 0 }; // (police and soldiers)
+    if (id) this.who.add(id);
+    return { fresh, level: o.stars && this.level() };
   }
+  // the stars there are for anything now: by how many teachers lie there
+  level() { const k = this.staffOut().out; return k >= OUT[3] ? 3 : k >= OUT[2] ? 2 : 1; }
   setStars(k) {
     const before = this.stars;
     this.stars = clamp(k, 0, 5);
@@ -52,19 +57,23 @@ export class Conduct {
     this.unseen = 0;
     G.audio.whistle(); G.hud.flashStars();
     this.arrived = false; this.sentAt = G.time;
+    if (this.stars === 1 && !this.told) { this.told = true; G.hud.notify('ครูที่<b>เห็นเรา</b>จะวิ่งมาจับ หนีให้พ้นสายตา', 'bad', 4); }
+    if (this.stars === 2) G.hud.notify('<b>ครูบอกต่อกันแล้ว!</b> ออกตามหากันเป็นวงกว้างขึ้นเรื่อย ๆ', 'bad', 4);
+    if (this.stars === 3) G.hud.notify('<b>ครูรู้ที่อยู่ของเราตลอดแล้ว!</b> วิ่งให้ไว', 'bad', 4);
     if (this.stars === 4) { G.audio.siren(); G.hud.banner('ตำรวจมาแล้ว!', 'ครูหมดสภาพเกือบทั้งโรงเรียน ซ้อน้ำยกตำรวจมาทั้งโรงพัก', { fail: true, time: 4 }); G.audio.fail(); }
     if (this.stars === 5) { G.hud.banner('ทหารมาแล้ว!', 'ซ้อน้ำหมดสภาพ เสี่ยหนูพาทหาร หน่วยจู่โจม และเฮลิคอปเตอร์มาเอง', { fail: true, time: 4 }); G.audio.fail(); }
   }
   // somebody has been knocked out cold (npc.js finish)
   beaten(n) {
     if (this.busy || (G.bout && G.bout.has(n))) return;
-    if (this.stars > 0 && this.stars < SCHOOL_MAX) this.setStars(isStaff(n) ? 3 : Math.max(this.stars, 2));
+    if (this.stars > 0 && this.stars < SCHOOL_MAX) this.setStars(Math.max(this.stars, this.level()));
     this.escalate();
   }
-  // how many of the staff are out cold today, and how many it takes for the police to come
+  // how many of the staff are out cold today, how many it takes for the police to come, and
+  // how many for the next star
   staffOut() {
-    const all = G.npcs.list.filter((n) => isStaff(n) || n.type === 'guard');
-    return { out: all.filter((n) => n.out && n.outDay === G.clock.day).length, need: Math.ceil(all.length * POLICE_AT), all: all.length };
+    const all = G.npcs.list.filter((n) => isStaff(n) || n.type === 'guard'), out = all.filter((n) => n.out && n.outDay === G.clock.day).length, need = Math.ceil(all.length * POLICE_AT);
+    return { out, need, all: all.length, next: [[OUT[2], 2], [OUT[3], 3], [need, 4]].find((q) => out < q[0]) || null };
   }
   escalate() {
     const day = G.clock.day, out = (id) => { const n = G.npcs.get(id); return n && n.out && n.outDay === day; };
@@ -132,7 +141,7 @@ export class Conduct {
       this.seen = seen;
       // (the clock starts once the police or the soldiers are here)
       if (this.stars > SCHOOL_MAX && !this.arrived) { this.unseen = 0; this.arrived = G.npcs.pursuers.some((n) => n.def.star && n.canSee) || G.time - this.sentAt > 45; }
-      const need = [0, 11, 15, 19, 20, 20][this.stars];
+      const need = [0, 11, 18, 19, 20, 20][this.stars];
       if (this.unseen > need) this.clear();
     }
     if (this.checkT > 0) return;

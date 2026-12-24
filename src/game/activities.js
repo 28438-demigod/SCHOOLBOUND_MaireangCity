@@ -15,7 +15,7 @@ import { roadZAt } from '../world/campus.js';
 
 // what there is to eat: name, price, health it gives back (0: not food)
 const SIT_DOWN = 1.2;
-const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
+export const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
 const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['บ๊วยจอมพลัง', 5, 3], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
 
 // what เอเย่นต์นะโม sells: name, price, seconds without tiring, what is said over it
@@ -25,6 +25,7 @@ export class Activities {
   constructor(scene) {
     this.scene = scene;
     this.food = null;           // carried food {name, heal}
+    this.more = [];             // and what else has been brought (delivery.js)
     this.attended = new Set();  // "day:period"
     this.litter = [];
     this.leaves = [];
@@ -134,7 +135,7 @@ export class Activities {
   }
 
   vendorHere(id) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < 5; }
-  plumFriend() { return G.npcs.list.find((n) => n.den && n.present && n.state === 'sit' && n.pos.distanceTo(G.player.pos) < 5); }
+  plumFriend() { return G.npcs.list.find((n) => n.def.day === 'backwc' && n.present && n.state === 'sit' && n.pos.distanceTo(G.player.pos) < 5); }
   staffHere(id, d) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < d; }
   roomAt(pos) {
     for (const r of G.world.rooms.values()) if (r.bounds && inRoom(r, pos)) return r;
@@ -187,6 +188,8 @@ export class Activities {
       ]
     });
   }
+  // food brought to the player: into the hand, or after what they still have there
+  hand(f) { if (this.food) this.more.push(f); else this.food = f; }
   // food gives health back; returns how much of it
   heal(n) { const p = G.player, was = Math.round(p.health); p.health = Math.min(100, p.health + n); return Math.round(p.health) - was; }
   eat(sitting) {
@@ -199,6 +202,7 @@ export class Activities {
     G.audio.eat();
     if (sitting) p.model.set('eat', true), setTimeout(() => p.model.set('eat', false), 4000);
     G.hud.notify(`${sitting ? 'นั่งกิน' : 'กิน'} <b>${f.name}</b> — หรอยจังหู! 😋 ${got ? `เลือด <b>+${got}</b>` : '<small>เลือดเต็มอยู่แล้ว</small>'}`, 'money');
+    if (this.more.length && !this.food) this.food = this.more.shift();
     G.emit('ate', f.name, sitting);
   }
 

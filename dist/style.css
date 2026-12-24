@@ -489,7 +489,8 @@ body.touch .menu.side .mfoot { display: none; }
 .armline b.no { color: #ff6b6b; }
 .crosshair.aim { width: 26px; height: 26px; margin: -13px 0 0 -13px; background: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.35); }
 .crosshair.aim::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; }
-.crosshair.aim.draw { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-color: var(--yellow); }
+.crosshair.aim.draw { --s: calc(26px - 12px * var(--pull, 0)); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-color: var(--yellow); }
+.crosshair.aim.full { border-color: #ff5a3c; border-width: 3px; }
 /* the button that opens the wheel, and the wheel */
 .tc-btn.arms { width: 52px; height: 52px; font-size: 11px; border-color: rgba(255,255,255,.8); }
 .tc-btn.arms b.no { color: #ff6b6b; }

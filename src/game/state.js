@@ -28,6 +28,7 @@ export function newState(look = {}) {
     igFav: [],         // of those, the ones kept at the top of the list
     weapons: [], arm: 'fist', ammo: 0, shells: 0, // bought from พีคุง and ไข่ด้วง (weapons.js)
     boutDay: -1,       // the day the last boxing prize was paid (bout.js)
+    order: null,       // food paid for that ป้าจิ๊บ has not brought yet (delivery.js)
     fitness: 0, // training runs with ไข่โอ้ต: faster and longer sprints
     tutorialDone: false,
     pos: null

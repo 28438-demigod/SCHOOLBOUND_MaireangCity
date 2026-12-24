@@ -2,7 +2,7 @@
 // ห้องการงานอาชีพ 1 where พีคุง and ไข่ด้วง sell them. Shapes and numbers: entities/arms.js.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { clamp, fmtMoney } from '../core/util.js';
+import { clamp, lerp, fmtMoney } from '../core/util.js';
 import { WEAPONS, AMMO } from '../entities/arms.js';
 import { litMat } from '../world/builder.js';
 import { glowTex } from '../entities/vehicle.js';
@@ -42,9 +42,9 @@ export class Arms {
   }
 
   // ---- shooting. `by`: the pupil who shoots, or null for the player
-  fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7, kind = 'sling', head = false } = {}) {
+  fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7, kind = 'sling', head = false, pull = 0 } = {}) {
     const s = this.shots.find((q) => !q.on) || this.shots[0];
-    s.on = true; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head;
+    s.on = true; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head; s.pull = pull;
     s.m.material = kind === 'popgun' ? this.fruit : this.clay; s.m.scale.setScalar(kind === 'popgun' ? 1.5 : 1);
     s.pos.set(from[0], from[1], from[2]);
     d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
@@ -81,7 +81,7 @@ export class Arms {
       const [fx, fz] = ride.forward(); let t = 0;
       for (let i = 0; i < 3; i++) { to = [ride.pos.x + fx * ride.speed * t, ride.pos.y + 1.15, ride.pos.z + fz * ride.speed * t]; t = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / speed; }
     }
-    this.fire(null, from, to, target || ride ? 0 : 0.004, { speed, target, kind, head });
+    this.fire(null, from, to, target || ride ? 0 : 0.004, { speed, target, kind, head, pull: clamp((k - 0.35) / 0.65, 0, 1) });
     G.state.stats.shots = (G.state.stats.shots || 0) + 1;
     p.shake = Math.min(1, p.shake + (big ? 0.22 : 0.08));
   }
@@ -205,9 +205,9 @@ export class Arms {
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
     }
-    if (best) { const head = s.kind === 'popgun' && (s.to === best ? s.head : s.pos.y + uy * bt > this.headY(best)); if (head) { G.hud.notify('🎯 เข้าหัว! แรง ×2', 'money', 1.4); G.audio.tone(1250, 0.08, { vol: 0.14, type: 'triangle' }); } G.npcs.land(G.player, best, s.kind || 'sling', ux / l, uz / l, head ? WEAPONS.popgun.head : 1); return true; }
+    if (best) { const head = s.kind === 'popgun' && (s.to === best ? s.head : s.pos.y + uy * bt > this.headY(best)); if (head) { G.hud.notify('🎯 เข้าหัว! แรง ×2', 'money', 1.4); G.audio.tone(1250, 0.08, { vol: 0.14, type: 'triangle' }); } G.npcs.land(G.player, best, s.kind || 'sling', ux / l, uz / l, head ? WEAPONS.popgun.head : 1, s.pull); return true; }
     const v = G.vehicles.riderAt(s.pos.x - ux * 0.5, s.pos.y - 1.1, s.pos.z - uz * 0.5, ux / l, uz / l, len + 1.4, 0); // somebody riding by
-    if (v && this.along(s, ux, uy, uz, len, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0) { G.npcs.hitRider(v, ux / l, uz / l, 3); return true; }
+    if (v && this.along(s, ux, uy, uz, len, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0) { const W = WEAPONS[s.kind || 'sling']; G.npcs.hitRider(v, ux / l, uz / l, 3, W.full ? lerp(W.life, W.full.life, s.pull) : W.life); return true; }
     return false;
   }
 
@@ -224,7 +224,7 @@ export class Arms {
       title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}`, name: 'arms',
       items: [
         item('stick', `${W.stick.icon} ไม้คมแฝก`, W.stick.price, 'ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า', () => { st.weapons.push('stick'); st.arm = 'stick'; }, 'เลือกได้ดี ไม้นี้เหลาเองกับมือ', own('stick'), own('stick') ? 'มีแล้ว' : null),
-        item('sling', `${W.sling.icon} หนังสติ๊ก`, W.sling.price, `แรงเท่าไม้คมแฝก ยิงไกล แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
+        item('sling', `${W.sling.icon} หนังสติ๊ก`, W.sling.price, `ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
         item('ammo', `🟤 กระสุนหนังสติ๊ก ${AMMO.pack} ลูก`, AMMO.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AMMO.max, st.ammo + AMMO.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AMMO.max),
         item('popgun', `${W.popgun.icon} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน สองนัดจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
         item('shell', '🟢 ลูกฉับโผง 1 นัด', W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + 1); }, 'นัดละห้าสิบ ไม่มีลดนะ', st.shells >= W.popgun.max)

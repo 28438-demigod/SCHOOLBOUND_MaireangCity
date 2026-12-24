@@ -322,6 +322,33 @@ export function ceilingFan(B, x, y, z) {
   if (G.world) G.world.fans.push(B.toWorld(x, y - 0.56, z));
 }
 
+// The marching band's drums, put away on an open rack `w` wide (user): the big ones stand on their rims
+// at the bottom, the drums that hang from a strap in two rows above. Open towards local -z.
+export function drumRack(B, x, y, z, w = 2.3, rot = 0, k0 = 0) {
+  const at = (ox, oz) => { const [dx, dz] = rotXZ(ox, oz, rot); return [x + dx, z + dz]; };
+  const put = (m, g, ox, oy, oz) => { const [q, l] = at(ox, oz); B.geo(m, g, { lx: q, ly: y + oy, lz: l, rot }); };
+  const shells = [MT.red, MT.blue, MT.white, MT.teal], D = 0.56, rows = [0.1, 0.84, 1.4];
+  for (const s of [-1, 1]) for (const t of [-1, 1]) part(B, MT.metal, x, z, rot, s * (w / 2 - 0.02), y + 0.97, t * (D / 2 - 0.02), 0.04, 1.94, 0.04);
+  for (const h of [...rows, 1.93]) part(B, MT.wood, x, z, rot, 0, y + h - 0.015, 0, w, 0.03, D);
+  part(B, MT.metal, x, z, rot, 0, y + 1.62, D / 2 - 0.02, w, 0.03, 0.02);
+  // a drum: shell, two heads, hoops and the rods between them. `side`: on its rim, a head to the front
+  const drum = (m, ox, oy, r, h, side) => {
+    const add = (mat, g, along) => { g.translate(0, along, 0); if (side) g.rotateX(Math.PI / 2); put(mat, g, ox, oy, side ? 0 : -0.02); };
+    add(m, new THREE.CylinderGeometry(r, r, h, 20), 0);
+    for (const t of [-1, 1]) { add(MT.steel, new THREE.CylinderGeometry(r + 0.012, r + 0.012, 0.03, 20), t * (h / 2 - 0.013)); add(m === MT.white ? MT.yellow : MT.white, new THREE.CylinderGeometry(r - 0.012, r - 0.012, 0.006, 20), t * (h / 2 + 0.003)); }
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, g = new THREE.CylinderGeometry(0.006, 0.006, h - 0.04, 4); g.translate(Math.sin(a) * (r + 0.01), 0, Math.cos(a) * (r + 0.01)); add(MT.steel, g, 0); }
+  };
+  const strap = (ox, top, r) => { // the strap, thrown over the drum and hanging down in front
+    const m = MT.black, box = (sx, sy, sz, dx, dy, dz) => put(m, new THREE.BoxGeometry(sx, sy, sz), ox + dx, top + dy, dz);
+    box(0.045, 0.006, r * 1.9, 0.05, 0.012, -0.04); box(0.045, 0.2, 0.006, 0.05, -0.09, -r - 0.045); box(0.075, 0.03, 0.02, 0.05, -0.19, -r - 0.05);
+  };
+  const n0 = Math.max(1, Math.floor((w - 0.1) / 0.72)), n1 = Math.max(1, Math.floor((w - 0.1) / 0.5)), step = (n, i) => ((i + 0.5) / n - 0.5) * (w - 0.1);
+  for (let i = 0; i < n0; i++) drum(shells[(i + k0) % 2 ? 1 : 0], step(n0, i), rows[0] + 0.32, 0.305, 0.36, true);
+  for (let i = 0; i < n1; i++) { const r = 0.185; drum(shells[(i + k0) % 4], step(n1, i), rows[1] + 0.16, r, 0.31); strap(step(n1, i), rows[1] + 0.32, r); }
+  for (let i = 0; i < n1; i++) { const r = 0.17; drum(shells[(i + k0 + 2) % 4], step(n1, i), rows[2] + 0.12, r, 0.23); strap(step(n1, i), rows[2] + 0.24, r); }
+  B.collider(x, y + 0.97, z, w, 1.94, D, { rot, tag: 'furn', walkable: false });
+}
+
 export function wallFan(B, x, y, z, rot) {
   part(B, MT.white, x, z, rot, 0, y, 0, 0.35, 0.35, 0.12);
 }
@@ -338,18 +365,14 @@ export function pottedPlant(B, x, y, z) {
   B.geo(MT.potGreen, g, { lx: x, ly: y + 0.7, lz: z });
 }
 
+// Street lights and power poles give way to a vehicle, so they are drawn by loose.js.
 export function lampPost(B, x, y, z, rot = 0, h = 6) {
-  B.cylinder(MT.metal, x, y + h / 2, z, 0.06, 0.09, h, 6, { collide: true, cast: true });
-  const [dx, dz] = rotXZ(0.7, 0, rot);
-  part(B, MT.metal, x, z, rot, 0.35, y + h - 0.05, 0, 0.8, 0.06, 0.06);
-  part(B, MT.lampOn, x, z, rot, 0.75, y + h - 0.15, 0, 0.4, 0.1, 0.2);
-  if (G.world) G.world.lamps.push([...B.toWorld(x + dx, y + h - 0.3, z + dz)]);
+  const [dx, dz] = rotXZ(0.7, 0, rot), at = B.toWorld(x, y, z);
+  G.world.lamps.push([...B.toWorld(x + dx, y + h - 0.3, z + dz)]);
+  G.loose.post(...at, B.frame.rot + rot, h, B.collider(x, y + h / 2, z, 0.144, h, 0.144), G.world.lamps.length - 1);
 }
-
-export function powerPole(B, x, y, z) {
-  B.cylinder(MT.concrete, x, y + 4.5, z, 0.1, 0.16, 9, 6, { collide: true, cast: true });
-  part(B, MT.concrete, x, z, 0, 0, y + 8.4, 0, 1.6, 0.12, 0.12);
-}
+// `rot`: the way its arm points (local z)
+export function powerPole(B, x, y, z, rot = 0) { G.loose.pole(...B.toWorld(x, y, z), B.frame.rot + rot, B.collider(x, y + 4.5, z, 0.256, 9, 0.256)); }
 
 export function spiritHouse(B, x, y, z, rot = 0) {
   B.cylinder(MT.white, x, y + 0.65, z, 0.12, 0.14, 1.3, 8, { collide: true });

@@ -24,7 +24,8 @@ const rod = (color, z0, z1, r0, r1 = r0, x = 0, y = 0, seg = 9) => { const g = n
 export const WEAPONS = {
   fist: { name: 'มือเปล่า', icon: '👊' },
   stick: { name: 'ไม้คมแฝก', icon: '🏏', reach: 2.05, dmg: 60, life: 2, dur: 0.56, price: 150 },
-  sling: { name: 'หนังสติ๊ก', icon: '🎯', dmg: 60, life: 2, dur: 0.75, price: 150, load: 'ammo' },
+  // the further it is drawn, the harder: `full` after `draw` seconds, and two of those are enough for anybody ordinary (user)
+  sling: { name: 'หนังสติ๊ก', icon: '🎯', dmg: 60, life: 2, full: { dmg: 90, life: 5 }, draw: 1.1, dur: 0.75, price: 150, load: 'ammo' },
   // a home-made bamboo popgun, the size of an arm: shoots hard green fruit, two of which are enough for anybody ordinary
   popgun: { name: 'ฉับโผงยักษ์', icon: '🎋', dmg: 60, life: 5, head: 2, dur: 0.9, price: 5000, load: 'shells', shell: 50, max: 99 }
 };
@@ -126,6 +127,11 @@ Object.assign(PARTS, {
   satchel: () => { // a plain school bag for the back
     const soft = (color, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w, h, d, 3, r); g.translate(x, y, z); return paint(g, color); };
     return [soft('#27406b', 0, 0, 0, 0.29, 0.4, 0.14, 0.05), soft('#30507f', 0, -0.08, 0.066, 0.23, 0.19, 0.05, 0.022), box('#1b2c4a', 0, 0.02, 0.09, 0.19, 0.006, 0.004), box('#d9b04a', 0.086, 0.01, 0.092, 0.008, 0.028, 0.004), soft('#1b2c4a', 0, 0.205, -0.02, 0.09, 0.035, 0.014, 0.006), box('#1b2c4a', 0, 0.176, 0.034, 0.16, 0.005, 0.004)];
+  },
+  lunch: () => { // food to take away: a white bag held by its ears, the box inside showing through
+    const soft = (color, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w, h, d, 3, r); g.translate(x, y, z); return paint(g, color); }, y = -0.03, p = [soft('#f3f5f4', -0.012, y - 0.2, 0, 0.13, 0.19, 0.21, 0.035), soft('#f6d9b8', -0.012, y - 0.225, 0, 0.134, 0.075, 0.19, 0.02), box('#d8432f', -0.012, y - 0.225, 0, 0.1365, 0.016, 0.18)];
+    for (const s of [1, -1]) { const g = box('#f3f5f4', 0, 0, 0, 0.014, 0.13, 0.03); g.rotateX(s * 0.32); g.translate(-0.012, y - 0.055, s * 0.024); p.push(g); }
+    return p;
   },
   sticks: () => [rod('#d9b27a', -0.1, 0.28, 0.0065, 0.005, -0.008), rod('#d9b27a', -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)],
   guitar: () => {

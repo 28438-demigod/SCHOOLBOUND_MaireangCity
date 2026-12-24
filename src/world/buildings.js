@@ -7,7 +7,7 @@ import { hipRoofGeo, gableRoofGeo, thaiRoofGeo, beamGeo } from './builder.js';
 import {
   MT, signMat, texMat, studentDesk, teacherDesk, officeDesk, shelf, cabinet, canteenTable, stall,
   bed, sink, toiletStalls, labBench, computerDesk, fridge, productShelf, sofaSet, ceilingFan, flagStand,
-  pottedPlant, bench, waterCooler, bulletinBoard, trashBins, shoeRack, goal, woodTable, punchBag, medalPoster
+  pottedPlant, bench, waterCooler, drumRack, bulletinBoard, trashBins, shoeRack, goal, woodTable, punchBag, medalPoster
 } from './props.js';
 import { T } from './textures.js';
 import { posterTexture } from './posters.js';
@@ -583,7 +583,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     B.plane(texMat('dance', T.poster('ห้องนาฏศิลป์', '#ff9ec7', ['รำไทย', 'โนรา', 'ตั้งวง · จีบ'])), rx1 - 1.0, y0 + 1.75, zBack - 0.09, 0.9, 1.2, { rot: Math.PI });
     fans();
   } else if (type === 'music') {
-    for (let i = 0; i < 3; i++) B.cylinder(MT.red, cx - 1 + i * 0.7, y0 + 0.3, cz + 1.5, 0.28, 0.28, 0.5, 12, { collide: true });
+    for (let i = 0; i < 3; i++) drumRack(B, cx + (i - 1) * 2.45, y0, zBack - 0.4, 2.3, 0, i); // along the back: the drums of the marching band, put away (user)
     B.box(MT.black, cx + 1.5, y0 + 0.8, cz, 1.4, 0.12, 0.4, { collide: true });
     B.box(MT.white, cx + 1.5, y0 + 0.87, cz + 0.1, 1.3, 0.02, 0.15);
     for (const dx of [-0.55, 0.55]) B.box(MT.steel, cx + 1.5 + dx, y0 + 0.37, cz, 0.05, 0.74, 0.32);
@@ -594,7 +594,7 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
       const sx = rx0 + 1.3 + (i % 6) * 0.9 + (i > 5 ? 0.3 : 0), sz = zf + (i > 5 ? 1.3 : 2.4);
       rec.seats.push(seatRecord(B, sx, y0, sz, 0)); B.cylinder(MT.red, sx, y0 + 0.21, sz, 0.17, 0.19, 0.42, 10);
     }
-    B.plane(texMat('music', T.poster('ห้องดนตรี', '#ffd21f', ['♪ ♫ ♪', 'ดนตรีไทย', 'วงโยธวาทิต'])), cx, y0 + 1.7, zBack - 0.09, 1.0, 1.4, { rot: Math.PI });
+    B.plane(texMat('music', T.poster('ห้องดนตรี', '#ffd21f', ['♪ ♫ ♪', 'ดนตรีไทย', 'วงโยธวาทิต'])), rx1 - 0.09, y0 + 1.7, cz, 1.0, 1.4, { rot: -Math.PI / 2 });
     fans();
   } else if (type === 'toilet') {
     toiletStalls(B, cx, y0, zBack - 0.95, Math.PI, Math.max(2, Math.floor((rx1 - rx0 - 0.6) / 1.1)));
@@ -1213,9 +1213,9 @@ export function roadShop(B, spec) {
   B.box(MT.wood, -0.5, 0.75, -0.6, 2.4, 1.0, 0.7, { collide: true });
   B.plane(signMat(spec.sign || 'ร้านค้า', { bg: '#ffd21f', fg: '#c0392b', w: 768, h: 160, sub: spec.sub || '', border: '#c0392b' }), 0, h - 0.2 + 0.5, -d / 2 - 1.82, w - 0.6, 1.0, { rot: Math.PI });
   const counter = B.toWorld(-0.5, 0.25, -1.3);
-  const keeper = B.toWorld(-0.5, 0.25, 0.1);
+  const keeper = B.toWorld(-0.5, 0.25, 0.1), park = B.toWorld(2.2, 0, -d / 2 - 1.9); // (the scooter, along the front)
   B.chunkOverride = null;
-  return { counter, keeper, h: B.frame.rot };
+  return { counter, keeper, park, h: B.frame.rot };
 }
 
 export function waterTower(B, x, z, style = 'frame') {

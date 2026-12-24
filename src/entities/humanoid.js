@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
 import { armMesh, GUNS } from './arms.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
-import { womanFigure } from './looks.js';
 
 export { SKIN };
 const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
@@ -25,7 +24,7 @@ export const WEAR = {
   }
 };
 WEAR.run = { boy: { ...BARE, shirt: '#ff86b3', shirtStyle: 'tee', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', emb: '#ffffff' } }; WEAR.run.girl = WEAR.run.boy; // for running practice after school
-const HANDLE = ['bag', 'boom', 'pinkbag']; // held by its handle, the arm hanging down
+const HANDLE = ['bag', 'boom', 'pinkbag', 'lunch']; // held by its handle, the arm hanging down
 export const dressed = (look, kind) => ({ ...look, ...WEAR[kind][look.female ? 'girl' : 'boy'] });
 
 // The player's clothes. `set`: bought together.
@@ -237,7 +236,8 @@ export class Humanoid {
       headX = lerp(headX, 0.24, cut); spX = lerp(spX, 0.06, cut);
     }
     aR = lerp(aR, -0.5, phone); fR = lerp(fR, -1.75, phone); zR = lerp(zR, 0.2, phone); aL = lerp(aL, -0.35, phone); fL = lerp(fL, -1.6, phone); zL = lerp(zL, -0.2, phone);
-    aR = lerp(aR, -1.5, point); fR = lerp(fR, 0, point);
+    const bag = HANDLE.includes(this.arm); // (held out to somebody by its handle)
+    aR = lerp(aR, bag ? -0.95 : -1.5, point); fR = lerp(fR, bag ? -0.35 : 0, point);
     if (cheer > 0.01) { zL = lerp(zL, 2.7, cheer); zR = lerp(zR, -2.7, cheer); fL = lerp(fL, -0.3 + Math.sin(this.t * 10) * 0.3, cheer); fR = lerp(fR, -0.3 - Math.sin(this.t * 10) * 0.3, cheer); aL = lerp(aL, 0, cheer); aR = lerp(aR, 0, cheer); }
 
     // playing: a guitar held across the front, or a drum on its strap (the hands in turn)
@@ -251,7 +251,7 @@ export class Humanoid {
       const hit = (p) => Math.pow(Math.max(0, Math.sin(this.t * 10.5 + p)), 2) * 0.42;
       aL = lerp(aL, -0.38, drum); aR = lerp(aR, -0.38, drum); fL = lerp(fL, -1.02 - hit(0), drum); fR = lerp(fR, -1.02 - hit(Math.PI), drum); zL = lerp(zL, 0.2, drum); zR = lerp(zR, -0.2, drum); inL = lerp(inL, -0.25, drum); inR = lerp(inR, 0.25, drum); headX = lerp(headX, 0.22, drum);
     }
-    if (HANDLE.includes(this.arm)) { const k = still * (1 - air); aR = lerp(aR, aR * 0.3, k); fR = lerp(fR, -0.05, k); zR = lerp(zR, -0.19, k); inR = lerp(inR, 0.1, k); } // hanging from the hand: that arm hardly swings
+    if (bag) { const k = still * (1 - air) * (1 - point); aR = lerp(aR, aR * 0.3, k); fR = lerp(fR, -0.05, k); zR = lerp(zR, -0.19, k); inR = lerp(inR, 0.1, k); } // hanging from the hand: that arm hardly swings
     if (this.arm === 'tea' && this.blend.sit < 0.5) { const k = 1 - this.blend.guard, sip = Math.max(0, Math.sin(this.t * 0.55) - 0.86) / 0.14 * (1 - moving); aR = lerp(aR, -0.34 - sip * 0.55, k); fR = lerp(fR, -1.24 - sip * 0.75, k); zR = lerp(zR, 0.02, k); headX = lerp(headX, -0.05, sip * k); } // the glass held level
 
     // ---- jumping: knees tuck on the way up, legs reach down before landing
@@ -433,7 +433,8 @@ export class Humanoid {
     b.armR.rotation.set(aR, 0, zR);
     b.foreL.rotation.set(fL, 0, inL);
     b.foreR.rotation.set(fR, 0, inR);
-    this.hold(game > 0.5 || phone > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 || (HANDLE.includes(this.arm) && (fall > 0.3 || this.blend.guard > 0.4 || crouch > 0.5)) ? null : this.arm);
+    this.hold(game > 0.5 || phone > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 || (bag && (fall > 0.3 || this.blend.guard > 0.4 || crouch > 0.5)) ? null : this.arm);
+    if (bag && this.held === this.arm) this.prop.rotation.x = -(aR + fR) * point; // (hangs straight down from the hand)
     if (this.held === 'sling') this.prop.userData.pull(aim * 0.36 * (this.draw ?? 1));
     if (this.gear) this.stow(strum, drum, Math.max(sit, ride));
     // knocked down: lie on the back
@@ -466,42 +467,3 @@ function bendWrist(geo, J) {
 const CARRY = [-0.26, -0.98]; // the upper arms and the forearms
 const SIT = 1.45; // thighs a little below level, so the soles rest on the floor
 function ss(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
-
-// Randomised NPC appearance presets
-export function npcLook(kind, R, dayOfWeek = 0) {
-  const look = preset(kind, R, dayOfWeek);
-  if (look.adult && look.female) Object.assign(look, womanFigure(look));
-  return look;
-}
-function preset(kind, R, dayOfWeek) {
-  const skins = [SKIN.light, SKIN.tan, SKIN.tan, SKIN.brown, SKIN.brown, SKIN.dark];
-  const female = kind.female ?? R() < 0.5;
-  const base = { female, skin: R.pick(skins), hair: R.pick(['#111', '#1a1410', '#20160f', '#2a1d12']), build: R.range(0.92, 1.1) };
-  const t = kind.type;
-  if (t === 'student') {
-    if (kind.junior == null) R(); // (keeps everybody's looks as they were)
-    const look = { ...base, height: female ? R.range(1.5, 1.66) : R.range(1.55, 1.78), hairStyle: R.pick(female ? ['bob', 'bob', 'pony', 'long'] : ['short', 'crew', 'spiky', 'short']) };
-    if (female) look.bow = R.chance(0.3) ? '#1338a8' : null;
-    look.glasses = R.chance(female ? 0.15 : 0.12);
-    return dressed(look, kind.wear || 'uniform');
-  }
-  base.adult = true;
-  if (t === 'teacher') {
-    const khaki = dayOfWeek === 0;
-    const colors = ['#7ed957', '#ffd21f', '#4aa3ff', '#e85d75', '#f39c12', '#9b59b6'];
-    const shirt = khaki ? '#b9a57a' : R.pick(colors);
-    return {
-      ...base, height: female ? R.range(1.52, 1.66) : R.range(1.62, 1.78), hairStyle: female ? R.pick(['bob', 'pony', 'long']) : R.pick(['short', 'crew', 'bald']),
-      shirt, shirtStyle: khaki ? 'long' : R.pick(['short', 'polo']), pants: khaki ? '#a8956a' : R.pick(['#222', '#2b2f3a', '#3a3328']),
-      pantsStyle: 'long', skirt: female && R.chance(0.6) ? (khaki ? '#a8956a' : '#222') : null, shoes: '#1a1a1a', glasses: R.chance(0.35), emb: '#333'
-    };
-  }
-  if (t === 'discipline') {
-    return { ...base, female: false, height: 1.76, build: 1.15, hairStyle: 'crew', shirt: '#3b4a6b', shirtStyle: 'short', pants: '#1a1a1a', pantsStyle: 'long', glasses: true, emb: '#ffd21f' };
-  }
-  if (t === 'janitor') return { ...base, female: false, height: 1.65, hairStyle: 'short', hair: '#555', shirt: '#4a7bb7', shirtStyle: 'long', pants: '#2b3a55', pantsStyle: 'long', cap: '#2b3a55' };
-  if (t === 'guard') return { ...base, female: false, height: 1.7, hairStyle: 'crew', shirt: '#1d2a4a', shirtStyle: 'short', pants: '#1d2a4a', pantsStyle: 'long', cap: '#1d2a4a', emb: '#ffd21f' };
-  if (t === 'vendor') return { ...base, female: kind.female ?? true, height: R.range(1.5, 1.65), hairStyle: 'pony', shirt: R.pick(['#e74c3c', '#f1c40f', '#9b59b6', '#16a085']), shirtStyle: 'short', pants: '#333', pantsStyle: 'long', apron: '#f4f4f4' };
-  if (t === 'villager') return { ...base, height: R.range(1.55, 1.75), hairStyle: female ? 'bob' : 'short', shirt: R.pick(['#c0392b', '#2980b9', '#27ae60', '#7f8c8d', '#d35400']), shirtStyle: 'tee', pants: R.pick(['#333', '#4a3b2a', '#2c3e50']), pantsStyle: 'long', emb: '#fff', cap: R.chance(0.3) ? '#c0392b' : null };
-  return base;
-}

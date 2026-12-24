@@ -7,61 +7,11 @@ import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, angleDiff } from '../core/util.js';
 import { roadNearest } from '../world/campus.js';
 import { Vehicle, bx, cyl, colored, vmatF, letter, lightBar, glowTex } from '../entities/vehicle.js';
+import { calm } from '../entities/chassis.js';
+import { CARS, M, cell, centre, lay } from './roads.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const DOORS = [[1.55, 0.4], [-1.55, 0.4], [1.5, -0.8], [-1.5, -0.8], [0.55, -3.3], [-0.55, -3.3], [1.7, -2], [-1.7, -2]];
-
-// ---------------------------------------------------- where a car can go --
-// Squares of 1.5 m over the school and the road beside it, with room for a car. Made once,
-// a few rows per frame from three stars on (the police can only come after that).
-const M = { x0: -125, z0: -98, s: 1.5, w: 210, h: 166, r: 1.35 };
-let grid = null, making = null;
-function* build() {
-  const P = G.physics, T = G.terrain, n = M.w * M.h, y = new Float32Array(n), ok = new Uint8Array(n), cost = new Float32Array(n), c = { x: 0, z: 0 };
-  for (let j = 0, k = 0; j < M.h; j++) for (let i = 0; i < M.w; i++, k++) {
-    c.x = M.x0 + i * M.s; c.z = M.z0 + j * M.s;
-    const g = P.groundAt(c.x, c.z, T.h(c.x, c.z) + 0.5);
-    y[k] = g; ok[k] = P.resolveCircle(c, M.r, g + 0.42, g + 2.6, 1) === 0 ? 1 : 0;
-    if (i === M.w - 1 && j % 3 === 2) yield;
-  }
-  // everything that can be reached from the road at the gate
-  const start = cell(66.5, 84), seen = new Uint8Array(n), q = [start];
-  seen[start] = 1;
-  while (q.length) { const k = q.pop(); for (const m of around(k)) if (!seen[m] && ok[m] && Math.abs(y[m] - y[k]) < 0.42) { seen[m] = 1; q.push(m); } }
-  for (let k = 0; k < n; k++) if (seen[k]) {
-    const [x, z] = centre(k), road = roadNearest(x, z).dist < 4.5;
-    cost[k] = (road ? 0.7 : 1) + around(k).reduce((a, m) => a + (seen[m] ? 0 : 0.8), 0); // rather not along a wall
-  }
-  grid = { y, ok: seen, cost };
-}
-function map() { while (!grid) (making || (making = build())).next(); return grid; }
-const cell = (x, z) => clamp(Math.round((z - M.z0) / M.s), 0, M.h - 1) * M.w + clamp(Math.round((x - M.x0) / M.s), 0, M.w - 1);
-const centre = (k) => [M.x0 + (k % M.w) * M.s, M.z0 + Math.floor(k / M.w) * M.s];
-function around(k) { const i = k % M.w, j = (k / M.w) | 0, o = []; if (i) o.push(k - 1); if (i < M.w - 1) o.push(k + 1); if (j) o.push(k - M.w); if (j < M.h - 1) o.push(k + M.w); return o; }
-// from every square, the next one on the way to `goal` (Dijkstra, with a heap)
-function flood(goal) {
-  const g = map(), n = M.w * M.h, dist = new Float64Array(n).fill(Infinity), next = new Int32Array(n).fill(-1), H = [[0, goal]];
-  dist[goal] = 0;
-  while (H.length) {
-    const top = H[0], last = H.pop();
-    if (H.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= last[0]) break; H[i] = H[c]; i = c; } H[i] = last; }
-    const [d, k] = top;
-    if (d > dist[k]) continue;
-    const i = k % M.w, j = (k / M.w) | 0;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-      if ((!a && !b) || i + a < 0 || i + a >= M.w || j + b < 0 || j + b >= M.h) continue;
-      const m = k + b * M.w + a;
-      if (!g.ok[m] || Math.abs(g.y[m] - g.y[k]) > 0.42 || (a && b && (!g.ok[k + a] || !g.ok[k + b * M.w]))) continue;
-      const e = d + g.cost[m] * (a && b ? 1.414 : 1);
-      if (e >= dist[m]) continue;
-      dist[m] = e; next[m] = k;
-      let c = H.length; H.push([e, m]);
-      while (c) { const p = (c - 1) >> 1; if (H[p][0] <= e) break; H[c] = H[p]; c = p; }
-      H[c] = [e, m];
-    }
-  }
-  return { dist, next };
-}
 
 // ------------------------------------------------------- the helicopter --
 class Heli {
@@ -184,7 +134,7 @@ export class Force {
   // The way from the road in to the player, and where on it the first car starts: some way
   // off, where the player does not see it appear.
   route() {
-    const g = map(), p = this.who(), foot = this.onFoot();
+    const g = CARS.map(), p = this.who(), foot = this.onFoot();
     let goal = -1, best = Infinity;
     // as near as a car gets, going by the way the people in it still have to run
     for (const q of G.world.nav.nodes) {
@@ -198,14 +148,12 @@ export class Force {
       }
     }
     if (goal < 0) return null;
-    const { dist, next } = flood(goal), ends = [[176, 0], [-100, 0]].map(([x]) => { let b = -1, bd = Infinity; for (let j = 0; j < M.h; j++) { const k = j * M.w + clamp(Math.round((x - M.x0) / M.s), 0, M.w - 1), [cx, cz] = centre(k), d = roadNearest(cx, cz).dist; if (g.ok[k] && d < bd) { bd = d; b = k; } } return b; }).filter((k) => k >= 0 && dist[k] < Infinity);
+    const { dist, next } = CARS.flood(goal), ends = [[176, 0], [-100, 0]].map(([x]) => { let b = -1, bd = Infinity; for (let j = 0; j < M.h; j++) { const k = j * M.w + clamp(Math.round((x - M.x0) / M.s), 0, M.w - 1), [cx, cz] = centre(k), d = roadNearest(cx, cz).dist; if (g.ok[k] && d < bd) { bd = d; b = k; } } return b; }).filter((k) => k >= 0 && dist[k] < Infinity);
     if (!ends.length) return null;
     const far = (k) => { const [x, z] = centre(k); return Math.hypot(x - p.x, z - p.z); };
     ends.sort((a, b) => (far(a) < 70) - (far(b) < 70) || dist[a] - dist[b]);
-    let pts = []; for (let k = ends[0]; k >= 0; k = next[k]) pts.push(centre(k));
-    for (let r = 0; r < 4; r++) pts = pts.map((q, i) => (i && i < pts.length - 1 ? [(pts[i - 1][0] + q[0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + q[1] * 2 + pts[i + 1][1]) / 4] : q));
-    const at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    const total = at[at.length - 1], yaw = G.player.yaw;
+    const line = []; for (let k = ends[0]; k >= 0; k = next[k]) line.push(centre(k));
+    const { pts, at, total } = lay(line), yaw = G.player.yaw;
     const hidden = ([x, z]) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); return d > 95 || (d > 26 && ((dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d < 0.2 || !G.physics.lineOfSight(p.x, p.y + 1.6, p.z, x, G.terrain.h(x, z) + 1.4, z))); };
     let start = 0;
     for (let i = pts.length - 1; i > 0; i--) { const left = total - at[i]; if (left > 62 && hidden(pts[i])) { start = i; break; } if (left > 130) break; }
@@ -229,7 +177,7 @@ export class Force {
       const road = new THREE.PlaneGeometry(5, 11); road.rotateX(-Math.PI / 2); road.translate(0, 0.09, lamp[2] + 5); g.push(road);
       v.heads = new THREE.Mesh(mergeGeometries(g), m); v.heads.visible = false; v.group.add(v.heads);
     }
-    v.pos.set(x, G.physics.groundAt(x, z, G.terrain.h(x, z) + 0.5), z); v.heading = h; v.vy = 0; v.steerAng = 0; v.fallen = 0; v.parked = false;
+    v.pos.set(x, G.physics.groundAt(x, z, G.terrain.h(x, z) + 0.5), z); v.heading = h; calm(v); v.parked = false;
     v.route = { way, i: k, stop: way.total - i * 6.5, t: 0, still: 0, turn: i % 2 ? 1 : -1 };
     v.speed = k > 0 ? 8 : 0; v.out = 0; v.hot = true;
     G.vehicles.add(v); this.cars.push(v);
@@ -301,7 +249,7 @@ export class Force {
     const x0 = v.pos.x, z0 = v.pos.z;
     G.vehicles.move(v, dt, false);
     // people step out of the way
-    G.npcs.hitAt(v.pos.x + fx * S.len, v.pos.z + fz * S.len, S.r + 0.25, fx * v.speed, fz * v.speed, Math.min(4.4, Math.abs(v.speed)), true);
+    G.npcs.hitAt(v.pos.x + fx * S.len, v.pos.z + fz * S.len, S.r + 0.25, fx * v.speed, fz * v.speed, Math.min(4.4, Math.abs(v.speed)), true, 1, v.pos.y);
     r.still = Math.hypot(v.pos.x - x0, v.pos.z - z0) < 1 * dt ? r.still + dt : Math.max(0, r.still - dt); // (held up by something)
     const near = pd < 13 && Math.abs(p.y - v.pos.y) < 3 && G.physics.lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z);
     if (left < 0.6 || r.still > 1.6 || r.t > 32 || (near && r.t > 2)) { this.halt(v); return; }
@@ -327,7 +275,7 @@ export class Force {
 
   update(dt) {
     const stars = G.conduct.stars, h = this.heli;
-    if (stars > 2 && !grid) (making || (making = build())).next();
+    if (stars > 2) CARS.prepare(); // (the police can only come after that)
     if (this.star && stars !== this.star && !(stars === 5 && this.star === 4)) { this.star = 0; this.crew.clear(); this.sees = false; if (h) h.leave(); for (const v of this.cars) v.hot = false; }
     if (this.star) this.t += dt;
     const p = this.who(), P = G.player;

@@ -333,9 +333,9 @@ export function oldSalas(B, spec) {
 // step, four posts, a low hip roof, benches on three sides round a small table. The
 // two on either side of the gym's door open towards it. `spec.at`: [z, side open, x].
 // `long`: the two beside the pétanque courts: no table, a long bench down either side under
-// a small roof, open in front and behind (user).
+// a small roof, open in front and behind (user). `red`: red roofs only.
 export function smallSalas(B, spec) {
-  const { id = 'smallsalas', name = 'ศาลาข้างโรงยิม', rot: turned = 0, long = false } = spec, [w, d] = long ? [2.5, 3.3] : [2.7, 2.7], y0 = 0.14, eave = long ? 2.1 : 2.2, world = G.world, out = [];
+  const { id = 'smallsalas', name = 'ศาลาข้างโรงยิม', rot: turned = 0, long = false, red = false } = spec, [w, d] = long ? [2.5, 3.3] : [2.7, 2.7], y0 = 0.14, eave = long ? 2.1 : 2.2, world = G.world, out = [];
   const at = spec.at.map(([z, open, x = spec.x]) => [x, z, open]), n = at.length, ct = Math.cos(turned), st = Math.sin(turned);
   // the middle of them all, and how far they reach from it along their own axes
   const mid = [0, 1].map((k) => (Math.min(...at.map((q) => q[k])) + Math.max(...at.map((q) => q[k]))) / 2), far = [(x, z) => x * ct - z * st, (x, z) => x * st + z * ct].map((f) => Math.max(...at.map(([x, z]) => Math.abs(f(x - mid[0], z - mid[1])))));
@@ -351,7 +351,7 @@ export function smallSalas(B, spec) {
     B.box(MT.corridorTile, 0, y0 + 0.004, 0, w - 0.1, 0.01, d - 0.1, { cast: false });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(MT.white, sx * (w / 2 - 0.13), y0 + eave / 2, sz * (d / 2 - 0.13), 0.16, eave, 0.16, { collide: 'wall', cast: true });
     for (const s of [-1, 1]) { B.box(MT.white, 0, y0 + eave, s * (d / 2 - 0.13), w, 0.14, 0.12); B.box(MT.white, s * (w / 2 - 0.13), y0 + eave, 0, 0.12, 0.14, d); }
-    B.geo(i % 2 ? MT.roofBlue : MT.roofRed, long ? gableRoofGeo(d + 0.5, w + 0.5, 0.62, 1.4) : hipRoofGeo(w + 0.6, d + 0.6, 0.85, 1.4), { lx: 0, ly: y0 + eave + 0.06, lz: 0, rot: long ? Math.PI / 2 : 0, cast: true });
+    B.geo(i % 2 && !red ? MT.roofBlue : MT.roofRed, long ? gableRoofGeo(d + 0.5, w + 0.5, 0.62, 1.4) : hipRoofGeo(w + 0.6, d + 0.6, 0.85, 1.4), { lx: 0, ly: y0 + eave + 0.06, lz: 0, rot: long ? Math.PI / 2 : 0, cast: true });
     const seat = (cx, cz, len, rot, face, at) => {
       B.box(MT.wood, cx, y0 + 0.43, cz, len, 0.06, 0.36, { rot, cast: true });
       const c = Math.cos(rot), s = Math.sin(rot);
