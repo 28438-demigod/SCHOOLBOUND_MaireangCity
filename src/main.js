@@ -69,6 +69,7 @@ G.applySettings = () => {
   G.camera.fov = s.fov; G.camera.updateProjectionMatrix();
   G.audio.setVolumes({ master: s.volume, music: s.music, sfx: s.sfx });
   if (G.clock) G.clock.scale = s.timeScale;
+  if (G.sky) G.sky.setAlwaysDay(s.alwaysDay);
   if (G.quality !== (s.quality === 'auto' ? detectQuality() : s.quality)) applyQuality();
 };
 

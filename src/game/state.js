@@ -4,7 +4,7 @@ const SET_KEY = 'sbmc_settings_v1';
 
 export const DEFAULT_SETTINGS = {
   sensitivity: 1, invertY: false, fullscreen: true, fov: 75, quality: 'auto', volume: 0.8, music: 0.5, sfx: 0.9, timeScale: 0.5,
-  headBob: true, showHelp: true, touchLayout: 'default'
+  alwaysDay: false, headBob: true, showHelp: true, touchLayout: 'default'
 };
 
 export function newState(look = {}) {

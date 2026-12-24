@@ -87,6 +87,12 @@ const KEYS = [
   [1440, 0x040814, 0x0c1426, 0x334466, 0.0, 0.16, 0x0a1020]
 ];
 
+// The setting "always day": from morning to afternoon the light is that of the clock; for the
+// rest of the day and all night the sun goes slowly back to where it stood in the morning, so
+// that it never jumps. The clock itself and everything that follows it go on as ever.
+const DAY = [480, 960];
+export const dayLight = (m) => (m >= DAY[0] && m <= DAY[1] ? m : DAY[1] - (DAY[1] - DAY[0]) * smooth(((m - DAY[1] + 1440) % 1440) / (1440 - DAY[1] + DAY[0])));
+
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _grey = new THREE.Color(0x8a939c);
 
 export class Sky {
@@ -163,7 +169,7 @@ export class Sky {
 
     this.lampSprites = [];
     this.lampLights = []; this.search = null; this.lent = null;
-    this.dayFactor = 1;
+    this.dayFactor = 1; this.alwaysDay = false;
     this.hillMats = (G.world && G.world.hillMats) || [];
   }
 
@@ -263,8 +269,11 @@ export class Sky {
     if (old) old.dispose();
   }
 
+  setAlwaysDay(on) { if (this.alwaysDay !== !!on) { this.alwaysDay = !!on; this.envTimer = 0; } }
+
   update(dt, minute, camPos) {
     this.time += dt;
+    if (this.alwaysDay) minute = dayLight(minute);
     let a = KEYS[0], b = KEYS[1];
     for (let i = 0; i < KEYS.length - 1; i++) if (minute >= KEYS[i][0] && minute <= KEYS[i + 1][0]) { a = KEYS[i]; b = KEYS[i + 1]; break; }
     const t = smooth(clamp((minute - a[0]) / (b[0] - a[0] || 1), 0, 1));
