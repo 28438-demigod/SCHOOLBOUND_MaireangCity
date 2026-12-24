@@ -169,6 +169,9 @@ export class Player {
     }
     this.model.set('sit', false);
 
+    // the sour plums (activities.js plumMenu): nothing tires while they last
+    if (this.pep > 0) { this.pep -= dt; this.stamina = 100; if (this.pep <= 0) G.hud.notify('รสบ๊วยจอมพลังหมดแล้ว'); }
+
     // ---- climbing over something: the animation drives the body ----
     if (this.climb) { this.updateClimb(dt); this.updateAttack(dt); this.updateModel(dt, 0); return; }
 

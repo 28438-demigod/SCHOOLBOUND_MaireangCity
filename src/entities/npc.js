@@ -369,6 +369,7 @@ export class NPCs {
       if (weekend || min < n.arrive || min >= n.leave || id === 'night' || id === 'dawn' || id === 'late' || id === 'evening') return hideGoal(n.leaveNode || 'roadW', n.leaveNode || 'roadW');
       const ci = n.def.cls;
       if (n.def.day === 'petanque') return { key: 'petanque', type: 'wander', area: 'petanque' };
+      if (n.def.sells) { const q = room(n.def.day).stand; return { ...spot('stay:' + n.def.day, q.x, q.y, q.z, q.h), node: q.node }; }
       if (n.def.day) return { ...seatGoal(room(n.def.day), n.def.place, n.def.pose), key: 'stay:' + n.def.day };
       if (n.def.band && (id === 'assembly' || id === 'after')) return this.bandSpot(n, id === 'after');
       if (id === 'after' && n.def.fan) return seatGoal(room('music'), 2);

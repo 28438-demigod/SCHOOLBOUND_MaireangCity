@@ -261,10 +261,23 @@ function hideout(B, spec, w, d, R) {
   // (the crate stands between the planks, out of the way of anyone walking in)
   B.box(MT.wood, 0, 0.2, z1, 0.6, 0.4, 0.45, { rot: 0.3, collide: true, tag: 'furn', cast: true });
   for (let i = 0; i < 3; i++) B.box(MT.plumPack, -0.15 + i * 0.15, 0.42, z1 + (i - 1) * 0.08, 0.09, 0.03, 0.13, { rot: i });
+  // เอเย่นต์นะโม's little stall in the gap of the outer row, facing the wall (user)
+  const zt = z2 + 0.1;
+  B.box(MT.wood, 0, 0.7, zt, 1.04, 0.04, 0.5, { cast: true });
+  for (const s of [-1, 1]) B.box(MT.woodDark, s * 0.36, 0.34, zt, 0.26, 0.68, 0.42, { cast: true });
+  B.collider(0, 0.36, zt, 1.04, 0.72, 0.5, { tag: 'furn' });
+  for (let i = 0; i < 12; i++) B.box(MT.plumPack, -0.42 + (i % 4) * 0.12, 0.735 + Math.floor(i / 8) * 0.03, zt + (Math.floor(i / 4) % 2 ? -0.09 : 0.1), 0.1, 0.028, 0.15, { rot: (i % 3 - 1) * 0.12 });
+  for (const [x, z] of [[0.2, 0.06], [0.38, -0.08]]) { B.cylinder(MT.plumPack, x, 0.8, zt + z, 0.062, 0.062, 0.15, 12); B.cylinder(MT.yellow, x, 0.89, zt + z, 0.07, 0.07, 0.03, 12); }
+  B.plane(signMat('เอเย่นต์นะโม', { bg: '#8e1f4f', fg: '#ffe9a8', w: 384, h: 96 }), 0, 0.56, zt + 0.262, 0.84, 0.21);
+  B.plane(signMat('บ๊วยจอมพลัง ซองละ 5 บาท', { bg: '#f6e27a', fg: '#8e1f4f', w: 512, h: 128 }), 0, 0.31, zt + 0.262, 0.9, 0.225);
   [rec.bounds.x, , rec.bounds.z] = B.toWorld(0, 0, zm);
   rec.center = B.toWorld(0, 0, zm);
   const nav = world.nav, [nx, , nz] = B.toWorld(1.2, 0, zm), c = nav.add(nx, 0, nz, 'room:backwc', 'path');
   rec.nodes = { corr: c, door: c, center: c };
+  // behind the stall, and round the outer row to it from either end
+  const at = (x, z) => { const [a, , b] = B.toWorld(x, 0, z); return nav.add(a, 0, b, null, 'path'); };
+  rec.stand = Object.assign(seatAt(B, 0, 0, z2 - 0.55, 0), { node: at(0, z2 - 0.9), round: [at(5.7, z2 - 0.9), at(-5.7, z2 - 0.9)] });
+  for (const i of rec.stand.round) nav.link(i, rec.stand.node);
   world.rooms.set(rec.id, rec);
   world.spots.backwc = { poly: [corner(-w / 2 - 3, d / 2 + 3), corner(w / 2 + 3, d / 2 + 3), corner(w / 2 + 3, -d / 2 - 5.4), corner(-w / 2 - 3, -d / 2 - 5.4)] };
 }

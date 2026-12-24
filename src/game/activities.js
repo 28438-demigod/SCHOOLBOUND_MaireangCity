@@ -15,6 +15,9 @@ import { roadZAt } from '../world/campus.js';
 const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
 const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['บ๊วยจอมพลัง', 5, 3], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
 
+// what เอเย่นต์นะโม sells: name, price, seconds without tiring, what is said over it
+const PLUMS = [['บ๊วยจอมพลัง 1 ซอง', 5, 60, 'ซองเดียวรู้เรื่อง เปรี้ยวถึงใจ'], ['บ๊วยจอมพลัง 1 กระปุก', 20, 300, 'ลูกค้ารายใหญ่! กระปุกนี้วิ่งรอบโรงเรียนได้เลย']];
+
 export class Activities {
   constructor(scene) {
     this.scene = scene;
@@ -152,6 +155,18 @@ export class Activities {
         }
       }))
     });
+  }
+  // เอเย่นต์นะโม's sour plums: eaten on the spot, and nothing tires the player for a while
+  plumMenu(n) {
+    const st = G.state, item = ([label, price, sec, line]) => ({ label, price, desc: `แรงเต็ม วิ่งไม่เหนื่อย ${sec / 60} นาที`, disabled: st.money < price, onSelect: () => {
+      if (st.money < price) return;
+      st.money -= price; G.audio.cash(); G.audio.eat();
+      const p = G.player; p.pep = Math.min(600, Math.max(0, p.pep || 0) + sec); p.stamina = 100; p.hunger = Math.min(100, p.hunger + 3);
+      n.talkT = 3; n.say(line); G.hud.subtitle(n.name, line, 2.6);
+      G.hud.notify(`กิน<b>บ๊วยจอมพลัง</b> วิ่งไม่เหนื่อยอีก ${Math.ceil(p.pep / 60)} นาที`, 'money');
+      G.emit('bought', 'บ๊วยจอมพลัง', n.name);
+    } });
+    G.ui.menu({ title: n.name, sub: `เงินของคุณ ${fmtMoney(st.money)} · แผงบ๊วยหลังห้องน้ำ`, items: PLUMS.map(item) });
   }
   coopMenu() {
     const owned = G.state.outfitsOwned;

@@ -234,7 +234,10 @@ export const CLASSMATES = [
   { ...G64, ...NAMTABLE, id: 'phrae', k: 6, name: 'แพร', place: 1, pose: 'eat', look: GIRL({ height: 1.62, build: 1.09, belly: 0.3, skin: SKIN.light, hair: '#4c2f1e', hairStyle: 'long', fringe: 'part', look: 115 }), say: ['ข้าวมันไก่พี่เต้ยวันนี้หนังกรอบมาก', 'หนามจองโต๊ะไว้ให้ทุกเช้าเลย', 'ผมสีนี้ธรรมชาตินะ ครูถามทุกเทอม'] },
   { ...G62, ...NAMTABLE, id: 'pluem', k: 17, name: 'ปลื้ม', place: 2, pose: 'game', look: GIRL({ height: 1.66, build: 0.91, skin: SKIN.tan, hairStyle: 'ear', fringe: 'side', watch: '#15161a', look: 116 }), say: ['ใครจะไปซื้อน้ำ ฝากแก้วนึง เดี๋ยวเลี้ยงคืน', 'ตานี้แบกทั้งทีม ดูไว้', 'โต๊ะนี้มีไหรบอกปลื้ม เดี๋ยวจัดการให้'], angry: ['เอาดิ มาตัว ๆ เลย!', 'กล้านักนะ!'] },
   { ...G64, ...NAMTABLE, id: 'fang', k: 8, name: 'ฟ่าง', place: 3, pose: 'eat', over: HOODY('#1d1e22'), look: GIRL({ height: 1.6, build: 0.84, skin: SKIN.light, hairStyle: 'ear', fringe: 'full', clip: '#e58aa8', look: 117 }), say: ['พัดลมโรงอาหารเป่าตรงนี้พอดี หนาว', 'ฟ่างเฉย ๆ นะ ข้าวฟ่างอยู่ ม.6/1 โน่น', 'เสื้อตัวนี้ซักแล้ว มีสามตัวเหมือนกัน'] },
-  { ...G64, ...NAMTABLE, id: 'anda', k: 9, name: 'อันดา', place: 4, pose: 'eat', look: GIRL({ height: 1.63, build: 0.76, skin: SKIN.tan, hairStyle: 'half', fringe: 'see', bow: '#5aa8d8', look: 118 }), say: ['ชาเย็นลุงเล็กแก้วที่สองแล้ว', 'ใครเอาช้อนเราไป', 'เสาร์นี้ไปทะเลกันม้าย'] }
+  { ...G64, ...NAMTABLE, id: 'anda', k: 9, name: 'อันดา', place: 4, pose: 'eat', look: GIRL({ height: 1.63, build: 0.76, skin: SKIN.tan, hairStyle: 'half', fringe: 'see', bow: '#5aa8d8', look: 118 }), say: ['ชาเย็นลุงเล็กแก้วที่สองแล้ว', 'ใครเอาช้อนเราไป', 'เสาร์นี้ไปทะเลกันม้าย'] },
+  // sells: at a stall of their own all day (the sour plum sweets, behind the toilet beside the gym)
+  { ...G64, id: 'namo', k: 18, name: 'เอเย่นต์นะโม', day: 'backwc', sells: 'plum', look: PUPIL({ height: 1.72, build: 0.96, skin: SKIN.tan, hairStyle: 'side', watch: '#d8b24a' }),
+    say: ['บ๊วยจอมพลังม้ายเพื่อน ซองละห้าบาทเอง', 'เปรี้ยวจี๊ด ตาสว่างยันคาบบ่าย', 'เอเย่นต์ใหญ่สุดในไม้เรียง สาขาหลังห้องน้ำ', 'ของแท้ต้องซองม่วง จำไว้', 'อยู่ตรงนี้ทั้งวัน อยากกินเมื่อไหร่ก็มา'], angry: ['อย่าทำแผงพังนะเว้ย!', 'บ๊วยหกหมดแล้ว!'] }
 ].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));
 
 // A man of the village who walks up and down the road past the school with his eyes on the

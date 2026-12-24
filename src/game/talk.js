@@ -53,6 +53,7 @@ export class Talk {
   toPal(n) {
     const o = [];
     if (n.type === 'seller') o.push(['ดูของที่ขาย', () => { this.drop(); G.arms.shop(n); }]);
+    if (n.def.sells) o.push(['ซื้อบ๊วยจอมพลัง', () => { this.drop(); G.activities.plumMenu(n); }]);
     o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
     if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
     if (boxes(n)) o.push(['ท้าชกมวย', () => this.challenge(n)]);

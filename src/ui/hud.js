@@ -145,6 +145,7 @@ export class HUD {
     this.hpBar.firstChild.style.width = p.health + '%';
     this.hpBar.classList.toggle('low', p.health < 25);
     this.stBar.firstChild.style.width = p.stamina + '%';
+    this.stBar.classList.toggle('pep', p.pep > 0);
 
     if (this.subT > 0) { this.subT -= dt; if (this.subT <= 0) this.subEl.classList.add('hidden'); }
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.bannerEl.classList.add('hidden'); }

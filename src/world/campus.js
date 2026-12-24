@@ -801,6 +801,7 @@ function buildOutdoorNav(world, h) {
   const wcRing = [[8.7, 4.9], [8.7, -1], [8.7, -5.2], [-8.7, -5.2], [-8.7, -1], [-8.7, 4.9], [0, 4.9]].map(([lx, lz], i) => { const [x, z] = bw(lx, lz); return add(i === 6 ? 'backwc' : 'gymwc' + i, x, z); });
   nav.chain([wcRing[6], ...wcRing]);
   nav.link('room:backwc', wcRing[2]); nav.link('room:backwc', wcRing[3]);
+  world.rooms.get('backwc').stand.round.forEach((i, k) => nav.link(i, wcRing[2 + k]));
   nav.link(wcRing[6], srtN); nav.link(wcRing[0], srtN); nav.link(wcRing[5], srtN);
   const alley = [[-54.4, -30], [-53.3, -18], [-51.7, -6], [-50, 6]].map(([x, z], i) => add('alley' + i, x, z));
   nav.chain([srtN, ...alley, add('courtN', -49.2, 10.1), add('signN', -43.6, 10.6), srtS]); // (between the building and the name board of the courts)

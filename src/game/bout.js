@@ -12,7 +12,7 @@ const TIME = 90; // seconds in the ring
 const RED = '#c8202a', BLUE = '#1f4fc4';
 const CHEER = ['เอาเลย ๆ!', 'ซ้าย! ขวา! เตะ!', 'หลบสิหู!', 'โห! หมัดเมื่อกี้!', 'สู้ ๆ!', 'การ์ดสูงไว้!', 'เข้าไป ๆ!', 'หรอยจังหู คู่นี้!'];
 
-export const boxes = (n) => !['seller', 'barber', 'barberpal'].includes(n.type); // (they are at work)
+export const boxes = (n) => !n.def.sells && !['seller', 'barber', 'barberpal'].includes(n.type); // (they are at work)
 
 export class Bout {
   constructor(root) {
@@ -86,7 +86,7 @@ export class Bout {
   gather() {
     const room = G.world.rooms.get('boxing'), r = this.ring, N = G.npcs;
     const inside = (n) => { const q = G.activities.roomAt(n.pos); return q && q.id === 'boxing'; };
-    const free = N.list.filter((n) => PUPILS.includes(n.type) && n.present && !n.out && !n.scripted && n !== this.n && !['fall', 'brawl', 'flee', 'chase'].includes(n.state) && !['seller', 'barber', 'barberpal'].includes(n.type));
+    const free = N.list.filter((n) => PUPILS.includes(n.type) && n.present && !n.out && !n.scripted && n !== this.n && !['fall', 'brawl', 'flee', 'chase'].includes(n.state) && boxes(n));
     free.sort((a, b) => inside(b) - inside(a) || a.pos.distanceToSquared(r) - b.pos.distanceToSquared(r));
     const face = (x, z) => Math.atan2(r.x - x, r.z - z);
     // on the bench, then standing along the front and beside the ring

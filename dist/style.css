@@ -176,6 +176,7 @@ html, body {
 .bar > i { display: block; height: 100%; width: 100%; transition: width .2s; }
 .bar.hp > i { background: #4cc35a; }
 .bar.st > i { background: #4aa3ff; }
+.bar.pep > i { background: #d6408a; }
 .bar.low > i { background: var(--red); animation: blink .6s infinite; }
 
 .topright {
