@@ -141,13 +141,13 @@ export function classroomBlock(B, spec) {
         if (i === 0 && sL) B.box(mPlain, rx0, y0 + wallH / 2, cz, 0.15, wallH, roomD, { collide: 'wall' }); // (the side of the stairs)
         else B.box(mPlain, rx0, y0 + wallH - 0.2, cz, 0.3, 0.4, roomD);
         const at = (lx, lz) => { const [x, , z] = B.toWorld(lx, 0, lz); return nav.addAt(x, y0 + B.frameGround(), z, null, 'corr'); };
-        const px = rx0 + (room.tables || room.stage ? 1.5 : 2.4), pc = at(px, zFront + corW / 2 + 0.2), pm = at(px, cz);
+        const px = room.stage ? rx1 - 1.5 : rx0 + (room.tables ? 1.5 : 2.4), pc = at(px, zFront + corW / 2 + 0.2), pm = at(px, cz);
         const [bx, , bz] = B.toWorld(px, 0, zBack + 1.6), [ax, , az] = B.toWorld(px, 0, zFront - 1.6);
         const pb = nav.add(bx, 0, bz, null, 'apron'), pa = nav.add(ax, 0, az, null, 'apron');
         nav.chain([pa, pc, pm, pb]);
         corrNodes.push({ x: px, id: pc });
         apron.push({ x: px, id: pa });
-        if (room.stage) hallStage(B, rx1, y0, zf, zBack, wallH, mPlain);
+        if (room.stage) hallStage(B, rx0 + 0.075, y0, zf, zBack);
         if (room.tables) { // wooden tables, each with a bench on either side
           const rec = {
             id: `${spec.id}-under${i}`, name: 'ใต้' + spec.name, label: 'ใต้' + spec.name, type: 'yard', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: { corr: pc, door: pc, center: pm },
@@ -391,32 +391,31 @@ export function classroomBlock(B, spec) {
   return bld;
 }
 
-// The stage at the closed end of an open ground floor (ใต้อาคารศรีธรรมโศก, user):
-// a wooden platform with steps, a curtain behind it, a lectern and loudspeakers.
-function hallStage(B, x1, y0, zf, zBack, wallH, mWall) {
-  const cz = (zf + zBack) / 2, d = zBack - zf - 0.7, w = 4.6, top = 0.75, cx = x1 - 0.25 - w / 2, x0 = cx - w / 2;
-  B.box(mWall, x1 - 0.1, y0 + wallH / 2, cz, 0.2, wallH, zBack - zf, { collide: 'wall' });
+// The stage of an open ground floor, against the wall of the stairs (ใต้อาคารศรีธรรมโศก, user):
+// a wooden platform with steps, a curtain behind it, a lectern and loudspeakers. xw: the wall.
+function hallStage(B, xw, y0, zf, zBack) {
+  const cz = (zf + zBack) / 2, d = zBack - zf - 0.7, w = 4.6, top = 0.75, cx = xw + 0.05 + w / 2, x0 = cx + w / 2, R = Math.PI / 2; // (x0: the front edge)
   B.box(MT.woodDark, cx, y0 + top / 2, cz, w, top, d, { collide: true, tag: 'floor', cast: true });
   B.box(MT.wood, cx, y0 + top + 0.01, cz, w + 0.06, 0.03, d + 0.06, { cast: false });
-  B.box(MT.yellowPlain, x0 - 0.015, y0 + top - 0.12, cz, 0.03, 0.14, d);
+  B.box(MT.yellowPlain, x0 + 0.015, y0 + top - 0.12, cz, 0.03, 0.14, d);
   for (const q of [-1, 1]) for (let s = 0; s < 2; s++) { // steps at both ends of the front edge
     const h = (s + 1) * top / 3;
-    B.box(MT.wood, x0 - 0.45 + s * 0.3, y0 + h / 2, cz + q * (d / 2 - 0.75), 0.3, h, 1.3, { collide: true, tag: 'stair' });
+    B.box(MT.wood, x0 + 0.45 - s * 0.3, y0 + h / 2, cz + q * (d / 2 - 0.75), 0.3, h, 1.3, { collide: true, tag: 'stair' });
   }
-  B.box(MT.curtain, x1 - 0.27, y0 + top + 1.12, cz, 0.08, 2.2, d - 0.2);
-  B.box(MT.gold, x1 - 0.3, y0 + top + 2.26, cz, 0.12, 0.1, d - 0.1);
-  B.plane(signMat('โรงเรียนไม้เรียงประชาสรรค์', { bg: '#1338a8', fg: '#ffd21f', w: 1024, h: 128, border: '#ffd21f' }), x1 - 0.33, y0 + top + 1.75, cz, 4.4, 0.55, { rot: -Math.PI / 2 });
-  B.plane(MT.emblem, x1 - 0.33, y0 + top + 1.0, cz, 0.8, 0.8, { rot: -Math.PI / 2 });
+  B.box(MT.curtain, xw + 0.07, y0 + top + 1.12, cz, 0.08, 2.2, d - 0.2);
+  B.box(MT.gold, xw + 0.1, y0 + top + 2.26, cz, 0.12, 0.1, d - 0.1);
+  B.plane(signMat('โรงเรียนไม้เรียงประชาสรรค์', { bg: '#1338a8', fg: '#ffd21f', w: 1024, h: 128, border: '#ffd21f' }), xw + 0.13, y0 + top + 1.75, cz, 4.4, 0.55, { rot: R });
+  B.plane(MT.emblem, xw + 0.13, y0 + top + 1.0, cz, 0.8, 0.8, { rot: R });
   // lectern, microphone, loudspeakers, flag
-  const lz = cz - d / 2 + 1.1, lx = x0 + 0.9;
+  const lz = cz - d / 2 + 1.1, lx = x0 - 0.9;
   B.box(MT.woodDark, lx, y0 + top + 0.55, lz, 0.42, 1.1, 0.6, { collide: true });
   B.box(MT.wood, lx, y0 + top + 1.12, lz, 0.5, 0.04, 0.7);
-  B.cylinder(MT.black, lx - 0.1, y0 + top + 1.28, lz, 0.01, 0.01, 0.28, 6); B.cylinder(MT.black, lx - 0.1, y0 + top + 1.44, lz, 0.03, 0.025, 0.07, 8);
+  B.cylinder(MT.black, lx + 0.1, y0 + top + 1.28, lz, 0.01, 0.01, 0.28, 6); B.cylinder(MT.black, lx + 0.1, y0 + top + 1.44, lz, 0.03, 0.025, 0.07, 8);
   for (const q of [-1, 1]) {
-    B.box(MT.black, x0 + 0.35, y0 + top + 0.5, cz + q * (d / 2 - 0.35), 0.4, 1.0, 0.45, { collide: true });
-    for (const k of [0.3, 0.7]) B.geo(MT.darkGray, new THREE.CircleGeometry(k > 0.5 ? 0.1 : 0.16, 14), { lx: x0 + 0.145, ly: y0 + top + k, lz: cz + q * (d / 2 - 0.35), rot: -Math.PI / 2 });
+    B.box(MT.black, x0 - 0.35, y0 + top + 0.5, cz + q * (d / 2 - 0.35), 0.4, 1.0, 0.45, { collide: true });
+    for (const k of [0.3, 0.7]) B.geo(MT.darkGray, new THREE.CircleGeometry(k > 0.5 ? 0.1 : 0.16, 14), { lx: x0 - 0.145, ly: y0 + top + k, lz: cz + q * (d / 2 - 0.35), rot: R });
   }
-  flagStand(B, x1 - 0.7, y0 + top, cz + d / 2 - 0.9, -Math.PI / 2);
+  flagStand(B, xw + 0.5, y0 + top, cz + d / 2 - 0.9, R);
 }
 
 // The toilet behind an open flight of stairs (อาคาร 1, user's photo): a wall of

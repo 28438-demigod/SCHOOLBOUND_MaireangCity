@@ -28,7 +28,7 @@ const lower = (girl, years) => { const { long = 0, nup = 0 } = SHAPE[girl ? 'f' 
 export function faceShape(o) {
   const s = { ...EVEN, ...SHAPE[o.female ? 'f' : 'm'] }, k = Math.round(o.height * 1000) * 7 + (o.look || 0) * 131;
   const j = (n) => { const q = Math.sin((k + n * 17) * 12.9898) * 43758.5453; return (q - Math.floor(q)) * 2 - 1; };
-  s.jaw *= 1 + 0.025 * j(1); s.chin *= 1 + 0.04 * j(2); s.cheek *= 1 + 0.012 * j(3); s.nose *= 1 + 0.07 * j(4); s.noseW *= 1 + 0.06 * j(5); s.long += 0.001 * j(6);
+  s.jaw *= 1 + 0.025 * j(1); s.chin *= 1 + 0.04 * j(2); s.cheek *= 1 + 0.012 * j(3); s.nose *= (1 + 0.07 * j(4)) * (o.bridge || 1); if (o.bridge) s.rise /= o.bridge; s.noseW *= 1 + 0.06 * j(5); s.long += 0.001 * j(6);
   const fat = clamp(Math.max((o.build - 1.04) / 0.26, (o.belly || 0) * 0.8), 0, 1), thin = clamp((0.94 - o.build) / 0.12, 0, 1);
   const y = yearsOf(o), g = !!o.female;
   Object.assign(s, { long: s.long + lower(g, y).long - (SHAPE[g ? 'f' : 'm'].long || 0), nup: lower(g, y).nup });
@@ -44,9 +44,9 @@ export const chinTo = (y, long, nup = 0) => y + long * ss(-0.004, -0.058, y) + n
 // Everyone in every skin; grown-ups have lines the young have not.
 export const FACES = [];
 for (const years of [0, 1, 2]) for (const girl of [false, true]) for (const skin of Object.values(SKIN)) FACES.push({ girl, years, skin });
-FACES.push({ girl: true, years: 0, skin: PALE }, { girl: true, years: 0, skin: FAIR });
+FACES.push({ girl: true, years: 0, skin: PALE }, { girl: true, years: 0, skin: FAIR }, { girl: false, years: 0, skin: PALE }, { girl: true, years: 0, skin: FAIR, eyes: 'round' }); // (round: big round eyes, for one pupil)
 export function faceIndex(o) {
-  const find = (skin) => FACES.findIndex((f) => f.girl === !!o.female && f.years === yearsOf(o) && f.skin === skin), i = find(o.skin);
+  const find = (skin) => FACES.findIndex((f) => f.girl === !!o.female && f.years === yearsOf(o) && f.skin === skin && f.eyes === o.eyes), i = find(o.skin);
   return i < 0 ? find(SKIN.tan) : i;
 }
 
@@ -65,10 +65,10 @@ const F0 = {
 
 // The tile is a flat front view: x in +-FX, y in +-FY around the middle of the head.
 export const FX = 0.05, FY = 0.07;
-export function paintFace(g, T, { girl, years, skin }, R) {
+export function paintFace(g, T, { girl, years, skin, eyes }, R) {
   const X = (x) => (x / FX * 0.5 + 0.5) * 0.95 * T + 0.025 * T, { long, nup } = lower(girl, years), adult = years > 0, old = years > 1, Y = (y) => (0.5 - chinTo(y, long, nup) / FY * 0.5) * 0.95 * T + 0.025 * T;
   const px = 0.95 * T / (2 * FX), py = 0.95 * T / (2 * FY);
-  const P = { ...(girl ? F0 : M0) };
+  const P = { ...(girl ? F0 : M0), ...(eyes && { up: 0.0061, lo: 0.0039, iris: 0.0058, tilt: 0.0002, ew: 0.0109, by: 0.0174 }) };
   if (adult) { // the lids come down and droop outwards, the brows thin, colour leaves the lips and cheeks
     const y = years, k = (n, by) => { P[n] *= 1 - by * y; };
     k('up', girl ? 0.15 : 0.07); k('lo', 0.07); k('ew', girl ? 0.045 : 0.02); k('iris', girl ? 0.09 : 0.03); k('lash', 0.4); k('blush', girl ? 0.47 : 0.42); k('la', girl ? 0.16 : 0.1); k('ul', 0.12); k('smile', 0.25); k('ba', girl ? 0.05 : 0.08); k('foldH', 0.12);

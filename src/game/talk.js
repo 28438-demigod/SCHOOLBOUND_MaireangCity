@@ -86,9 +86,9 @@ export class Talk {
   then(sec, run) { this.next = { t: sec, run }; }
 
   // ---- pupils
-  pullUp(n) { // a hand for ประธานต้นอ้อ (skits.js)
+  pullUp(n) { // a hand for whoever is down in a drain (skits.js)
     this.me('จับมือไว้ ฮึบ!', 1.4); G.npcs.skits.help(n);
-    this.then(1.3, () => { this.they(pick(['ขอบใจนะ! เรื่องนี้เก็บเป็นความลับด้วย', 'ขอบคุณมาก! สมัยหน้าเลือกเราอีกนะ']), 2.8); this.drop(); });
+    this.then(1.3, () => { this.they(G.npcs.skits.thanks(n), 2.8); this.drop(); });
   }
   teasePal(n) {
     const own = [...(PALS_OWN[n.id] || []), ...(PALS_OWN[n.def.gang] || [])], told = this.told.get(n.id) || [], fresh = (l) => l.filter((b) => !told.includes(b));

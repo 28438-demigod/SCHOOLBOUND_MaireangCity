@@ -24,6 +24,8 @@ export const WEAR = {
     girl: { ...BARE, shirt: '#2f5a43', shirtStyle: 'short', skirt: '#2b533e', pants: '#2b533e', scarf: SCARF, beret: '#1f4632', emb: '#e9bf2c' }
   }
 };
+WEAR.run = { boy: { ...BARE, shirt: '#ff86b3', shirtStyle: 'tee', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', emb: '#ffffff' } }; WEAR.run.girl = WEAR.run.boy; // for running practice after school
+const HANDLE = ['bag', 'boom', 'pinkbag']; // held by its handle, the arm hanging down
 export const dressed = (look, kind) => ({ ...look, ...WEAR[kind][look.female ? 'girl' : 'boy'] });
 
 // The player's clothes. `set`: bought together.
@@ -142,7 +144,7 @@ export class Humanoid {
   stow(strum, drum, sit) {
     const g = this.gear; if (this.bare) { g.visible = false; return; }
     const H = this.H, k = this.o.gear === 'drum' ? 0 : strum, J = this.J, y = (v) => v * H - J.waist, deep = (this.o.belly || 0) * 0.02 + (this.o.build - 1) * 0.05;
-    if (this.o.gear === 'pack') { g.visible = this.blend.fall < 0.3; g.position.set(0, y(0.705), -(0.062 * Math.pow(this.o.build, 0.8) + 0.004) * H - 0.062); g.rotation.set(0.03, Math.PI, 0); } else if (['guitar', 'bass', 'electric'].includes(this.o.gear)) {
+    if (this.o.gear === 'pack' || this.o.gear === 'satchel') { g.visible = this.blend.fall < 0.3; g.position.set(0, y(0.705), -(0.062 * Math.pow(this.o.build, 0.8) + 0.004) * H - 0.062); g.rotation.set(0.03, Math.PI, 0); } else if (['guitar', 'bass', 'electric'].includes(this.o.gear)) {
       g.visible = (sit < 0.5 || k > 0.5) && this.blend.fall < 0.3;
       if (k > 0.5) { g.position.set(-0.05 * H, y(0.635), (0.105 + deep) * H); g.rotation.set(-0.12, 0, -1.22); } else { g.position.set(-0.01 * H, y(0.66), -(0.1 + deep * 0.6) * H); g.rotation.set(0, Math.PI, 0.34); }
     } else if (this.o.gear === 'drum') { g.visible = drum > 0.5 && sit < 0.5; g.position.set(0, y(0.585), (0.175 + deep) * H); g.rotation.set(0.14, 0, 0); } else { g.visible = sit < 0.5; g.position.set(0.112 * H, y(0.56), 0.02 * H); g.rotation.set(0, Math.PI / 2, 0); }
@@ -249,7 +251,7 @@ export class Humanoid {
       const hit = (p) => Math.pow(Math.max(0, Math.sin(this.t * 10.5 + p)), 2) * 0.42;
       aL = lerp(aL, -0.38, drum); aR = lerp(aR, -0.38, drum); fL = lerp(fL, -1.02 - hit(0), drum); fR = lerp(fR, -1.02 - hit(Math.PI), drum); zL = lerp(zL, 0.2, drum); zR = lerp(zR, -0.2, drum); inL = lerp(inL, -0.25, drum); inR = lerp(inR, 0.25, drum); headX = lerp(headX, 0.22, drum);
     }
-    if (this.arm === 'bag' || this.arm === 'boom') { const k = still * (1 - air); aR = lerp(aR, aR * 0.3, k); fR = lerp(fR, -0.05, k); zR = lerp(zR, -0.19, k); inR = lerp(inR, 0.1, k); } // hanging from the hand: that arm hardly swings
+    if (HANDLE.includes(this.arm)) { const k = still * (1 - air); aR = lerp(aR, aR * 0.3, k); fR = lerp(fR, -0.05, k); zR = lerp(zR, -0.19, k); inR = lerp(inR, 0.1, k); } // hanging from the hand: that arm hardly swings
     if (this.arm === 'tea' && this.blend.sit < 0.5) { const k = 1 - this.blend.guard, sip = Math.max(0, Math.sin(this.t * 0.55) - 0.86) / 0.14 * (1 - moving); aR = lerp(aR, -0.34 - sip * 0.55, k); fR = lerp(fR, -1.24 - sip * 0.75, k); zR = lerp(zR, 0.02, k); headX = lerp(headX, -0.05, sip * k); } // the glass held level
 
     // ---- jumping: knees tuck on the way up, legs reach down before landing
@@ -409,16 +411,29 @@ export class Humanoid {
       const k = this.o.hunch * (1 - fall) * (1 - ride);
       spX += k; headX -= k * 0.62; aL -= k * 0.85; aR -= k * 0.85;
     }
-    b.hips.rotation.set(0, -s * (0.09 + run * 0.08) * step, c * 0.035 * step);
+    let twist = 1;
+    if (this.o.robot || this.o.upright) { // โบตั๋น: walks like a robot, everything in short stiff moves; ภานุ: a back as straight as a ruler
+      const rb = this.o.robot, up = 1 - Math.max(fall, ride, crouch), k = up * (1 - run) * (1 - air) * (1 - sit), free = k * (1 - Math.max(guard, phone, wave, eat, game, aim, pu ? 1 : 0)), q = clamp((rb ? 2.4 : 1) * s, -1, 1) * moving;
+      twist = rb ? 0.15 : 0.45; spY = lerp(spY, 0, 0.8 * up);
+      spX = lerp(spX, rb ? 0 : -0.055, up * (1 - run)); headX = lerp(headX, rb ? 0 : 0.015, up * (1 - run) * (1 - Math.max(phone, game)));
+      if (rb) {
+        const lift = (a) => 0.3 * Math.max(0, Math.sin(a)) * moving;
+        thL = lerp(thL, q * 0.24, k); thR = lerp(thR, -q * 0.24, k); shL = lerp(shL, lift(ph - 1.2), k); shR = lerp(shR, lift(ph + Math.PI - 1.2), k);
+        b.thighL.rotation.x = thL; b.thighR.rotation.x = thR; b.shinL.rotation.x = shL; b.shinR.rotation.x = shR; b.footL.rotation.x = lerp(b.footL.rotation.x, -(thL + shL), k); b.footR.rotation.x = lerp(b.footR.rotation.x, -(thR + shR), k);
+        hipY = lerp(hipY, J.hip - 0.004 * H * Math.abs(q) * moving, k); tilt += 0.035 * clamp(2 * c, -1, 1) * moving * k;
+        aL = lerp(aL, -q * 0.4, free); aR = lerp(aR, q * 0.4, free); fL = lerp(fL, -1.5, free * moving); fR = lerp(fR, -1.5, free * moving); zL = lerp(zL, 0.05, free); zR = lerp(zR, -0.05, free);
+      } else { aL = lerp(aL, -q * 0.24, free); aR = lerp(aR, q * 0.24, free); fL = lerp(fL, -0.06, free); fR = lerp(fR, -0.06, free); }
+    }
+    b.hips.rotation.set(0, -s * (0.09 + run * 0.08) * step * twist, c * 0.035 * step * twist);
     b.hips.position.x = c * 0.008 * H * step;
     b.hips.position.y = hipY;
-    b.spine.rotation.set(spX, spY + s * (0.14 + run * 0.1) * step, -c * 0.045 * step + tilt);
+    b.spine.rotation.set(spX, spY + s * (0.14 + run * 0.1) * step * twist, -c * 0.045 * step * twist + tilt);
     b.head.rotation.set(headX, this.lookYaw || 0, 0);
     b.armL.rotation.set(aL, 0, zL);
     b.armR.rotation.set(aR, 0, zR);
     b.foreL.rotation.set(fL, 0, inL);
     b.foreR.rotation.set(fR, 0, inR);
-    this.hold(game > 0.5 || phone > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 || ((this.arm === 'bag' || this.arm === 'boom') && (fall > 0.3 || this.blend.guard > 0.4 || crouch > 0.5)) ? null : this.arm);
+    this.hold(game > 0.5 || phone > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 || (HANDLE.includes(this.arm) && (fall > 0.3 || this.blend.guard > 0.4 || crouch > 0.5)) ? null : this.arm);
     if (this.held === 'sling') this.prop.userData.pull(aim * 0.36 * (this.draw ?? 1));
     if (this.gear) this.stow(strum, drum, Math.max(sit, ride));
     // knocked down: lie on the back

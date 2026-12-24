@@ -1,7 +1,7 @@
 // Little scenes that go on by themselves in the school yard (user):
 //  - ศรีพุท and ขาวมี (ม.1/2), who carry a tank of fighting fish up and down together;
 //  - ประธานต้นอ้อ, who steps into the open drain beside the road between the canteen and
-//    the futsal court, every single time;
+//    the futsal court, every single time, and สแน็ป into the one before the light blue building;
 //  - the smell round เขียว and เมฆ, who come to school in muddy clothes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -17,9 +17,12 @@ const FREE = ['walk', 'wait', 'pause', 'idle'];
 
 const PUT = ['วาง ๆ ๆ เดี๋ยวปลาตกใจ!', 'ปลาก่อน! วางตู้ก่อน!'];
 const LIFT = ['นับสามนะ หนึ่ง สอง ฮึบ!', 'เอ้า ยก! เบา ๆ นะ'];
-const SPLASH = ['โอ๊ย!! ท่ออีกแล้ว!', 'เฮ้ย! ฝาท่อไปไหน!', 'อ้าว... ตุ้บ!'];
-const DOWN = ['ทำเรื่องขอฝาท่อไปสามรอบแล้วนะ', 'ประธานสบายดี ไม่ต้องถ่ายรูป', 'วาระแรกของสภานักเรียน: ฝาท่อ', 'ในนี้เย็นดีนะ จริง ๆ'];
-const OUT = ['ไม่มีใครเห็นใช่ม้าย...', 'โอเค ไปต่อ งานสภารออยู่', 'พรุ่งนี้จะเดินอีกฝั่ง... มั้ง'];
+// who falls in: on the way down, down there, and out again; and to whoever helps
+const FALLS = {
+  tonor: [['โอ๊ย!! ท่ออีกแล้ว!', 'เฮ้ย! ฝาท่อไปไหน!', 'อ้าว... ตุ้บ!'], ['ทำเรื่องขอฝาท่อไปสามรอบแล้วนะ', 'ประธานสบายดี ไม่ต้องถ่ายรูป', 'วาระแรกของสภานักเรียน: ฝาท่อ', 'ในนี้เย็นดีนะ จริง ๆ'], ['ไม่มีใครเห็นใช่ม้าย...', 'โอเค ไปต่อ งานสภารออยู่', 'พรุ่งนี้จะเดินอีกฝั่ง... มั้ง'], ['ขอบใจนะ! เรื่องนี้เก็บเป็นความลับด้วย', 'ขอบคุณมาก! สมัยหน้าเลือกเราอีกนะ']],
+  snap: [['เฮ้ย!! ใครผลัก!', 'ว่าแล้ว! มันวางกับดักไว้!', 'อ๊าก! ท่อมันรออยู่!'], ['ใครอยู่ข้างบน! ตอบมา!', 'ท่อนี้มันตามเรามาแน่ ๆ', 'เมื่อวานรูมันอยู่ตรงโน้น... ขยับมาเองชัวร์', 'อย่าเพิ่งขึ้น... เผื่อมันยังอยู่'], ['ปลอดภัย... หรือเปล่า?', 'มีคนมองอยู่ รู้สึกได้เลย', 'รอบหน้าจะไม่หันหลัง... แต่ก็ต้องหันอยู่ดี'], ['ขอบใจ... เดี๋ยว นายมาช่วยทันได้ไง?!', 'ขอบใจนะ แต่ถอยไปสามก้าวก่อน']]
+};
+const SCARE = ['ใครอะ!!', 'เดินตามเรามาใช่ม้าย!', 'เมื่อกี้ได้ยินเสียงม้าย?', 'อย่าเข้ามาเงียบ ๆ แบบนี้ดิ!'];
 
 // ---- the tank: four rooms, a fish in each (they would fight)
 function fishGeo(body, fin) {
@@ -139,47 +142,56 @@ export class Skits {
     });
   }
 
-  // ---- ประธานต้นอ้อ and the drain. s: 0 walks on, 1 falls, 2 stands in it, 3 climbs out, 4 dusts off
-  trip(n) { n.state = 'drain'; n.path = null; n.trip = { s: 0, t: 0, v: 0, said: 0 }; }
+  // ---- ประธานต้นอ้อ and สแน็ป, each with a drain (`def.trips`). s: 0 walks on, 1 falls, 2 stands in it, 3 climbs out, 4 dusts off
+  trip(n) { n.state = 'drain'; n.path = null; n.trip = { s: 0, t: 0, v: 0, said: 0, q: G.world.spots.drains[n.def.trips] }; }
   inDrain(n) { return n.state === 'drain' && n.trip.s === 2; }
   help(n) { if (this.inDrain(n)) { n.trip.helped = true; n.trip.t = 99; } }
+  thanks(n) { return pick(FALLS[n.id][3]); }
   tripStep(n, dt) {
-    const D = n.trip, q = G.world.spots.drain, m = n.model, mid = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2, near = n.pos.distanceTo(G.player.pos) < 22;
+    const D = n.trip, q = D.q, m = n.model, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, [dx, dz] = q.dir, half = (dx ? q.x1 - q.x0 : q.z1 - q.z0) / 2, near = n.pos.distanceTo(G.player.pos) < 22, [fall, down, out] = FALLS[n.id];
+    const px = n.pos.x - cx, pz = n.pos.z - cz, u = px * dx + pz * dz, v = px * dz - pz * dx, go = (a, b = 0) => { n.pos.x = cx + dx * a + dz * b; n.pos.z = cz + dz * a - dx * b; }; // (u: along it from the middle, v: beside it)
     D.t += dt;
     if (D.s === 0) {
       if (n.heed) return 0;
-      n.heading = -Math.PI / 2; n.pos.x -= 1.25 * dt; n.pos.z = damp(n.pos.z, z, 6, dt); n.pos.y = q.y;
-      if (n.pos.x < q.x1 - 0.1) { D.s = 1; D.t = 0; m.set('air', true); m.airV = -1; n.say(pick(SPLASH), 2.6); }
+      n.heading = Math.atan2(dx, dz); go(u + 1.25 * dt, damp(v, 0, 6, dt)); n.pos.y = q.y;
+      if (u > 0.1 - half) { D.s = 1; D.t = 0; m.set('air', true); m.airV = -1; n.say(pick(fall), 2.6); }
       return 1.25;
     }
     if (D.s === 1) {
-      n.pos.x = Math.max(mid, n.pos.x - 1.3 * dt); D.v -= 13 * dt; n.pos.y += D.v * dt;
+      go(Math.min(0, u + 1.3 * dt), v); D.v -= 13 * dt; n.pos.y += D.v * dt;
       if (n.pos.y <= q.floor) { n.pos.y = q.floor; D.s = 2; D.t = 0; D.stay = 4.5 + Math.random() * 2; m.set('air', false); m.landDip = 1; m.landAmt = 1; if (near) { G.audio.thud(); G.audio.noise(0.25, { vol: 0.16, freq: 900, q: 0.6 }); } }
       return 0;
     }
     if (D.s === 2) {
-      n.pos.set(damp(n.pos.x, mid, 8, dt), q.floor, z);
+      go(damp(u, 0, 8, dt)); n.pos.y = q.floor;
       if (n.heed && !D.helped) { D.t = Math.min(D.t, D.stay - 1); return 0; }
-      if (D.t > 2.7 && !D.said) { D.said = 1; n.say(pick(DOWN), 3); if (near) { m.set('wave', true); setTimeout(() => m.set('wave', false), 1500); } }
-      if (D.t > D.stay) { D.s = 3; D.t = 0; D.x = n.pos.x; m.climbKind = 'climb'; n.heading = -Math.PI / 2; m.set('wave', false); }
+      if (D.t > 2.7 && !D.said) { D.said = 1; n.say(pick(down), 3); if (near) { m.set('wave', true); setTimeout(() => m.set('wave', false), 1500); } }
+      if (D.t > D.stay) { D.s = 3; D.t = 0; D.u = u; m.climbKind = 'climb'; n.heading = Math.atan2(dx, dz); m.set('wave', false); }
       return 0;
     }
     if (D.s === 3) {
-      const u = Math.min(1, D.t / (D.helped ? 0.75 : 1.2)); m.climbT = u;
-      n.pos.y = lerp(q.floor, q.y, ss(0.1, 0.72, u)); n.pos.x = lerp(D.x, q.x0 - 0.42, ss(0.45, 1, u));
-      if (u >= 1) { m.climbT = null; m.landDip = 0.6; m.landAmt = 0.4; D.s = 4; D.t = 0; if (!D.helped) n.say(pick(OUT), 2.8); }
+      const k = Math.min(1, D.t / (D.helped ? 0.75 : 1.2)); m.climbT = k;
+      n.pos.y = lerp(q.floor, q.y, ss(0.1, 0.72, k)); go(lerp(D.u, half + 0.42, ss(0.45, 1, k)));
+      if (k >= 1) { m.climbT = null; m.landDip = 0.6; m.landAmt = 0.4; D.s = 4; D.t = 0; if (!D.helped) n.say(pick(out), 2.8); }
       return 0;
     }
     if (D.t < 1.4 || n.heed) return 0;
-    n.trip = null; n.patrolI++; this.mgr.requestPath(n, G.world.nav.id('drainB'));
+    n.trip = null; n.patrolI++; this.mgr.requestPath(n, G.world.nav.id(q.id + 'B'));
     return 0;
+  }
+  // สแน็ป is sure that somebody is after them: always looking round, and starts when anybody comes near
+  nervous(n, dt) {
+    const p = G.player.pos, m = n.model, calm = n.talkT > 0 || !FREE.includes(n.state) && n.state !== 'drain';
+    if ((n.lookT = (n.lookT ?? 0) - dt) <= 0) { n.lookT = 0.35 + Math.random() * 1.1; const a = Math.random(); n.lookTo = a < 0.2 ? 0 : (a < 0.6 ? 1 : -1) * (0.6 + Math.random() * 0.75); }
+    m.lookYaw = damp(m.lookYaw || 0, calm ? 0 : n.lookTo, 11, dt);
+    if (n.present && !calm && !n.heed && !n.trip && G.time > (n.scareT ?? 0) && n.pos.distanceTo(p) < 4.2 && !G.player.vehicle) { n.scareT = G.time + 16; n.lookTo = 0; m.landDip = 0.8; m.landAmt = 0.35; n.say(pick(SCARE), 2.4); }
   }
   // knocked over, or the clock jumped, in the middle of it
   untrip(n) { if (!n.trip) return; n.trip = null; n.model.climbT = null; n.model.set('air', false); n.model.set('wave', false); }
 
   update(dt) {
     this.carry(dt);
-    const p = G.player, q = G.world.spots.drain;
+    const p = G.player, q = Object.values(G.world.spots.drains).find((d) => p.pos.x > d.x0 - 0.1 && p.pos.x < d.x1 + 0.1 && p.pos.z > d.z0 - 0.1 && p.pos.z < d.z1 + 0.1);
     // the player can go down there as well
     if (q && !p.vehicle && p.onGround && p.pos.y < q.y - 0.5 && p.pos.x > q.x0 - 0.1 && p.pos.x < q.x1 + 0.1 && p.pos.z > q.z0 - 0.1 && p.pos.z < q.z1 + 0.1) { if (!this.fell) { this.fell = true; G.audio.thud(); G.hud.notify('ตกท่อ! <b>กดกระโดด</b>เพื่อปีนขึ้น', '', 3.5); } } else if (p.onGround) this.fell = false;
     // the smell: three wavy lines going up, for whoever comes near

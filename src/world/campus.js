@@ -181,7 +181,7 @@ export function buildCampus(scene) {
   B.drape = true;
   const mGround = M('terrain', { map: T.grass(), color: 0xd6d6b4, tile: [6, 6], rough: 0.95, normalMap: normalOf(T.grass(), 2), normalScale: 0.6, variation: 0.32, envI: 0.6, keep: true });
   terrainSplat(mGround, T.laterite());
-  scene.add(TR.buildMesh(mGround, G.materialTier === 'low' ? 8 : 5, [{ x0: DRAIN.x0 - 0.12, x1: DRAIN.x1 + 0.12, z0: DRAIN.z0 - 0.06, z1: DRAIN.z1 + 0.06 }]));
+  scene.add(TR.buildMesh(mGround, G.materialTier === 'low' ? 8 : 5, DRAINS.map((d) => { const e = d.along === 'z'; return { x0: d.x0 - (e ? 0.06 : 0.12), x1: d.x1 + (e ? 0.06 : 0.12), z0: d.z0 - (e ? 0.12 : 0.06), z1: d.z1 + (e ? 0.12 : 0.06) }; })));
 
   const decal = (pts, mat, y = 0.02, tile = 4, edge = 3) => {
     B.setFrame(0, 0, 0, 0);
@@ -419,8 +419,8 @@ export function buildCampus(scene) {
   });
   // อาคารศรีธรรมโศก, the blue building behind the flagpole: corridors facing the
   // plaza, Thai hip-and-gable roof, light blue walls with yellow trim (user, 2018
-  // video). The ground floor is one open hall with a stage at its far end; the
-  // stairs are on the right as you face it, and the rooms run from them (user).
+  // video). The ground floor is one open hall; the stairs are on the right as you
+  // face it, with the stage next to them, and the rooms run from them (user).
   const room = (w, id, name, o = {}) => ({ w, name, type: 'class', id, own: true, ...o });
   classroomBlock(B, {
     id: 'b6', name: 'อาคารศรีธรรมโศก', ...P.srt, floors: 4, wall: 'sky', colMat: MT.skyPlain, mapColor: '#6fb0ea',
@@ -428,7 +428,7 @@ export function buildCampus(scene) {
     railMat: MT.yellowPlain, endMat: MT.yellowPlain, emblem: true, frontSign: true, corW: 2.8, roomD: 8,
     stairs: { left: true, right: false }, ownWidths: true, colW: Array(4).fill(7.95),
     rooms: [
-      [{ w: 7.95, type: 'under' }, { w: 7.95, type: 'under' }, { w: 7.95, type: 'under' }, { w: 7.95, type: 'under', stage: true }],
+      [{ w: 7.95, type: 'under', stage: true }, { w: 7.95, type: 'under' }, { w: 7.95, type: 'under' }, { w: 7.95, type: 'under' }],
       [{ w: 6.6, name: 'ห้องผู้อำนวยการ', type: 'director', id: 'director', ac: true }, { w: 9.6, name: 'ห้องพักครู', label: 'ห้องพักครู (ตึกฟ้า)', type: 'teachers', id: 'office', names: ['ครูแจง', 'ครูแต๋น', 'ครูดล', 'ครูจ๊ะ', 'ทะเบียน · เบิ้ม', 'ทะเบียน · บิ๊ก'] },
         room(7.8, 'thai1', 'ห้องภาษาไทย ครูแต๋น'), room(7.8, 'thai2', 'ห้องภาษาไทย ครูดล')],
       [room(10.6, 'thai3', 'ห้องภาษาไทย ครูจ๊ะ'), room(10.6, 'health', 'ห้องสุขศึกษา ครูปอ'), room(10.6, 'social1', 'ห้องสังคมศึกษา ครูธง')],
@@ -453,7 +453,7 @@ export function buildCampus(scene) {
   });
   // the motorcycle garage behind it: a long open shed under a white roof (user)
   shed(B, { id: 'garage', name: 'โรงรถมอเตอร์ไซค์', ...P.garage, w: 35, d: 5.4, sign: 'โรงรถมอเตอร์ไซค์' });
-  retainingWalls(B); roadDrain(B);
+  retainingWalls(B); for (const d of DRAINS) openDrain(B, d);
   // broken concrete blocks along the edge of the way up (user photo)
   for (const [x, z, r, t] of [[65.4, -22.35, 0.1, 0.25], [63.3, -22.3, -0.15, -0.35], [60.6, -22.4, 0.2, 0.2]]) {
     B.setFrame(x, 0, z, r);
@@ -785,9 +785,13 @@ function buildOutdoorNav(world, h) {
   nav.chain([rampB, rampM, rampT, rampW]);
   nav.link(rampB, 'drive-16'); nav.link(rampB, 'drive-32');
   nav.link(rampW, id(42, -28)); nav.link(rampW, id(42, -16));
-  h.drain = () => { // along the covers of the drain: up to the gap, and on behind it (not joined: only ประธานต้นอ้อ goes that way)
-    const z = (DRAIN.z0 + DRAIN.z1) / 2, E = add('drainE', 66.9, z), A = add('drainA', 64.5, z), C = add('drainB', 62.0, z);
-    nav.chain([rampB, E, A]); nav.link(C, rampM); nav.link(C, rampT);
+  h.drain = () => { // along the covers of a drain: E, A before the gap; B behind it, and C, D back round (A and B not joined: only the one who falls in goes that way)
+    for (const d of DRAINS) {
+      const mx = (d.x0 + d.x1) / 2, mz = (d.z0 + d.z1) / 2, at = (k, s, l) => add(d.id + k, mx + d.dir[0] * s + d.side[0] * l, mz + d.dir[1] * s + d.side[1] * l);
+      const E = at('E', -2.9, 0), A = at('A', -1.25, 0), C = at('B', 1.25, 0), b = at('C', 1.25, 1.9), e = at('D', -2.9, 1.9);
+      nav.chain([C, b, e, E, A]);
+      if (d === DRAIN) { nav.link(b, rampM); nav.link(b, rampT); nav.link(e, rampB); } else { nav.link(b, id(-26, -28)); nav.link(b, id(-26, -16)); nav.link(e, id(-26, -16)); }
+    }
   };
   // the walk south of the court, and the steps up from it to the plaza
   const wk = [66.8, 58, 49.8].map((x, i) => add('walk' + i, x, 9.95)), stT = add('walkTop', 45.7, 9.95);
@@ -1033,34 +1037,39 @@ function marbleTable(B, x, y, z) {
 // holds up the plaza behind them; low walls run beside the way up between the
 // two, and steps lead up from the walk south of the court.
 const LOW_ROAD = -2.15, ROAD_X = 69.7, RAMP = [44, 60];
-// The drain along the canteen's side of the way up. One cover is missing, and somebody
-// always finds the place (user; entities/skits.js). y: the road, floor: the bottom.
-const DRAIN = { x0: 62.7, x1: 63.8, z0: -27.95, z1: -27.17, y: LOW_ROAD, floor: LOW_ROAD - 0.8, run: [60.7, 66.8] }; // (run: from the first cover to the last)
-function roadDrain(B) {
-  const { x0, x1, z0, z1, floor } = DRAIN, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, [a, b] = DRAIN.run, deep = -floor + LOW_ROAD;
-  B.setFrame(mx, 0, mz, 0);
-  const g0 = B.frameGround() - LOW_ROAD, w = z1 - z0; // (0: the road itself)
-  for (const s of [-1, 1]) B.box(MT.concreteDark, 0, -g0 + (0.062 - deep) / 2, s * (w / 2 + 0.05), 3.2, deep + 0.062, 0.1, { cast: false }); // the channel's sides
-  for (const s of [-1, 1]) for (const [u0, u1] of [[a, x0 - 1.05], [x1 + 1.05, b]]) if (u1 > u0) B.box(MT.concreteDark, (u0 + u1) / 2 - mx, -g0 + 0.02, s * (w / 2 + 0.05), u1 - u0, 0.084, 0.1, { cast: false });
-  B.box(MT.concreteDark, 0, -g0 - deep - 0.03, 0, 3.2, 0.06, w, { cast: false });
-  B.box(M('drainWet', { color: 0x1d2320, rough: 0.12, keep: true }), 0, -g0 - deep + 0.004, 0, 3.2, 0.012, w - 0.16, { cast: false }); // a little water in it
-  for (const s of [-1, 1]) B.box(MT.darkGray, s * 1.58, -g0 - deep / 2, 0, 0.04, deep, w, { cast: false });
-  const cover = (x, c, rot = 0, y = 0.02, z = 0) => { B.box(MT.concrete, x - mx, -g0 + y, z, 0.96, 0.07, w - 0.02, { cast: false, rot }); if (c) for (const k of [-0.24, 0.24]) B.box(MT.darkGray, x - mx + k, -g0 + y + 0.036, z, 0.16, 0.004, 0.05, { cast: false }); };
-  for (let x = x0 - 0.5; x > a; x -= 1) cover(x, true);
-  for (let x = x1 + 0.5; x < b; x += 1) cover(x, true);
-  B.box(MT.concreteDark, a - mx - 0.05, -g0 + 0.02, 0, 0.1, 0.084, w + 0.2, { cast: false }); B.box(MT.concreteDark, b - mx + 0.05, -g0 + 0.02, 0, 0.1, 0.084, w + 0.2, { cast: false });
-  for (const [u0, u1] of [[a, x0 - 0.9], [x1 + 0.9, b]]) if (u1 > u0) B.box(MT.darkGray, (u0 + u1) / 2 - mx, -g0 + 0.004, 0, u1 - u0, 0.02, w, { cast: false }); // (the dark between the covers)
+// Drains with one cover missing, and somebody who always finds the place (user;
+// entities/skits.js): along the canteen's side of the way up, and at the edge of the yard in
+// front of อาคารศรีธรรมโศก. y: the ground, floor: the bottom, run: from the first cover to the
+// last (along x, or along z), dir: the way that somebody goes, side: where they walk round.
+const DRAIN = { id: 'drain', place: 'ในท่อข้างโรงอาหาร', x0: 62.7, x1: 63.8, z0: -27.95, z1: -27.17, y: LOW_ROAD, floor: LOW_ROAD - 0.8, run: [60.7, 66.8], dir: [-1, 0], side: [0, 1], cone: [62.95, -26.62] };
+const DRAIN2 = { id: 'drain2', place: 'ในท่อหน้าตึกฟ้า', along: 'z', x0: -34.92, x1: -34.14, z0: -21.55, z1: -20.45, y: 0, floor: -0.8, run: [-24.6, -17.4], dir: [0, -1], side: [1, 0], cone: [-33.6, -20.6] };
+const DRAINS = [DRAIN, DRAIN2];
+function openDrain(B, D) {
+  const { x0, x1, z0, z1, y, floor } = D, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, az = D.along === 'z', L = az ? z1 - z0 : x1 - x0, w = az ? x1 - x0 : z1 - z0, h = L / 2, [a, b] = D.run.map((v) => v - (az ? mz : mx)), deep = y - floor;
+  B.setFrame(mx, 0, mz, az ? -Math.PI / 2 : 0); // (here x runs along the drain)
+  const g0 = B.frameGround() - y; // (0: the road itself)
+  for (const s of [-1, 1]) B.box(MT.concreteDark, 0, -g0 + (0.062 - deep) / 2, s * (w / 2 + 0.05), L + 2.1, deep + 0.062, 0.1, { cast: false }); // the channel's sides
+  for (const s of [-1, 1]) for (const [u0, u1] of [[a, -h - 1.05], [h + 1.05, b]]) if (u1 > u0) B.box(MT.concreteDark, (u0 + u1) / 2, -g0 + 0.02, s * (w / 2 + 0.05), u1 - u0, 0.084, 0.1, { cast: false });
+  B.box(MT.concreteDark, 0, -g0 - deep - 0.03, 0, L + 2.1, 0.06, w, { cast: false });
+  B.box(M('drainWet', { color: 0x1d2320, rough: 0.12, keep: true }), 0, -g0 - deep + 0.004, 0, L + 2.1, 0.012, w - 0.16, { cast: false }); // a little water in it
+  for (const s of [-1, 1]) B.box(MT.darkGray, s * (h + 1.03), -g0 - deep / 2, 0, 0.04, deep, w, { cast: false });
+  const cover = (x) => { B.box(MT.concrete, x, -g0 + 0.02, 0, 0.96, 0.07, w - 0.02, { cast: false }); for (const k of [-0.24, 0.24]) B.box(MT.darkGray, x + k, -g0 + 0.056, 0, 0.16, 0.004, 0.05, { cast: false }); };
+  for (let x = -h - 0.5; x > a; x -= 1) cover(x);
+  for (let x = h + 0.5; x < b; x += 1) cover(x);
+  for (const [x, s] of [[a, -1], [b, 1]]) B.box(MT.concreteDark, x + s * 0.05, -g0 + 0.02, 0, 0.1, 0.084, w + 0.2, { cast: false });
+  for (const [u0, u1] of [[a, -h - 0.9], [h + 0.9, b]]) if (u1 > u0) B.box(MT.darkGray, (u0 + u1) / 2, -g0 + 0.004, 0, u1 - u0, 0.02, w, { cast: false }); // (the dark between the covers)
   // somebody put a cone there once
-  const cone = (m, y, r0, r1, h) => B.cylinder(m, 62.95 - mx, -g0 + y, -26.62 - mz, r1, r0, h, 14, { cast: true });
+  const cx = az ? D.cone[1] - mz : D.cone[0] - mx, cz = az ? mx - D.cone[0] : D.cone[1] - mz;
+  const cone = (m, q, r0, r1, hh) => B.cylinder(m, cx, -g0 + q, cz, r1, r0, hh, 14, { cast: true });
   const or = M('coneOrange', { color: 0xf26a1b, rough: 0.6, keep: true });
-  B.box(or, 62.95 - mx, -g0 + 0.065, -26.62 - mz, 0.36, 0.035, 0.36, { cast: true }); cone(or, 0.2, 0.13, 0.093, 0.24); cone(MT.white, 0.37, 0.093, 0.065, 0.1); cone(or, 0.51, 0.065, 0.028, 0.18);
-  B.collider(62.95 - mx, -g0 + 0.3, -26.62 - mz, 0.2, 0.6, 0.2, { tag: 'furn', walkable: false });
+  B.box(or, cx, -g0 + 0.065, cz, 0.36, 0.035, 0.36, { cast: true }); cone(or, 0.2, 0.13, 0.093, 0.24); cone(MT.white, 0.37, 0.093, 0.065, 0.1); cone(or, 0.51, 0.065, 0.028, 0.18);
+  B.collider(cx, -g0 + 0.3, cz, 0.2, 0.6, 0.2, { tag: 'furn', walkable: false });
   // the sides, to stand against and climb out over
   for (const s of [-1, 1]) {
-    B.collider(0, -g0 - deep / 2, s * (w / 2 + 0.4), x1 - x0 + 1.6, deep, 0.8, { tag: 'floor' });
-    B.collider(s * ((x1 - x0) / 2 + 0.4), -g0 - deep / 2, 0, 0.8, deep, w, { tag: 'floor' });
+    B.collider(0, -g0 - deep / 2, s * (w / 2 + 0.4), L + 1.6, deep, 0.8, { tag: 'floor' });
+    B.collider(s * (h + 0.4), -g0 - deep / 2, 0, 0.8, deep, w, { tag: 'floor' });
   }
-  G.physics.pits.push(DRAIN); G.world.spots.drain = DRAIN;
+  G.physics.pits.push(D); (G.world.spots.drains ||= {})[D.id] = D;
 }
 const rampY = (x) => LOW_ROAD * Math.min(1, Math.max(0, (x - RAMP[0]) / (RAMP[1] - RAMP[0])));
 function retainingWalls(B) {

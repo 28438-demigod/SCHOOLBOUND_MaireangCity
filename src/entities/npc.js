@@ -12,7 +12,7 @@ import { Skits } from './skits.js';
 
 // --------------------------------------------------------------- content --
 const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นน้ำ', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
-const NAMES_F = ['ฝ้าย', 'เมย์', 'ออม', 'แพรว', 'มายด์', 'ฟ้าใส', 'ใบเตย', 'ข้าวหอม', 'น้ำ', 'พลอย', 'แพม', 'มุก', 'มะลิ', 'ปราง', 'ขิม', 'ใบบัว', 'ญา', 'แก้ม', 'เฟิร์น', 'ไอซ์', 'น้ำฝน', 'ดาว', 'มิ้นท์', 'ส้ม', 'อิงฟ้า', 'เอิง', 'ปิ่น', 'นุ่น'];
+const NAMES_F = ['ฝ้าย', 'เมย์', 'ออม', 'แพรว', 'มายด์', 'ฟ้าใส', 'ใบเตย', 'ข้าวหอม', 'น้ำ', 'จีน', 'แพม', 'มุก', 'มะลิ', 'ปราง', 'ขิม', 'ใบบัว', 'ญา', 'หวาน', 'เฟิร์น', 'ไอซ์', 'น้ำฝน', 'ดาว', 'มิ้นท์', 'ส้ม', 'อิงฟ้า', 'เอิง', 'ปิ่น', 'นุ่น'];
 
 export const LINES = {
   student: [
@@ -51,7 +51,7 @@ const LINE = CAST.filter((o) => o.type === 'discipline' || (o.type === 'teacher'
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 const LIFE = 10; // punches, kicks and stamps somebody takes before they stay down for the day
 export const PLAYER_CLASS = 6;
-const OWN_CLASSES = [PLAYER_CLASS, 9, 10, 11]; // ม.4/1, ม.5/2, ม.6/1 and ม.6/2
+const OWN_CLASSES = [PLAYER_CLASS, 1, 2, 4, 7, 9, 10, 11]; // ม.4/1, ม.1/2, ม.2/1, ม.3/1, ม.4/2, ม.5/2, ม.6/1 and ม.6/2
 const BAND = ['kan', 'kit', 'gan', 'bat']; // the MP band
 export const PLAYER_SEAT = 7;
 
@@ -153,7 +153,7 @@ export class NPCs {
   spawnAll() {
     const R = this.R;
     const world = G.world;
-    // ---- students: 5 per class; in ม.4/1, ม.5/2, ม.6/1 and ม.6/2 only the pupils of the council's list (cast.js) (user)
+    // ---- students: 5 per class; in the classes of the council's list (OWN_CLASSES) nobody but the pupils on it (cast.js) (user)
     let mi = 0, fi = 0; dealAgain();
     let dens = 0, gyms = 0, hoopers = 0;
     const rm = (id) => world.rooms.get(id), tables = [];
@@ -261,13 +261,16 @@ export class NPCs {
   // Half the pupils come in PE clothes and half in uniform, taking turns by the day; on
   // Thursdays ม.ต้น are all scouts and guides.
   wearOf(def) { const c = G.clock; return def.wear || (c.dow === 3 && (def.cls < 6 || def.junior) ? 'scout' : (def.dressK + c.day) % 2 ? 'pe' : 'uniform'); }
-  wearing(def, k) { return { ...dressed(def.look, k), ...(k === 'scout' ? {} : def.over) }; }
+  wearing(def, k) { return { ...dressed(def.look, k), ...(k === 'scout' || k === 'run' ? {} : def.over), ...(def.holds && { arm: k === 'run' ? null : def.holds }) }; } // (holds: carried in the hand, put away for running)
   dress(n) {
-    const k = this.wearOf(n.def);
+    const k = n.def.trains && n.goalKey === 'laps' ? 'run' : this.wearOf(n.def);
     if (k === n.wears) return;
     n.wears = k; n.def.look = this.wearing(n.def, k);
     n.model.wear(n.def.look);
+    if (n.def.holds) n.model.arm = n.def.look.arm;
   }
+
+  behind(n) { const c = G.camera.matrixWorld.elements; return (n.pos.x - c[12]) * c[8] + (n.pos.z - c[14]) * c[10] > 0.5; }
 
   add(def, R) {
     const wears = def.dressK != null ? this.wearOf(def) : null;
@@ -311,7 +314,7 @@ export class NPCs {
     const pe = this.peClass(period), taken = new Set([mine, ...(who ? who.def.teach : [])]);
     if (mine) { L.cls.set(PLAYER_CLASS, mine); if (who) L.teacher.set(who.id, mine); }
     for (let ci = 0; ci < 12; ci++) {
-      if (ci === PLAYER_CLASS && mine) continue;
+      if ((ci === PLAYER_CLASS && mine) || !this.learns(ci)) continue;
       let rid = ci === pe ? 'field' : roomAt(ci);
       if (rid !== 'field' && taken.has(rid)) rid = roomAt(PLAYER_CLASS);
       if (rid !== 'field' && !room(rid)) continue;
@@ -326,11 +329,14 @@ export class NPCs {
   // ม.4/1 are always together, at the tables under the white building all day long. (But for
   // the first lesson of the player's first day, while somebody shows them round.) (user)
   stayOut(n, period) { return !!n.lounge && !(period === 1 && G.missions && G.missions.active && G.missions.active.def.id === 'first_day'); }
+  // is there anybody in this class who goes to lessons? (the two of ม.1/2 carry their tank all day)
+  learns(ci) { return (this._learns ||= CLASSES.map((_, c) => c === PLAYER_CLASS || this.list.some((n) => n.type === 'student' && n.def.cls === c && !['day', 'post', 'route', 'carry'].some((k) => n.def[k]))))[ci]; }
   peClass(period) {
     const clock = G.clock;
     if (clock.subjectRoom(period) === 'field') return PLAYER_CLASS;
-    const c = (period * 5 + clock.dow * 3) % 12;
-    return c === PLAYER_CLASS ? (c + 1) % 12 : c;
+    let c = (period * 5 + clock.dow * 3) % 12;
+    while (c === PLAYER_CLASS || !this.learns(c)) c = (c + 1) % 12;
+    return c;
   }
 
   decide(n) {
@@ -411,6 +417,7 @@ export class NPCs {
         return seatGoal(c, n.lunchSeat, 'eat');
       }
       if (id === 'after') {
+        if (n.def.trains) return this.laps(n, n.def.trains);
         if (n.stays) return n.gymWc || n.def.at || n.def.look.female ? this.hangGoal(n) : this.footballGoal(n);
         return clock.always ? this.hangGoal(n) : hideGoal('home', n.leaveNode || 'roadW'); // (always day: nobody goes home)
       }
@@ -418,7 +425,7 @@ export class NPCs {
     }
     if (t === 'athlete') {
       if (n.id === 'eggoat' ? min < 330 || min >= 1200 : min < 400 || min > 1090) return hideGoal('home', 'roadW');
-      if (n.def.jog != null) return { key: 'laps', type: 'patrol', route: n.laps || (n.laps = TRACK_ROUTE.map((_, i) => TRACK_ROUTE[(i + n.def.jog) % 12])), run: true };
+      if (n.def.jog != null) return this.laps(n, n.def.jog);
       const [x, z] = n.def.post;
       return spot('warmup', x, G.terrain.h(x, z), z, n.def.face ?? Math.atan2(22.6 - x, 42.7 - z));
     }
@@ -581,7 +588,9 @@ export class NPCs {
     return r.stands[(n.def.k || 0) % r.stands.length];
   }
 
+  laps(n, from) { return { key: 'laps', type: 'patrol', route: n.laps || (n.laps = TRACK_ROUTE.map((_, i) => TRACK_ROUTE[(i + from) % 12])), run: true }; }
   hangGoal(n, lunch = false) {
+    if (n.def.stroll) return { key: 'stroll', type: 'patrol', route: n.def.stroll }; // (walks about at breaks)
     if (n.def.dogs) { const d = G.world.spots.dogs; return { key: 'dogs', type: 'spot', x: n.hang[0], y: d.y, z: n.hang[1], h: Math.atan2(d.x - n.hang[0], d.z - n.hang[1]), pose: 'crouch' }; }
     if (n.den || n.gymWc) { const r = G.world.rooms.get('backwc'), i = n.den ? n.den - 1 : [7, 9, 10, 11][n.gymWc - 1]; return { key: 'backwc' + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
     if (n.table) { const [r, i] = n.table, q = r.seats[i]; if (!q.taken || q.taken === n) return { key: 'table' + r.id + i, type: 'seat', seat: q, node: q.node ?? r.nodes.center, pose: lunch && (n.def.at || n.lounge) ? 'eat' : n.lounge && n.def.k % 4 === 1 ? 'game' : 'sit' }; } // (game: on their phone)
@@ -758,7 +767,7 @@ export class NPCs {
       n.setPose(g.pose || null);
       return;
     }
-    if (g.type === 'patrol' && n.def.trips && g.route[n.patrolI % g.route.length] === 'drainA') { this.skits.trip(n); return; }
+    if (g.type === 'patrol' && n.def.trips && g.route[n.patrolI % g.route.length] === n.def.trips + 'A') { this.skits.trip(n); return; }
     if (g.type === 'patrol') { n.patrolI++; n.waitT = g.run ? 0 : this.R.range(1, 5); n.state = 'pause'; return; }
     if (g.type === 'wander') { n.waitT = g.run ? this.R.range(0.5, 3) : g.face != null ? this.R.range(8, 22) : this.R.range(3, 10); n.state = 'pause'; return; }
   }
@@ -931,6 +940,8 @@ export class NPCs {
         if (n.model.setFar(d2 > (n.model.lod ? near : near + 2) ** 2, this.makeT <= 0)) this.makeT = 0.08;
         if (d2 > 3600) n.model.slim();
         n.model.lookUp = damp(n.model.lookUp || 0, n.talkT > 0 || n.state === 'brawl' ? 1 : 0, 6, dt);
+        if (n.def.nervous) this.skits.nervous(n, dt);
+        if (n.def.trains && (n.goalKey === 'laps') !== (n.wears === 'run') && (d2 > 900 || this.behind(n))) this.dress(n); // changes for running, and back, where the player does not see it
         if (d2 < 90 * 90) n.model.update(dt, speed);
         n.mesh.position.copy(n.pos);
         n.mesh.rotation.y = n.heading;

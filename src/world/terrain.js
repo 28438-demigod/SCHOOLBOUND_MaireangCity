@@ -312,20 +312,20 @@ export class Terrain {
       const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
       const o = holes.find((h) => h.x0 < xs[i + 1] && h.x1 > xs[i] && h.z0 < zs[j + 1] && h.z1 > zs[j]);
       if (o) {
-        const l = Math.max(xs[i], o.x0), r = Math.min(xs[i + 1], o.x1), y = pos[a * 3 + 1];
-        for (const [u0, u1, v0, v1] of [[xs[i], l, zs[j], zs[j + 1]], [r, xs[i + 1], zs[j], zs[j + 1]], [l, r, zs[j], o.z0], [l, r, o.z1, zs[j + 1]]]) if (u1 - u0 > 1e-3 && v1 - v0 > 1e-3) more.push([u0, u1, v0, v1, y]);
+        const l = Math.max(xs[i], o.x0), r = Math.min(xs[i + 1], o.x1), y = pos[a * 3 + 1], mixAt = (x, z) => { const u = (x - xs[i]) / (xs[i + 1] - xs[i]), v = (z - zs[j]) / (zs[j + 1] - zs[j]); return (sp[a] * (1 - u) + sp[b] * u) * (1 - v) + (sp[c] * (1 - u) + sp[d] * u) * v; };
+        for (const [u0, u1, v0, v1] of [[xs[i], l, zs[j], zs[j + 1]], [r, xs[i + 1], zs[j], zs[j + 1]], [l, r, zs[j], o.z0], [l, r, o.z1, zs[j + 1]]]) if (u1 - u0 > 1e-3 && v1 - v0 > 1e-3) more.push([u0, u1, v0, v1, y, mixAt]);
         for (let k = 0; k < 6; k++) idx[q++] = a;
         continue;
       }
       idx[q++] = a; idx[q++] = c; idx[q++] = b;
       idx[q++] = b; idx[q++] = c; idx[q++] = d;
     }
-    const g = new THREE.BufferGeometry(), P = [], U = [], I = [];
-    for (const [u0, u1, v0, v1, y] of more) { const k = n + P.length / 3; for (const [x, z] of [[u0, v0], [u1, v0], [u0, v1], [u1, v1]]) { P.push(x, y, z); U.push(x / 6, -z / 6); } I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    const g = new THREE.BufferGeometry(), P = [], U = [], S = [], I = [];
+    for (const [u0, u1, v0, v1, y, mixAt] of more) { const k = n + P.length / 3; for (const [x, z] of [[u0, v0], [u1, v0], [u0, v1], [u1, v1]]) { P.push(x, y, z); U.push(x / 6, -z / 6); S.push(mixAt(x, z)); } I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     const join = (a, b) => { if (!b.length) return a; const o = new a.constructor(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
     g.setAttribute('position', new THREE.BufferAttribute(join(pos, P), 3));
     g.setAttribute('uv', new THREE.BufferAttribute(join(uv, U), 2));
-    g.setAttribute('splat', new THREE.BufferAttribute(join(sp, new Array(P.length / 3).fill(0)), 1));
+    g.setAttribute('splat', new THREE.BufferAttribute(join(sp, S), 1));
     g.setIndex(new THREE.BufferAttribute(join(idx, I), 1));
     g.computeVertexNormals();
     g.computeBoundingSphere();
