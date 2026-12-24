@@ -2,7 +2,7 @@
 // banners, speech bubbles, speedometer and the full-screen map.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { el, fmtMoney, clamp } from '../core/util.js';
+import { el, fmtMoney, clamp, drawl } from '../core/util.js';
 import { BOUNDS } from '../world/campus.js';
 import { DAYS, DAY_COLORS } from '../game/clock.js';
 import { FONT } from '../world/textures.js';
@@ -12,6 +12,8 @@ const MAP_SCALE = 2; // px per metre for the pre-rendered map
 const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -100, z1: 100 };
 const proj = new THREE.Vector3();
 
+// a slow speaker: the rest of the words are not there yet (whole letters with their vowels and tone marks)
+const slowly = (sp) => { const l = sp.text.match(/.[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]*/gu) || []; return l.slice(0, Math.ceil((sp.dur - sp.t) * 9) + 7).join(''); };
 export class HUD {
   constructor(root) {
     this.root = el('div', '', '');
@@ -86,7 +88,8 @@ export class HUD {
     this.subEl.classList.remove('hidden');
     this.subT = time;
     // whoever says it has the white bubble over their head as well, as long as the words stand below
-    const words = text.replace(/\s*<span class="skip">.*$/, ''), v = this.voice, n = who && words && G.npcs && who !== G.state.name ? G.npcs.speaker(who) : null;
+    let words = text.replace(/\s*<span class="skip">.*$/, ''), v = this.voice, n = who && words && G.npcs && who !== G.state.name ? G.npcs.speaker(who) : null;
+    if (n && n.def.slow) { const t = drawl(words); this.subEl.innerHTML = `<span class="who">${who}:</span> ` + text.replace(words, t); words = t; this.subT = time = Math.max(time, t.length * 0.13 + 1.5); }
     if (v && v.n.speech === v.speech && !(v.n === n && v.speech.text === words)) v.n.speech = null;
     if (n && !(n.speech && n.speech.text === words)) n.say(words, time);
     this.voice = n ? { n, speech: n.speech } : null;
@@ -140,7 +143,7 @@ export class HUD {
     this.starsEl.classList.toggle('flash', c.stars > 0 && !c.seen);
     this.starsEl.style.visibility = c.stars > 0 ? 'visible' : 'hidden';
     this.conductEl.textContent = `ความประพฤติ ${st.conduct}/100 · หิว ${Math.round(p.hunger)}%`;
-    const arm = G.arms.inHand(), armHtml = arm === 'fist' ? '' : `${WEAPONS[arm].icon} ${arm === 'sling' ? `<b${st.ammo ? '' : ' class="no"'}>${st.ammo}</b>` : WEAPONS[arm].name}`;
+    const arm = G.arms.inHand(), load = WEAPONS[arm].load, armHtml = arm === 'fist' ? '' : `${WEAPONS[arm].icon} ${load ? `<b${st[load] ? '' : ' class="no"'}>${st[load]}</b>` : WEAPONS[arm].name}`;
     if (armHtml !== this._arm) { this._arm = armHtml; this.armEl.innerHTML = armHtml; this.armEl.classList.toggle('hidden', !armHtml); }
     this.hpBar.firstChild.style.width = p.health + '%';
     this.hpBar.classList.toggle('low', p.health < 25);
@@ -159,8 +162,8 @@ export class HUD {
       this.promptEl.innerHTML = '<kbd>B</kbd> มองไปข้างหน้า';
       this.promptEl.classList.remove('hidden');
     } else this.promptEl.classList.add('hidden');
-    this.cross.style.display = (p.mode === 'fp' || arm === 'sling') && !p.vehicle && !G.cutCam ? '' : 'none';
-    this.cross.classList.toggle('aim', arm === 'sling');
+    this.cross.style.display = (p.mode === 'fp' || load) && !p.vehicle && !G.cutCam ? '' : 'none';
+    this.cross.classList.toggle('aim', !!load);
 
     // speedometer
     if (p.vehicle) {
@@ -186,7 +189,7 @@ export class HUD {
       if (proj.z > 1 || Math.abs(proj.x) > 1.1 || (Math.abs(proj.y) > 1.1 && n !== lead)) continue;
       let b = this.bubblePool[used];
       if (!b) { b = el('div', 'bubble'); this.bubbles.appendChild(b); this.bubblePool.push(b); }
-      const html = `<b>${n.name}</b>${n.speech.text}`, s = clamp(8 / d, 0.65, 1.1) * (n.def.loud ? 1.25 : 1), at = (proj.x * 0.5 + 0.5) * W;
+      const html = `<b>${n.name}</b>${n.def.slow ? slowly(n.speech) : n.speech.text}`, s = clamp(8 / d, 0.65, 1.1) * (n.def.loud ? 1.25 : 1), at = (proj.x * 0.5 + 0.5) * W;
       let x = at, y = (-proj.y * 0.5 + 0.5) * H, right = menu, wide = 220, top = 6;
       if (n === lead) { // all of it on the screen, and beside the list of answers, not under it
         const { left, row } = this.room;

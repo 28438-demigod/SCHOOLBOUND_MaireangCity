@@ -796,6 +796,7 @@ function buildOutdoorNav(world, h) {
   // round the ends of อาคารศรีธรรมโศก to the alley behind it
   const srtN = add('srtN', -47, -34), srtS = add('srtS', -38.4, 12.2);
   nav.link(srtN, id(-26, -28));
+  const oldS = [[-57.6, 10.6], [-68.4, 10.6], [-68.8, 1], [-68.9, -9]].map(([x, z], i) => add('oldwc' + i, x, z)); nav.chain(oldS); // round the end of the closed toilets, to the back
   // the toilet beside the gym: along its front and round both ends to the back
   const bw = (lx, lz) => localToWorld(P.backWc.x, P.backWc.z, P.backWc.rot, lx, lz);
   const wcRing = [[8.7, 4.9], [8.7, -1], [8.7, -5.2], [-8.7, -5.2], [-8.7, -1], [-8.7, 4.9], [0, 4.9]].map(([lx, lz], i) => { const [x, z] = bw(lx, lz); return add(i === 6 ? 'backwc' : 'gymwc' + i, x, z); });
@@ -805,6 +806,7 @@ function buildOutdoorNav(world, h) {
   nav.link(wcRing[6], srtN); nav.link(wcRing[0], srtN); nav.link(wcRing[5], srtN);
   const alley = [[-54.4, -30], [-53.3, -18], [-51.7, -6], [-50, 6]].map(([x, z], i) => add('alley' + i, x, z));
   nav.chain([srtN, ...alley, add('courtN', -49.2, 10.1), add('signN', -43.6, 10.6), srtS]); // (between the building and the name board of the courts)
+  nav.link(oldS[0], 'courtN');
   h.pet.forEach((q) => { const f = nav.add(q.out[0], 0, q.out[1], null, 'path'); nav.link(f, srtS); nav.link(f, q.node); });
   // the green building: a path along the top of the bank in front of its corridor
   const mb = (lx, lz) => localToWorld(P.mainBld.x, P.mainBld.z, P.mainBld.rot, lx, lz);

@@ -2,7 +2,7 @@
 // walking, seats, line-up, chasing (discipline teachers), reactions + chatter.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { clamp, damp, dampAngle, rng, angleDiff, lerp } from '../core/util.js';
+import { clamp, damp, dampAngle, rng, angleDiff, lerp, drawl } from '../core/util.js';
 import { Humanoid, dressed, npcLook, SKIN } from './humanoid.js';
 import { dealAgain, pupilLook, pupilOver } from './looks.js';
 import { WEAPONS, GUNS } from './arms.js';
@@ -120,7 +120,8 @@ class NPC {
   releaseSeat() { if (this.seat && this.seat.taken === this) this.seat.taken = null; this.seat = null; }
 
   say(text, dur = 3.2) {
-    this.speech = { text, t: dur };
+    if (this.def.slow) { text = drawl(text); dur = Math.max(dur, text.length * 0.13 + 1.5); }
+    this.speech = { text, t: dur, dur };
     this.lastSay = G.time;
   }
   shout() {
@@ -370,7 +371,11 @@ export class NPCs {
       const ci = n.def.cls;
       if (n.def.day === 'petanque') return { key: 'petanque', type: 'wander', area: 'petanque' };
       if (n.def.sells) { const q = room(n.def.day).stand; return { ...spot('stay:' + n.def.day, q.x, q.y, q.z, q.h), node: q.node }; }
+      if (n.def.pals) return { key: 'stay:' + n.def.day, type: 'seat', seat: room(n.def.day).pals[n.def.place], node: room(n.def.day).nodes.center, pose: n.def.pose };
       if (n.def.day) return { ...seatGoal(room(n.def.day), n.def.place, n.def.pose), key: 'stay:' + n.def.day };
+      if (G.vehicles && G.vehicles.isOut(n.id)) return { key: 'drive', type: 'hide', node: 'houses' };
+      if (n.def.post) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]);
+      if (n.def.route) return { key: 'patrol', type: 'patrol', route: n.def.route };
       if (n.def.band && (id === 'assembly' || id === 'after')) return this.bandSpot(n, id === 'after');
       if (id === 'after' && n.def.fan) return seatGoal(room('music'), 2);
       if (n.den) return this.hangGoal(n); // all day
@@ -1272,16 +1277,17 @@ export class NPCs {
     return true;
   }
   // A blow of the player's reaches somebody: fist, foot, stave or a shot.
-  land(player, n, kind, fx, fz) {
-    const W = WEAPONS[kind], shot = kind === 'sling';
-    const dmg = (W ? W.dmg : kind === 'kick' ? 45 : 24) * (player.sprinting && !shot ? 1.3 : 1);
+  // `k`: a part of the body that hurts more
+  land(player, n, kind, fx, fz, k = 1) {
+    const W = WEAPONS[kind], shot = kind === 'sling' || kind === 'popgun';
+    const dmg = (W ? W.dmg : kind === 'kick' ? 45 : 24) * (player.sprinting && !shot ? 1.3 : 1) * k;
     n.hp -= dmg * (n.def.boss ? 0.4 : 1) / (n.def.tough || 1); // (ซ้อน้ำ and เสี่ยหนู do not go down so easily)
     G.audio.noise(0.07, { vol: 0.32, freq: kind === 'stick' ? 620 : 380, q: 0.8 }); G.audio.tone(95, 0.09, { vol: 0.25, slide: -40 });
     G.state.stats.shoves++;
     const staff = STAFF.includes(n.type);
     const chasing = n.state === 'chase';
     this.blame(n, chasing);
-    const beaten = this.hurt(n, W ? W.life : 1);
+    const beaten = this.hurt(n, (W ? W.life : 1) * k);
     // how they take it: students and villagers fight back or run;
     // staff leave it to the discipline system (stars + chase)
     if (!staff && !chasing && !n.scripted && n.state !== 'brawl' && n.state !== 'flee') {
@@ -1292,7 +1298,7 @@ export class NPCs {
     if (n.def.squad) this.rally(n);
     if (n.def.shooter) this.sellersUp(n);
     if (beaten || n.hp <= 0 || (kind === 'kick' && n.hp < 60 && !chasing)) {
-      this.knock(n, fx, fz, kind === 'kick' || kind === 'stick' ? 3.2 : 2.2, 'fight');
+      this.knock(n, fx, fz, kind === 'kick' || kind === 'stick' || kind === 'popgun' ? 3.2 : 2.2, 'fight');
       n.hp = 100;
       if (beaten) this.finish(n);
     } else {
@@ -1321,13 +1327,14 @@ export class NPCs {
     if (n.scripted || n.out || !n.present || ['fall', 'chase', 'brawl'].includes(n.state)) return;
     n.began = true;
     this.square(n, 'brawl', soon ? 24 : 14);
+    if (n.def.shooter) this.sellersUp(n);
     if (soon) n.atkCd = soon; else n.sayRandom('angry');
   }
-  // พีคุง and ไข่ด้วง stand by each other, slingshots out
+  // พีคุง and ไข่ด้วง stand by each other, popguns out: whoever goes for one of them has both to deal with (user)
   sellersUp(victim) {
     for (const n of this.list) {
       if (!n.def.shooter || n === victim || !n.present || n.out || n.state === 'fall') continue;
-      if (n.state !== 'brawl') { this.square(n); n.say(pickOne(['เฮ้ย! ทำเพื่อนเราทำไม!', 'ยิงมันเลย!', 'หนังสติ๊กเราไม่ได้มีไว้โชว์นะ!'])); }
+      if (n.state !== 'brawl') { this.square(n); n.say(pickOne(['เฮ้ย! ทำเพื่อนเราทำไม!', 'ยิงมันเลย!', 'ฉับโผงเราไม่ได้มีไว้โชว์นะ!', 'สองกระบอกเลย เอาม้าย!'])); }
       n.fightT = 30;
     }
   }
@@ -1391,6 +1398,7 @@ export class NPCs {
     n.fallT = Math.max(n.fallT, 1.6);
     this.blame(n, !!n.downChase);
     if (n.def.squad) this.rally(n);
+    if (n.def.shooter) this.sellersUp(n);
     if (this.hurt(n)) this.finish(n);
     else if (Math.random() < 0.4) n.sayRandom(STAFF.includes(n.type) ? 'staffHit' : 'angry');
     return true;
@@ -1573,12 +1581,12 @@ export class NPCs {
     }
     return sp;
   }
-  // Slingshots: keep a few metres away, draw, aim a little off, let go. From behind
+  // Popguns: keep a few metres away, take aim, a little off, and shoot. From behind
   // something they come round to where they can see the player.
   shootStep(n, dt, dx, dz, d) {
     const p = G.player, m = n.model, eye = 1.45;
     const los = Math.abs(p.pos.y - n.pos.y) < 3 && G.physics.lineOfSight(n.pos.x, n.pos.y + eye, n.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z);
-    m.arm = 'sling';
+    m.arm = 'popgun';
     if (n.stunT > 0) { n.stunT -= dt; m.set('aim', false); n.drawT = 0; return 0; }
     if (!los || d > 20) { m.set('aim', false); n.drawT = 0; return this.navTo(n, p.pos, 4.2, dt); }
     n.path = null; n.repath = 0;
@@ -1586,10 +1594,10 @@ export class NPCs {
     m.set('aim', true); m.aimUp = Math.atan2(p.pos.y - n.pos.y, d);
     n.atkCd -= dt;
     if (n.atkCd <= 0) {
-      n.drawT = (n.drawT || 0) + dt; m.draw = clamp(n.drawT / 0.7, 0, 1);
-      if (n.drawT > 0.95) {
-        n.drawT = 0; m.draw = 0; n.atkCd = 0.9 + Math.random() * 0.9;
-        if (p.control && !G.cutCam) G.arms.fire(n, [n.pos.x + dx / d * 0.6, n.pos.y + eye, n.pos.z + dz / d * 0.6], [p.pos.x + p.vel.x * d / 30, p.pos.y + 1.15, p.pos.z + p.vel.z * d / 30], 0.05);
+      n.drawT = (n.drawT || 0) + dt;
+      if (n.drawT > 0.6) {
+        n.drawT = 0; n.atkCd = 1.2 + Math.random() * 0.9;
+        if (p.control && !G.cutCam) G.arms.fire(n, [n.pos.x + dx / d * 0.6, n.pos.y + eye, n.pos.z + dz / d * 0.6], [p.pos.x + p.vel.x * d / 46, p.pos.y + (Math.random() < 0.15 ? 0.93 : 0.7) * p.bodyTop, p.pos.z + p.vel.z * d / 46], 0.045, { speed: 46, dmg: 22, kind: 'popgun' }), m.recoil = 1;
       }
     }
     if (d > 4.5) return 0;
@@ -1639,6 +1647,7 @@ export class NPCs {
         }
         if (byPlayer) {
           hits++;
+          if (n.def.shooter) this.sellersUp(n);
           const share = Math.pow(clamp((speed * weight - 2.5) / 10.5, 0, 1.2), 1.4); // (a car: 47 km/h and over)
           this.knock(n, vx / l, vz / l, Math.min(11, speed * 0.62), 'vehicle');
           if (speed > 7) { n.fly = clamp(speed * 0.26, 2, 5.5); n.spin = (Math.random() < 0.5 ? -1 : 1) * Math.min(6, speed * 0.3); }

@@ -10,7 +10,8 @@ const R1 = 192, R0 = 84, GAP = 0.022, SLOW = 0.22;
 const ICON = {
   fist: '<path d="M14 31c0-3 2-5 5-5h1v-6c0-3 2-5 5-5 2 0 3 1 4 2 1-2 3-3 5-3s4 1 5 3c1-1 2-1 4-1 3 0 5 2 5 5v2c4 0 6 2 6 6v9c0 6-3 10-7 13v5H22v-6c-5-4-8-9-8-15z"/><path class="cut" d="M29 18v10M39 18v10M48 22v7M20 27c6-1 15 0 17 3 1 4-3 6-8 6"/>',
   stick: '<g transform="rotate(45 32 32)"><rect x="26.5" y="1" width="11" height="42" rx="2"/><rect x="28" y="44" width="8" height="18" rx="2"/><path class="cut" d="M32 5v33M27 48h10M27 52.5h10M27 57h10"/></g>',
-  sling: '<path d="M29 62V42L15 22l1-12h6l0 11 10 13 10-13 0-11h6l1 12-14 20v20z"/><path class="line" d="M19 14C20 4 44 4 45 14"/><rect x="26" y="4" width="12" height="6" rx="3"/>'
+  sling: '<path d="M29 62V42L15 22l1-12h6l0 11 10 13 10-13 0-11h6l1 12-14 20v20z"/><path class="line" d="M19 14C20 4 44 4 45 14"/><rect x="26" y="4" width="12" height="6" rx="3"/>',
+  popgun: '<g transform="rotate(45 32 32)"><rect x="25" y="-2" width="14" height="46" rx="3"/><rect x="29.5" y="44" width="5" height="13"/><rect x="25" y="57" width="14" height="7" rx="3"/><path class="cut" d="M25 5h14M25 19h14M25 35h14M32 23v8"/></g>'
 };
 const svg = (k) => ICON[k] || '';
 
@@ -35,7 +36,7 @@ export class Wheel {
     const own = G.arms.owned, l = this.slots, w = Math.PI * 2 / l.length;
     const pt = (r, a) => `${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)}`;
     this.root.innerHTML = `<svg viewBox="-200 -200 400 400">${l.map((k, i) => {
-      const a0 = (i - 0.5) * w + GAP, a1 = (i + 0.5) * w - GAP, big = w > Math.PI ? 1 : 0, m = i * w, x = Math.sin(m) * 137, y = -Math.cos(m) * 137, has = own.includes(k), n = k === 'sling' && has ? ` · ${G.state.ammo}` : '';
+      const a0 = (i - 0.5) * w + GAP, a1 = (i + 0.5) * w - GAP, big = w > Math.PI ? 1 : 0, m = i * w, x = Math.sin(m) * 137, y = -Math.cos(m) * 137, has = own.includes(k), n = WEAPONS[k].load && has ? ` · ${G.state[WEAPONS[k].load]}` : '';
       return `<g class="seg${has ? '' : ' none'}" data-k="${k}"><path class="s" d="M${pt(R1, a0)}A${R1} ${R1} 0 ${big} 1 ${pt(R1, a1)}L${pt(R0, a1)}A${R0} ${R0} 0 ${big} 0 ${pt(R0, a0)}Z"/>
         <svg class="i" x="${x - 31}" y="${y - 41}" width="62" height="62" viewBox="0 0 64 64">${svg(k)}</svg><text x="${x}" y="${y + 40}">${has ? WEAPONS[k].name + n : 'ยังไม่มี'}</text></g>`;
     }).join('')}</svg><div class="mid"><b></b><small></small></div>`;
@@ -62,7 +63,7 @@ export class Wheel {
     for (const [id, e] of this.segs) e.classList.toggle('sel', id === k);
     const has = G.arms.owned.includes(k), [b, s] = this.root.querySelectorAll('.mid > *');
     b.textContent = WEAPONS[k].name;
-    s.textContent = !has ? 'ซื้อได้ที่ห้องการงานอาชีพ 1' : k === 'sling' ? `กระสุน ${G.state.ammo} ลูก` : k === 'fist' ? 'ต่อยและเตะ' : 'แรงกว่าหมัด 2 เท่า';
+    s.textContent = !has ? 'ซื้อได้ที่ห้องการงานอาชีพ 1' : WEAPONS[k].load ? `${k === 'popgun' ? 'สองนัดจอด · ' : ''}กระสุน ${G.state[WEAPONS[k].load]} ${k === 'popgun' ? 'นัด' : 'ลูก'}` : k === 'fist' ? 'ต่อยและเตะ' : 'แรงกว่าหมัด 2 เท่า';
     if (!quiet) G.audio.tone(980, 0.03, { vol: 0.05, type: 'square' });
   }
   // which one lies in this direction from the middle

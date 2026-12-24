@@ -374,7 +374,7 @@ export class Activities {
       roomPos('music'), roomPos('library', 2, 1), roomPos('computer'), roomPos('lab', -0.6, -2.1), roomPos('director'),
       roomPos('art'), roomPos('supply'), roomPos('boxing'), roomPos('home-ec'), roomPos('coop'),
       ...[[-51, 20, 0.5], [80.8, 54.6], [76, 64, 0.5], [34, -17.5], [-36, -9, 0.5], [-15, -61.5, 1.6], // outdoors: [x, z, floor above the ground]
-        [96, 46], [49, -86], [60, 90], [301.3, 59.1, 1.4]].map(([x, z, f = 0]) => [x, G.physics.groundAt(x, z, G.terrain.h(x, z) + f + 0.2, 0.05) + 0.9, z])
+        [91, 49.5], [49, -86], [60, 90], [301.3, 59.1, 1.4]].map(([x, z, f = 0]) => [x, G.physics.groundAt(x, z, G.terrain.h(x, z) + f + 0.2, 0.05) + 0.9, z])
     ].filter(Boolean);
     const shape = new THREE.Shape();
     shape.moveTo(0, -0.22); shape.quadraticCurveTo(0.2, 0, 0, 0.26); shape.quadraticCurveTo(-0.2, 0, 0, -0.22);

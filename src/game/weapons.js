@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, fmtMoney } from '../core/util.js';
 import { WEAPONS, AMMO } from '../entities/arms.js';
+import { litMat } from '../world/builder.js';
 import { glowTex } from '../entities/vehicle.js';
 import { saveGame } from './state.js';
 
@@ -13,6 +14,7 @@ const d3 = new THREE.Vector3(), cast = new THREE.Vector3();
 export class Arms {
   constructor(scene) {
     const geo = new THREE.SphereGeometry(0.03, 10, 8), mat = new THREE.MeshStandardMaterial({ color: 0xa8623a, roughness: 0.9 });
+    this.clay = mat; this.fruit = litMat({ color: 0x6f9a34 }, { roughness: 0.6 });
     this.shots = Array.from({ length: 16 }, () => {
       const m = new THREE.Mesh(geo, mat);
       m.visible = false; m.frustumCulled = false; scene.add(m);
@@ -28,7 +30,7 @@ export class Arms {
   }
 
   // ---- what the player carries
-  get owned() { return ['fist', ...['stick', 'sling'].filter((k) => G.state.weapons.includes(k))]; }
+  get owned() { return ['fist', ...['stick', 'sling', 'popgun'].filter((k) => G.state.weapons.includes(k))]; }
   // in the hand right now: nothing while riding, sitting, in the ring or with the hands full
   inHand() {
     const p = G.player, k = G.state.arm;
@@ -41,9 +43,10 @@ export class Arms {
   }
 
   // ---- shooting. `by`: the pupil who shoots, or null for the player
-  fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7 } = {}) {
+  fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7, kind = 'sling', head = false } = {}) {
     const s = this.shots.find((q) => !q.on) || this.shots[0];
-    s.on = true; s.by = by; s.to = target; s.t = 0; s.dmg = dmg;
+    s.on = true; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head;
+    s.m.material = kind === 'popgun' ? this.fruit : this.clay; s.m.scale.setScalar(kind === 'popgun' ? 1.5 : 1);
     s.pos.set(from[0], from[1], from[2]);
     d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     const d = d3.length() || 1;
@@ -53,30 +56,39 @@ export class Arms {
     s.vel.copy(d3).multiplyScalar(speed);
     s.m.visible = true;
     const near = by ? clamp(1 - by.pos.distanceTo(G.player.pos) / 25, 0.2, 1) : 1;
+    if (kind === 'popgun') { G.audio.pop(near); this.puff(from[0] + d3.x * 0.35, from[1] + d3.y * 0.35, from[2] + d3.z * 0.35); return s; }
     G.audio.tone(320, 0.09, { vol: 0.16 * near, slide: -180 }); G.audio.noise(0.05, { vol: 0.14 * near, freq: 2400, q: 0.7 });
     return s;
   }
   // The player lets go of the pouch: at what is under the crosshair, or at somebody very
   // near it (a finger on a phone is less exact than a mouse).
-  shoot(draw) {
-    const p = G.player, cam = G.camera, k = clamp(draw, 0.3, 1);
-    G.state.ammo--;
+  // `kind` popgun: at once and hard; pointed high at somebody it goes for the head.
+  shoot(draw, kind = 'sling') {
+    const p = G.player, cam = G.camera, k = clamp(draw, 0.3, 1), big = kind === 'popgun';
+    G.state[WEAPONS[kind].load]--;
     cam.getWorldDirection(cast);
     const sx = -Math.cos(p.yaw) * -0.12, sz = Math.sin(p.yaw) * -0.12;
     const from = [p.pos.x + Math.sin(p.yaw) * 0.4 + sx, p.pos.y + (p.crouching ? 0.9 : 1.46), p.pos.z + Math.cos(p.yaw) * 0.4 + sz];
     const far = Math.max(4, G.physics.raycast(cam.position.x, cam.position.y, cam.position.z, cast.x, cast.y, cast.z, 70));
     let to = [cam.position.x + cast.x * far, cam.position.y + cast.y * far, cam.position.z + cast.z * far];
-    const cone = G.input.lastDevice === 'kbm' && !G.touch ? 0.045 : 0.13, speed = 24 + 22 * k;
+    const cone = G.input.lastDevice === 'kbm' && !G.touch ? 0.045 : 0.13, speed = big ? 52 : 24 + 22 * k;
     const target = this.near(cam.position, cast, cone), ride = target ? null : this.nearRide(cam.position, cast, cone);
-    if (target) to = this.chest(target);
+    let head = false;
+    if (target) {
+      const d = Math.hypot(target.pos.x - cam.position.x, target.pos.z - cam.position.z) / (Math.hypot(cast.x, cast.z) || 1);
+      head = big && cam.position.y + cast.y * d > this.headY(target); to = head ? this.skull(target) : this.chest(target);
+    }
     else if (ride) { // where they will be when it gets there
       const [fx, fz] = ride.forward(); let t = 0;
       for (let i = 0; i < 3; i++) { to = [ride.pos.x + fx * ride.speed * t, ride.pos.y + 1.15, ride.pos.z + fz * ride.speed * t]; t = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / speed; }
     }
-    this.fire(null, from, to, target || ride ? 0 : 0.004, { speed, target });
+    this.fire(null, from, to, target || ride ? 0 : 0.004, { speed, target, kind, head });
     G.state.stats.shots = (G.state.stats.shots || 0) + 1;
-    p.shake = Math.min(1, p.shake + 0.08);
+    p.shake = Math.min(1, p.shake + (big ? 0.22 : 0.08));
   }
+  // where the head begins, and its middle
+  headY(n) { return n.pos.y + (n.state === 'sit' ? 1.08 : n.model.H * 0.855); }
+  skull(n) { return [n.pos.x, n.pos.y + (n.state === 'sit' ? 1.2 : n.model.H * 0.93), n.pos.z]; }
   chest(n) { return [n.pos.x, n.pos.y + (n.state === 'sit' ? 0.95 : n.model.H * 0.72), n.pos.z]; }
   near(o, dir, cone) {
     let best = null, ba = cone;
@@ -156,7 +168,7 @@ export class Arms {
       if (!s.on) continue;
       s.t += dt;
       if (s.to && s.to.present && s.to.state !== 'fall') { // they were walking: the shot allows for it
-        const [x, y, z] = this.chest(s.to), v = s.vel.length();
+        const [x, y, z] = s.head ? this.skull(s.to) : this.chest(s.to), v = s.vel.length();
         d3.set(x - s.pos.x, y - s.pos.y, z - s.pos.z).normalize().multiplyScalar(v);
         s.vel.lerp(d3, 1 - Math.exp(-12 * dt)).setLength(v);
       } else s.vel.y -= FALL * dt;
@@ -183,7 +195,8 @@ export class Arms {
     const p = G.player, shot = !!s.dir; // a soldier's shot, not a pellet: a car keeps most of it out, a motorbike nothing
     if (shot && p.vehicle && !p.down && p.health > 0 && this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + 1.9, p.pos.z, 0.8) >= 0) { p.damage(s.dmg * (p.vehicle.spec.car ? 0.35 : 1), 'โดนยิง', s.by); return true; }
     if (p.vehicle || p.down || p.health <= 0 || this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + p.bodyTop + 0.03, p.pos.z, 0.32) < 0) return false;
-    if (!(G.bout && G.bout.on)) { if (shot) p.damage(s.dmg, 'โดนยิง', s.by); else p.damage(s.dmg + Math.random() * 3, 'โดนหนังสติ๊ก', s.by.state === 'chase' ? s.by : null); }
+    if (!(G.bout && G.bout.on)) { if (shot) p.damage(s.dmg, 'โดนยิง', s.by); else if (s.kind === 'popgun') { const t = this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + p.bodyTop + 0.03, p.pos.z, 0.32), head = s.pos.y + uy * t > p.pos.y + p.bodyTop * 0.86; p.damage(s.dmg * (head ? 2 : 1), head ? 'โดนฉับโผงเข้าหัว' : 'โดนฉับโผง', null); }
+      else p.damage(s.dmg + Math.random() * 3, 'โดนหนังสติ๊ก', s.by.state === 'chase' ? s.by : null); }
     return true;
   }
   atPeople(s, ux, uy, uz, len) {
@@ -193,7 +206,7 @@ export class Arms {
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
     }
-    if (best) { G.npcs.land(G.player, best, 'sling', ux / l, uz / l); return true; }
+    if (best) { const head = s.kind === 'popgun' && (s.to === best ? s.head : s.pos.y + uy * bt > this.headY(best)); if (head) { G.hud.notify('🎯 เข้าหัว! แรง ×2', 'money', 1.4); G.audio.tone(1250, 0.08, { vol: 0.14, type: 'triangle' }); } G.npcs.land(G.player, best, s.kind || 'sling', ux / l, uz / l, head ? WEAPONS.popgun.head : 1); return true; }
     const v = G.vehicles.riderAt(s.pos.x - ux * 0.5, s.pos.y - 1.1, s.pos.z - uz * 0.5, ux / l, uz / l, len + 1.4, 0); // somebody riding by
     if (v && this.along(s, ux, uy, uz, len, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0) { G.npcs.hitRider(v, ux / l, uz / l, 3); return true; }
     return false;
@@ -205,15 +218,17 @@ export class Arms {
     const buy = (k, price, run, line) => () => {
       st.money -= price; run(); G.audio.cash(); saveGame(st);
       n.talkT = 3; n.say(line); G.hud.subtitle(n.name, line, 2.6);
-      setTimeout(() => { if (!G.ui.modal && n.present && n.state !== 'brawl' && n.pos.distanceTo(G.player.pos) < 4 && k === 'ammo') this.shop(n); }, 0);
+      setTimeout(() => { if (!G.ui.modal && n.present && n.state !== 'brawl' && n.pos.distanceTo(G.player.pos) < 4 && (k === 'ammo' || k === 'shell')) this.shop(n); }, 0);
     };
     const item = (k, label, price, desc, run, line, no = false, right = null) => ({ label, price: right ? null : price, right, desc, disabled: no || st.money < price, onSelect: buy(k, price, run, line) });
     G.ui.menu({
-      title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก`, name: 'arms',
+      title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}`, name: 'arms',
       items: [
         item('stick', `${W.stick.icon} ไม้คมแฝก`, W.stick.price, 'ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า', () => { st.weapons.push('stick'); st.arm = 'stick'; }, 'เลือกได้ดี ไม้นี้เหลาเองกับมือ', own('stick'), own('stick') ? 'มีแล้ว' : null),
         item('sling', `${W.sling.icon} หนังสติ๊ก`, W.sling.price, `ยิงไกล แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
-        item('ammo', `🟤 กระสุนหนังสติ๊ก ${AMMO.pack} ลูก`, AMMO.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AMMO.max, st.ammo + AMMO.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AMMO.max)
+        item('ammo', `🟤 กระสุนหนังสติ๊ก ${AMMO.pack} ลูก`, AMMO.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AMMO.max, st.ammo + AMMO.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AMMO.max),
+        item('popgun', `${W.popgun.icon} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน สองนัดจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
+        item('shell', '🟢 ลูกฉับโผง 1 นัด', W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + 1); }, 'นัดละห้าสิบ ไม่มีลดนะ', st.shells >= W.popgun.max)
       ]
     });
   }

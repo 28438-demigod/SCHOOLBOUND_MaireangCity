@@ -159,8 +159,8 @@ export class Touch {
     if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
     this.btns.vehicle.classList.toggle('hidden', !(G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8)));
     this.btns.jump.innerHTML = p.seat ? 'ลุก' : 'กระโดด';
-    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[G.sports && G.sports.canUse(p)] || { stick: '🏏<br>ฟาด', sling: '🎯<br>ยิง' }[G.arms.inHand()] || '👊<br>ต่อย';
-    const arm = G.arms.inHand(), wl = `${WEAPONS[arm].icon}<br>${arm === 'sling' ? `<b${G.state.ammo ? '' : ' class="no"'}>${G.state.ammo}</b>` : 'อาวุธ'}`;
+    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ' }[G.sports && G.sports.canUse(p)] || { stick: '🏏<br>ฟาด', sling: '🎯<br>ยิง', popgun: '🎋<br>ยิง' }[G.arms.inHand()] || '👊<br>ต่อย';
+    const arm = G.arms.inHand(), load = WEAPONS[arm].load, wl = `${WEAPONS[arm].icon}<br>${load ? `<b${G.state[load] ? '' : ' class="no"'}>${G.state[load]}</b>` : 'อาวุธ'}`;
     this.btns.weapon.classList.toggle('hidden', G.bout.on || !!p.seat);
     if (this.btns.weapon._l !== wl) { this.btns.weapon.innerHTML = wl; this.btns.weapon._l = wl; }
     if (this.btns.action._l !== act) { this.btns.action.innerHTML = act; this.btns.action._l = act; }

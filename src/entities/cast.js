@@ -176,7 +176,7 @@ const JACKET = (c) => ({ shirt: c, shirtStyle: 'long', jacket: c, collar: null, 
 const NAVY = '#2450a8', RED = '#c22a34', YELLOW = '#e8b92a';
 const GIRL = (o) => F({ adult: false, headScale: 1.045, ...o }), GANG_G = { type: 'student', cls: 9, title: 'ม.5/2', gang: 'girls52' }, GANG_B = { type: 'student', cls: 9, title: 'ม.5/2', gang: 'boys52' };
 const G41 = { type: 'student', cls: 6, title: 'ม.4/1', gang: 'm41' }, G61 = { type: 'student', cls: 10, title: 'ม.6/1' }, G62 = { type: 'student', cls: 11, title: 'ม.6/2' };
-const G64 = { ...G62, title: 'ม.6/4' }, NAMTABLE = { gang: 'namtable', day: 'namtable' }; // (ม.6/4 has no lessons in the game: these are in the canteen all day)
+const G64 = { ...G62, title: 'ม.6/4' }, G63 = { ...G62, title: 'ม.6/3' }, NAMTABLE = { gang: 'namtable', day: 'namtable' }, YARD = { gang: 'yard' }, SHOP = { gang: 'shop', day: 'career1', pals: true }; // (ม.6/3 and ม.6/4 have no lessons in the game: these have a place of their own all day)
 const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe: 'part', look: 90 };
 export const CLASSMATES = [
   { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0' }),
@@ -241,7 +241,20 @@ export const CLASSMATES = [
     say: ['บ๊วยจอมพลังม้ายเพื่อน ซองละห้าบาทเอง', 'เปรี้ยวจี๊ด ตาสว่างยันคาบบ่าย', 'เอเย่นต์ใหญ่สุดในไม้เรียง สาขาหลังห้องน้ำ', 'ของแท้ต้องซองม่วง จำไว้', 'อยู่ตรงนี้ทั้งวัน อยากกินเมื่อไหร่ก็มา'], angry: ['อย่าทำแผงพังนะเว้ย!', 'บ๊วยหกหมดแล้ว!'] },
   // ...and the best customer, on the plank beside the stall
   { ...G64, id: 'spy', k: 19, name: 'สปาย', day: 'backwc', place: 8, pose: 'eat', look: PUPIL({ height: 1.75, build: 1.31, belly: 1.2, skin: SKIN.brown, hairStyle: 'sweep', spots: true }),
-    say: ['ซองที่เก้าแล้ววันนี้ ยังไหว', 'นะโมลดให้เราคนเดียวนะ ลูกค้ารายใหญ่', 'ค่าขนมทั้งอาทิตย์อยู่ในกระปุกนี้แหละ', 'รสนี้ต้องอมช้า ๆ อย่าเพิ่งเคี้ยว', 'ขาดเราไปคน ร้านนี้เจ๊งแน่'], angry: ['อย่ามายุ่งกับบ๊วยกู!', 'กินอยู่ดี ๆ นะเว้ย!'] }
+    say: ['ซองที่เก้าแล้ววันนี้ ยังไหว', 'นะโมลดให้เราคนเดียวนะ ลูกค้ารายใหญ่', 'ค่าขนมทั้งอาทิตย์อยู่ในกระปุกนี้แหละ', 'รสนี้ต้องอมช้า ๆ อย่าเพิ่งเคี้ยว', 'ขาดเราไปคน ร้านนี้เจ๊งแน่'], angry: ['อย่ามายุ่งกับบ๊วยกู!', 'กินอยู่ดี ๆ นะเว้ย!'] },
+  // eight of ม.6/3 and ม.6/4 (user). `post`: where they stand all day; `route`: they walk round it.
+  // ตูน and two friends by his red pickup in the deputy's yard (vehicle.js: it goes for a drive at noon and after school)
+  { ...G63, ...YARD, id: 'toonb', k: 20, name: 'ตูน', post: [95.0, 43.4, -1.9], look: PUPIL({ height: 1.74, build: 1.24, belly: 0.95, skin: SKIN.tan, hairStyle: 'short', watch: '#15161a' }), say: ['ทรงเชงต้องแบบนี้ โหลดเบา ๆ พอสวย', 'เพิ่งล้างรถมา อย่าเพิ่งเอามือลูบนะ', 'พักเที่ยงไปขับเล่นหน้าโรงเรียนกันม้าย', 'ลูกระนาดหน้าโรงเรียน ต้องไปแนวเฉียง'], angry: ['อย่ามาลงที่รถนะ!', 'เล่นแรงใช่ม้าย!'] },
+  { ...G63, ...YARD, id: 'getpak', k: 21, name: 'เก็ตปากน้ำ', post: [94.2, 45.1, 1.3], look: PUPIL({ height: 1.67, build: 0.82, skin: SKIN.brown, hairStyle: 'short' }), say: ['เก็ตปากน้ำครับ ไม่ใช่เก็ตทีเร็ก คนละเก็ต', 'ล้อชุดนี้ช่วยกันขัดทั้งเช้า', 'เที่ยงนี้ขอนั่งหน้านะตูน'] },
+  { ...G64, ...YARD, id: 'toe', k: 22, name: 'เตอร์', post: [96.0, 46.7, 2.5], look: PUPIL({ height: 1.78, build: 0.96, shoulders: 1.06, skin: SKIN.brown, hairStyle: 'curly' }), say: ['ผมหยิกธรรมชาติ ไม่ได้ดัด', 'ลมยางหน้าอ่อนไปนิดนะ', 'เปิดฝากระโปรงดูหน่อยดิ'] },
+  // เก็ตทีเร็ก: a bad foot and wrist (humanoid.js limp), and walks round the yard all day all the same
+  { ...G63, id: 'getrex', k: 23, name: 'เก็ตทีเร็ก', walk: 0.85, route: ['pz2,-28', 'flag', 'pz-26,6', 'pz2,6', 'pz30,6', 'court', 'pz30,-16', 'pz16,-16'], look: PUPIL({ height: 1.84, build: 0.84, skin: SKIN.tan, hairStyle: 'short', limp: true }), say: ['เดินรอบโรงเรียนวันละสิบรอบ ใครจะแข่งมา', 'ทีเร็กมาแล้ว หลีกทางหน่อย', 'ตัวสูงก็ดี มองเห็นคิวโรงอาหารแต่ไกล', 'ไม่รีบ เดี๋ยวก็ถึง'] },
+  // ดรีม: behind the closed toilets all day, half asleep on his feet; speaks slowly (`slow`)
+  { ...G63, id: 'dream', k: 24, name: 'ดรีม', slow: true, post: [-68.6, -5.6, -0.35], look: PUPIL({ height: 1.74, build: 1.42, belly: 1.4, skin: SKIN.tan, hairStyle: 'short', down: 0.3, hunch: 0.14, sway: true }), say: ['เพื่อน~.... วันนี้...วันไหรนะ....', 'เพื่อน~.... ลมเย็น...ดีจัง....', 'เพื่อน~.... นั่งก่อน...ไม่ต้องรีบ....', 'เพื่อน~.... รถสีดำนั่น...ของเรา....', 'เพื่อน~.... เมื่อกี้...พูดถึงไหนแล้ว....'], angry: ['เพื่อน~.... ทำไหรนิ....', 'เพื่อน~.... เจ็บนะ....'] },
+  // three who are always with พีคุง and ไข่ด้วง in the workshop room
+  { ...G64, ...SHOP, id: 'wia', k: 25, name: 'เวียร์', place: 0, look: PUPIL({ height: 1.66, skin: SKIN.tan, hairStyle: 'short' }), say: ['พีคุงลดให้เราหน่อยดิ คนกันเอง', 'นั่งนี่แหละ พัดลมตรงพอดี', 'วันนี้ขายได้กี่ชิ้นแล้ว'] },
+  { ...G64, ...SHOP, id: 'phakon', k: 26, name: 'ภากร', place: 1, pose: 'eat', look: PUPIL({ height: 1.6, build: 1.42, belly: 1.4, skin: SKIN.dark, hairStyle: 'short' }), say: ['เฝ้าร้านให้ คิดค่าแรงเป็นลูกชิ้น', 'ใครมาซื้อของ ต่อแถวตรงนี้', 'ครูมา! ...ล้อเล่น'] },
+  { ...G64, ...SHOP, id: 'mo', k: 27, name: 'โม', place: 2, pose: 'game', look: PUPIL({ height: 1.75, build: 0.82, skin: PALE, hairStyle: 'sweep', fringe: 'low' }), say: ['ตานี้อย่าเพิ่งเรียก', 'ผมบังตาก็เล่นแม่นนะ', 'ไข่ด้วง ยืมที่ชาร์จหน่อย'] }
 ].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));
 
 // A man of the village who walks up and down the road past the school with his eyes on the
@@ -252,7 +265,7 @@ export const VILLAGERS = [
     say: ['หา? ว่าไหรนะ เพลงมันดัง!', 'เพลงนี้มันส์นะน้อง', 'ลำโพงตัวนี้ชาร์จทีเดียวอยู่ได้ทั้งวัน', 'เดินฟังเพลงไปเรื่อยแหละ'], angry: ['โอ๊ย! อย่าทำพี่เลย!', 'พี่ไม่สู้ใครหรอกน้อง!', 'ระวังลำโพงพี่!'] }
 ];
 
-const SELL = ['ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้', 'ของดี ทำเองกับมือ', 'อย่าไปบอกครูนะ', 'กระสุนดินเผา ซองละ 15 ลูก'];
+const SELL = ['ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้', 'ฉับโผงยักษ์กระบอกละห้าพัน สองนัดจอด', 'ของดี ทำเองกับมือ', 'อย่าไปบอกครูนะ', 'กระสุนดินเผา ซองละ 15 ลูก'];
 export const SELLERS = [
   { id: 'peekung', type: 'seller', name: 'พีคุง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 1, shooter: true, stand: 0, look: PUPIL({ height: 1.79, build: 1.02, skin: SKIN.dark, hairStyle: 'short', headScale: 1.16, spots: true }), say: SELL },
   { id: 'khaiduang', type: 'seller', name: 'ไข่ด้วง คลองไชย', title: 'นักเรียนชาย · ขายของในห้องการงาน', dressK: 0, shooter: true, stand: 1, look: PUPIL({ height: 1.8, build: 1.04, skin: SKIN.brown, hairStyle: 'short', cap: '#1c2740' }),

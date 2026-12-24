@@ -615,7 +615,10 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
     }
     rec.teacher = seatRecord(B, cx - 1.5, y0, zf + 1.1, 0);
     shelf(B, rx0 + 1.3, y0, zBack - 0.3, Math.PI, 2, 1.8);
-    if (rec.id === 'career1') rec.sellers = armsStall(B, cx + 2.3, y0, zBack - 1.32);
+    if (rec.id === 'career1') { // the stall, and stools beside it for the friends who are always there (user)
+      rec.sellers = armsStall(B, cx + 2.3, y0, zBack - 1.32);
+      rec.pals = [[-0.05, 0.62, 1.9], [-0.95, 0.5, 2.5], [-1.85, 0.6, 2.9]].map(([dx, dz, h]) => { B.cylinder(MT.red, cx + dx, y0 + 0.21, zBack - dz, 0.17, 0.19, 0.42, 10); return seatRecord(B, cx + dx, y0, zBack - dz, h); });
+    }
     fans();
   } else if (type === 'boxing') {
     // ห้องชกมวย: a low ring with ropes, open at the corner by the door; bags along the back
@@ -709,12 +712,17 @@ function armsStall(B, x, y0, z) {
     B.box(MT.wood, sx, t + 0.02, sz - 0.07, 0.024, 0.022, 0.12);
     for (const s of [-1, 1]) { B.box(MT.wood, sx + s * 0.022, t + 0.02, sz + 0.01, 0.02, 0.02, 0.07, { rot: s * 0.6 }); B.box(MT.red, sx + s * 0.038, t + 0.02, sz + 0.06, 0.022, 0.022, 0.05); }
   }
+  for (const [dy, dz] of [[0.16, 0.27], [0.3, 0.27]]) { // two big bamboo popguns on a rack at the back
+    const lie = (mat, r, l, dx) => { const g = new THREE.CylinderGeometry(r, r, l, 14); g.rotateZ(Math.PI / 2); B.geo(mat, g, { lx: x + dx, ly: t + dy, lz: z + dz }); };
+    lie(MT.trashGreen, 0.036, 0.66, 0.1); lie(MT.wood, 0.014, 0.14, 0.5); lie(MT.woodDark, 0.034, 0.05, 0.585); for (const dx of [-0.13, 0.16, 0.34]) lie(MT.red, 0.039, 0.024, dx);
+  }
+  for (const dx of [-0.16, 0.4]) { B.box(MT.wood, x + dx, t + 0.19, z + 0.315, 0.03, 0.38, 0.02); for (const dy of [0.11, 0.25]) B.box(MT.wood, x + dx, t + dy, z + 0.27, 0.03, 0.02, 0.1); }
   for (let i = 0; i < 2; i++) { // trays of baked clay pellets
     const tx = x + 0.9, tz = z - 0.19 + i * 0.36;
     B.box(MT.steel, tx, t + 0.02, tz, 0.36, 0.025, 0.28);
     for (let k = 0; k < 20; k++) B.geo(MT.orange, new THREE.SphereGeometry(0.021, 7, 5), { lx: tx - 0.13 + (k % 5) * 0.063 + (k > 14 ? 0.03 : 0), ly: t + 0.052, lz: tz - 0.09 + Math.floor(k / 5) * 0.058 });
   }
-  B.plane(signMat(`ไม้คมแฝก ${WEAPONS.stick.price} · หนังสติ๊ก ${WEAPONS.sling.price} · กระสุน ${AMMO.price}`, { bg: '#c9a06a', fg: '#2b1a10', w: 768, h: 112, border: '' }), x, t - 0.11, z - 0.392, 1.7, 0.2, { rot: Math.PI });
+  B.plane(signMat(`ไม้คมแฝก ${WEAPONS.stick.price} · หนังสติ๊ก ${WEAPONS.sling.price} · กระสุน ${AMMO.price} · ฉับโผงยักษ์ ${WEAPONS.popgun.price}`, { bg: '#c9a06a', fg: '#2b1a10', w: 1024, h: 112, border: '' }), x, t - 0.11, z - 0.392, 2.2, 0.2, { rot: Math.PI });
   return [seatRecord(B, x - 0.55, y0, z + 0.66, Math.PI), seatRecord(B, x + 0.5, y0, z + 0.66, Math.PI)];
 }
 // ห้องศิลปะ: pictures on the back wall, two easels and pots of brushes

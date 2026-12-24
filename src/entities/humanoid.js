@@ -89,7 +89,10 @@ export class Humanoid {
     this.t = Math.random() * 10;
   }
 
-  surface(k) { return this.geo[k] || (this.geo[k] = buildBody(this.o, k === 0)); }
+  surface(k) {
+    if (!this.geo[k]) { this.geo[k] = buildBody(this.o, k === 0); if (this.o.limp) bendWrist(this.geo[k], this.J); }
+    return this.geo[k];
+  }
   // other clothes on the same body
   wear(o) {
     this.o = { ...DEFAULTS, ...o };
@@ -294,7 +297,8 @@ export class Humanoid {
     const armed = this.blend.armed * (1 - guard), aim = this.blend.aim, gun = GUNS[this.arm];
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 9);
     if (armed > 0.01) {
-      if (this.inView && this.arm === 'stick') { aR = lerp(aR, -0.9, armed); fR = lerp(fR, -0.3, armed); zR = lerp(zR, -0.2, armed); inR = lerp(inR, -0.12, armed); } // low and to the side of the first person view
+      if (this.inView && this.arm === 'popgun') { aR = lerp(aR, -0.74, armed); fR = lerp(fR, -0.95, armed); zR = lerp(zR, -0.12, armed); inR = lerp(inR, 0.12, armed); aL = lerp(aL, -1.05, armed); fL = lerp(fL, -0.5, armed); zL = lerp(zL, -0.42, armed); inL = lerp(inL, -0.1, armed); }
+      else if (this.inView && this.arm === 'stick') { aR = lerp(aR, -0.9, armed); fR = lerp(fR, -0.3, armed); zR = lerp(zR, -0.2, armed); inR = lerp(inR, -0.12, armed); } // low and to the side of the first person view
       else if (gun && gun.two) { aR = lerp(aR, -0.18, armed); fR = lerp(fR, -1.15, armed); zR = lerp(zR, -0.16, armed); inR = lerp(inR, 0.62, armed); aL = lerp(aL, -0.62, armed); fL = lerp(fL, -1.12, armed); zL = lerp(zL, 0.02, armed); inL = lerp(inL, -0.42, armed); } // across the chest
       else if (this.arm === 'sling') { aL = lerp(aL, this.inView ? -0.92 : -0.75, armed); fL = lerp(fL, this.inView ? -0.8 : -0.95, armed); zL = lerp(zL, -0.12, armed); aR = lerp(aR, -0.5, armed); fR = lerp(fR, -1.35, armed); zR = lerp(zR, 0.18, armed); }
       else if (this.arm === 'umbrella' || this.arm === 'cane') { aR = lerp(aR, -0.22, armed); fR = lerp(fR, -0.62, armed); zR = lerp(zR, -0.2, armed); inR = lerp(inR, -0.12, armed); } // low, off to the side
@@ -378,6 +382,19 @@ export class Humanoid {
       const reach = (th, kn) => (J.hip - J.knee) * Math.cos(th) + (J.knee - J.ankle) * Math.cos(th + kn);
       hipY = lerp(hipY, Math.max(reach(thL, shL), reach(thR, shR), J.hip - J.ankle - (0.03 + 0.012 * run) * H) + J.ankle + run * Math.abs(c) * 0.015 * H, step * (1 - crouch) * (this.landDip > 0.001 || this.climbT != null || this.punch ? 0.4 : 1));
     }
+    // เก็ตทีเร็ก: the right ankle and wrist stay bent, so that leg takes a short stiff step on
+    // the toes, the body goes over to the good side, and that arm is carried in front
+    let footX = 0, footZ = 0, tilt = 0;
+    if (this.o.limp) {
+      const k = (1 - fall) * (1 - Math.max(sit, ride)), w = step * k, busy = Math.max(guard, phone, wave, eat, game, aim, air, crouch, pu ? 1 : 0);
+      thR = lerp(thR, thR * 0.55 - 0.36, k); shR = lerp(shR, shR * 0.45 + 0.7, k);
+      footX = 0.5 * (1 - fall * 0.5); footZ = 0.32;
+      tilt = w * (0.055 + 0.075 * Math.max(0, -c)); spX += 0.05 * k; hipY -= 0.006 * H * w * (1 + c);
+      aR = lerp(aR, 0.12 - s * 0.1 * w, k * (1 - busy)); fR = lerp(fR, -1.35, k * (1 - busy)); zR = lerp(zR, -0.2, k * (1 - busy)); inR = lerp(inR, 0.3, k * (1 - busy));
+      b.thighR.rotation.x = thR; b.shinR.rotation.x = shR;
+      b.footR.rotation.set(clamp(-(thR + shR), -0.75, 0.75) * k + footX, -fall * 0.3 + footZ, footZ * 0.6);
+    }
+    if (this.o.sway) { const k = (1 - fall) * (1 - moving), q = this.t * 0.8; tilt += 0.045 * Math.sin(q) * k; spX += 0.05 * Math.sin(q * 0.7 + 1) * k; headX += 0.1 * Math.max(0, Math.sin(q * 0.5)) * k; } // half asleep on their feet
     if (this.o.down) headX += this.o.down * (1 - fall) * (1 - (this.lookUp || 0)) * (1 - guard * 0.7); // eyes on the ground
     if (this.o.hunch) { // a rounded back: the chest forward, the head up again, the arms hanging straight
       const k = this.o.hunch * (1 - fall) * (1 - ride);
@@ -386,7 +403,7 @@ export class Humanoid {
     b.hips.rotation.set(0, -s * (0.09 + run * 0.08) * step, c * 0.035 * step);
     b.hips.position.x = c * 0.008 * H * step;
     b.hips.position.y = hipY;
-    b.spine.rotation.set(spX, spY + s * (0.14 + run * 0.1) * step, -c * 0.045 * step);
+    b.spine.rotation.set(spX, spY + s * (0.14 + run * 0.1) * step, -c * 0.045 * step + tilt);
     b.head.rotation.set(headX, this.lookYaw || 0, 0);
     b.armL.rotation.set(aL, 0, zL);
     b.armR.rotation.set(aR, 0, zR);
@@ -402,8 +419,23 @@ export class Humanoid {
     const lap = 1 - 0.5 * Math.max(sit, ride, crouch); b.lapL.scale.set(lap, 1, lap); b.lapR.scale.set(lap, 1, lap);
     b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45, rope, this.held === 'sling' ? 1 : gun ? 0.7 * Math.max(aim, armed) : 0));
     b.fistR.rotation.set(0, 0, 2.3 * Math.max(grip, this.o.stick || (this.held && this.held !== 'phone') ? 1 : 0, aim, this.blend.phone * 0.6, eat * 0.7, game * 0.45, cut * 0.6));
+    if (this.o.limp) b.fistR.rotation.z = 0.35; // (loosely curled, always)
     b.root.rotation.set(-fall * Math.PI / 2, 0, 0);
     b.root.position.set(0, fall * 0.15, -fall * 0.2);
+  }
+}
+
+// A hand bent in at the wrist for good: turned in the surface itself, about the wrist, so it
+// stays so in every pose. (The right arm hangs at -x; the palm is towards the thigh.)
+function bendWrist(geo, J) {
+  const p = geo.attributes.position, n = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, A = BONES.indexOf('foreR'), F = BONES.indexOf('fistR'), top = J.wrist + 0.02 * (J.wrist / 0.495);
+  for (let i = 0; i < p.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) { const b = si.getComponent(i, k); if (b === A || b === F) w += sw.getComponent(i, k); }
+    if (w < 0.5 || p.getY(i) > top) continue;
+    const a = 1.2 * ss(0, 1, (top - p.getY(i)) / (0.04 * (J.wrist / 0.495))), c = Math.cos(a), s = Math.sin(a), x = p.getX(i) + J.sx, y = p.getY(i) - J.wrist;
+    p.setXY(i, x * c - y * s - J.sx, x * s + y * c + J.wrist);
+    const nx = n.getX(i), ny = n.getY(i); n.setXY(i, nx * c - ny * s, nx * s + ny * c);
   }
 }
 

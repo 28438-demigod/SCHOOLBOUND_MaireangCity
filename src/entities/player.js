@@ -195,8 +195,8 @@ export class Player {
     if (G.input.held('walk')) speed = 1.6;
     if (this.hunger <= 0) speed *= 0.85;
     if (this.atk && this.atk.busy > 0) speed *= 0.55;
-    const aiming = !!(this.aim && this.aim.on);
-    if (aiming) speed = Math.min(speed, 1.9);
+    const aiming = !!(this.aim && (this.aim.on || this.aim.pop > 0));
+    if (aiming && this.aim.on) speed = Math.min(speed, 1.9);
     if (phone) speed = Math.min(speed, 2.1);
 
     // camera-relative direction
@@ -288,9 +288,9 @@ export class Player {
     // action: kick the ball at your feet, otherwise fight (punch, punch, kick)
     if (ctrl && inp.pressed('action')) {
       inp.consume('action');
-      if (!(G.sports && G.sports.tryKick(this))) { if (G.arms.inHand() === 'sling') this.draw(); else this.attack(); }
+      if (!(G.sports && G.sports.tryKick(this))) { const k = G.arms.inHand(); if (k === 'sling') this.draw(); else if (k === 'popgun') this.pop(); else this.attack(); }
     }
-    if (ctrl && inp.pressed('weapon') && !aiming && !(this.atk && this.atk.busy > 0)) { inp.consume('weapon'); G.wheel.open(); }
+    if (ctrl && inp.pressed('weapon') && !(this.aim && this.aim.on) && !(this.atk && this.atk.busy > 0)) { inp.consume('weapon'); G.wheel.open(); }
     this.updateAim(dt, ctrl);
     this.updateAttack(dt);
     // enter vehicle
@@ -400,18 +400,29 @@ export class Player {
     A.on = true; A.t = 0;
     G.audio.noise(0.2, { vol: 0.05, freq: 700, q: 2 });
   }
+  // ฉับโผง: a press is a shot, and then the plunger has to be drawn again
+  pop() {
+    const A = this.aim || (this.aim = { on: false, t: 0, cool: 0 });
+    if (A.cool > 0) return;
+    if (!G.state.shells) { A.cool = 0.8; G.audio.back(); G.hud.notify('ลูกฉับโผงหมด นัดละ ฿50 ที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
+    A.cool = WEAPONS.popgun.dur; A.pop = 1.4;
+    if (this.mode !== 'fp') this.heading = this.yaw;
+    G.arms.shoot(1, 'popgun'); this.model.recoil = 1;
+  }
   updateAim(dt, ctrl) {
     const A = this.aim, m = this.model;
     if (!A) return;
     A.cool -= dt;
+    if (A.pop > 0) A.pop = ctrl && G.arms.inHand() === 'popgun' ? A.pop - dt : 0;
+    if (ctrl && A.cool <= 0 && G.state.shells && G.input.held('action') && G.arms.inHand() === 'popgun') this.pop();
     if (!A.on && A.cool <= 0 && ctrl && G.state.ammo && G.input.held('action') && G.arms.inHand() === 'sling' && !(this.atk && this.atk.busy > 0)) this.draw(); // (still, or again, holding the button)
     if (A.on) {
       A.t += dt;
       if (!ctrl || G.arms.inHand() !== 'sling') A.on = false;
       else if (!G.input.held('action') && A.t > 0.34) { A.on = false; A.cool = 0.3; G.arms.shoot(A.t / 0.8); }
     }
-    A.k = damp(A.k || 0, A.on ? 1 : 0, 10, dt);
-    m.set('aim', A.on); m.draw = A.on ? clamp((A.t - 0.08) / 0.72, 0, 1) : 0; m.aimUp = clamp(this.pitch, -0.9, 0.9);
+    A.k = damp(A.k || 0, A.on ? 1 : A.pop > 0 ? 0.6 : 0, 10, dt);
+    m.set('aim', A.on || A.pop > 0); m.draw = A.on ? clamp((A.t - 0.08) / 0.72, 0, 1) : 0; m.aimUp = clamp(this.pitch, -0.9, 0.9);
     G.hud.cross.classList.toggle('draw', A.on);
   }
 

@@ -107,6 +107,10 @@ export class Audio {
     this.noise(big ? 0.22 : 0.13, { vol: 0.3 * k, freq: big ? 700 : 1300, q: 0.4 }); this.noise(0.03, { vol: 0.22 * k, freq: 4200, q: 0.6 });
     this.tone(big ? 130 : 175, 0.09, { vol: 0.2 * k, type: 'triangle', slide: -110 });
   }
+  // ฉับโผง: a hollow "pong" out of bamboo
+  pop(k = 1) {
+    this.noise(0.05, { vol: 0.34 * k, freq: 1500, q: 0.5 }); this.tone(420, 0.13, { vol: 0.34 * k, type: 'triangle', slide: -290 }); this.tone(150, 0.16, { vol: 0.24 * k, slide: -70 });
+  }
   // the helicopter: chopped-up noise, and the whine of the turbine
   heliStart() {
     if (!this.ctx || this.heli) return;

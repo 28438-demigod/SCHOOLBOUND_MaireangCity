@@ -24,14 +24,17 @@ const rod = (color, z0, z1, r0, r1 = r0, x = 0, y = 0, seg = 9) => { const g = n
 export const WEAPONS = {
   fist: { name: 'มือเปล่า', icon: '👊' },
   stick: { name: 'ไม้คมแฝก', icon: '🏏', reach: 2.05, dmg: 60, life: 2, dur: 0.56, price: 150 },
-  sling: { name: 'หนังสติ๊ก', icon: '🎯', dmg: 34, life: 1, dur: 0.75, price: 150 }
+  sling: { name: 'หนังสติ๊ก', icon: '🎯', dmg: 34, life: 1, dur: 0.75, price: 150, load: 'ammo' },
+  // a home-made bamboo popgun, the size of an arm: shoots hard green fruit, two of which are enough for anybody ordinary
+  popgun: { name: 'ฉับโผงยักษ์', icon: '🎋', dmg: 60, life: 5, head: 2, dur: 0.9, price: 5000, load: 'shells', shell: 50, max: 99 }
 };
 // What the soldiers shoot with (npc.js gunStep). hit: the chance of a shot at a player who
 // stands still close by; it falls with distance, and with how fast the player moves.
 export const GUNS = {
   rifle: { dmg: 4, burst: 3, gap: 0.12, rest: [1.3, 2.1], hit: 0.5, range: [8, 15], muzzle: [0, -0.64, 0.066], two: true, run: 4.6 },
   smg: { dmg: 3, burst: 5, gap: 0.08, rest: [1.1, 1.8], hit: 0.42, range: [4, 8.5], muzzle: [0, -0.4, 0.06], two: true, run: 5.1 },
-  goldgun: { dmg: 11, burst: 1, gap: 0.2, rest: [0.8, 1.25], hit: 0.6, range: [4, 9], muzzle: [0, -0.2, 0.04], two: false, run: 4.7 }
+  goldgun: { dmg: 11, burst: 1, gap: 0.2, rest: [0.8, 1.25], hit: 0.6, range: [4, 9], muzzle: [0, -0.2, 0.04], two: false, run: 4.7 },
+  popgun: { muzzle: [0, -0.56, 0.05], two: true } // (held the same way)
 };
 export const AMMO = { pack: 15, price: 20, max: 200 };
 
@@ -46,6 +49,15 @@ const PARTS = {
   sling: () => {
     const p = [rod('#7a4f28', -0.075, 0.045, 0.013, 0.012)];
     for (const s of [1, -1]) { p.push(box('#7a4f28', s * 0.02, 0, 0.065, 0.018, 0.02, 0.055, { y: s * 0.62 }), rod('#83562d', 0.08, 0.125, 0.0095, 0.009, s * 0.037)); p.push(rod('#c8202a', 0.1, 0.114, 0.0125, 0.0125, s * 0.037)); }
+    return p;
+  },
+  // ฉับโผง: a bamboo tube with its joints and bands of red cord, and the plunger that is pushed in from behind
+  popgun: () => {
+    const y = (color, y0, y1, r0, r1 = r0, seg = 14, z = 0.045) => { const g = new THREE.CylinderGeometry(r1, r0, Math.abs(y1 - y0), seg); g.translate(0, (y0 + y1) / 2, z); return paint(g, color); };
+    const p = [y('#8fae4e', -0.56, 0.1, 0.036), y('#17130c', -0.5615, -0.55, 0.026), y('#c9a36a', 0.1, 0.24, 0.014), y('#8a5a2c', 0.22, 0.27, 0.034, 0.03), y('#7c5228', -0.02, 0.03, 0.017, 0.017, 10, 0.0)];
+    for (const v of [-0.55, -0.33, -0.1, 0.09]) p.push(y('#6d8b38', v - 0.009, v + 0.009, 0.0405));
+    for (const v of [-0.46, -0.2, -0.17, 0.03]) p.push(y('#c8202a', v - 0.012, v + 0.012, 0.0385));
+    p.push(box('#8a5a2c', 0, 0, 0.012, 0.03, 0.04, 0.06), box('#7c5228', 0, -0.3, 0.0, 0.03, 0.05, 0.03));
     return p;
   },
   baton: () => [rod('#141518', -0.09, 0.44, 0.0165, 0.0155), rod('#2a2c31', -0.1, 0.05, 0.019), rod('#3a3d44', 0.05, 0.058, 0.026)],

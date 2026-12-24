@@ -87,3 +87,5 @@ export function makeNoise(seed = 7) {
   };
   return n;
 }
+// ดรีม: everything starts with a long "เพื่อน~....", and the words come one after another (hud.js)
+export const drawl = (t) => (t.startsWith('เพื่อน~') ? t : 'เพื่อน~.... ' + t.replace(/ +/g, '...'));
