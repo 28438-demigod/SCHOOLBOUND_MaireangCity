@@ -236,8 +236,11 @@ export const CLASSMATES = [
   { ...G64, ...NAMTABLE, id: 'fang', k: 8, name: 'ฟ่าง', place: 3, pose: 'eat', over: HOODY('#1d1e22'), look: GIRL({ height: 1.6, build: 0.84, skin: SKIN.light, hairStyle: 'ear', fringe: 'full', clip: '#e58aa8', look: 117 }), say: ['พัดลมโรงอาหารเป่าตรงนี้พอดี หนาว', 'ฟ่างเฉย ๆ นะ ข้าวฟ่างอยู่ ม.6/1 โน่น', 'เสื้อตัวนี้ซักแล้ว มีสามตัวเหมือนกัน'] },
   { ...G64, ...NAMTABLE, id: 'anda', k: 9, name: 'อันดา', place: 4, pose: 'eat', look: GIRL({ height: 1.63, build: 0.76, skin: SKIN.tan, hairStyle: 'half', fringe: 'see', bow: '#5aa8d8', look: 118 }), say: ['ชาเย็นลุงเล็กแก้วที่สองแล้ว', 'ใครเอาช้อนเราไป', 'เสาร์นี้ไปทะเลกันม้าย'] },
   // sells: at a stall of their own all day (the sour plum sweets, behind the toilet beside the gym)
-  { ...G64, id: 'namo', k: 18, name: 'เอเย่นต์นะโม', day: 'backwc', sells: 'plum', look: PUPIL({ height: 1.72, build: 0.96, skin: SKIN.tan, hairStyle: 'side', watch: '#d8b24a' }),
-    say: ['บ๊วยจอมพลังม้ายเพื่อน ซองละห้าบาทเอง', 'เปรี้ยวจี๊ด ตาสว่างยันคาบบ่าย', 'เอเย่นต์ใหญ่สุดในไม้เรียง สาขาหลังห้องน้ำ', 'ของแท้ต้องซองม่วง จำไว้', 'อยู่ตรงนี้ทั้งวัน อยากกินเมื่อไหร่ก็มา'], angry: ['อย่าทำแผงพังนะเว้ย!', 'บ๊วยหกหมดแล้ว!'] }
+  { ...G64, id: 'namo', k: 18, name: 'เอเย่นต์นะโม', day: 'backwc', sells: 'plum', look: PUPIL({ height: 1.68, skin: SKIN.brown, hairStyle: 'short', watch: '#d8b24a' }),
+    say: ['บ๊วยจอมพลังม้ายเพื่อน ซองละห้าบาทเอง', 'เปรี้ยวจี๊ด ตาสว่างยันคาบบ่าย', 'เอเย่นต์ใหญ่สุดในไม้เรียง สาขาหลังห้องน้ำ', 'ของแท้ต้องซองม่วง จำไว้', 'อยู่ตรงนี้ทั้งวัน อยากกินเมื่อไหร่ก็มา'], angry: ['อย่าทำแผงพังนะเว้ย!', 'บ๊วยหกหมดแล้ว!'] },
+  // ...and the best customer, on the plank beside the stall
+  { ...G64, id: 'spy', k: 19, name: 'สปาย', day: 'backwc', place: 8, pose: 'eat', look: PUPIL({ height: 1.75, build: 1.31, belly: 1.2, skin: SKIN.brown, hairStyle: 'sweep', spots: true }),
+    say: ['ซองที่เก้าแล้ววันนี้ ยังไหว', 'นะโมลดให้เราคนเดียวนะ ลูกค้ารายใหญ่', 'ค่าขนมทั้งอาทิตย์อยู่ในกระปุกนี้แหละ', 'รสนี้ต้องอมช้า ๆ อย่าเพิ่งเคี้ยว', 'ขาดเราไปคน ร้านนี้เจ๊งแน่'], angry: ['อย่ามายุ่งกับบ๊วยกู!', 'กินอยู่ดี ๆ นะเว้ย!'] }
 ].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));
 
 // A man of the village who walks up and down the road past the school with his eyes on the

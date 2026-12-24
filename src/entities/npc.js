@@ -7,7 +7,7 @@ import { Humanoid, dressed, npcLook, SKIN } from './humanoid.js';
 import { dealAgain, pupilLook, pupilOver } from './looks.js';
 import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS } from './cast.js';
-import { BUMPED } from '../game/banter.js';
+import { BUMPED, DEALS } from '../game/banter.js';
 
 // --------------------------------------------------------------- content --
 const NAMES_M = ['บ่าวต้น', 'บ่าวเอ็ม', 'บ่าวบอส', 'แบงค์', 'ภูมิ', 'กาย', 'เจ', 'นัท', 'บิว', 'ปั้น', 'ฟิล์ม', 'ปาล์ม', 'ต้นน้ำ', 'เบส', 'ไบร์ท', 'ก้อง', 'โอ๊ต', 'อาร์ม', 'ตั้ม', 'เคน', 'พีช', 'บอล', 'เก่ง', 'ธาม', 'ทอย', 'เต้ย', 'ฟลุ๊ค', 'แชมป์', 'ภู', 'มาร์ค', 'ไผ่', 'โฟกัส', 'ซัน', 'เพชร', 'นนท์'];
@@ -574,7 +574,7 @@ export class NPCs {
 
   hangGoal(n, lunch = false) {
     if (n.def.dogs) { const d = G.world.spots.dogs; return { key: 'dogs', type: 'spot', x: n.hang[0], y: d.y, z: n.hang[1], h: Math.atan2(d.x - n.hang[0], d.z - n.hang[1]), pose: 'crouch' }; }
-    if (n.den || n.gymWc) { const r = G.world.rooms.get('backwc'), i = (n.den || n.gymWc + 8) - 1; return { key: 'backwc' + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
+    if (n.den || n.gymWc) { const r = G.world.rooms.get('backwc'), i = n.den ? n.den - 1 : [7, 9, 10, 11][n.gymWc - 1]; return { key: 'backwc' + i, type: 'seat', seat: r.seats[i], node: r.nodes.center, pose: i % 3 === 2 ? 'sit' : 'eat' }; }
     if (n.table) { const [r, i] = n.table, q = r.seats[i]; if (!q.taken || q.taken === n) return { key: 'table' + r.id + i, type: 'seat', seat: q, node: q.node ?? r.nodes.center, pose: lunch && (n.def.at || n.lounge) ? 'eat' : n.lounge && n.def.k % 4 === 1 ? 'game' : 'sit' }; } // (game: on their phone)
     let [cx, cz] = n.hang, i = n.hangI;
     if (lunch && n.def.k % 3 === 0) { const c = G.world.spots.hoops[0]; cx = c[0] + 3; cz = c[2] + 4; i = n.hoopI; }
@@ -932,6 +932,13 @@ export class NPCs {
       this.loudT = this.R.range(9, 16);
       const n = this.list.find((q) => q.def.loud && q.present && (q.state === 'sit' || q.state === 'idle') && !q.heed && q.pos.distanceTo(player.pos) < 28);
       if (n) n.sayRandom('student');
+    }
+    // the best customer orders again, and เอเย่นต์นะโม answers
+    if ((this.dealT = (this.dealT ?? 4) - dt) <= 0) {
+      const a = this.get('spy'), b = this.get('namo'), here = (n) => n && n.present && !n.heed && ['sit', 'idle'].includes(n.state) && /backwc/.test(n.goalKey) && n.pos.distanceTo(player.pos) < 14;
+      this.dealT = this.R.range(14, 24);
+      if (this.deal) { const line = this.deal; this.deal = null; if (here(b)) b.say(line, 2.6); }
+      else if (here(a) && here(b)) { const [ask, reply] = pickOne(DEALS); a.say(ask, 2.4); this.deal = reply; this.dealT = 2.5; }
     }
     // ambient chatter near the player
     this.chatterT -= dt;

@@ -270,6 +270,9 @@ function hideout(B, spec, w, d, R) {
   for (const [x, z] of [[0.2, 0.06], [0.38, -0.08]]) { B.cylinder(MT.plumPack, x, 0.8, zt + z, 0.062, 0.062, 0.15, 12); B.cylinder(MT.yellow, x, 0.89, zt + z, 0.07, 0.07, 0.03, 12); }
   B.plane(signMat('เอเย่นต์นะโม', { bg: '#8e1f4f', fg: '#ffe9a8', w: 384, h: 96 }), 0, 0.56, zt + 0.262, 0.84, 0.21);
   B.plane(signMat('บ๊วยจอมพลัง ซองละ 5 บาท', { bg: '#f6e27a', fg: '#8e1f4f', w: 512, h: 128 }), 0, 0.31, zt + 0.262, 0.9, 0.225);
+  // the best customer's jars on the plank next to it, and what is left of the day's packets
+  for (const x of [-0.84, -0.69]) { B.cylinder(MT.plumPack, x, 0.525, z2 + 0.02, 0.062, 0.062, 0.15, 12); B.cylinder(MT.yellow, x, 0.615, z2 + 0.02, 0.07, 0.07, 0.03, 12); }
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.05 + 0.085 * Math.sqrt(i); B.box(i % 5 ? MT.plumPack : MT.white, -1.62 + Math.cos(a) * r, 0.045 + (i < 6 ? 0.025 : 0), z2 + 0.5 + Math.sin(a) * r * 0.7, 0.09, 0.02, 0.13, { rot: a * 1.7 }); }
   [rec.bounds.x, , rec.bounds.z] = B.toWorld(0, 0, zm);
   rec.center = B.toWorld(0, 0, zm);
   const nav = world.nav, [nx, , nz] = B.toWorld(1.2, 0, zm), c = nav.add(nx, 0, nz, 'room:backwc', 'path');
