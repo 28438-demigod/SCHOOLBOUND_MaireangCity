@@ -24,7 +24,7 @@ export class Physics {
     const col = {
       x: b.x, z: b.z, hx: b.hx, hz: b.hz, rot: b.rot || 0, c, s,
       minY: b.minY, maxY: b.maxY, tag: b.tag || '', walkable: b.walkable !== false,
-      solid: b.solid !== false, wire: !!b.wire, stamp: 0, id: this.colliders.length
+      solid: b.solid !== false, stamp: 0, id: this.colliders.length
     };
     // world AABB
     const ex = Math.abs(c) * b.hx + Math.abs(s) * b.hz;
@@ -166,7 +166,7 @@ export class Physics {
     const list = this.query(Math.min(ox, ex), Math.min(oz, ez), Math.max(ox, ex), Math.max(oz, ez));
     let best = maxDist;
     for (const c of list) {
-      if (!c.solid || (c.wire && !wires)) continue;
+      if (!c.solid || (!wires && c.tag === 'wire')) continue;
       // transform ray to local
       const rx = ox - c.x, rz = oz - c.z;
       const lox = rx * c.c - rz * c.s, loz = rx * c.s + rz * c.c;

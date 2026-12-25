@@ -39,7 +39,6 @@ local random = R.random
       tag = if T(b.tag) then b.tag else "",
       walkable = b.walkable ~= false,
       solid = b.solid ~= false,
-      wire = not not b.wire,
       stamp = 0,
       id = len(self.colliders)
     }
@@ -251,7 +250,7 @@ local random = R.random
     local list = self:query(math.min(ox, ex), math.min(oz, ez), math.max(ox, ex), math.max(oz, ez))
     local best = maxDist
     for _, c in list do
-      if not c.solid or (c.wire and not (wires and wires ~= 0)) then
+      if not c.solid or (not (wires and wires ~= 0) and c.tag == "wire") then
         continue
       end
       local rx = ox - c.x

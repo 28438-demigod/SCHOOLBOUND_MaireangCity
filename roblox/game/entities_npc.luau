@@ -1995,8 +1995,8 @@ local random = R.random
       if T(n.side) then
         sp = 1.3
         local x = ux
-        ux = uz * R.num(n.side)
-        uz = -x * R.num(n.side)
+        ux = uz * n.side
+        uz = -x * n.side
       end
     end
     if (n.burst or nan) > 0 then

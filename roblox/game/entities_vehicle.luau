@@ -70,7 +70,7 @@ local random = R.random
         local k = 0.9 + 0.1 * (g.attributes.normal:getY(i) * 0.5 + 0.5)
         col[i * 3 + 1] = c.r * k
         col[i * 3 + 2] = c.g * k
-        col[i * 3 + 3] = R.num(c.b) * k
+        col[i * 3 + 3] = c.b * k
       end
     end
     g:setAttribute("color", THREE.BufferAttribute.new(col, 3))
@@ -484,7 +484,7 @@ local random = R.random
     if T(spec.car) then
       local k_ = ss(nil, 0.3, 0.74, u)
       return {
-        x = lerp(nil, R.num(side) * tx, sx, k_),
+        x = lerp(nil, side * tx, sx, k_),
         y = lerp(nil, 0, ry, ss(nil, 0.34, 0.8, u)),
         z = lerp(nil, tz, sz, k_),
         h = lerp(nil, -side * math.pi / 2, 0, ss(nil, 0.36, 0.86, u)),
@@ -493,7 +493,7 @@ local random = R.random
     end
     local k = ss(nil, 0.3, 0.8, u)
     return {
-      x = lerp(nil, R.num(side) * tx, sx, k),
+      x = lerp(nil, side * tx, sx, k),
       y = lerp(nil, 0, ry, ss(nil, 0.4, 0.88, u)) + 0.09 * math.sin(math.pi * ss(nil, 0.25, 0.85, u)),
       z = lerp(nil, tz, sz, k),
       h = -side * 0.45 * (1 - ss(nil, 0, 0.42, u)),
@@ -1098,9 +1098,9 @@ local random = R.random
     local _t15 = (k or nan) > 0.01
     hole.visible = _t15
     g.visible = _t15
-    g.position:set(R.num(side) * D.x, D.y, D.z)
+    g.position:set(side * D.x, D.y, D.z)
     g.rotation.y = -side * (k or nan) * 1.15
-    hole.position:set(R.num(side) * (D.x + 0.008), D.y + D.h / 2, D.z - D.w / 2)
+    hole.position:set(side * (D.x + 0.008), D.y + D.h / 2, D.z - D.w / 2)
   end
   Vehicle.forward = function(self) return math.sin(self.heading), math.cos(self.heading) end
   E.Vehicle = Vehicle
@@ -1490,14 +1490,14 @@ local random = R.random
     for _, _t20 in { { 0.15, 0 }, { 0.15, 0.55 }, { 0.15, -0.55 }, { 0.4, 0 } } do
       local out, along = _t20[1], _t20[2]
       for _, side in { pref, -pref } do
-        local x, z = v:toWorld(R.num(side) * (v.spec.stand[1] + out), v.spec.stand[2] + along)
+        local x, z = v:toWorld(side * (v.spec.stand[1] + out), v.spec.stand[2] + along)
         local g = G.physics:groundAt(x, z, y + 0.6)
         if math.abs(g - y) < 0.7 and (G.physics:free(x, g + 0.35, z, 0.28, 1.35) or 0) ~= 0 and not inCar(nil, x, z) and G.physics:lineOfSight(v.pos.x, y + 1, v.pos.z, x, y + 1, z) then
           return { side = side, at = { x, z } }
         end
       end
     end
-    return { side = pref, at = { v:toWorld(R.num(pref) * (if T(v.spec.car) then 1.5 else 0.8), 0) } }
+    return { side = pref, at = { v:toWorld(pref * (if T(v.spec.car) then 1.5 else 0.8), 0) } }
   end
   Vehicles.exit = function(self, player, quick)
     if quick == nil then
@@ -1557,7 +1557,7 @@ local random = R.random
     local u = math.max(0, 1 - m.t / m.dur)
     local q = mountAt(nil, v.spec, M_.H, u, m.side)
     local k = 1 - ss(nil, 0.1, 0.8, u)
-    local sx, sz = v:toWorld(R.num(m.side) * v.spec.stand[1], v.spec.stand[2])
+    local sx, sz = v:toWorld(m.side * v.spec.stand[1], v.spec.stand[2])
     M_.mount = { u = u, side = m.side, car = not not T(v.spec.car) }
     local t = ss(nil, 0.35, 0.95, u)
     local at = place(nil, v, q.x, q.y, q.z, mesh.position, t)
@@ -2356,7 +2356,7 @@ local random = R.random
     local u = if T(g.off) then 1 - k else k
     local q = mountAt(nil, v.spec, M_.H, u, g.side)
     if T(g.at) then
-      local sx, sz = v:toWorld(R.num(g.side) * v.spec.stand[1], v.spec.stand[2])
+      local sx, sz = v:toWorld(g.side * v.spec.stand[1], v.spec.stand[2])
       local dx = R.index(g.at, 0) - sx
       local dz = R.index(g.at, 1) - sz
       local c = math.cos(v.heading)

@@ -555,7 +555,7 @@ export function fenceRun(B, x0, z0, x1, z1, y = 0, kind = 'wire') {
       if (!i) continue;
       const p = at(i - 1), q = at(i), low = Math.min(p[1], q[1]), high = Math.max(p[1], q[1]);
       for (const [h, d] of [[1.75, 0.04], [1.1, 0.03], [0.45, 0.03]]) B.beamWorld(MT.metal, [p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], d);
-      G.physics.add({ x: (p[0] + q[0]) / 2, z: (p[2] + q[2]) / 2, hx: len / n / 2, hz: 0.1, rot: B.frame.rot + rot, minY: low - 0.1, maxY: high + 1.9, walkable: false, wire: true });
+      G.physics.add({ x: (p[0] + q[0]) / 2, z: (p[2] + q[2]) / 2, hx: len / n / 2, hz: 0.1, rot: B.frame.rot + rot, minY: low - 0.1, maxY: high + 1.9, walkable: false, tag: 'wire' });
     }
   }
 }

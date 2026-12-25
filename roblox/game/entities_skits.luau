@@ -600,7 +600,7 @@ local random = R.random
     if D.s == 1 then
       go(nil, math.min(0, u + 1.3 * (dt or nan)), v)
       D.v -= 13 * (dt or nan)
-      n.pos.y += R.num(D.v) * (dt or nan)
+      n.pos.y += D.v * (dt or nan)
       if n.pos.y <= (q.floor or nan) then
         n.pos.y = q.floor
         D.s = 2

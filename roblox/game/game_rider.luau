@@ -55,7 +55,7 @@ local random = R.random
       q[2] = c.z
     end
     self.aim = { x = p.x, z = p.z }
-    v.route = { by = self, way = way, i = math.min(1, len(way.pts) - 1), t = 0, still = 0, held = if T(old) then old.held else 0 }
+    v.route = R.nul({ by = self, way = way, i = math.min(1, len(way.pts) - 1), t = 0, still = 0, held = if T(old) then old.held else 0, heldAt = if T(old) then old.heldAt else nil }, "heldAt")
     v.parked = false
     return true
   end
@@ -102,8 +102,12 @@ local random = R.random
         if o == v or o.driver == G.player or math.abs(rx) > 26 or math.abs(rz) > 26 then
           continue
         end
+        local w0 = want
         if math.abs(rx) < 14 and math.abs(rz) < 14 then
           block(nil, o.pos.x, o.pos.z, if T(o.spec.car) then 1.7 else 0.9, S_.len + o.spec.len + 1.1)
+        end
+        if want < w0 and want < 0.6 then
+          r.jam = G.time
         end
         if math.abs(o.speed) < 2 or rx * fx + rz * fz < 0 then
           continue
@@ -152,13 +156,16 @@ local random = R.random
     if (r.still or nan) > 1.1 then
       r.still = 0
       G.audio:horn("bike", v.pos)
-      local _t2 = r.held
-      r.held = _t2 + 1
-      if math.fmod(_t2, 2) ~= 0 then
+      if r.jam == G.time or math.fmod(r.held, 2) ~= 0 then
         r.push = G.time + 3
       else
         r.back = G.time + 1.2
       end
+      r.held += 1
+      r.heldAt = v.pos:clone()
+    elseif T(r.heldAt) and flat(nil, v.pos, r.heldAt) > 10 then
+      r.held = 0
+      r.heldAt = nil
     end
     local near = self.at == "ride" and (pd or nan) < 4.6 and math.abs(p.y - v.pos.y) < 1 and G.physics:lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z)
     if left < 0.9 or near or (r.held or nan) > 5 or (T(r.held) and left < 9 and self.at == "ride") then
@@ -166,8 +173,8 @@ local random = R.random
       return
     end
     G.audio:engineStart(v.id, "bike")
-    local _t3 = G.audio:from(v.pos, 5, 65)
-    local loud, side = _t3[1], _t3[2]
+    local _t2 = G.audio:from(v.pos, 5, 65)
+    local loud, side = _t2[1], _t2[2]
     G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) + 0.1, loud * 0.8, side)
   end
   Rider.park = function(self, dt)
@@ -190,9 +197,9 @@ local random = R.random
   end
   Rider.down = function(self)
     local v = self.v
-    local _t4 = G.vehicles:beside(v, 1)
-    self.stand = _t4
-    local b = _t4
+    local _t3 = G.vehicles:beside(v, 1)
+    self.stand = _t3
+    local b = _t3
     v.speed = 0
     v.getOn = R.merge(b, { t = 0, off = true })
   end

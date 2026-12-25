@@ -24,7 +24,7 @@ export class Rider {
     const way = lay(path.map(centre)), p = this.who(), P = G.physics, old = v.route;
     for (const q of way.pts) { const c = { x: q[0], z: q[1] }, y = P.groundAt(c.x, c.z, G.terrain.h(c.x, c.z) + 0.5); P.resolveCircle(c, 0.85, y + 0.42, y + 2.2, 3); q[0] = c.x; q[1] = c.z; } // (the rounded corners not too near a wall)
     this.aim = { x: p.x, z: p.z };
-    v.route = { by: this, way, i: Math.min(1, way.pts.length - 1), t: 0, still: 0, held: old ? old.held : 0 };
+    v.route = { by: this, way, i: Math.min(1, way.pts.length - 1), t: 0, still: 0, held: old ? old.held : 0, heldAt: old ? old.heldAt : null };
     v.parked = false;
     return true;
   }
@@ -45,7 +45,9 @@ export class Rider {
     if (!(r.push > G.time)) for (const o of G.vehicles.list) {
       const rx = o.pos.x - v.pos.x, rz = o.pos.z - v.pos.z;
       if (o === v || o.driver === G.player || Math.abs(rx) > 26 || Math.abs(rz) > 26) continue;
+      const w0 = want;
       if (Math.abs(rx) < 14 && Math.abs(rz) < 14) block(o.pos.x, o.pos.z, o.spec.car ? 1.7 : 0.9, S.len + o.spec.len + 1.1);
+      if (want < w0 && want < 0.6) r.jam = G.time;
       if (Math.abs(o.speed) < 2 || rx * fx + rz * fz < 0) continue;
       const [ox, oz] = G.vehicles.velOf(o), wx = ox - fx * v.speed, wz = oz - fz * v.speed, t = clamp(-(rx * wx + rz * wz) / (wx * wx + wz * wz + 0.01), 0, 2.2); // looks both ways before crossing
       if (t > 0 && Math.hypot(rx + wx * t, rz + wz * t) < 2.6) want = Math.min(want, 0.6);
@@ -61,10 +63,11 @@ export class Rider {
     if (v.route !== r) return; // (knocked over)
     G.npcs.hitAt(v.pos.x + fx * S.len, v.pos.z + fz * S.len, S.r + 0.2, fx * v.speed, fz * v.speed, Math.min(4.4, Math.abs(v.speed)), true, 1, v.pos.y); // people step out of the way
     r.still = Math.hypot(v.pos.x - x0, v.pos.z - z0) < 0.7 * dt ? r.still + dt : Math.max(0, r.still - dt);
-    if (r.still > 1.1) { // held up: backs away a little, and the next time squeezes past what is in the way
+    if (r.still > 1.1) { // held up: squeezes past somebody's vehicle; backs away a little from anything else, and squeezes past the next time
       r.still = 0; G.audio.horn('bike', v.pos);
-      if (r.held++ % 2) r.push = G.time + 3; else r.back = G.time + 1.2;
-    }
+      if (r.jam === G.time || r.held % 2) r.push = G.time + 3; else r.back = G.time + 1.2;
+      r.held++; r.heldAt = v.pos.clone();
+    } else if (r.heldAt && flat(v.pos, r.heldAt) > 10) { r.held = 0; r.heldAt = null; } // (past it: a few meetings on the way are no reason to give up)
     const near = this.at === 'ride' && pd < 4.6 && Math.abs(p.y - v.pos.y) < 1 && G.physics.lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z);
     if (left < 0.9 || near || r.held > 5 || (r.held && left < 9 && this.at === 'ride')) { this.halt(v); return; }
     G.audio.engineStart(v.id, 'bike'); const [loud, side] = G.audio.from(v.pos, 5, 65); G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) + 0.1, loud * 0.8, side);
