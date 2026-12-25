@@ -22,7 +22,7 @@ local function page()
   line("ความลื่น", `<b>{floor((m.fps or 0) + 0.5)}</b> ภาพ/วินาที (ต่ำสุด {floor((m.low or 0) + 0.5)}) · คิด {string.format("%.1f", m.game or 0)} ms · หน้าจอ {string.format("%.1f", m.draw or 0)} ms · ระดับภาพ {v or "-"}`)
   line("ชิ้นส่วน", `โรงเรียน {c.still or "-"} · คน/รถ {c.things or "-"} · ขยับ {c.moved or "-"} · คนใกล้ ๆ {c.near or "-"}`)
   local S = M["lib/sounds"] local gone, names = 0, {} for id in S.lost do gone += 1 if gone <= 4 then table.insert(names, (string.gsub(id, "^.*/", ""))) end end
-  line("เสียง", (if S.file then `ไฟล์เสียงของเกม {esc((string.gsub(S.file, "%D", "")))}` else "เสียงสำรองของ Roblox (ยังไม่ได้ใส่ไฟล์เสียงของเกม)") .. (if gone > 0 then ` · เครื่องนี้ไม่มี {gone}: {esc(table.concat(names, ", "))}` else ""))
+  line("เสียง", (if S.file then `ไฟล์เสียงของเกม {esc((string.gsub(S.file, "%D", "")))}{if S.long and (S.short or 0) > 0 then ` (ไฟล์รุ่นก่อน ขาดเสียงใหม่ {S.short} เสียง อัปไฟล์ใหม่แทนได้)` else ""}` else "เสียงสำรองของ Roblox (ยังไม่ได้ใส่ไฟล์เสียงของเกม)") .. (if gone > 0 then ` · เครื่องนี้ไม่มี {gone}: {esc(table.concat(names, ", "))}` else ""))
   local t = {} for i, q in M["lib/input"].taps do if i > 5 then break end table.insert(t, `({floor(q[1])},{floor(q[2])}) {esc(q[3])}`) end
   line("แตะล่าสุด", if #t > 0 then table.concat(t, " · ") else "-")
   local said = P.said or {} line("ข้อผิดพลาด", if #said == 0 then "ไม่มี" else `{#said} อย่าง`)

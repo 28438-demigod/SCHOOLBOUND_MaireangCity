@@ -119,6 +119,7 @@ end
 function E.tick(dt)
   local self = G.audio if not self or not self.ctx then return end
   local t = W.now() / 1000
+  if S.file and not S.long then for _, q in self.pool do if q.s.SoundId == S.file and q.s.IsLoaded and (q.s.TimeLength or 0) > 1 then if S.ends(q.s.TimeLength) > 0 then E.again() end break end end end -- (the file is there now: how long is it?)
   for _, q in self.pool do
     if q.busy then
       if q.waits then if t >= q.at then q.waits = false q.s.TimePosition = q.from q.s:Play() end
@@ -2955,7 +2956,7 @@ local function page()
   line("ความลื่น", `<b>{floor((m.fps or 0) + 0.5)}</b> ภาพ/วินาที (ต่ำสุด {floor((m.low or 0) + 0.5)}) · คิด {string.format("%.1f", m.game or 0)} ms · หน้าจอ {string.format("%.1f", m.draw or 0)} ms · ระดับภาพ {v or "-"}`)
   line("ชิ้นส่วน", `โรงเรียน {c.still or "-"} · คน/รถ {c.things or "-"} · ขยับ {c.moved or "-"} · คนใกล้ ๆ {c.near or "-"}`)
   local S = M["lib/sounds"] local gone, names = 0, {} for id in S.lost do gone += 1 if gone <= 4 then table.insert(names, (string.gsub(id, "^.*/", ""))) end end
-  line("เสียง", (if S.file then `ไฟล์เสียงของเกม {esc((string.gsub(S.file, "%D", "")))}` else "เสียงสำรองของ Roblox (ยังไม่ได้ใส่ไฟล์เสียงของเกม)") .. (if gone > 0 then ` · เครื่องนี้ไม่มี {gone}: {esc(table.concat(names, ", "))}` else ""))
+  line("เสียง", (if S.file then `ไฟล์เสียงของเกม {esc((string.gsub(S.file, "%D", "")))}{if S.long and (S.short or 0) > 0 then ` (ไฟล์รุ่นก่อน ขาดเสียงใหม่ {S.short} เสียง อัปไฟล์ใหม่แทนได้)` else ""}` else "เสียงสำรองของ Roblox (ยังไม่ได้ใส่ไฟล์เสียงของเกม)") .. (if gone > 0 then ` · เครื่องนี้ไม่มี {gone}: {esc(table.concat(names, ", "))}` else ""))
   local t = {} for i, q in M["lib/input"].taps do if i > 5 then break end table.insert(t, `({floor(q[1])},{floor(q[2])}) {esc(q[3])}`) end
   line("แตะล่าสุด", if #t > 0 then table.concat(t, " · ") else "-")
   local said = P.said or {} line("ข้อผิดพลาด", if #said == 0 then "ไม่มี" else `{#said} อย่าง`)
@@ -3686,45 +3687,45 @@ M["lib/sheet"].at = {
   bike_hi = { 91.136, 1.353, true },
   bike_top = { 93.159, 1.266, true },
   moped = { 95.095, 1.726, true },
-  crystal_idle = { 97.491, 2.783, true },
-  crystal_lo = { 100.943, 2.087, true },
-  crystal_mid = { 103.7, 1.951, true },
-  crystal_hi = { 106.321, 1.91, true },
-  crystal_off = { 108.902, 2.065, true },
-  crystal_start = { 111.516, 2.089 },
-  car_idle = { 114.126, 1.142, true },
-  car_run = { 115.938, 1.452, true },
-  diesel_idle = { 118.059, 1.241, true, 1.04 },
-  diesel_start = { 119.85, 1.394 },
-  heli = { 121.764, 2.6, true },
-  splash = { 124.914, 0.573, false, 1.048 },
-  drink = { 125.887, 1.392 },
-  eat = { 127.679, 1.072, false, 1.155 },
-  zip = { 129.151, 1.136 },
-  scissors = { 130.688, 1.14 },
-  page = { 132.227, 0.904, false, 1.048 },
-  cheer1 = { 133.531, 3.149 },
-  cheer2 = { 137.08, 3.003 },
-  clap = { 140.483, 3.142 },
-  bark1 = { 144.026, 0.307 },
-  bark2 = { 144.732, 0.52 },
-  cock = { 145.652, 1.497 },
-  frog = { 147.549, 0.774 },
-  bird1 = { 148.723, 1.475 },
-  bird2 = { 150.598, 2.043 },
-  bird3 = { 153.042, 2.023 },
-  bird4 = { 155.465, 2.409 },
-  cicada = { 158.274, 6.314 },
-  thunder1 = { 164.988, 6.259 },
-  thunder2 = { 171.647, 2.163 },
-  thunder3 = { 174.21, 5.224, false, 1.047 },
-  day = { 179.954, 13, true },
-  night = { 193.624, 4.7, true },
-  wind = { 198.994, 4.7, true },
-  rain = { 204.364, 4.7, true, 1.338 },
-  roof = { 209.734, 4.7, true },
-  cafe = { 215.104, 11, true },
-  kids = { 226.774, 12, true }
+  car_idle = { 97.491, 1.142, true },
+  car_run = { 99.303, 1.452, true },
+  diesel_idle = { 101.424, 1.241, true, 1.04 },
+  diesel_start = { 103.215, 1.394 },
+  heli = { 105.129, 2.6, true },
+  splash = { 108.279, 0.573, false, 1.048 },
+  drink = { 109.252, 1.392 },
+  eat = { 111.044, 1.072, false, 1.155 },
+  zip = { 112.517, 1.136 },
+  scissors = { 114.053, 1.14 },
+  page = { 115.592, 0.904, false, 1.048 },
+  cheer1 = { 116.896, 3.149 },
+  cheer2 = { 120.445, 3.003 },
+  clap = { 123.848, 3.142 },
+  bark1 = { 127.391, 0.307 },
+  bark2 = { 128.097, 0.52 },
+  cock = { 129.017, 1.497 },
+  frog = { 130.914, 0.774 },
+  bird1 = { 132.088, 1.475 },
+  bird2 = { 133.963, 2.043 },
+  bird3 = { 136.407, 2.023 },
+  bird4 = { 138.83, 2.409 },
+  cicada = { 141.64, 6.314 },
+  thunder1 = { 148.353, 6.259 },
+  thunder2 = { 155.012, 2.163 },
+  thunder3 = { 157.575, 5.224, false, 1.047 },
+  day = { 163.319, 13, true },
+  night = { 176.989, 4.7, true },
+  wind = { 182.359, 4.7, true },
+  rain = { 187.729, 4.7, true, 1.338 },
+  roof = { 193.099, 4.7, true },
+  cafe = { 198.469, 11, true },
+  kids = { 210.139, 12, true },
+  crystal_idle = { 222.809, 2.783, true },
+  crystal_lo = { 226.262, 2.087, true },
+  crystal_mid = { 229.019, 1.951, true },
+  crystal_hi = { 231.64, 1.91, true },
+  crystal_off = { 234.221, 2.065, true },
+  crystal_start = { 236.835, 2.089 }
 }
 end
 ]]></ProtectedString></Properties></Item>
@@ -4051,6 +4052,8 @@ local E = M["lib/sounds"]
 local BANK, SHEET = M["core/sounds"].default, M["lib/sheet"].at
 E.default = BANK E.OWN = OWN
 E.file = nil -- the number of the one file ("rbxassetid://…")
+E.long = nil -- how long that file is, once that is known: one from an earlier version ends before the newest recordings
+local function has(cut) return cut ~= nil and (E.long == nil or cut[1] + cut[2] < E.long + 0.3) end
 local lost = {} -- sounds of Roblox's that this device does not have
 local function s(file, speed, vol, len) return { id = "rbxasset://sounds/" .. file, speed = speed or 1, vol = vol or 1, len = len } end
 -- What every Roblox player has, because Roblox's own figure walks, jumps and lands with it:
@@ -4077,6 +4080,7 @@ local WITH_ROBLOX = {
 }
 -- played with notes when there is no recording (the web game does the same): chimes, horns, the siren
 E.NOTES = { bell = true, gong = true, horn_bike = true, horn_car = true, bicycle = true, siren = true }
+local KIN = { crystal_idle = "bike_idle", crystal_lo = "bike_lo", crystal_mid = "bike_mid", crystal_hi = "bike_hi", crystal_start = "bike_start" } -- (what stands in for a recording that an older file does not have)
 local cache = {}
 local function there(l) local r = {} for _, q in ipairs(l or {}) do if not lost[q.id] then table.insert(r, q) end end return r end
 -- the sounds there are for a name: { { id, speed, vol, len, from, loop } … }
@@ -4085,8 +4089,8 @@ function E.ids(name)
   l = {} cache[name] = l
   local n = BANK[name] and BANK[name].n or 1
   for i = 1, n do
-    local k = if n > 1 then name .. i else name local own, cut = OWN[k], SHEET[k]
-    if own then table.insert(l, { id = "rbxassetid://" .. string.format("%d", own), speed = 1, vol = 1 }) elseif E.file and cut then table.insert(l, { id = E.file, speed = 1, vol = cut[4] or 1, from = cut[1], len = cut[2], loop = cut[3] }) end
+    local k = if n > 1 then name .. i else name local own, cut = OWN[k], SHEET[k] if E.long and not has(cut) then cut = SHEET[KIN[k]] end
+    if own then table.insert(l, { id = "rbxassetid://" .. string.format("%d", own), speed = 1, vol = 1 }) elseif E.file and has(cut) then table.insert(l, { id = E.file, speed = 1, vol = cut[4] or 1, from = cut[1], len = cut[2], loop = cut[3] }) end
   end
   if #l == 0 and WITH_ROBLOX[name] then l = there(WITH_ROBLOX[name]) if #l == 0 then l = there(WITH_ROBLOX[name].other) end cache[name] = l end
   return l
@@ -4096,7 +4100,9 @@ function E.all() local r, seen = {}, {} for _, l in WITH_ROBLOX do for _, t in {
 function E.missing(id) lost[id] = true table.clear(cache) end
 E.lost = lost
 -- the number of the one file with everything in it; 0 or nothing: do without
-function E.use(n) n = tonumber(n) E.file = if n and n > 0 then "rbxassetid://" .. string.format("%.0f", n) else nil table.clear(cache) end
+function E.use(n) n = tonumber(n) E.file = if n and n > 0 then "rbxassetid://" .. string.format("%.0f", n) else nil E.long = nil table.clear(cache) end
+-- it is `t` seconds long: how many recordings are not in it
+function E.ends(t) E.long = t local n = 0 for _, cut in SHEET do if not has(cut) then n += 1 end end E.short = n if n > 0 then table.clear(cache) end return n end
 end
 ]]></ProtectedString></Properties></Item>
 <Item class="ModuleScript" referent="R26"><Properties><string name="Name">lib_textures</string><ProtectedString name="Source"><![CDATA[--!nocheck

@@ -12,6 +12,8 @@ local E = M["lib/sounds"]
 local BANK, SHEET = M["core/sounds"].default, M["lib/sheet"].at
 E.default = BANK E.OWN = OWN
 E.file = nil -- the number of the one file ("rbxassetid://…")
+E.long = nil -- how long that file is, once that is known: one from an earlier version ends before the newest recordings
+local function has(cut) return cut ~= nil and (E.long == nil or cut[1] + cut[2] < E.long + 0.3) end
 local lost = {} -- sounds of Roblox's that this device does not have
 local function s(file, speed, vol, len) return { id = "rbxasset://sounds/" .. file, speed = speed or 1, vol = vol or 1, len = len } end
 -- What every Roblox player has, because Roblox's own figure walks, jumps and lands with it:
@@ -38,6 +40,7 @@ local WITH_ROBLOX = {
 }
 -- played with notes when there is no recording (the web game does the same): chimes, horns, the siren
 E.NOTES = { bell = true, gong = true, horn_bike = true, horn_car = true, bicycle = true, siren = true }
+local KIN = { crystal_idle = "bike_idle", crystal_lo = "bike_lo", crystal_mid = "bike_mid", crystal_hi = "bike_hi", crystal_start = "bike_start" } -- (what stands in for a recording that an older file does not have)
 local cache = {}
 local function there(l) local r = {} for _, q in ipairs(l or {}) do if not lost[q.id] then table.insert(r, q) end end return r end
 -- the sounds there are for a name: { { id, speed, vol, len, from, loop } … }
@@ -46,8 +49,8 @@ function E.ids(name)
   l = {} cache[name] = l
   local n = BANK[name] and BANK[name].n or 1
   for i = 1, n do
-    local k = if n > 1 then name .. i else name local own, cut = OWN[k], SHEET[k]
-    if own then table.insert(l, { id = "rbxassetid://" .. string.format("%d", own), speed = 1, vol = 1 }) elseif E.file and cut then table.insert(l, { id = E.file, speed = 1, vol = cut[4] or 1, from = cut[1], len = cut[2], loop = cut[3] }) end
+    local k = if n > 1 then name .. i else name local own, cut = OWN[k], SHEET[k] if E.long and not has(cut) then cut = SHEET[KIN[k]] end
+    if own then table.insert(l, { id = "rbxassetid://" .. string.format("%d", own), speed = 1, vol = 1 }) elseif E.file and has(cut) then table.insert(l, { id = E.file, speed = 1, vol = cut[4] or 1, from = cut[1], len = cut[2], loop = cut[3] }) end
   end
   if #l == 0 and WITH_ROBLOX[name] then l = there(WITH_ROBLOX[name]) if #l == 0 then l = there(WITH_ROBLOX[name].other) end cache[name] = l end
   return l
@@ -57,5 +60,7 @@ function E.all() local r, seen = {}, {} for _, l in WITH_ROBLOX do for _, t in {
 function E.missing(id) lost[id] = true table.clear(cache) end
 E.lost = lost
 -- the number of the one file with everything in it; 0 or nothing: do without
-function E.use(n) n = tonumber(n) E.file = if n and n > 0 then "rbxassetid://" .. string.format("%.0f", n) else nil table.clear(cache) end
+function E.use(n) n = tonumber(n) E.file = if n and n > 0 then "rbxassetid://" .. string.format("%.0f", n) else nil E.long = nil table.clear(cache) end
+-- it is `t` seconds long: how many recordings are not in it
+function E.ends(t) E.long = t local n = 0 for _, cut in SHEET do if not has(cut) then n += 1 end end E.short = n if n > 0 then table.clear(cache) end return n end
 end

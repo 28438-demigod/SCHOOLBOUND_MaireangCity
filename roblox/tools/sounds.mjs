@@ -10,7 +10,9 @@ const bank = JSON.parse(readFileSync(root + 'src/core/sounds.json', 'utf8'));
 const decode = (f) => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-f', 'f32le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer, b.byteOffset, b.byteLength >> 2); };
 const parts = [new Float32Array(RATE / 2)], at = {}; let n = RATE / 2;
 const put = (a) => { parts.push(a); n += a.length; };
-for (const [name, b] of Object.entries(bank)) for (let i = 1; i <= b.n; i++) {
+// (what came with a later version stands at the end: a file that was uploaded with an earlier one still fits)
+const LATER = [/^crystal_/], late = ([k]) => LATER.findIndex((r) => r.test(k)) + 1;
+for (const [name, b] of Object.entries(bank).sort((a, b) => late(a) - late(b))) for (let i = 1; i <= b.n; i++) {
   const key = b.n > 1 ? name + i : name; let d = decode(`${root}assets/sounds/${key}.mp3`), len;
   if (b.loop) { at[key] = [n / RATE + PAD, b.loop, 1]; } else {
     let p = 0, q = d.length; while (p < q && Math.abs(d[p]) < 0.008) p++; while (q > p && Math.abs(d[q - 1]) < 0.002) q--;

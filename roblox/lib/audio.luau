@@ -114,6 +114,7 @@ end
 function E.tick(dt)
   local self = G.audio if not self or not self.ctx then return end
   local t = W.now() / 1000
+  if S.file and not S.long then for _, q in self.pool do if q.s.SoundId == S.file and q.s.IsLoaded and (q.s.TimeLength or 0) > 1 then if S.ends(q.s.TimeLength) > 0 then E.again() end break end end end -- (the file is there now: how long is it?)
   for _, q in self.pool do
     if q.busy then
       if q.waits then if t >= q.at then q.waits = false q.s.TimePosition = q.from q.s:Play() end
