@@ -34,6 +34,7 @@ local random = R.random
   local BUMPED = M["game/banter"].BUMPED
   local DEALS = M["game/banter"].DEALS
   local Skits = M["entities/skits"].Skits
+  local Welders = M["entities/welders"].Welders
   local Runner = M["entities/runner"].Runner
   local CLOSE, RALLY, PATROL_A, ROAM, PATROL_COURT, TRACK_ROUTE
   local LINES = R.ord({
@@ -126,11 +127,14 @@ local random = R.random
   end
   NPC.setPose = function(self, p)
     local m = self.model
-    for _, k in { "sit", "eat", "play", "game", "cut", "phone", "cheer", "wave", "point", "crouch", "strum", "drum" } do
+    for _, k in { "sit", "eat", "play", "game", "cut", "phone", "cheer", "wave", "point", "crouch", "strum", "drum", "weld", "squat", "grind" } do
       m:set(k, false)
     end
     if (p and p ~= "") then
       m:set(p, true)
+    end
+    if p == "weldlow" then
+      m:set("squat", true)
     end
     if p == "eat" or p == "play" or p == "game" then
       m:set("sit", true)
@@ -285,13 +289,15 @@ local random = R.random
     for _, o in VILLAGERS do
       self:add(o, R2)
     end
-    local function of(_, n) return R.yes(n.def.gang, n.def.crew, n.def.squad and "squad") end
+    local function of(_, n) return R.yes(n.def.squad and "squad", n.def.gang == "girls52" and "girls52", if T(n.def.shooter) then "shooters" else n.def.shooter) end
     for _, n in self.list do
       local g = of(nil, n)
       n.pals = R.filter(self.list, function(_, q) return q ~= n and R.some(of(nil, q), function(_, k) return R.includes(g, k) end) end)
     end
     self.skits = Skits.new(self)
     self.skits:init()
+    self.welders = Welders.new(self)
+    self.welders:init()
     G.interact:provider(function(_, px, py, pz, fx, fz)
       local best = nil
       local bd = 2.2
@@ -577,7 +583,7 @@ local random = R.random
         return { key = "drive", type = "hide", node = "houses" }
       end
       if n.def.post then
-        return spot(nil, "stay:post", n.def.post[1], G.terrain:h(n.def.post[1], n.def.post[2]), n.def.post[2], n.def.post[3])
+        return spot(nil, "stay:post", n.def.post[1], G.terrain:h(n.def.post[1], n.def.post[2]), n.def.post[2], n.def.post[3], if T(n.def.pose) then n.def.pose else nil)
       end
       if (n.def.carry or 0) ~= 0 then
         return self.skits:goal(n)
@@ -1056,7 +1062,7 @@ local random = R.random
         return
       end
       local ways = { "roadW", "roadMW", "roadE", "gateOut" }
-      local startName = if T(n.def.gang) then ways[math.fmod(R.reduce(R.arr(n.def.gang, true), function(_, q, c) return q + R.charCodeAt(c, 0) end, 0), 4) + 1] else if n.type == "student" then self.R:pick(ways) else if R.includes(STAFF, n.type) or n.type == "driver" then self.R:pick({ "houses", "deputyYard" }) else "roadE"
+      local startName = if T(n.def.from) then n.def.from else if T(n.def.gang) then ways[math.fmod(R.reduce(R.arr(n.def.gang, true), function(_, q, c) return q + R.charCodeAt(c, 0) end, 0), 4) + 1] else if n.type == "student" then self.R:pick(ways) else if R.includes(STAFF, n.type) or n.type == "driver" then self.R:pick({ "houses", "deputyYard" }) else "roadE"
       local sid = G.world.nav:id(startName)
       local s = G.world.nav.nodes[ix(sid)]
       n.leaveNode = if n.type == "student" then startName else nil
@@ -1379,6 +1385,7 @@ local random = R.random
     self:bandPlays(dt)
     self:boomPlays(dt)
     self.skits:update(dt)
+    self.welders:update(dt)
     local budget = 5
     while true do
       local _t20 = budget

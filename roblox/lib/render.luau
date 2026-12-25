@@ -1,0 +1,267 @@
+--!nocheck
+-- Shows the game's scene (lib/three.luau) with Roblox's parts: every shape of every thing that can be seen is one
+-- part, all of them moved in one go each frame. What is far away or behind the player is moved less often.
+return function(R, M, W)
+local E = M["lib/render"]
+local G = M["core/game"].G
+local THREE, Scene, Sign = M["lib/three"], M["lib/scene"], M["lib/sign"]
+local X, S = W.P.rbx, W.P.studs
+local Instance, Enum, Color3, V3, CF, UDim2 = X.Instance, X.Enum, X.Color3, X.Vector3, X.CFrame, X.UDim2
+local max, min, abs, sqrt, floor, clamp, sin, cos, pi = math.max, math.min, math.abs, math.sqrt, math.floor, math.clamp, math.sin, math.cos, math.pi
+local Mat, NONE = Enum.Material, CF.new(0, -4000, 0)
+local LONG = S - 1
+
+-- everything that moves this frame
+local parts, places, n = {}, {}, 0
+local function move(p, cf) n += 1 parts[n] = p places[n] = cf end
+local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = nil end if n > 0 then X.bulk(parts, places) end E.moved = n n = 0 end
+
+-- ------------------------------------------------------------- pieces --
+local moulds = {}
+local function piece(kind)
+  local m = moulds[kind]
+  if not m then m = Scene.mould(kind) m.Anchored = true m.CanCollide = false m.CanTouch = false m.CanQuery = false m.Massless = true m.CastShadow = false m.Material = Mat.SmoothPlastic moulds[kind] = m end
+  return m:Clone()
+end
+local function rgb(c) return Color3.new(clamp(c.r, 0, 1), clamp(c.g, 0, 1), clamp(c.b, 0, 1)) end
+-- a shape of the scene as a part, `sx…` times as large
+local function make(q, m, sx, sy, sz, home)
+  local k, x, y, z = q.k, q.sx * sx, q.sy * sy, q.sz * sz local c = q.c
+  local r, u, b = c.XVector, c.YVector, c.ZVector -- (each of its sides takes the scale of the axis it lies along)
+  if sx ~= sy or sy ~= sz then x = q.sx * sqrt((r.X * sx) ^ 2 + (r.Y * sy) ^ 2 + (r.Z * sz) ^ 2) y = q.sy * sqrt((u.X * sx) ^ 2 + (u.Y * sy) ^ 2 + (u.Z * sz) ^ 2) z = q.sz * sqrt((b.X * sx) ^ 2 + (b.Y * sy) ^ 2 + (b.Z * sz) ^ 2) end
+  local kind = "b"
+  if k == "ball" then kind = if abs(x - y) < 0.04 * x and abs(x - z) < 0.04 * x then "o" else "s" if kind == "o" then y = x z = x end
+  elseif k == "cyl" then if abs(y - z) < 0.35 * max(y, z) then kind = "c" y = (y + z) / 2 z = y elseif x > 0.03 then kind = "s" x *= 1.15 end
+  elseif k == "wedge" then kind = "w" end
+  local p = piece(kind) p.Size = V3.new(max(x * S, 0.05), max(y * S, 0.05), max(z * S, 0.05))
+  local o = q.c.Position
+  if q.col then p.Color = rgb(q.col) end
+  p.CFrame = NONE p.Parent = home
+  return p, CF.new(o.X * sx * S, o.Y * sy * S, o.Z * sz * S) * q.c.Rotation
+end
+-- how a material looks: colour, how clear it is, whether it shines
+local function paint(p, m, q)
+  local e = m.emissive
+  if m.basic or (e and (m.emissiveIntensity or 1) * (e.r + e.g + e.b) > 0.55) then p.Material = Mat.Neon if e and not m.basic then local c = e:clone():lerp(m.color, 0.35) p.Color = rgb(c) return end elseif (m.metalness or 0) >= 0.5 then p.Reflectance = 0.08 elseif m.transparent and (m.opacity or 1) < 0.7 and not m.basic then p.Material = Mat.Glass end
+  if not q.col then p.Color = rgb(m.color) end
+end
+
+-- ------------------------------------------------------------- things --
+local PICS = {}
+local function tint(rec, m) -- colour or clearness changed since it was last drawn
+  local c, a = m.color, if m.transparent then m.opacity else 1
+  if rec.r ~= c.r or rec.g ~= c.g or rec.b ~= c.b then rec.r, rec.g, rec.b = c.r, c.g, c.b if not rec.fixed then local k = rgb(c) for _, p in rec.parts do p.Color = k end end end
+  if rec.a ~= a then rec.a = a for _, p in rec.parts do p.Transparency = 1 - clamp(a, 0, 1) end end
+end
+local function material(o) local m = o.material if m == nil then return THREE.plain end return if m.color then m else m[1] end
+local function meshRec(o, home)
+  local g, m = o.geometry, material(o) local rec = { geo = g, parts = {}, loc = {}, sx = o._sx, sy = o._sy, sz = o._sz, home = home, a = 1 }
+  local prims = g.prims or {} local list = o.material if list and not list.color and #prims == 1 then -- (a box with a look for each side)
+    prims = { prims[1] } local q = prims[1] local sides = { { 0.5, 0, 0 }, { -0.5, 0, 0 }, { 0, 0.5, 0 }, { 0, -0.5, 0 }, { 0, 0, 0.5 }, { 0, 0, -0.5 } }
+    for i, d in sides do local l = list[i] if l and l ~= m then local t = 0.004 local p = THREE.prim("box", if d[1] ~= 0 then t else q.sx, if d[2] ~= 0 then t else q.sy, if d[3] ~= 0 then t else q.sz, q.c * CF.new(d[1] * q.sx, d[2] * q.sy, d[3] * q.sz)) p.look = l table.insert(prims, p) end end
+  end
+  for i, q in prims do local p, at = make(q, m, rec.sx, rec.sy, rec.sz, home) local l = q.look or m paint(p, l, q) if q.col or q.look or l.emissive then rec.fixed = true end rec.parts[i], rec.loc[i] = p, at end
+  local map = m.map if map and map.image and map.image.ops and prims[1] and prims[1].k == "plane" and #map.image.ops > 0 then
+    rec.pic = Sign.onPart(rec.parts[1], { w = map.image.width or 256, h = map.image.height or 256, ops = map.image.ops }, 60, nil) rec.parts[1].Transparency = 1 rec.a = nil rec.fixed = true rec.clear = true
+  end
+  rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b if not rec.clear then rec.a = 1 tint(rec, m) end
+  return rec
+end
+local function drop(rec) if rec.folder then rec.folder:Destroy() end for _, p in rec.parts do p:Destroy() end rec.parts = {} end
+-- a person: every bone carries its shapes
+local function bodyRec(o)
+  local g, f = o.geometry, Instance.new("Folder") local rec = { geo = g, folder = f, parts = {}, bones = {}, a = 1 }
+  local by = {} for _, b in o.skeleton.bones do by[b.name] = b end
+  for name, prims in g.bones or {} do
+    local b = by[name]
+    if b then
+      local list, rest = {}, b.rest
+      for _, q in prims do
+        local p, at = make({ k = q.k, sx = q.sx, sy = q.sy, sz = q.sz, col = q.col, c = CF.new(-rest) * q.c }, nil, b._sx, b._sy, b._sz, f)
+        if q.col == nil then p.Color = Color3.new(1, 1, 1) end if g.parts and g.parts > 40 and max(q.sx, q.sy, q.sz) > 0.12 then p.CastShadow = true end
+        table.insert(rec.parts, p) table.insert(list, { p, at })
+      end
+      table.insert(rec.bones, { b, list })
+    end
+  end
+  return rec
+end
+
+local drawn = {} -- objects with something of theirs in the world
+local function hide(o) -- it and all on it
+  if o._on then
+    o._on = nil
+    local rec = o._rec
+    if rec then if rec.folder then rec.folder.Parent = nil else for _, p in rec.parts do move(p, NONE) end end rec.cf = nil if rec.gui then rec.gui.Enabled = false end if rec.at then table.clear(rec.at) end end
+  end
+  for _, c in o.children do hide(c) end
+end
+local function put(rec, c)
+  if rec.cf == c then return end rec.cf = c
+  local w = c + c.Position * LONG local ps, ls = rec.parts, rec.loc
+  for i = 1, #ps do n += 1 parts[n] = ps[i] places[n] = w * ls[i] end
+end
+
+local spriteHome
+local GLOW, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
+local function sprite(o)
+  local rec, m = o._rec, o.material
+  if not rec then
+    local p = piece("b") p.Size = V3.new(0.05, 0.05, 0.05) p.Transparency = 1 p.CFrame = NONE
+    local g = Instance.new("BillboardGui") g.LightInfluence = if m.blending == THREE.AdditiveBlending then 0 else 1 g.AlwaysOnTop = m.depthTest == false g.MaxDistance = 120 * S
+    local map = m.map
+    if map and map.image and map.image.ops then Sign.draw(g, map.image.ops, 1, 1) else local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = UDim2.fromScale(1, 1) i.Image = if m.blending == THREE.AdditiveBlending then GLOW else SMOKE i.Parent = g end
+    g.Parent = p p.Parent = E.home rec = { parts = { p }, loc = { CF.new() }, gui = g, img = g:FindFirstChildOfClass("ImageLabel") } o._rec = rec
+  end
+  local a = clamp(m.opacity or 1, 0, 1)
+  if a < 0.02 then if rec.on ~= false then rec.on = false rec.gui.Enabled = false end return end
+  if not rec.on then rec.on = true rec.gui.Enabled = true end
+  if rec.w ~= o._sx or rec.h ~= o._sy then rec.w, rec.h = o._sx, o._sy rec.gui.Size = UDim2.fromScale(o._sx * S, o._sy * S) end
+  if rec.img and (rec.a ~= a or rec.r ~= m.color.r) then rec.a = a rec.r = m.color.r rec.img.ImageTransparency = 1 - a rec.img.ImageColor3 = rgb(m.color) end
+  put(rec, o._cf)
+end
+local function points(o) -- sparks and flies: specks
+  local rec, a = o._rec, o.geometry.raw or o.geometry.attributes.position local m = o.material
+  if not rec then rec = { parts = {}, loc = {} } o._rec = rec for i = 1, min(a.count, 40) do local p = piece("b") local s = max(0.05, (m.size or 0.03) * S * 0.8) p.Size = V3.new(s, s, s) p.Color = rgb(m.color) if m.blending == THREE.AdditiveBlending then p.Material = Mat.Neon end p.CFrame = NONE p.Parent = E.home rec.parts[i] = p end end
+  local c, l = o._cf, a.array for i, p in rec.parts do local q = c * V3.new(l[i * 3 - 2], l[i * 3 - 1], l[i * 3]) move(p, CF.new(q * S)) end
+end
+local function lines(o) -- wires: thin bars from point to point
+  local a = o.geometry.raw if not a then return end local rec = o._rec
+  if rec and rec.raw == a and not a.needsUpdate then return end
+  if not rec then rec = { parts = {}, loc = {} } o._rec = rec end rec.raw = a a.needsUpdate = false
+  local l, c, k = a.array, o._cf, 0
+  for i = 1, #l - 5, 6 do
+    local p, q = c * V3.new(l[i], l[i + 1], l[i + 2]), c * V3.new(l[i + 3], l[i + 4], l[i + 5]) local d = (q - p).Magnitude
+    if d > 0.01 then k += 1 local b = rec.parts[k] if not b then b = piece("b") b.Color = rgb(o.material.color) b.Parent = E.home rec.parts[k] = b end b.Size = V3.new(0.07, 0.07, d * S) move(b, CF.lookAt((p + q) / 2 * S, q * S)) end
+  end
+  for i = k + 1, #rec.parts do move(rec.parts[i], NONE) end
+end
+local function many(o) -- the same thing in many places
+  local rec, g = o._rec, o.geometry local m = material(o)
+  if not rec then rec = { geo = g, parts = {}, sets = {}, at = {} } o._rec = rec end
+  for i in o.changed do
+    local q = o.at[i] local set = rec.sets[i]
+    if q.sx < 0.01 then if set then for _, p in set.parts do move(p, NONE) end rec.at[i] = nil end
+    else
+      if not set then set = { parts = {}, loc = {} } rec.sets[i] = set for j, pr in g.prims do local p, at = make(pr, m, q.sx, q.sy, q.sz, E.home) paint(p, m, pr) set.parts[j], set.loc[j] = p, at table.insert(rec.parts, p) end end
+      if rec.at[i] ~= q.cf then rec.at[i] = q.cf set.cf = nil put(set, q.cf) end
+    end
+  end
+  table.clear(o.changed)
+end
+
+local draw
+local function body(o)
+  local rec = o._rec
+  if not rec or rec.geo ~= o.geometry then
+    if rec then rec.folder.Parent = nil local other = o._other if other and other ~= rec then drop(other) end o._other = if rec.geo.dead then drop(rec) else rec end
+    local other = o._other if other and other.geo == o.geometry then rec = other o._other = o._rec else rec = nil end
+    if not rec then rec = bodyRec(o) end
+    o._rec = rec
+  end
+  if o._other and o._other.geo.dead then drop(o._other) o._other = nil end
+  if rec.folder.Parent == nil then rec.folder.Parent = E.home end
+  for _, l in rec.bones do local c = l[1]._cf c += c.Position * LONG for _, q in l[2] do n += 1 parts[n] = q[1] places[n] = c * q[2] end end
+end
+draw = function(o)
+  if not o.visible then if o._on or o._under then hide(o) o._under = nil end return end
+  o:place()
+  local ch = o.children
+  if #ch > 0 then o._under = true for i = 1, #ch do draw(ch[i]) end end
+  if o.isMesh then
+    o._on = true o._under = true
+    if o.isSkinned then body(o) elseif o.isLines then lines(o) elseif o.isPoints then points(o) elseif o.isInstanced then many(o)
+    else
+      local rec = o._rec
+      if rec and (rec.geo ~= o.geometry or abs(rec.sx - o._sx) > 0.01 * abs(rec.sx) or abs(rec.sy - o._sy) > 0.01 * abs(rec.sy) or abs(rec.sz - o._sz) > 0.01 * abs(rec.sz)) then
+        if rec.geo == o.geometry and #rec.parts <= 40 then for i, p in rec.parts do local q = (o.geometry.prims or {})[i] if q then local s, l = make(q, nil, o._sx, o._sy, o._sz, nil) p.Size = s.Size rec.loc[i] = l s:Destroy() end end rec.sx, rec.sy, rec.sz, rec.cf = o._sx, o._sy, o._sz, nil else drop(rec) rec = nil end
+      end
+      if not rec then rec = meshRec(o, E.home) o._rec = rec end
+      if not rec.clear then tint(rec, material(o)) end
+      put(rec, o._cf)
+    end
+  elseif o.isSprite then o._on = true o._under = true sprite(o) end
+end
+THREE.gone = function(o) -- taken out of the scene
+  o:traverse(function(_, c) if c._rec then drop(c._rec) c._rec = nil end if c._other then drop(c._other) c._other = nil end c._on = nil c._under = nil end)
+end
+THREE.plain = THREE.MeshStandardMaterial.new({ color = 0xcccccc })
+
+-- ------------------------------------------------- sky, lamps and rain --
+local lamps, drops = {}, {}
+local function sky(dt, eye)
+  local now, L = G.sky.now, X.Lighting local rain = now.rain or 0
+  L.ClockTime = now.minute / 60 local a = clamp(now.amb or 0.8, 0, 1.2)
+  local h, f = now.horizon, now.fog
+  L.Brightness = 0.35 + 2.1 * clamp(now.sunI / 2.6, 0, 1.2) L.Ambient = Color3.new(clamp(0.1 + 0.36 * a, 0, 1), clamp(0.1 + 0.37 * a, 0, 1), clamp(0.13 + 0.38 * a, 0, 1))
+  L.OutdoorAmbient = Color3.new(clamp(0.12 + 0.42 * a * (0.6 + 0.4 * h.r), 0, 1), clamp(0.12 + 0.42 * a * (0.6 + 0.4 * h.g), 0, 1), clamp(0.15 + 0.42 * a * (0.6 + 0.4 * h.b), 0, 1))
+  L.ColorShift_Top = Color3.new(now.sun.r * 0.12, now.sun.g * 0.09, now.sun.b * 0.05)
+  local A = X.atmosphere if A then A.Color = rgb(f) A.Decay = rgb(h) A.Density = 0.24 + 0.2 * rain A.Haze = 0.6 + 1.6 * rain A.Offset = 0.1 end
+  local C = X.clouds if C then C.Cover = clamp((G.sky.cover or 0.45) + rain * 0.35, 0, 1) C.Density = 0.45 + rain * 0.4 C.Color = Color3.new(1 - rain * 0.4, 1 - rain * 0.4, 1 - rain * 0.36) end
+  -- the lamps near the player
+  local list = if now.lamp > 0 then {} else nil
+  if list then for _, s in G.sky.lampSprites do if s.visible then local d = (s.x - eye.X) ^ 2 + (s.z - eye.Z) ^ 2 if d < 8100 then table.insert(list, { d, s }) end end end table.sort(list, function(p, q) return p[1] < q[1] end) end
+  for i = 1, 8 do
+    local q, l = list and list[i], lamps[i]
+    if q and not l then l = piece("o") l.Size = V3.new(1.1, 1.1, 1.1) l.Material = Mat.Neon l.Color = Color3.fromRGB(255, 240, 200) local p = Instance.new("PointLight") p.Range = 46 p.Brightness = 1.3 p.Color = Color3.fromRGB(255, 226, 170) p.Parent = l l.Parent = E.home lamps[i] = l end
+    if l then move(l, if q then CF.new(q[2].x * S, q[2].y * S, q[2].z * S) else NONE) end
+  end
+end
+local wet = 0
+local function rainfall(dt, eye)
+  local rain = G.sky.rain or 0 if rain < 0.06 then if wet > 0 then for _, d in drops do move(d.p, NONE) end wet = 0 end return end
+  local k = floor(24 + 66 * rain) wet = k
+  for i = 1, k do
+    local d = drops[i]
+    if not d then d = { x = 0, y = -99, z = 0 } d.p = piece("b") d.p.Size = V3.new(0.05, 2.4, 0.05) d.p.Color = Color3.fromRGB(200, 214, 226) d.p.Transparency = 0.45 d.p.Parent = E.home drops[i] = d end
+    d.y -= 17 * dt
+    if d.y < eye.Y - 3 or abs(d.x - eye.X) > 11 or abs(d.z - eye.Z) > 11 then d.x, d.y, d.z = eye.X + (math.random() - 0.5) * 20, eye.Y + 3 + math.random() * 7, eye.Z + (math.random() - 0.5) * 20 end
+    move(d.p, if G.sky:covered(d.x, d.y, d.z) then NONE else CF.new(d.x * S, d.y * S, d.z * S))
+  end
+  for i = k + 1, #drops do move(drops[i].p, NONE) end
+end
+
+-- --------------------------------------------------------- every frame --
+local frame, skyT = 0, 0
+-- (the limbs of those who are drawn less often are worked out less often too, just before they are drawn)
+local Humanoid = M["entities/humanoid"].Humanoid
+local limbs = Humanoid.update
+function Humanoid:update(dt, speed)
+  local m = self.mesh local every = m._every or 1
+  if every > 1 then self.owed = (self.owed or 0) + dt if (frame + 1 + m.id) % every ~= 0 then return end dt = min(self.owed, 0.2) end
+  self.owed = 0 return limbs(self, dt, speed)
+end
+local View = {} View.__index = View
+function View:setSize() end
+function View:setQuality(q) local L = X.Lighting L.GlobalShadows = q ~= "low" self.q = q end
+function View:render(dt)
+  frame += 1 n = 0
+  local cam, scene = self.camera, self.scene
+  cam:view() local c = cam._cf local eye, look = c.Position, c.LookVector
+  local o = cam.offset
+  if o and o[1] ~= 0 then local w, h = W.P.size() local half = math.tan(math.rad(cam.fov) / 2) * w / h c *= CF.Angles(0, -math.atan(o[1] * 2 * half), 0) end
+  local C = X.camera C.CFrame = c + c.Position * LONG C.FieldOfView = clamp(cam.fov, 5, 118) C.Focus = CF.new(eye * S)
+  for _, t in scene.children do
+    if t == cam then for _, q in t.children do draw(q) end
+    elseif t.visible then
+      -- who is far off or behind one's back moves less often
+      local p = t.position local dx, dz = p.x - eye.X, p.z - eye.Z local d = dx * dx + dz * dz
+      local every = 1
+      if d > 100 and (t.isSkinned or #t.children > 0) then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = 8 elseif d > 8100 then every = 4 elseif d > 1600 then every = 2 end end
+      t._every = every
+      if every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
+    elseif t._on or t._under then hide(t) t._under = nil end
+  end
+  skyT -= dt if skyT <= 0 then skyT = 0.25 sky(dt, eye) end
+  rainfall(dt, eye)
+  flush()
+  Scene.update(eye.X, eye.Z)
+end
+function E.start(whole) -- gives what boot.luau asks for
+  return function(scene, camera, step)
+    E.home = Instance.new("Folder") E.home.Name = "Things" E.home.Parent = X.stage
+    Scene.build(whole, step) Scene.update(66, 82, true)
+    return setmetatable({ scene = scene, camera = camera }, View)
+  end
+end
+end

@@ -63,6 +63,12 @@ const PARTS = {
   },
   baton: () => [rod('#141518', -0.09, 0.44, 0.0165, 0.0155), rod('#2a2c31', -0.1, 0.05, 0.019), rod('#3a3d44', 0.05, 0.058, 0.026)],
   // ชูมิวสิค's pen: blue, with its clip and button, held like a dagger; rather larger than life, to be seen
+  // an electrode holder with its rod, a hand grinder, and the mask for both (welders.js): along the slant of a hand at work
+  torch: () => { const r = (c, y0, y1, a, b = a) => { const g = new THREE.CylinderGeometry(a, b, Math.abs(y1 - y0), 9); g.translate(0, (y0 + y1) / 2, 0); g.rotateX(0.526); return paint(g, c); }; return [r('#c8202a', -0.1, 0.07, 0.016), r('#17181b', 0.07, 0.12, 0.011), r('#b9862f', -0.15, -0.1, 0.012, 0.02), r('#9aa0a6', -0.415, -0.14, 0.0045)]; },
+  grinder: () => { const r = (c, y0, y1, a, b = a) => { const g = new THREE.CylinderGeometry(a, b, Math.abs(y1 - y0), 12); g.translate(0, (y0 + y1) / 2, 0); g.rotateX(0.526); return paint(g, c); }, disc = new THREE.CylinderGeometry(0.063, 0.063, 0.006, 20); disc.rotateX(-0.5); disc.translate(0, -0.175, -0.148);
+    return [r('#e2761f', -0.1, 0.1, 0.031), r('#17181b', 0.1, 0.15, 0.024), r('#8d939b', -0.18, -0.1, 0.026, 0.034), box('#17181b', 0.055, -0.13, -0.075, 0.09, 0.022, 0.022), paint(disc, '#5b4a3a')]; },
+  visor: () => { const g = new THREE.CylinderGeometry(0.112, 0.098, 0.235, 16, 1, true, -1.42, 2.84), side = g.clone().scale(-1, 1, 1); side.computeVertexNormals(); /* (its inside: the same, mirrored) */ for (const q of [g, side]) q.translate(0, -0.004, 0.018);
+    return [paint(g, '#1b1e23'), paint(side, '#101216'), box('#30343b', 0, 0.022, 0.128, 0.098, 0.062, 0.012), box('#0f3d2a', 0, 0.022, 0.1345, 0.08, 0.044, 0.004), box('#30343b', 0, 0.104, 0.0, 0.2, 0.016, 0.02), ...[-1, 1].map((s) => box('#30343b', s * 0.105, 0.02, 0.0, 0.012, 0.03, 0.05))]; },
   pen: () => { const y = (c, y0, y1, r0, r1 = r0) => { const g = new THREE.CylinderGeometry(r1, r0, Math.abs(y1 - y0), 12); g.translate(0, (y0 + y1) / 2, 0); return paint(g, c); };
     return [y('#1d55c4', -0.11, 0.07, 0.0095), y('#e9edf2', -0.118, -0.11, 0.0098), y('#c9ced6', -0.15, -0.118, 0.0035, 0.009), y('#15161a', -0.156, -0.15, 0.0016, 0.003), y('#e9edf2', 0.07, 0.078, 0.0098), y('#1b1c20', 0.078, 0.1, 0.0055), box('#dfe3e8', 0.0115, 0.045, 0, 0.003, 0.055, 0.006)]; },
   // a clipboard with the business of the pupils' council

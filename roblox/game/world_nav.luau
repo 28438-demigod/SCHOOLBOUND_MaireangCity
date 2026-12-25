@@ -34,7 +34,7 @@ local random = R.random
     local id = len(self.nodes)
     R.dyn(self.nodes, "push", { id = id, x = x, y = y, z = z, tag = tag, name = name })
     R.dyn(self.adj, "push", {})
-    if name then
+    if T(name) then
       self.named:set(name, id)
     end
     return id

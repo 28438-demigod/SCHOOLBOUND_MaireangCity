@@ -245,6 +245,9 @@ local random = R.random
       rope = 0,
       strum = 0,
       drum = 0,
+      weld = 0,
+      squat = 0,
+      grind = 0,
       carry = 0
     }
     self.back = 1
@@ -528,6 +531,36 @@ local random = R.random
       zR = lerp(nil, zR, 0.16 + w * 0.12, cut)
       headX = lerp(nil, headX, 0.24, cut)
       spX = lerp(nil, spX, 0.06, cut)
+    end
+    local weld = self.blend.weld
+    local squat = self.blend.squat
+    local grind = self.blend.grind
+    if (squat or nan) > 0.01 then
+      thL = lerp(nil, thL, -1.95, squat)
+      thR = lerp(nil, thR, -1.95, squat)
+      shL = lerp(nil, shL, 2.45, squat)
+      shR = lerp(nil, shR, 2.45, squat)
+      hipY = lerp(nil, hipY, 0.172 * (H or nan), squat)
+      spX = lerp(nil, spX, 0.5, squat)
+      headX = lerp(nil, headX, -0.1, squat)
+      aL = lerp(nil, aL, -1.2, squat)
+      aR = lerp(nil, aR, -1, squat)
+      fL = lerp(nil, fL, -0.5, squat)
+      fR = lerp(nil, fR, -0.6, squat)
+    end
+    if (weld or nan) > 0.01 then
+      local u = math.sin(self.t * 0.55)
+      local q = R.num(grind) * math.sin(self.t * 47) * 0.012
+      local lo = squat
+      aR = lerp(nil, aR, lerp(nil, -0.62 - R.num(grind) * 0.3, -1.5, lo) + q, weld)
+      fR = lerp(nil, fR, lerp(nil, -1.17 + R.num(grind) * 0.22, -0.28, lo) - q, weld)
+      zR = lerp(nil, zR, 0.1 + u * 0.12, weld)
+      aL = lerp(nil, aL, lerp(nil, -0.7 - R.num(grind) * 0.25, -1.4, lo) + q, weld)
+      fL = lerp(nil, fL, lerp(nil, -0.85, -0.3, lo) - q, weld)
+      zL = lerp(nil, zL, lerp(nil, -0.06, 0.12, lo) - R.num(grind) * 0.12, weld)
+      spX = lerp(nil, spX, lerp(nil, 0.3, 0.52, lo), weld)
+      spY = lerp(nil, spY, u * 0.06, weld)
+      headX = lerp(nil, headX, 0.2, weld)
     end
     aR = lerp(nil, aR, -0.5, phone)
     fR = lerp(nil, fR, -1.75, phone)
@@ -871,8 +904,8 @@ local random = R.random
       zL = lerp(nil, zL, 0.55, h)
       zR = lerp(nil, zR, -0.55, h)
     end
-    b.thighL.rotation:set(thL, 0, (ride or nan) * 0.18 + swL)
-    b.thighR.rotation:set(thR, 0, -ride * 0.18 + swR)
+    b.thighL.rotation:set(thL, 0, (ride or nan) * 0.18 + (squat or nan) * 0.24 + swL)
+    b.thighR.rotation:set(thR, 0, -ride * 0.18 - (squat or nan) * 0.24 + swR)
     b.shinL.rotation:set(shL, 0, 0)
     b.shinR.rotation:set(shR, 0, 0)
     local step = moving * still * (1 - R.num(air))

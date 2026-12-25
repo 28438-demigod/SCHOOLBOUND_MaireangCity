@@ -65,7 +65,7 @@ export class Terrain {
     this.g = new Float32Array(i16.length);
     for (let i = 0; i < i16.length; i++) this.g[i] = i16[i] / 10;
     this.bareData = unb64(BARE.data);
-    this.pads = [];
+    this.pads = []; this.lanes = [];
     this.road = null;
     this.cache = null;
   }
@@ -170,6 +170,20 @@ export class Terrain {
     }
     this.road = { idx, prof, halfW, feather, len: acc };
   }
+  // A small road or a track: like the road, but laid over whatever the ground has been shaped
+  // into so far (call it after the pads).
+  addLane(pts, halfW = 2, feather = 3) {
+    const idx = lineIndex(pts, halfW + feather), n = Math.ceil(idx.len / 2) + 1;
+    let prof = new Float32Array(n), si = 0;
+    for (let k = 0; k < n; k++) {
+      const s = Math.min(idx.len, k * 2);
+      while (si < idx.segs.length - 1 && idx.segs[si].s0 + idx.segs[si].L < s) si++;
+      const sg = idx.segs[si], t = (s - sg.s0) / sg.L;
+      prof[k] = this.compute(sg.ax + sg.dx * t, sg.az + sg.dz * t);
+    }
+    for (let pass = 0; pass < 2; pass++) prof = prof.map((_, k, a) => { const r = Math.min(4, k, n - 1 - k); let s = 0; for (let j = -r; j <= r; j++) s += a[k + j]; return s / (2 * r + 1); }); // (both ends stay as they are)
+    this.lanes.push({ idx, prof, halfW, feather });
+  }
   roadQuery(x, z) {
     return this.road ? this.road.idx.query(x, z) : null;
   }
@@ -194,6 +208,10 @@ export class Terrain {
       if (d >= p.f) continue;
       const w = 1 - sstep(0, p.f, d);
       y += (this.padTarget(p, x, z) - y) * w;
+    }
+    for (const l of this.lanes) {
+      const q = l.idx.query(x, z), w = q ? 1 - sstep(l.halfW, l.halfW + l.feather, q.d) : 0;
+      if (w > 0) { const f = Math.min(l.prof.length - 1.001, q.s / 2), i = Math.floor(f); y += (l.prof[i] * (1 - f + i) + l.prof[i + 1] * (f - i) - y) * w; }
     }
     // the carriageway itself always stays level across, even where a pad
     // (the raised campus, the sunken track) comes right up to it: the ground
@@ -293,7 +311,7 @@ export class Terrain {
       return [...out(n0, -1, f0, lo).slice(1).reverse(), ...v, ...out(n1, 1, f1, hi)];
     };
     const xs = axis(GROUND.x0, GROUND.x1, -300, 520, -112, 324);
-    const zs = axis(GROUND.z0, GROUND.z1, -320, 420, -112, 168);
+    const zs = axis(GROUND.z0, GROUND.z1, -320, 420, -146, 168);
     this.meshGrid = { xs, zs };
     const nx = xs.length, nz = zs.length, n = nx * nz;
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), sp = new Float32Array(n);

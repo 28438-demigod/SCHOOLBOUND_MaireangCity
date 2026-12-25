@@ -129,6 +129,10 @@ local random = R.random
   Conduct.get_points = function(self) return G.state.conduct end
   Conduct.inCampus = function(self, x, z)
     local c = G.world.campus
+    local f = c.farm
+    if T(f) and x > (f.x0 or nan) and x < (f.x1 or nan) and z > (f.z0 or nan) and z < (f.z1 or nan) then
+      return true
+    end
     return x > (c.x0 or nan) and x < (c.x1 or nan) and z > (c.z0 or nan) and z < (c:zAt(x) or nan)
   end
   Conduct.report = function(self, type_, pos, opts)

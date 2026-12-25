@@ -8,6 +8,7 @@ import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS, GATE } from './cast.js';
 import { BUMPED, DEALS } from '../game/banter.js';
 import { Skits } from './skits.js';
+import { Welders } from './welders.js';
 import { Runner } from './runner.js';
 
 // --------------------------------------------------------------- content --
@@ -91,8 +92,9 @@ class NPC {
 
   setPose(p) {
     const m = this.model;
-    for (const k of ['sit', 'eat', 'play', 'game', 'cut', 'phone', 'cheer', 'wave', 'point', 'crouch', 'strum', 'drum']) m.set(k, false);
+    for (const k of ['sit', 'eat', 'play', 'game', 'cut', 'phone', 'cheer', 'wave', 'point', 'crouch', 'strum', 'drum', 'weld', 'squat', 'grind']) m.set(k, false);
     if (p) m.set(p, true);
+    if (p === 'weldlow') m.set('squat', true);
     if (p === 'eat' || p === 'play' || p === 'game') m.set('sit', true);
     this.pose = p;
   }
@@ -178,9 +180,12 @@ export class NPCs {
       if (o.cls === PLAYER_CLASS) { n.lounge = true; n.ownSeat = this.seatIndexFor(rm('m41'), o.cls, o.k); }
     });
     for (const o of VILLAGERS) this.add(o, R2);
-    const of = (n) => [n.def.gang, n.def.crew, n.def.squad && 'squad'].filter(Boolean);
+    // whoever is hit fights or runs, and nobody takes it up for them but these (user): the athletes,
+    // the girls of ม.5/2, and พีคุง and ไข่ด้วง for each other
+    const of = (n) => [n.def.squad && 'squad', n.def.gang === 'girls52' && 'girls52', n.def.shooter && 'shooters'].filter(Boolean);
     for (const n of this.list) { const g = of(n); n.pals = this.list.filter((q) => q !== n && of(q).some((k) => g.includes(k))); }
     this.skits = new Skits(this); this.skits.init();
+    this.welders = new Welders(this); this.welders.init();
     // interaction provider (talk)
     G.interact.provider((px, py, pz, fx, fz) => {
       let best = null, bd = 2.2;
@@ -325,7 +330,7 @@ export class NPCs {
       if (n.def.pals) return { key: 'stay:' + n.def.day, type: 'seat', seat: room(n.def.day).pals[n.def.place], node: room(n.def.day).nodes.center, pose: n.def.pose };
       if (n.def.day) return { ...seatGoal(room(n.def.day), n.def.place, n.def.pose), key: 'stay:' + n.def.day };
       if (G.vehicles && G.vehicles.isOut(n.id)) return { key: 'drive', type: 'hide', node: 'houses' };
-      if (n.def.post) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]);
+      if (n.def.post) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2], n.def.pose || null);
       if (n.def.carry) return this.skits.goal(n);
       if (n.def.route) return { key: 'patrol', type: 'patrol', route: n.def.route };
       if (n.def.band && (id === 'assembly' || id === 'after')) return this.bandSpot(n, id === 'after');
@@ -573,7 +578,7 @@ export class NPCs {
       if (goal.type === 'hide') return;
       // walk in from outside
       const ways = ['roadW', 'roadMW', 'roadE', 'gateOut'];
-      const startName = n.def.gang ? ways[[...n.def.gang].reduce((q, c) => q + c.charCodeAt(0), 0) % 4] : n.type === 'student' ? this.R.pick(ways) : STAFF.includes(n.type) || n.type === 'driver' ? this.R.pick(['houses', 'deputyYard']) : 'roadE';
+      const startName = n.def.from ? n.def.from : n.def.gang ? ways[[...n.def.gang].reduce((q, c) => q + c.charCodeAt(0), 0) % 4] : n.type === 'student' ? this.R.pick(ways) : STAFF.includes(n.type) || n.type === 'driver' ? this.R.pick(['houses', 'deputyYard']) : 'roadE';
       const sid = G.world.nav.id(startName);
       const s = G.world.nav.nodes[sid];
       n.leaveNode = n.type === 'student' ? startName : null;
@@ -769,7 +774,7 @@ export class NPCs {
         }
       }
     }
-    this.bandPlays(dt); this.boomPlays(dt); this.skits.update(dt);
+    this.bandPlays(dt); this.boomPlays(dt); this.skits.update(dt); this.welders.update(dt);
     // path budget
     let budget = 5;
     while (budget-- > 0 && this.queue.length) {
@@ -1392,8 +1397,8 @@ export class NPCs {
     return true;
   }
 
-  // Friends stand up for each other at once (user): whoever goes for one of a gang (cast.js `gang`,
-  // `crew`; the athletes are one as well) has all of them to deal with who are about.
+  // Some stand up for each other at once (user): the athletes, the girls of ม.5/2, พีคุง and ไข่ด้วง
+  // (`pals`). Whoever goes for one of them has all of them to deal with who are about.
   rally(victim) {
     if (victim.def.squad && G.missions && G.missions.active && G.missions.active.def.training) G.missions.fail('มีเรื่องกับเพื่อนนักกีฬา');
     let words = 2;

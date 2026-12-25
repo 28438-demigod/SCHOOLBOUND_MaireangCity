@@ -8,7 +8,7 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
-  local BOUNDS = R.ord({ x0 = -150, x1 = 376, z0 = -140, z1 = 175 }, "x0|x1|z0|z1")
+  local BOUNDS = R.ord({ x0 = -150, x1 = 376, z0 = -160, z1 = 175 }, "x0|x1|z0|z1")
   E.BOUNDS = BOUNDS
   local ROAD_RAW = { { -384, 198 }, { -313, 130 }, { -248, 118 }, { -189, 130 }, { -118, 148 }, { -53, 142 }, { 0, 112 }, { 44, 92 }, { 65, 77 }, { 118, 47 }, { 165, 21 }, { 236, 15 }, { 313, 12 }, { 360, -6 }, { 390, -41 }, { 402, -100 }, { 405, -159 }, { 416, -219 } }
   local function catmull(self, points, segs)

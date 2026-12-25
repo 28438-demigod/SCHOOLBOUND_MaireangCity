@@ -137,6 +137,42 @@ local random = R.random
     return p
   end,
     baton = function(_) return { rod(nil, "#141518", -0.09, 0.44, 0.0165, 0.0155), rod(nil, "#2a2c31", -0.1, 0.05, 0.019), (rod(nil, "#3a3d44", 0.05, 0.058, 0.026)) } end,
+    torch = function(_)
+    local function r(_, c, y0, y1, a, b)
+      if b == nil then
+        b = a
+      end
+      local g = THREE.CylinderGeometry.new(a, b, math.abs(y1 - y0), 9)
+      g:translate(0, (y0 + y1) / 2, 0)
+      g:rotateX(0.526)
+      return paint(nil, g, c)
+    end
+    return { r(nil, "#c8202a", -0.1, 0.07, 0.016), r(nil, "#17181b", 0.07, 0.12, 0.011), r(nil, "#b9862f", -0.15, -0.1, 0.012, 0.02), (r(nil, "#9aa0a6", -0.415, -0.14, 0.0045)) }
+  end,
+    grinder = function(_)
+    local function r(_, c, y0, y1, a, b)
+      if b == nil then
+        b = a
+      end
+      local g = THREE.CylinderGeometry.new(a, b, math.abs(y1 - y0), 12)
+      g:translate(0, (y0 + y1) / 2, 0)
+      g:rotateX(0.526)
+      return paint(nil, g, c)
+    end
+    local disc = THREE.CylinderGeometry.new(0.063, 0.063, 0.006, 20)
+    disc:rotateX(-0.5)
+    disc:translate(0, -0.175, -0.148)
+    return { r(nil, "#e2761f", -0.1, 0.1, 0.031), r(nil, "#17181b", 0.1, 0.15, 0.024), r(nil, "#8d939b", -0.18, -0.1, 0.026, 0.034), box(nil, "#17181b", 0.055, -0.13, -0.075, 0.09, 0.022, 0.022), (paint(nil, disc, "#5b4a3a")) }
+  end,
+    visor = function(_)
+    local g = THREE.CylinderGeometry.new(0.112, 0.098, 0.235, 16, 1, true, -1.42, 2.84)
+    local side = g:clone():scale(-1, 1, 1)
+    side:computeVertexNormals()
+    for _, q in { g, side } do
+      q:translate(0, -0.004, 0.018)
+    end
+    return R.join_(false, paint(nil, g, "#1b1e23"), false, paint(nil, side, "#101216"), false, box(nil, "#30343b", 0, 0.022, 0.128, 0.098, 0.062, 0.012), false, box(nil, "#0f3d2a", 0, 0.022, 0.1345, 0.08, 0.044, 0.004), false, box(nil, "#30343b", 0, 0.104, 0, 0.2, 0.016, 0.02), true, R.map(({ -1, 1 }), function(_, s) return box(nil, "#30343b", s * 0.105, 0.02, 0, 0.012, 0.03, 0.05) end))
+  end,
     pen = function(_)
     local function y(_, c, y0, y1, r0, r1)
       if r1 == nil then
@@ -170,7 +206,7 @@ local random = R.random
       return paint(nil, g, "#e0b84a")
     end)(nil)) }
   end
-  }, "stick|sling|popgun|baton|pen|board|umbrella|rifle|smg|goldgun|cane")
+  }, "stick|sling|popgun|baton|torch|grinder|visor|pen|board|umbrella|rifle|smg|goldgun|cane")
   local function turn(_, g, z, x, y, dz)
     if x == nil then
       x = 0

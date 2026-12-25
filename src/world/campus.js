@@ -16,12 +16,13 @@ import { classroomBlock, hall, shed, openSala, futsalDome, house, waterTower } f
 import { beamGeo } from './builder.js';
 import { watPlan, watPads, watSchool, watTrees } from './watschool.js';
 import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
+import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
 import { Loose } from './loose.js';
 import { Vegetation } from './trees.js';
 import { hillMaterial } from './sky.js';
 import { Terrain, drapeGeo, terrainSplat } from './terrain.js';
 
-export const BOUNDS = { x0: -150, x1: 376, z0: -140, z1: 175 };
+export const BOUNDS = { x0: -150, x1: 376, z0: -160, z1: 175 };
 
 // Road centreline from the satellite tracing
 const ROAD_RAW = [
@@ -183,6 +184,7 @@ export function buildCampus(scene) {
   TR.setValley(ROAD, 5, 14, 58, [-90, -30, 150, 220]);
   TR.setRoad(ROAD, 5.5, 9);
   campusPads(TR);
+  const farm = farmPlan(catmull); farmPads(TR, farm); // แปลงเกษตร
   TR.finalize();
   setTerrainTexture(TR.texture(), TR.texRect);
   B.drape = true;
@@ -600,12 +602,12 @@ export function buildCampus(scene) {
   B.setFrame(0, 0, 0, 0);
   const fx0 = -82, fx1 = 112, fz0 = -100;
   fenceRun(B, fx0, fz0, fx0, wallZAt(fx0), 0, 'wire');
-  fenceRun(B, fx0, fz0, fx1, fz0, 0, 'wire');
+  fenceRun(B, fx0, fz0, farm.gap[0], fz0, 0, 'wire'); fenceRun(B, farm.gap[1], fz0, fx1, fz0, 0, 'wire'); // (open where the lane goes through to แปลงเกษตร)
   fenceRun(B, fx1, fz0, fx1, wallZAt(fx1), 0, 'wire');
-  world.map.lines.push({ pts: [[fx0, wallZAt(fx0)], [fx0, fz0], [fx1, fz0], [fx1, wallZAt(fx1)]], width: 0.6, color: '#ffffff' });
+  for (const pts of [[[fx0, wallZAt(fx0)], [fx0, fz0], [farm.gap[0], fz0]], [[farm.gap[1], fz0], [fx1, fz0], [fx1, wallZAt(fx1)]]]) world.map.lines.push({ pts, width: 0.6, color: '#ffffff' });
   world.map.lines.push({ pts: fencePts.filter((p) => p[0] < 59), width: 0.8, color: '#ffd21f' });
   world.map.lines.push({ pts: fencePts.filter((p) => p[0] > 74), width: 0.8, color: '#ffd21f' });
-  world.campus = { x0: fx0, x1: fx1, z0: fz0, zAt: wallZAt };
+  world.campus = { x0: fx0, x1: fx1, z0: fz0, zAt: wallZAt, farm: farm.area };
 
   // ------------------------------------------------- teacher housing ----
   for (const [hx, hz, i] of [[42, -84, 1], [56, -86, 2], [76, -84, 3]]) house(B, { id: 'th' + i, name: 'บ้านพักครู', x: hx, z: hz, rot: 0, w: 7, d: 6, stilts: i === 2, roofMat: i === 2 ? MT.roofBlue : MT.roofRed, mapColor: '#c9b79a' });
@@ -615,6 +617,8 @@ export function buildCampus(scene) {
   const eat = shopPlan({ roadNearest, roadZAt }), rs = foodShop(B, eat, { decal, mDirt, mGravel: decalMat('stonyDecal', { map: T.gravel(), tile: [2.5, 2.5], color: 0xcdbca6, rough: 0.97, normalMap: normalOf(T.gravel(), 1.6), variation: 0.25, varScale: 0.4 }) });
   P.roadShop = [rs.counter[0], rs.counter[2]];
   world.spots.roadShop = rs;
+
+  buildFarm(B, farm, { decal, mDirt, mPlaza, mDry });
 
   // houses along the road
   const houseSpots = [[-40, 1, 0], [-10, 1, 1], [20, 1, 0], [112, 1, 1], [-75, 1, 0], [-110, 1, 1], [-140, 1, 0], [-95, -1, 1], [130, -1, 0], [150, -1, 1]];
@@ -656,6 +660,7 @@ export function buildCampus(scene) {
   for (let s = 10; s < L; s += 38) {
     let p = roadAt(s);
     if (p.x > 53 && p.x < 82) p = roadAt(s + 82 - p.x); // (not in the middle of the gateway)
+    if (p.x > 145 && p.x < 160) p = roadAt(s + 161 - p.x); // (nor in the mouth of the small road to แปลงเกษตร)
     if (p.x > 271 && p.x < 292) p = roadAt(s + 269.5 - p.x); // (nor in the way up to ป้าจิ๊บ's: it stands to the left of the awning)
     if (p.x < BOUNDS.x0 - 40 || p.x > BOUNDS.x1 + 40) continue;
     const nnx = -p.tz, nnz = p.tx, sg = nnz > 0 ? -1 : 1;
@@ -724,7 +729,7 @@ export function buildCampus(scene) {
   }
   // west campus strip (between canteen and fence)
   for (let i = 0; i < 25; i++) veg.add('rubber', R.range(-81, -70), R.range(-90, 15));
-  watTrees(veg, wat); shopTrees(veg, eat);
+  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg);
   // never let a tree grow through a building (crowns poking into classrooms)
   const insideBuilding = (it) => world.buildings.some((b) => {
     const dx = it.x - b.x, dz = it.z - b.z, c = Math.cos(b.rot || 0), s = Math.sin(b.rot || 0);
@@ -749,7 +754,7 @@ export function buildCampus(scene) {
   const onPaving = (it) => {
     const m = 0.6 + it.cr * 0.5;
     if (roadNearest(it.x, it.z).dist < 3.6 + 1.4 + m) return true;
-    if (onTrack(it.x, it.z, 1.2 + m)) return true;
+    if (onTrack(it.x, it.z, 1.2 + m) || farmClear(farm, it.x, it.z, m)) return true;
     return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.dump.poly, world.spots.petanque.poly, world.spots.backwc.poly, station].some((pts) => inPoly(it.x, it.z, pts));
   };
   veg.items = veg.items.filter((it) => !insideBuilding(it) && !onPaving(it));
@@ -790,6 +795,10 @@ function buildOutdoorNav(world, h) {
   // lane north to teacher houses
   const ln = [add('lane1', 69.7, -60), add('lane2', 69, -78), add('houses', 56, -78)];
   nav.chain([dr[dr.length - 1], ...ln]);
+  { // on through the fence to แปลงเกษตร, and round to the main road
+    const F = world.spots.farm, way = F.walk.map(([x, z], i) => add('farm' + i, x, z)), hall = F.inside.map(([x, z], i) => add('farmhall' + i, x, z)), out = F.out.map(([x, z], i) => add('vroad' + i, x, z));
+    nav.chain([ln[1], add('laneN', 69.3, -96), ...way, hall[0], hall[1], hall[2], hall[3]]); nav.link(hall[2], hall[4]); nav.chain([...out, way[0]]);
+  }
   // the yard in front of the deputy director's room
   const yard = add('deputyYard', 92, 39.5);
   nav.link(yard, 'drive32');
@@ -949,7 +958,7 @@ function buildOutdoorNav(world, h) {
   const west2 = add('roadW', -60, roadZAt(-60) - 4.5);
   const east2 = add('roadE', 140, roadZAt(140) - 4.5);
   const midW = add('roadMW', 20, roadZAt(20) - 4.5);
-  nav.chain([west2, midW, h.gOut, east2]);
+  nav.chain([west2, midW, h.gOut, east2]); nav.link(east2, 'vroad0');
   { // to ป้าจิ๊บ's along the other side of the road, and over the crossing
     const rs = world.spots.roadShop, off = (s, d) => { const q = roadAt(s); return [q.x + q.tz * d, q.z - q.tx * d]; }, at = (x) => off(roadNearest(x, roadZAt(x)).s, 5.7);
     const side = [168, 198, 228, 256].map((x, i) => add('roadN' + i, ...at(x))), up = add('roadshopFront', ...h.eat.at(-3.2, -9.8)), c = nav.add(...rs.counter, 'roadshop', 'path'), over = add('roadN4', ...off(world.spots.wat.cross, 5.7));

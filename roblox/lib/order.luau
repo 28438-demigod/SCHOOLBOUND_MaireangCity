@@ -9,6 +9,6 @@ return function(game)
     table.insert(list, n)
     for _, q in after[n] or {} do table.insert(list, q) end
   end
-  for _, q in { "lib/world", "lib/sky", "lib/boot" } do table.insert(list, q) end
+  for _, q in { "lib/sign", "lib/world", "lib/scene", "lib/render", "lib/sky", "lib/boot" } do table.insert(list, q) end
   return list
 end

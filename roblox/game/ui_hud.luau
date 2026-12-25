@@ -20,7 +20,7 @@ local random = R.random
   local FONT = M["lib/textures"].FONT
   local WEAPONS = M["entities/arms"].WEAPONS
   local MAP_SCALE = 2
-  local SCHOOL_VIEW = R.ord({ x0 = -112, x1 = 112, z0 = -100, z1 = 100 }, "x0|x1|z0|z1")
+  local SCHOOL_VIEW = R.ord({ x0 = -112, x1 = 112, z0 = -142, z1 = 100 }, "x0|x1|z0|z1")
   local proj = THREE.Vector3.new()
   local function slowly(_, sp)
     local _t1 = R.match(sp.text, R.re(".[\\u0e31\\u0e34-\\u0e3a\\u0e47-\\u0e4e]*", "gu"))

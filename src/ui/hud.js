@@ -9,7 +9,7 @@ import { FONT } from '../world/textures.js';
 import { WEAPONS } from '../entities/arms.js';
 
 const MAP_SCALE = 2; // px per metre for the pre-rendered map
-const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -100, z1: 100 };
+const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -142, z1: 100 };
 const proj = new THREE.Vector3();
 
 // a slow speaker: the rest of the words are not there yet (whole letters with their vowels and tone marks)

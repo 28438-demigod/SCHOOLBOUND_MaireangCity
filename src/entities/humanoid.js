@@ -82,7 +82,7 @@ export class Humanoid {
     this.mesh = mesh;
     if (o.headScale) bones.head.scale.setScalar(o.headScale);
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, carry: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, weld: 0, squat: 0, grind: 0, carry: 0 };
     this.back = 1; // -1: walking backwards
     if (o.gear) { this.gear = armMesh(o.gear); bones.spine.add(this.gear); } // carried on a strap
     this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
@@ -235,6 +235,19 @@ export class Humanoid {
       aR = lerp(aR, -1.08 + Math.sin(this.t * 8) * 0.035 - w * 0.09, cut); fR = lerp(fR, -0.5 + Math.sin(this.t * 8 + 1) * 0.07, cut); zR = lerp(zR, 0.16 + w * 0.12, cut);
       headX = lerp(headX, 0.24, cut); spX = lerp(spX, 0.06, cut);
     }
+    // welding: bent over the work, the right hand led slowly along the seam, the left one steadying it;
+    // squatting on the heels if it lies on the floor; with a grinder both hands on it, and it shakes
+    const weld = this.blend.weld, squat = this.blend.squat, grind = this.blend.grind;
+    if (squat > 0.01) {
+      thL = lerp(thL, -1.95, squat); thR = lerp(thR, -1.95, squat); shL = lerp(shL, 2.45, squat); shR = lerp(shR, 2.45, squat);
+      hipY = lerp(hipY, 0.172 * H, squat); spX = lerp(spX, 0.5, squat); headX = lerp(headX, -0.1, squat); aL = lerp(aL, -1.2, squat); aR = lerp(aR, -1.0, squat); fL = lerp(fL, -0.5, squat); fR = lerp(fR, -0.6, squat);
+    }
+    if (weld > 0.01) {
+      const u = Math.sin(this.t * 0.55), q = grind * Math.sin(this.t * 47) * 0.012, lo = squat;
+      aR = lerp(aR, lerp(-0.62 - grind * 0.3, -1.5, lo) + q, weld); fR = lerp(fR, lerp(-1.17 + grind * 0.22, -0.28, lo) - q, weld); zR = lerp(zR, 0.1 + u * 0.12, weld);
+      aL = lerp(aL, lerp(-0.7 - grind * 0.25, -1.4, lo) + q, weld); fL = lerp(fL, lerp(-0.85, -0.3, lo) - q, weld); zL = lerp(zL, lerp(-0.06, 0.12, lo) - grind * 0.12, weld);
+      spX = lerp(spX, lerp(0.3, 0.52, lo), weld); spY = lerp(spY, u * 0.06, weld); headX = lerp(headX, 0.2, weld);
+    }
     aR = lerp(aR, -0.5, phone); fR = lerp(fR, -1.75, phone); zR = lerp(zR, 0.2, phone); aL = lerp(aL, -0.35, phone); fL = lerp(fL, -1.6, phone); zL = lerp(zL, -0.2, phone);
     const bag = HANDLE.includes(this.arm); // (held out to somebody by its handle)
     aR = lerp(aR, bag ? -0.95 : -1.5, point); fR = lerp(fR, bag ? -0.35 : 0, point);
@@ -380,8 +393,8 @@ export class Humanoid {
       aL = lerp(aL, 0.35, h); aR = lerp(aR, 0.3, h); zL = lerp(zL, 0.55, h); zR = lerp(zR, -0.55, h);
     }
 
-    b.thighL.rotation.set(thL, 0, ride * 0.18 + swL);
-    b.thighR.rotation.set(thR, 0, -ride * 0.18 + swR);
+    b.thighL.rotation.set(thL, 0, ride * 0.18 + squat * 0.24 + swL);
+    b.thighR.rotation.set(thR, 0, -ride * 0.18 - squat * 0.24 + swR);
     b.shinL.rotation.set(shL, 0, 0);
     b.shinR.rotation.set(shR, 0, 0);
     // feet stay level with the ground, and push off with the toes behind

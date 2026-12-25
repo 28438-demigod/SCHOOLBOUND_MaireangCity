@@ -88,6 +88,7 @@ export class Conduct {
 
   inCampus(x, z) {
     const c = G.world.campus;
+    const f = c.farm; if (f && x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) return true; // (แปลงเกษตร is the school's as well)
     return x > c.x0 && x < c.x1 && z > c.z0 && z < c.zAt(x);
   }
 

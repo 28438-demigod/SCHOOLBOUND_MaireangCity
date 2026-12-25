@@ -468,7 +468,7 @@ export class Vehicles {
     this.tuner = this.add(new Vehicle('tuner', '#d3161f', -37.6, 9.3, Math.PI / 2 + 0.13));
     letter(this.tuner, 'ครูบอล', '#ffffff', [[1.15, 0.862, 0.47, 0.12, Math.PI / 2], [1.15, -0.862, 0.47, 0.12, -Math.PI / 2]]);
     // (keeper: who has something to say when the player gets into it)
-    Object.assign(this.tuner, { keeper: 'tb', words: 'นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!' }); Object.assign(this.toonBike, { keeper: 'toonb', words: 'เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!' }); Object.assign(this.dreamBike, { keeper: 'dream', words: 'เพื่อน~.... นั่น...รถ...เรา....' });
+    Object.assign(this.tuner, { keeper: 'tb', words: 'นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!' }); Object.assign(this.toonBike, { keeper: 'toonb', words: 'เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!', mate: 'toe', mateWords: 'เฮ้ย นั่นรถตูนนะ! บิดเบา ๆ ตูนเพิ่งแต่งมา!' }); Object.assign(this.dreamBike, { keeper: 'dream', words: 'เพื่อน~.... นั่น...รถ...เรา....' });
     this.prized = [this.tuner, this.toonBike, this.dreamBike];
     for (const v of this.prized) { v.home = [v.pos.x, v.pos.y, v.pos.z, v.heading]; v.day = G.clock.day; }
     G.on('timeSkip', () => { for (const v of this.prized) this.carHome(v, true); });
@@ -588,7 +588,7 @@ export class Vehicles {
     player.lookOffset = angleDiff(v.heading, player.yaw); player.recentering = true;
     G.audio.click();
     G.hud.notify(`ขึ้น${v.spec.name}${G.touch ? '' : ' — <kbd>F</kbd> ลงจากรถ'}`, '', 3);
-    if (v.keeper) { const t = G.npcs.get(v.keeper); if (t && t.present && !t.out && ['idle', 'walk', 'pause', 'sit'].includes(t.state) && t.pos.distanceTo(v.pos) < 22) { t.say(v.words, 3.5); G.hud.subtitle(t.name, t.speech.text, 3); } }
+    if (v.keeper) for (const [id, words] of [[v.keeper, v.words], [v.mate, v.mateWords]]) { const t = id && G.npcs.get(id); if (t && t.present && !t.out && ['idle', 'walk', 'pause', 'sit'].includes(t.state) && t.pos.distanceTo(v.pos) < 22) { t.say(words, 3.5); G.hud.subtitle(t.name, t.speech.text, 3); break; } } // (the owner, or the friend who minds it)
     G.emit('enterVehicle', v);
   }
 

@@ -1132,7 +1132,7 @@ local random = R.random
     self.tuner = self:add(Vehicle.new("tuner", "#d3161f", -37.6, 9.3, math.pi / 2 + 0.13))
     letter(nil, self.tuner, "ครูบอล", "#ffffff", { { 1.15, 0.862, 0.47, 0.12, math.pi / 2 }, { 1.15, -0.862, 0.47, 0.12, -math.pi / 2 } })
     R.O_assign(self.tuner, { keeper = "tb", words = "นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!" })
-    R.O_assign(self.toonBike, { keeper = "toonb", words = "เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!" })
+    R.O_assign(self.toonBike, { keeper = "toonb", words = "เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!", mate = "toe", mateWords = "เฮ้ย นั่นรถตูนนะ! บิดเบา ๆ ตูนเพิ่งแต่งมา!" })
     R.O_assign(self.dreamBike, { keeper = "dream", words = "เพื่อน~.... นั่น...รถ...เรา...." })
     self.prized = { self.tuner, self.toonBike, self.dreamBike }
     for _, v in self.prized do
@@ -1342,10 +1342,14 @@ local random = R.random
     G.audio:click()
     G.hud:notify("ขึ้น" .. S(v.spec.name) .. (if G.touch then "" else " — <kbd>F</kbd> ลงจากรถ"), "", 3)
     if T(v.keeper) then
-      local t = G.npcs:get(v.keeper)
-      if T(t) and t.present and not ((t.out or 0) ~= 0) and R.includes(({ "idle", "walk", "pause", "sit" }), t.state) and t.pos:distanceTo(v.pos) < 22 then
-        t:say(v.words, 3.5)
-        G.hud:subtitle(t.name, t.speech.text, 3)
+      for _, _t16 in { { v.keeper, v.words }, { v.mate, v.mateWords } } do
+        local id, words = _t16[1], _t16[2]
+        local t = if T(id) then G.npcs:get(id) else id
+        if T(t) and t.present and not ((t.out or 0) ~= 0) and R.includes(({ "idle", "walk", "pause", "sit" }), t.state) and t.pos:distanceTo(v.pos) < 22 then
+          t:say(words, 3.5)
+          G.hud:subtitle(t.name, t.speech.text, 3)
+          break
+        end
       end
     end
     G:emit("enterVehicle", v)
@@ -1396,8 +1400,8 @@ local random = R.random
   Vehicles.beside = function(self, v, pref)
     local y = v.pos.y
     local near = R.filter(self.list, function(_, o)
-      local _t16 = o ~= v and o.spec.car
-      return if T(_t16) then hypot(o.pos.x - v.pos.x, o.pos.z - v.pos.z) < 6 else _t16
+      local _t17 = o ~= v and o.spec.car
+      return if T(_t17) then hypot(o.pos.x - v.pos.x, o.pos.z - v.pos.z) < 6 else _t17
     end)
     local function inCar(_, x, z)
       return R.some(near, function(_, o)
@@ -1408,8 +1412,8 @@ local random = R.random
         return math.abs(dx * c - dz * s) < o.spec.half + 0.32 and math.abs(dx * s + dz * c) < o.spec.nose + 0.32
       end)
     end
-    for _, _t17 in { { 0.15, 0 }, { 0.15, 0.55 }, { 0.15, -0.55 }, { 0.4, 0 } } do
-      local out, along = _t17[1], _t17[2]
+    for _, _t18 in { { 0.15, 0 }, { 0.15, 0.55 }, { 0.15, -0.55 }, { 0.4, 0 } } do
+      local out, along = _t18[1], _t18[2]
       for _, side in { pref, -pref } do
         local x, z = v:toWorld(side * (v.spec.stand[1] + out), v.spec.stand[2] + along)
         local g = G.physics:groundAt(x, z, y + 0.6)
@@ -1444,14 +1448,14 @@ local random = R.random
       G.audio:engineStop(v.id)
     end
     local y = v.pos.y
-    local _t18 = self:beside(v, if T(side0) then side0 else if T(v.spec.car) then -1 else 1)
-    local side = _t18.side
-    local at = _t18.at
+    local _t19 = self:beside(v, if T(side0) then side0 else if T(v.spec.car) then -1 else 1)
+    local side = _t19.side
+    local at = _t19.at
     player.pos:set(R.index(at, 0), y + 0.05, R.index(at, 1))
     G.physics:resolveCircle(player.pos, 0.3, player.pos.y + 0.45, player.pos.y + 1.7)
-    local _t19 = v.heading
-    player.heading = _t19
-    player.yaw = _t19
+    local _t20 = v.heading
+    player.heading = _t20
+    player.yaw = _t20
     player.lookOffset = 0
     player.recentering = false
     player.model:set("ride", false)
@@ -1507,8 +1511,8 @@ local random = R.random
       return nil
     end
     local car = v.spec.car
-    local _t20 = if (car and car ~= "") then { v:toWorld((if (side and side ~= 0) then -side else 1) * 1.5, 0.3) } else { v.pos.x, v.pos.z }
-    local x, z = _t20[1], _t20[2]
+    local _t21 = if (car and car ~= "") then { v:toWorld((if (side and side ~= 0) then -side else 1) * 1.5, 0.3) } else { v.pos.x, v.pos.z }
+    local x, z = _t21[1], _t21[2]
     local sp = v.speed
     local fx, fz = v:forward()
     local by = if T(v.route) then v.route.by else v.route
@@ -1636,8 +1640,8 @@ local random = R.random
       if math.abs(v.pos.x - pos.x) > 4 or math.abs(v.pos.z - pos.z) > 4 or math.abs(v.pos.y - y) > 1.5 then
         continue
       end
-      for _, _t21 in { self:circles(v) } do
-        local cx, cz = _t21[1], _t21[2]
+      for _, _t22 in { self:circles(v) } do
+        local cx, cz = _t22[1], _t22[2]
         local dx = pos.x - cx
         local dz = pos.z - cz
         local d = hypot(dx, dz)
@@ -1709,9 +1713,9 @@ local random = R.random
     self:passing(dt)
   end
   Vehicles.passing = function(self, dt)
-    local _t22 = (if (self.passT or 0) ~= 0 then self.passT else 0) - (dt or nan)
-    self.passT = _t22
-    if _t22 > 0 then
+    local _t23 = (if (self.passT or 0) ~= 0 then self.passT else 0) - (dt or nan)
+    self.passT = _t23
+    if _t23 > 0 then
       return
     end
     self.passT = 0.06
@@ -1726,16 +1730,16 @@ local random = R.random
       end
     end
     for _, v in self.list do
-      local _t23 = if T(v.ai) and T(v.spec.engine) then A:from(v.pos, 5, 65) else { 0 }
-      local k, side = _t23[1], _t23[2]
+      local _t24 = if T(v.ai) and T(v.spec.engine) then A:from(v.pos, 5, 65) else { 0 }
+      local k, side = _t24[1], _t24[2]
       if k > 0.004 then
         table.insert(near, { k, side, v })
       else
         hush(nil, v)
       end
     end
-    R.forEach(R.sort(near, function(_, a, b) return b[1] - a[1] end), function(_, _p24, i)
-      local k, side, v = _p24[1], _p24[2], _p24[3]
+    R.forEach(R.sort(near, function(_, a, b) return b[1] - a[1] end), function(_, _p25, i)
+      local k, side, v = _p25[1], _p25[2], _p25[3]
       if (i or nan) > 2 then
         hush(nil, v)
         return
@@ -2017,10 +2021,10 @@ local random = R.random
       if o == v or math.abs(o.pos.x - v.pos.x) > 6 or math.abs(o.pos.z - v.pos.z) > 6 or math.abs(o.pos.y - v.pos.y) > math.max(S_.top, o.spec.top) then
         continue
       end
-      for _, _t25 in { self:circles(v) } do
-        local ax, az = _t25[1], _t25[2]
-        for _, _t26 in { self:circles(o) } do
-          local bx2, bz2 = _t26[1], _t26[2]
+      for _, _t26 in { self:circles(v) } do
+        local ax, az = _t26[1], _t26[2]
+        for _, _t27 in { self:circles(o) } do
+          local bx2, bz2 = _t27[1], _t27[2]
           local dx = ax - bx2
           local dz = az - bz2
           local d = hypot(dx, dz)
@@ -2041,8 +2045,8 @@ local random = R.random
               local rz = mz - oz2
               local hitV = -(rx * dx + rz * dz) / d
               if hitV > 3.5 and hypot(mx, mz) > 3 then
-                local _t27 = hypot(rx, rz)
-                local f = if (_t27 or 0) ~= 0 then _t27 else 1
+                local _t28 = hypot(rx, rz)
+                local f = if (_t28 or 0) ~= 0 then _t28 else 1
                 local n = self:unseat(o, rx / f, rz / f, math.min(9, f * 0.7), "ram")
                 if T(n) then
                   G.conduct:report("hit", o.pos, { victim = n })
@@ -2188,13 +2192,13 @@ local random = R.random
       R.dyn(b, "push", dx, dv * 0.1, dz, px, b.p.y, pz)
       return
     end
-    local _t29 = q.knock
-    if not _t29 then
-      local _t28 = { x = 0, z = 0, w = 0 }
-      q.knock = _t28
-      _t29 = _t28
+    local _t30 = q.knock
+    if not _t30 then
+      local _t29 = { x = 0, z = 0, w = 0 }
+      q.knock = _t29
+      _t30 = _t29
     end
-    local K = _t29
+    local K = _t30
     local rx = (px or nan) - q.pos.x
     local rz = (pz or nan) - q.pos.z
     K.w = clamp(nil, K.w + (rz * dx - rx * dz) / (S_.len * S_.len + 0.8) * (if T(steered) then clamp(nil, 0.25 + dv * 0.09, 0.3, 0.9) else 0.9), -3.6, 3.6)
@@ -2247,9 +2251,9 @@ local random = R.random
       return false
     end
     local M_ = v.riderModel
-    local _t30 = g.t + dt
-    g.t = _t30
-    local k = math.min(1, _t30 / 1.1)
+    local _t31 = g.t + dt
+    g.t = _t31
+    local k = math.min(1, _t31 / 1.1)
     local u = if T(g.off) then 1 - k else k
     local q = mountAt(nil, v.spec, M_.H, u, g.side)
     if T(g.at) then

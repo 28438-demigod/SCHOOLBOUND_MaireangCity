@@ -72,8 +72,22 @@ function shapes(geometry, g, mi) {
     for (let i = 0; i < m; i++) { const a = pts[i], b = pts[(i + 1) % m], x = b.clone().sub(a), q = a.clone().add(b).multiplyScalar(0.5); put('b', q, x, nrm, x.clone().cross(nrm), x.length() + tube * 0.6, tube * 1.9, tube * 1.9); }
     return true;
   }
-  if (geometry.type === 'TorusGeometry' || geometry.type === 'RoundedBoxGeometry') odd[geometry.type] = (odd[geometry.type] || 0) + 1;
-  tris(P, mi); return true;
+  // rows of points across a strip or round a pipe: bars from one to the next
+  const bar = (a, b, w, h, up) => { const x = b.clone().sub(a), l = x.length(); if (l < 1e-6) return; x.divideScalar(l); const z = x.clone().cross(up).normalize(), y = z.clone().cross(x); put('b', a.clone().add(b).multiplyScalar(0.5), x, y, z, l, h, w); };
+  if (geometry.type === 'TubeGeometry') {
+    const T = pr.tubularSegments, R = pr.radialSegments, ring = (i) => { const c = new V(); for (let j = 0; j < R; j++) c.add(W[i * (R + 1) + j]); return c.divideScalar(R); }, step = Math.max(1, Math.round(T / 8)), r = W[0].distanceTo(ring(0));
+    for (let i = 0; i < T; i += step) { const a = ring(i), b = ring(Math.min(T, i + step)), up = Math.abs(b.y - a.y) > a.distanceTo(b) * 0.9 ? new V(1, 0, 0) : new V(0, 1, 0); bar(a, b, r * 1.8, r * 1.8, up); } return true;
+  }
+  if (geometry.type === 'CircleGeometry') { const c = W[0], u = W[1].clone().sub(c), w = W[1 + Math.round(pr.segments / 4)].clone().sub(c), nn = u.clone().cross(w), q = nn.clone().normalize().cross(u); return put('d', c, nn, u, q, 0, u.length() * 2, u.length() * 2); }
+  if (geometry.type === 'RingGeometry') { const T = pr.thetaSegments, m = Math.max(8, Math.round(T * 0.75)), mid = (i) => W[i].clone().add(W[i + T + 1]).multiplyScalar(0.5), up = W[0].clone().sub(W[Math.round(T / 4)]).cross(W[T + 1].clone().sub(W[0])).normalize(), wd = W[0].distanceTo(W[T + 1]); for (let i = 0; i < m; i++) bar(mid(Math.round(i / m * T)), mid(Math.round((i + 1) / m * T)), wd, 0.004, up); return true; }
+  if (geometry.type === 'PlaneGeometry') {
+    const nx = pr.widthSegments, ny = pr.heightSegments, q = (i, j) => W[j * (nx + 1) + i];
+    if (nx < 8 && [q(0, 0), q(nx, 0), q(0, ny), q(nx, ny)].every(Boolean)) { const x = q(nx, 0).clone().sub(q(0, 0)), y = q(0, 0).clone().sub(q(0, ny)), c = q(0, 0).clone().add(q(nx, 0)).add(q(0, ny)).add(q(nx, ny)).multiplyScalar(0.25); y.addScaledVector(x, -x.dot(y) / x.lengthSq()); return put('p', c, x, y, x.clone().cross(y), x.length(), y.length(), 0); }
+    const T = [], k = 5, X = [], Y = []; for (let i = 0; i <= nx; i += k) X.push(i); if (X[X.length - 1] !== nx) X.push(nx); for (let j = 0; j <= ny; j += k) Y.push(j); if (Y[Y.length - 1] !== ny) Y.push(ny);
+    for (let j = 1; j < Y.length; j++) for (let i = 1; i < X.length; i++) { const a = q(X[i - 1], Y[j - 1]), b = q(X[i], Y[j - 1]), c = q(X[i - 1], Y[j]), d = q(X[i], Y[j]); T.push([a, c, b], [b, c, d]); }
+    for (const [a, b, c] of T) if (a && b && c) parts.push(['t', mi, a, b, c, b.clone().sub(a).cross(c.clone().sub(a)).normalize(), [0, 0, 0], 0]); return true;
+  }
+  const n1 = parts.length; tris(P, mi); const k = `${geometry.type} ${[...mats.values()][mi].key.slice(0, 20)} ${JSON.stringify(pr).slice(0, 160)}`; (odd[k] ||= [0, 0])[0]++; odd[k][1] += parts.length - n1; return true;
 }
 // loose triangles: two that make a parallelogram with a right angle are a plate, the others stay triangles
 function tris(P, mi) {

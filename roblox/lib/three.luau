@@ -120,6 +120,7 @@ function Col:copy(c) self.r, self.g, self.b = c.r, c.g, c.b return self end
 function Col:clone() return Col.new(self) end
 function Col:lerp(c, t) self.r += (c.r - self.r) * t self.g += (c.g - self.g) * t self.b += (c.b - self.b) * t return self end
 function Col:multiplyScalar(s) self.r *= s self.g *= s self.b *= s return self end
+function Col:getHSL(o) local r, g, b = self.r, self.g, self.b local hi, lo = max(r, g, b), min(r, g, b) local l, d = (hi + lo) / 2, hi - lo o.l = l o.s = if d == 0 then 0 else d / (1 - abs(2 * l - 1)) o.h = if d == 0 then 0 elseif hi == r then ((g - b) / d % 6) / 6 elseif hi == g then ((b - r) / d + 2) / 6 else ((r - g) / d + 4) / 6 return o end
 function Col:toArray(a, o) a, o = a or {}, o or 0 a[o + 1], a[o + 2], a[o + 3] = self.r, self.g, self.b return a end
 function Col:getHexString() return string.format("%02x%02x%02x", math.round(self.r * 255), math.round(self.g * 255), math.round(self.b * 255)) end
 
@@ -185,7 +186,7 @@ local along = CFrame.Angles(0, 0, pi / 2) -- (a cylinder standing up)
 local function shape(name, f) local C = R.class(name, Geo) C.new = function(...) return geo(f(...)) end E[name] = C end
 shape("BoxGeometry", function(x, y, z) return { prim("box", x or 1, y or 1, z or 1) } end)
 shape("RoundedBoxGeometry", function(x, y, z) return { prim("box", x or 1, y or 1, z or 1) } end)
-shape("CylinderGeometry", function(r1, r0, h, n, _, open) local r = max(r1, r0) if min(r1, r0) < r * 0.45 and h > r * 0.5 then local a, b = (r0 * 3 + r1) / 4, (r0 + r1 * 3) / 4 return { prim("cyl", h / 2, a * 2, a * 2, CFrame.new(0, -h / 4, 0) * along), prim("cyl", h / 2, b * 2, b * 2, CFrame.new(0, h / 4, 0) * along) } end r = (r1 + r0) / 2 return { prim("cyl", h, r * 2, r * 2, along) } end)
+shape("CylinderGeometry", function(r1, r0, h, n, _, open, t0, tl) if open and tl and tl < 6 then local o, k, r = {}, 7, (r1 + r0) / 2 for i = 0, k - 1 do local t = t0 + (i + 0.5) / k * tl table.insert(o, prim("box", 2 * r * math.tan(tl / k / 2) + 0.004, h, 0.006, CFrame.Angles(0, t, 0) * CFrame.new(0, 0, r))) end return o end local r = max(r1, r0) if min(r1, r0) < r * 0.45 and h > r * 0.5 then local a, b = (r0 * 3 + r1) / 4, (r0 + r1 * 3) / 4 return { prim("cyl", h / 2, a * 2, a * 2, CFrame.new(0, -h / 4, 0) * along), prim("cyl", h / 2, b * 2, b * 2, CFrame.new(0, h / 4, 0) * along) } end r = (r1 + r0) / 2 return { prim("cyl", h, r * 2, r * 2, along) } end)
 shape("ConeGeometry", function(r, h) return { prim("cyl", h / 2, r * 1.5, r * 1.5, CFrame.new(0, -h / 4, 0) * along), prim("cyl", h / 2, r * 0.5, r * 0.5, CFrame.new(0, h / 4, 0) * along) } end)
 shape("SphereGeometry", function(r) return { prim("ball", r * 2, r * 2, r * 2) } end)
 shape("IcosahedronGeometry", function(r) return { prim("ball", r * 2, r * 2, r * 2) } end)
@@ -286,12 +287,12 @@ end
 function O:rotateX(a) self.rotation.x += a return self end
 function O:rotateY(a) self.rotation.y += a return self end
 function O:rotateZ(a) self.rotation.z += a return self end
-E.Group = R.class("Group", O) E.Scene = R.class("Scene", O) E.Bone = R.class("Bone", O)
+E.Group = R.class("Group", O) E.Scene = R.class("Scene", O) E.Bone = R.class("Bone", O) E.Bone.isBone = true
 local Mesh = R.class("Mesh", O) E.Mesh = Mesh
 Mesh.isMesh = true Mesh.constructor = function(self, g, m) O.constructor(self) self.geometry = g self.material = m end
 local Skinned = R.class("SkinnedMesh", Mesh) E.SkinnedMesh = Skinned
 Skinned.isSkinned = true function Skinned:bind(s) self.skeleton = s end
-local Sk = R.class("Skeleton") E.Skeleton = Sk Sk.constructor = function(self, b) self.bones = b end function Sk:dispose() end
+local Sk = R.class("Skeleton") E.Skeleton = Sk Sk.constructor = function(self, b) self.bones = b local function rest(q) if q.rest then return q.rest end local p, u = q.position, q.parent q.rest = V3.new(p.x, p.y, p.z) + (if u and u.isBone then rest(u) else V3.zero) return q.rest end for _, q in b do rest(q) end end function Sk:dispose() end
 local Inst = R.class("InstancedMesh", Mesh) E.InstancedMesh = Inst
 Inst.isInstanced = true
 Inst.constructor = function(self, g, m, n) Mesh.constructor(self, g, m) self.count = n self.at = {} self.instanceMatrix = { needsUpdate = false } self.changed = {} end

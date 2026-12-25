@@ -1,4 +1,5 @@
 // roblox/build/world.json -> what the game knows of the school (roblox/world/*.luau, read by lib/world.luau).
+import { writeScene } from './scene.mjs';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 const root = new URL('../..', import.meta.url).pathname;
 
@@ -39,7 +40,8 @@ export function writeData(d, out) {
   const loose = Object.fromEntries(Object.entries(d.loose).map(([k, l]) => [k, l.map((o) => ({ ...o, col: num.get(o.col) }))]));
   put('things', JSON.stringify({ tags, loose, road: d.road, cover: [d.cover.w, d.cover.h], ground: [T.x0, T.z0, T.step, T.nx, T.nz], roots: d.world.roots, keys: d.world.keys }));
   put('objects', JSON.stringify(d.world.list)); put('colliders', JSON.stringify(cols));
+  const scene = writeScene(d, put);
   writeFileSync(`${out}/files.json`, JSON.stringify(files));
-  return { files, keep, cols: cols.length };
+  return { files, keep, cols: cols.length, scene };
 }
-if (process.argv[1].endsWith('world.mjs')) { const d = JSON.parse(readFileSync(root + 'roblox/build/world.json', 'utf8')), r = writeData(d, root + 'roblox/world'); console.log(r.files.join(' '), 'trees', r.keep.length, 'of', d.veg.length, 'colliders', r.cols); }
+if (process.argv[1].endsWith('world.mjs')) { const d = JSON.parse(readFileSync(root + 'roblox/build/world.json', 'utf8')), r = writeData(d, root + 'roblox/world'); console.log(JSON.stringify(r.scene)); console.log(r.files.join(' '), 'trees', r.keep.length, 'of', d.veg.length, 'colliders', r.cols); }
