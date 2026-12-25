@@ -271,7 +271,7 @@ function startGame(state, isNew) {
   G.npcs.placeAll();
   G.hud.setVisible(true);
   G.hud.lastMoney = null;
-  if (G.touch && !G.touchUI) { G.touchUI = new Touch(uiRoot); uiRoot.insertBefore(G.touchUI.root, G.ui.layer); }
+  if (G.touch) showTouch();
   G.camera.fov = G.settings.fov; G.camera.clearViewOffset(); G.camera.updateProjectionMatrix();
   G.mode = 'play';
   G.running = true;
@@ -285,6 +285,14 @@ function startGame(state, isNew) {
   } else {
     G.hud.banner(`วัน${G.clock.dayName} ${G.clock.hhmm}`, `ยินดีต้อนรับกลับ ${G.state.name}`, { time: 3 });
   }
+}
+
+function showTouch() { if (!G.touchUI) { G.touchUI = new Touch(uiRoot); uiRoot.insertBefore(G.touchUI.root, G.ui.layer); } }
+// a finger after all, on what was taken for a computer (the Roblox version asks for it: roblox/lib/input.luau)
+export function useTouch() {
+  if (G.touch) return;
+  G.touch = true; document.body.classList.add('touch'); G.input.releaseLock();
+  if (G.running) showTouch();
 }
 
 function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }

@@ -63,9 +63,9 @@ function E.move(id, x, y, kind)
   end
   if p.locked then return end
   local dx, dy = x - p.x, y - p.y p.x = x p.y = y
-  if not p.gone and p.scroll and abs(y - p.y0) > 10 and dom.capture == nil then p.gone = true pointer(p, "pointercancel", p.t) if kind == "touch" then dom.fire(p.t, "touchcancel", { changedTouches = touches(p, p.t) }) end end
+  if not p.gone and p.scroll and abs(y - p.y0) > 10 and dom.capture[id] == nil then p.gone = true pointer(p, "pointercancel", p.t) if kind == "touch" then dom.fire(p.t, "touchcancel", { changedTouches = touches(p, p.t) }) end end
   if p.gone then return end
-  local t = dom.capture or p.t if kind == "mouse" and not dom.capture then t = under(x, y) end
+  local cap = dom.capture[id] local t = cap or p.t if kind == "mouse" and not cap then t = under(x, y) end
   pointer(p, "pointermove", t, { movementX = dx, movementY = dy })
   if kind == "touch" then dom.fire(p.t, "touchmove", { changedTouches = touches(p, p.t), touches = touches(p, p.t) }) else dom.fire(t, "mousemove", { movementX = dx, movementY = dy, buttons = 1, clientX = x, clientY = y }) end
 end
@@ -75,7 +75,7 @@ function E.finish(id, x, y, kind, off)
   p.x = x p.y = y p.down = false
   if dom.pressed then local q = dom.pressed dom.pressed = nil dom.dirty(q) end
   if slide and slide[2] == id then local s = slide[1] slide = nil dom.fire(s, "change", {}) end
-  local cap = dom.capture dom.capture = nil
+  local cap = dom.capture[id] dom.capture[id] = nil
   if p.gone then return end
   if off then pointer(p, "pointercancel", cap or p.t) if kind == "touch" then dom.fire(p.t, "touchcancel", { changedTouches = touches(p, p.t) }) end return end
   local t = under(x, y)
@@ -126,16 +126,20 @@ end
 function E.noPad() pad = nil end
 
 -- -------------------------------------------------------------- Roblox --
-function E.connect(UIS, inset)
-  local I, S = Enum.UserInputType, Enum.UserInputState local function at(p) local s = W.scale return (p.X + (if inset then inset.X else 0)) / s, (p.Y + (if inset then inset.Y else 0)) / s end
+-- `all`: a frame as large as the whole screen. Roblox counts a finger's place from where its own bar and the notch end,
+-- and the game reaches out beyond them: the frame's AbsolutePosition says how far (and that changes when the phone is turned).
+E.taps = {} -- the last few of them, for the page that tells what is wrong (lib/report.luau)
+function E.connect(UIS, all, menu)
+  local I, S = Enum.UserInputType, Enum.UserInputState local function at(p) local s, o = W.scale, all.AbsolutePosition return (p.X - o.X) / s, (p.Y - o.Y) / s end
   local ids, n = {}, 1
   local MOUSE = { [I.MouseButton1] = 0, [I.MouseButton2] = 2, [I.MouseButton3] = 1 }
-  -- a finger on Roblox's own menu button (or its open menu) is not meant for the game; one on a box to write in is
-  local function theirs(o, taken) if not taken then return false end local x, y = at(o.Position) local n = gui.at(x, y) return not (n and n.tag == "input") end
+  -- What Roblox has made use of itself (`taken`) is only not meant for the game when it was its own menu, or one of its
+  -- buttons in the bar at the top (above 0). Anything else is ours, whatever Roblox thinks of it.
+  local function theirs(o, taken) if not taken then return false end if menu and menu() then return true end if o.Position.Y >= 0 then return false end local x, y = at(o.Position) local n = gui.at(x, y) return not (n and n.tag == "input") end
   UIS.InputBegan:Connect(function(o, taken)
     local t = o.UserInputType
     if (t == I.Touch or MOUSE[t]) and theirs(o, taken) then return end
-    if t == I.Touch then n += 1 ids[o] = n local x, y = at(o.Position) E.begin(n, x, y, "touch", 0)
+    if t == I.Touch then if not G.touch then W.P.touch = true M["main"].useTouch(nil) end n += 1 ids[o] = n local x, y = at(o.Position) E.begin(n, x, y, "touch", 0)
     elseif MOUSE[t] then local x, y = at(o.Position) E.begin("m" .. MOUSE[t], x, y, "mouse", MOUSE[t])
     elseif t == I.Keyboard then if UIS:GetFocusedTextBox() == nil then E.key(o.KeyCode.Name, true) end
     elseif string.sub(t.Name, 1, 7) == "Gamepad" then E.pad(o.KeyCode.Name, true, o.Position.X, o.Position.Y) end

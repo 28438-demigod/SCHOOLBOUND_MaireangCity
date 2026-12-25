@@ -47,6 +47,10 @@ local random = R.random
     self.prev = R.Set.new()
     self.now = R.Set.new()
     self.virtual = R.Map.new()
+    self.fresh = R.Set.new()
+    self.over = R.Set.new()
+    self.quick = R.Set.new()
+    self.late = R.Set.new()
     self.vMove = { x = 0, y = 0 }
     self.vLook = { x = 0, y = 0 }
     self.mouse = { x = 0, y = 0 }
@@ -68,13 +72,25 @@ local random = R.random
       if R.includes(({ "Tab", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Backquote" }), e.code) then
         e:preventDefault()
       end
+      if not self.keys:has(e.code) then
+        self.quick:add(e.code)
+      end
       self.keys:add(e.code)
+      self.late:delete(e.code)
       self.lastDevice = "kbm"
     end)
-    W.addEventListener(nil, "keyup", function(_, e) return self.keys:delete(e.code) end)
+    W.addEventListener(nil, "keyup", function(_, e)
+      if self.quick:has(e.code) then
+        self.late:add(e.code)
+      else
+        self.keys:delete(e.code)
+      end
+    end)
     W.addEventListener(nil, "blur", function(_)
       self.keys:clear()
       self.mouseButtons:clear()
+      self.quick:clear()
+      self.late:clear()
     end)
     W.addEventListener(nil, "mousemove", function(_, e)
       if self.locked or ((self.phone or 0) ~= 0 and self.dragging and e.buttons) then
@@ -85,10 +101,18 @@ local random = R.random
     W.addEventListener(nil, "mousedown", function(_, e)
       if self.locked then
         self.mouseButtons:add(e.button)
+        self.quick:add(e.button)
+        self.late:delete(e.button)
       end
       self.dragging = not ((e.target or 0) ~= 0 and T(e.target.closest) and T(e.target:closest(".phone")))
     end)
-    W.addEventListener(nil, "mouseup", function(_, e) return self.mouseButtons:delete(e.button) end)
+    W.addEventListener(nil, "mouseup", function(_, e)
+      if self.quick:has(e.button) then
+        self.late:add(e.button)
+      else
+        self.mouseButtons:delete(e.button)
+      end
+    end)
     W.addEventListener(nil, "wheel", function(_, e) self.wheel += math.sign(e.deltaY) end, { passive = true })
     W.document:addEventListener("pointerlockchange", function(_) self.locked = W.document.pointerLockElement == self.dom end)
   end
@@ -124,9 +148,15 @@ local random = R.random
     end
   end
   Input.setVirtual = function(self, action, down)
-    self.virtual:set(action, not not down)
     if down then
+      self.virtual:set(action, true)
+      self.fresh:add(action)
+      self.over:delete(action)
       self.lastDevice = "touch"
+    elseif self.fresh:has(action) then
+      self.over:add(action)
+    else
+      self.virtual:set(action, false)
     end
   end
   Input.rawHeld = function(self, action)
@@ -245,6 +275,9 @@ local random = R.random
   Input.update = function(self, dt)
     self:pollPad()
     self.prev = self.now
+    for _, a in iter(self.fresh) do
+      self.prev:delete(a)
+    end
     self.now = R.Set.new()
     for _, a in R.O_keys(KEYMAP) do
       if self:rawHeld(a) then
@@ -299,6 +332,17 @@ local random = R.random
     self.vLook.x = 0
     self.wheelDelta = self.wheel
     self.wheel = 0
+    for _, a in iter(self.over) do
+      self.virtual:set(a, false)
+    end
+    for _, k in iter(self.late) do
+      self.keys:delete(k)
+      self.mouseButtons:delete(k)
+    end
+    self.fresh:clear()
+    self.over:clear()
+    self.quick:clear()
+    self.late:clear()
   end
   E.Input = Input
 end

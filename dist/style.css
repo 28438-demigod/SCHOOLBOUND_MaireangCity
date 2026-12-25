@@ -264,6 +264,9 @@ html, body {
 #touch .tc-btn.brake { background: rgba(180,40,35,.6); }
 #touch .tc-btn.drive.active { background: rgba(255,210,31,.7); }
 .tc-btn.ctx { background: rgba(19,56,168,.75); border-color: var(--yellow); }
+/* what one can do here: the one button that must not be overlooked */
+#touch .tc-btn.ctx.big { width: 84px; height: 84px; background: rgba(255,210,31,.95); border: 4px solid #fff; color: #10205a; text-shadow: none; font-size: 14px; }
+#touch .tc-btn.ctx.big.active { background: #fff; border-color: var(--yellow); }
 
 /* ---------- phone ---------- */
 .phone {
@@ -350,6 +353,7 @@ body.phoning .subtitle { left: calc((100% - 330px - var(--safe-r)) / 2); max-wid
   .tc-btn { width: 54px; height: 54px; font-size: 11px; }
   .tc-btn.big { width: 66px; height: 66px; }
   .tc-btn.sm { width: 42px; height: 42px; font-size: 10px; }
+  #touch .tc-btn.ctx.big { width: 76px; height: 76px; font-size: 12.5px; }
   .speedo { right: calc(150px + var(--safe-r)); font-size: 22px; }
 }
 /* ---------- additions ---------- */

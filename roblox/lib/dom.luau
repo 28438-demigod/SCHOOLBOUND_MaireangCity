@@ -90,8 +90,9 @@ function FN:replaceWith(c) local p = self.parentNode if p then p:insertBefore(no
 function FN:setAttribute(k, v) self.attrs[k] = R.S(v) dirty(self) end
 function FN:getAttribute(k) return self.attrs[k] end
 function FN:scrollIntoView() self.root_scroll = W.now() E.scrollTo = self end
-function FN:setPointerCapture() E.capture = self end
-function FN:releasePointerCapture() if E.capture == self then E.capture = nil end end
+E.capture = {} -- finger -> what holds on to it
+function FN:setPointerCapture(id) E.capture[id] = self end
+function FN:releasePointerCapture(id) if E.capture[id] == self then E.capture[id] = nil end end
 function FN:focus() if E.focused ~= self then local o = E.focused E.focused = self if o then dirty(o) end dirty(self) if E.onFocus then E.onFocus(self) end end end
 function FN:blur() if E.focused == self then E.focused = nil dirty(self) end end
 -- (only the cut to black uses it: a list of { opacity, offset } over so many milliseconds)

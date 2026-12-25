@@ -22,7 +22,7 @@ local random = R.random
   local Touch = M["ui/touch"].Touch
   local showTitle = M["ui/screens"].showTitle
   local showCreator = M["ui/screens"].showCreator
-  local creator, startGame, requestFullscreenLandscape
+  local creator, startGame, showTouch, requestFullscreenLandscape
   local uiRoot = W.document:getElementById("ui")
   local function resize(self)
     local w = W.innerWidth
@@ -92,9 +92,8 @@ local random = R.random
     G.npcs:placeAll()
     G.hud:setVisible(true)
     G.hud.lastMoney = nil
-    if G.touch and not G.touchUI then
-      G.touchUI = Touch.new(uiRoot)
-      uiRoot:insertBefore(G.touchUI.root, G.ui.layer)
+    if G.touch then
+      showTouch(nil)
     end
     G.camera.fov = G.settings.fov
     G.camera:clearViewOffset()
@@ -115,6 +114,24 @@ local random = R.random
     end
   end
   E.startGame = startGame
+  showTouch = function(self)
+    if not G.touchUI then
+      G.touchUI = Touch.new(uiRoot)
+      uiRoot:insertBefore(G.touchUI.root, G.ui.layer)
+    end
+  end
+  local function useTouch(self)
+    if G.touch then
+      return
+    end
+    G.touch = true
+    W.document.body.classList:add("touch")
+    G.input:releaseLock()
+    if G.running then
+      showTouch(nil)
+    end
+  end
+  E.useTouch = useTouch
   local function isFullscreen(self) return not not (T(W.document.fullscreenElement) or T(W.document.webkitFullscreenElement)) end
   requestFullscreenLandscape = function(self)
     local el = W.document.documentElement

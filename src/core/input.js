@@ -41,6 +41,9 @@ export class Input {
     this.prev = new Set();
     this.now = new Set();
     this.virtual = new Map();     // action -> bool (touch buttons)
+    // A press counts even when it is over before the next picture (a slow phone draws few of them, and a tap is short):
+    this.fresh = new Set(); this.over = new Set(); // touch buttons pressed since the last picture, and those let go again
+    this.quick = new Set(); this.late = new Set(); // the same for keys and mouse buttons
     this.vMove = { x: 0, y: 0 };  // touch joystick
     this.vLook = { x: 0, y: 0 };  // touch look delta (pixels) accumulated
     this.mouse = { x: 0, y: 0 };  // pointer-lock delta accumulated
@@ -58,16 +61,17 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backquote'].includes(e.code)) e.preventDefault();
-      this.keys.add(e.code);
+      if (!this.keys.has(e.code)) this.quick.add(e.code);
+      this.keys.add(e.code); this.late.delete(e.code);
       this.lastDevice = 'kbm';
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => { this.keys.clear(); this.mouseButtons.clear(); });
+    addEventListener('keyup', (e) => { if (this.quick.has(e.code)) this.late.add(e.code); else this.keys.delete(e.code); });
+    addEventListener('blur', () => { this.keys.clear(); this.mouseButtons.clear(); this.quick.clear(); this.late.clear(); });
     addEventListener('mousemove', (e) => {
       if (this.locked || (this.phone && this.dragging && e.buttons)) { this.mouse.x += e.movementX || 0; this.mouse.y += e.movementY || 0; }
     });
-    addEventListener('mousedown', (e) => { if (this.locked) this.mouseButtons.add(e.button); this.dragging = !(e.target && e.target.closest && e.target.closest('.phone')); });
-    addEventListener('mouseup', (e) => this.mouseButtons.delete(e.button));
+    addEventListener('mousedown', (e) => { if (this.locked) { this.mouseButtons.add(e.button); this.quick.add(e.button); this.late.delete(e.button); } this.dragging = !(e.target && e.target.closest && e.target.closest('.phone')); });
+    addEventListener('mouseup', (e) => { if (this.quick.has(e.button)) this.late.add(e.button); else this.mouseButtons.delete(e.button); });
     addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.dom;
@@ -84,7 +88,9 @@ export class Input {
   }
   releaseLock() { if (document.pointerLockElement) document.exitPointerLock(); }
 
-  setVirtual(action, down) { this.virtual.set(action, !!down); if (down) this.lastDevice = 'touch'; }
+  setVirtual(action, down) {
+    if (down) { this.virtual.set(action, true); this.fresh.add(action); this.over.delete(action); this.lastDevice = 'touch'; } else if (this.fresh.has(action)) this.over.add(action); else this.virtual.set(action, false);
+  }
 
   rawHeld(action) {
     if (this.virtual.get(action)) return true;
@@ -140,6 +146,7 @@ export class Input {
   update(dt) {
     this.pollPad();
     this.prev = this.now;
+    for (const a of this.fresh) this.prev.delete(a); // (let go and pressed again in between)
     this.now = new Set();
     for (const a of Object.keys(KEYMAP)) if (this.rawHeld(a)) this.now.add(a);
     if (this.rawHeld('action')) this.now.add('action');
@@ -166,5 +173,9 @@ export class Input {
     this.mouse.x = this.mouse.y = 0;
     this.vLook.x = this.vLook.y = 0;
     this.wheelDelta = this.wheel; this.wheel = 0;
+    // what was let go in the meantime ends now
+    for (const a of this.over) this.virtual.set(a, false);
+    for (const k of this.late) { this.keys.delete(k); this.mouseButtons.delete(k); }
+    this.fresh.clear(); this.over.clear(); this.quick.clear(); this.late.clear();
   }
 }

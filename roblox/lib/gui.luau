@@ -80,7 +80,7 @@ TAGS.p = { display = "block", ["margin-top"] = "1em", ["margin-bottom"] = "1em" 
 TAGS.summary = { display = "block" }
 -- Roblox's own round button lies at the top left of the screen
 local OWN = {
-  { "body.touch .radar-wrap", { left = "calc(66px + var(--safe-l))" } },
+  { "body.touch .radar-wrap", { left = "calc(var(--bar) + var(--safe-l))" } }, -- (right of Roblox's own buttons)
   { "input[type=checkbox]", { width = "20px", height = "20px" } }
 }
 local rules, frames = {}, {}
@@ -121,7 +121,7 @@ end
 
 -- --------------------------------------------------------------- style --
 local epoch = 1 -- (the screen's size or what the whole page is like changed)
-local SAFE = { ["--safe-l"] = "0px", ["--safe-r"] = "0px", ["--safe-t"] = "0px", ["--safe-b"] = "0px" }
+local SAFE = { ["--safe-l"] = "0px", ["--safe-r"] = "0px", ["--safe-t"] = "0px", ["--safe-b"] = "0px", ["--bar"] = "66px" }
 local function put(v, vars)
   while string.find(v, "var(", 1, true) do
     local a = string.find(v, "var(", 1, true) local d, b = 0, a + 3 repeat local c = string.sub(v, b, b) if c == "(" then d += 1 elseif c == ")" then d -= 1 end b += 1 until d == 0 or c == ""
@@ -899,7 +899,7 @@ function E.draw(to, now)
   end
   if E.eachFrame then E.eachFrame(now) end
 end
-function E.safe(l, t, r, b) SAFE["--safe-l"] = l .. "px" SAFE["--safe-t"] = t .. "px" SAFE["--safe-r"] = r .. "px" SAFE["--safe-b"] = b .. "px" epoch += 1 bodyIs = nil laid = -1 end
+function E.safe(l, t, r, b, free) SAFE["--bar"] = (free or 66) .. "px" SAFE["--safe-l"] = l .. "px" SAFE["--safe-t"] = t .. "px" SAFE["--safe-r"] = r .. "px" SAFE["--safe-b"] = b .. "px" epoch += 1 bodyIs = nil laid = -1 end
 -- the letters of the font that is really there: `measure(text, bold)` -> how wide 100 px of Roblox's text size makes it
 function E.learn(measure)
   local REF, web = "กินข้าวที่โรงเรียนไม้เรียง 0123456789 abcdefg", 0

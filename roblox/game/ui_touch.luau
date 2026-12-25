@@ -145,17 +145,11 @@ local random = R.random
           self:setSprint(not self.sprintToggle)
           return
         end
-        if mode == "wheel" then
-          if G.wheel.on then
-            G.wheel:close()
-          else
-            G.input:setVirtual(action, true)
-          end
-          b._t = W.performance:now()
-          return
+        if mode == "wheel" and G.wheel.on then
+          G.wheel:close()
+        else
+          G.input:setVirtual(action, true)
         end
-        G.input:setVirtual(action, true)
-        b._t = W.performance:now()
       end
       local function up(_, e)
         e:preventDefault()
@@ -164,7 +158,6 @@ local random = R.random
           return
         end
         b.classList:remove("active")
-        local held = W.performance:now() - b._t
         if mode == "wheel" and G.wheel.on and e.type == "touchend" then
           local q = e.changedTouches[1]
           local k = G.wheel:slide(q.clientX, q.clientY)
@@ -172,7 +165,7 @@ local random = R.random
             G.wheel:pick(k)
           end
         end
-        W.setTimeout(nil, function(_) return G.input:setVirtual(action, false) end, if held < 60 then 70 else 0)
+        G.input:setVirtual(action, false)
       end
       b:addEventListener("touchstart", down, { passive = false })
       if mode == "wheel" then

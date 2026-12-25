@@ -85,18 +85,14 @@ export class Touch {
         e.preventDefault(); e.stopPropagation();
         b.classList.add('active');
         if (mode === 'toggle') { this.setSprint(!this.sprintToggle); return; }
-        if (mode === 'wheel') { if (G.wheel.on) G.wheel.close(); else G.input.setVirtual(action, true); b._t = performance.now(); return; }
-        G.input.setVirtual(action, true);
-        b._t = performance.now();
+        if (mode === 'wheel' && G.wheel.on) G.wheel.close(); else G.input.setVirtual(action, true);
       };
       const up = (e) => {
         e.preventDefault(); e.stopPropagation();
         if (mode === 'toggle') return; // stays lit while it is on
         b.classList.remove('active');
-        // keep short taps alive for at least two frames so `pressed` sees them
-        const held = performance.now() - b._t;
         if (mode === 'wheel' && G.wheel.on && e.type === 'touchend') { const q = e.changedTouches[0], k = G.wheel.slide(q.clientX, q.clientY); if (k) G.wheel.pick(k); }
-        setTimeout(() => G.input.setVirtual(action, false), held < 60 ? 70 : 0);
+        G.input.setVirtual(action, false); // (a short tap still counts: core/input.js)
       };
       b.addEventListener('touchstart', down, { passive: false });
       if (mode === 'wheel') b.addEventListener('touchmove', (e) => { e.preventDefault(); G.wheel.slide(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });

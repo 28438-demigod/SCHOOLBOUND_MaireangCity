@@ -18,9 +18,11 @@ local pg = me:WaitForChild("PlayerGui")
 local screen = Instance.new("ScreenGui") screen.Name = "Schoolbound" screen.IgnoreGuiInset = true screen.ResetOnSpawn = false screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling screen.DisplayOrder = 10
 pcall(function() screen.ScreenInsets = Enum.ScreenInsets.None end) screen.Parent = pg
 pcall(function() pg.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor end)
--- (what of it is free of notches and round corners)
-local probe = Instance.new("ScreenGui") probe.Name = "SafeArea" probe.ResetOnSpawn = false probe.DisplayOrder = -10 pcall(function() probe.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets end)
-local area = Instance.new("Frame") area.BackgroundTransparency = 1 area.Size = UDim2.fromScale(1, 1) area.Parent = probe probe.Parent = pg
+-- Three empty frames to measure with, all in the numbers Roblox gives for a finger too: the whole screen, what of it is
+-- free of notches and round corners, and what of the bar at the top Roblox's own buttons leave free.
+local function sheet(gui) local f = Instance.new("Frame") f.Name = "Measure" f.BackgroundTransparency = 1 f.Size = UDim2.fromScale(1, 1) f.ZIndex = -1000 f.Parent = gui return f end
+local function probe(name, insets) local g = Instance.new("ScreenGui") g.Name = name g.ResetOnSpawn = false g.DisplayOrder = -10 local known = pcall(function() g.ScreenInsets = Enum.ScreenInsets[insets] end) local f = sheet(g) g.Parent = pg return f, known end
+local all, area, bar, barKnown = sheet(screen), probe("SafeArea", "DeviceSafeInsets"), nil, false bar, barKnown = probe("TopBar", "TopbarSafeInsets")
 local wait1 = Instance.new("TextLabel") wait1.Size = UDim2.fromScale(1, 1) wait1.BackgroundColor3 = Color3.fromRGB(10, 14, 32) wait1.TextColor3 = Color3.new(1, 1, 1) wait1.TextSize = 24 wait1.Text = "SCHOOLBOUND: MAIREANG CITY" wait1.ZIndex = 1000 wait1.Parent = screen
 task.wait()
 
@@ -40,10 +42,11 @@ local X = {
 }
 local t0 = os.clock()
 local touch = UIS.TouchEnabled and not (UIS.MouseEnabled and UIS.KeyboardEnabled)
+pcall(function() if UIS.TouchEnabled and UIS.PreferredInput == Enum.PreferredInput.Touch then touch = true end end)
 local P = {
   CFrame = CFrame, Vector3 = Vector3, now = function() return (os.clock() - t0) * 1000 end, time = os.time, warn = warn, touch = touch,
   JSONDecode = function(s) return Http:JSONDecode(s) end, JSONEncode = function(o) return Http:JSONEncode(o) end,
-  size = function() local v = camera.ViewportSize return math.max(320, v.X), math.max(200, v.Y) end,
+  size = function() local v = all.AbsoluteSize if v.X < 50 then v = camera.ViewportSize end return math.max(320, v.X), math.max(200, v.Y) end,
   load = function(k) return kept[k] end, save = function(k, v) if kept[k] ~= v then kept[k] = v put:FireServer(k, v) end end,
   Instance = Instance, soundHome = SoundService, rbx = X, studs = 1 / 0.28,
   lock = function(on) UIS.MouseBehavior = if on then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default UIS.MouseIconEnabled = not on end
@@ -71,14 +74,20 @@ do
   local lost = false
   gui.learn(function(t, bold) if lost then return nil end local q = params[if bold then 2 else 1] q.Text = t local ok, v = pcall(Text.GetTextBoundsAsync, Text, q) if not ok then lost = true return nil end return v.X end)
 end
-local function safe() local v, p, s = camera.ViewportSize, area.AbsolutePosition, area.AbsoluteSize local top = Gui:GetGuiInset().Y local y = p.Y + (if p.Y < 0 then top else 0) gui.safe(math.max(0, p.X), math.max(0, y), math.max(0, v.X - p.X - s.X), math.max(0, v.Y - y - s.Y)) end
-pcall(safe) area:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() pcall(safe) end) camera:GetPropertyChangedSignal("ViewportSize"):Connect(function() M["lib/dom"].fire(nil, "resize", {}) end)
+local function safe()
+  local a, A, p, s = all.AbsolutePosition, all.AbsoluteSize, area.AbsolutePosition, area.AbsoluteSize if A.X < 50 or s.X < 50 then return end
+  local l, t, r, b = math.max(0, p.X - a.X), math.max(0, p.Y - a.Y), math.max(0, a.X + A.X - p.X - s.X), math.max(0, a.Y + A.Y - p.Y - s.Y)
+  local free = 66 if barKnown and bar.AbsoluteSize.X > 50 then free = math.max(12, bar.AbsolutePosition.X - a.X - l + 8) end -- (where Roblox's own buttons end)
+  gui.safe(l, t, r, b, free)
+end
+local function turned() pcall(safe) M["lib/dom"].fire(nil, "resize", {}) end
+pcall(safe) for _, f in { all, area, bar } do for _, k in { "AbsoluteSize", "AbsolutePosition" } do f:GetPropertyChangedSignal(k):Connect(turned) end end
 
 local function text(name) local m = home:FindFirstChild("world_" .. name) return m and require(m) end
 local function whole(name) local s, k = text(name), 1 while true do local more = text(name .. k) if not more then return s end s ..= more k += 1 end end
 local function draw() local ok, e = pcall(gui.draw, screen, P.now()) if not ok then R.report(e) end end
 boot.boot({ text = text, Render = M["lib/render"].start(whole) }, function() draw() if wait1 then wait1:Destroy() wait1 = nil end task.wait() end)
-input.connect(UIS, Gui:GetGuiInset())
+input.connect(UIS, all, function() return Gui.MenuIsOpen end)
 -- Roblox's own menu is opened: the game waits too
 pcall(function() Gui.MenuOpened:Connect(function() local G = M["core/game"].G input.leave() if G.running and G.ui and not G.ui.modal then G.ui:openPause() end end) end)
 RunService:BindToRenderStep("Schoolbound", Enum.RenderPriority.Camera.Value + 1, function(dt)
