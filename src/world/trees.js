@@ -166,6 +166,7 @@ const TYPES = {
   rubber: { trunkH: [6, 8.5], trunkR: [0.11, 0.16], canopy: 'blob', cR: [1.8, 2.6], cH: [2.2, 3.0], color: [0.22, 0.42, 0.18], trunkCol: [0.55, 0.52, 0.47] },
   alstonia: { trunkH: [3.2, 4.2], trunkR: [0.22, 0.3], canopy: 'tier', cR: [3.0, 4.0], cH: [1.2, 1.5], color: [0.24, 0.5, 0.2], trunkCol: [0.5, 0.46, 0.4] },
   round: { trunkH: [2.4, 3.4], trunkR: [0.2, 0.32], canopy: 'blob', cR: [3.0, 4.5], cH: [2.6, 3.6], color: [0.25, 0.48, 0.18], trunkCol: [0.42, 0.32, 0.24] },
+  ashoka: { trunkH: [1.5, 1.8], trunkR: [0.12, 0.15], canopy: 'blob', cR: [0.95, 1.15], cH: [3.2, 3.8], color: [0.2, 0.42, 0.17], trunkCol: [0.4, 0.33, 0.26] },
   palm: { trunkH: [7, 10], trunkR: [0.14, 0.2], canopy: 'frond', cR: [1, 1.2], cH: [1, 1.2], color: [0.32, 0.55, 0.2], trunkCol: [0.55, 0.48, 0.38] },
   bush: { trunkH: [0, 0], trunkR: [0, 0], canopy: 'blob', cR: [0.7, 1.3], cH: [0.6, 1.0], color: [0.25, 0.5, 0.2], trunkCol: [0, 0, 0] },
   orchard: { trunkH: [1.6, 2.2], trunkR: [0.16, 0.22], canopy: 'blob', cR: [2.0, 2.8], cH: [2.2, 3.0], color: [0.2, 0.4, 0.16], trunkCol: [0.4, 0.3, 0.22] },
@@ -245,6 +246,10 @@ export class Vegetation {
         const geo = kind === 'bush' ? bushGeo : kind === 'blob' ? blobGeo : blobLow;
         const mat = kind === 'bush' ? smallMat : kind === 'rub' ? rubberMat : leafMat;
         push(kind + ck, geo, mat, m, col, true);
+        if (it.type === 'ashoka') { // slim, drawn out to a point
+          p.set(topX, topY + it.ch * 1.12, topZ); sc.set(it.cr * 0.58, it.ch * 0.62, it.cr * 0.55);
+          m.compose(p, q, sc); push('blob' + ck, blobGeo, leafMat, m, col, true);
+        }
         if (it.type === 'round') {
           p.set(topX + Math.cos(it.rot) * it.cr * 0.5, topY + it.ch * 0.15, topZ + Math.sin(it.rot) * it.cr * 0.5);
           sc.set(it.cr * 0.7, it.ch * 0.7, it.cr * 0.7);

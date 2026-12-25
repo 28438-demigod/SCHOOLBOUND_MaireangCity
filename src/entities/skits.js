@@ -2,13 +2,16 @@
 //  - ศรีพุท and ขาวมี (ม.1/2), who carry a tank of fighting fish up and down together;
 //  - ประธานต้นอ้อ, who steps into the open drain beside the road between the canteen and
 //    the futsal court, every single time, and สแน็ป into the one before the light blue building;
-//  - the smell round เขียว and เมฆ, who come to school in muddy clothes.
+//  - the smell round เขียว and เมฆ, who come to school in muddy clothes;
+//  - the flies and the stink over the rubbish heap beside ห้องน้ำร้าง, and what people say of it;
+//  - ครูหมี with a whistle at the shut gate of โรงเรียนวัดไม้เรียง.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { G } from '../core/game.js';
 import { clamp, damp, lerp } from '../core/util.js';
 import { litMat } from '../world/builder.js';
 import { texFromCanvas } from '../world/textures.js';
+import { pointInPoly } from './player.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -22,6 +25,8 @@ const FALLS = {
   tonor: [['โอ๊ย!! ท่ออีกแล้ว!', 'เฮ้ย! ฝาท่อไปไหน!', 'อ้าว... ตุ้บ!'], ['ทำเรื่องขอฝาท่อไปสามรอบแล้วนะ', 'ประธานสบายดี ไม่ต้องถ่ายรูป', 'วาระแรกของสภานักเรียน: ฝาท่อ', 'ในนี้เย็นดีนะ จริง ๆ'], ['ไม่มีใครเห็นใช่ม้าย...', 'โอเค ไปต่อ งานสภารออยู่', 'พรุ่งนี้จะเดินอีกฝั่ง... มั้ง'], ['ขอบใจนะ! เรื่องนี้เก็บเป็นความลับด้วย', 'ขอบคุณมาก! สมัยหน้าเลือกเราอีกนะ']],
   snap: [['เฮ้ย!! ใครผลัก!', 'ว่าแล้ว! มันวางกับดักไว้!', 'อ๊าก! ท่อมันรออยู่!'], ['ใครอยู่ข้างบน! ตอบมา!', 'ท่อนี้มันตามเรามาแน่ ๆ', 'เมื่อวานรูมันอยู่ตรงโน้น... ขยับมาเองชัวร์', 'อย่าเพิ่งขึ้น... เผื่อมันยังอยู่'], ['ปลอดภัย... หรือเปล่า?', 'มีคนมองอยู่ รู้สึกได้เลย', 'รอบหน้าจะไม่หันหลัง... แต่ก็ต้องหันอยู่ดี'], ['ขอบใจ... เดี๋ยว นายมาช่วยทันได้ไง?!', 'ขอบใจนะ แต่ถอยไปสามก้าวก่อน']]
 };
+const REEK = ['เหม็นเน่า!!', 'กลั้นหายใจ เดินเร็ว ๆ!', 'แหวะ... ข้าวกล่องใครเนี่ย', 'แมลงวันมาทั้งหมู่บ้านเลย', 'โอ้โห กลิ่นขึ้นสมอง'], EMPTY = ['ขยะทั้งโรงเรียนมาจบตรงนี้แหละ', 'อึ๊บ! ถุงนี้หนักจัง', 'แยกขยะกันมั่งก็ดีนะ'];
+const SHUT = ['ปรี๊ด!! ห้ามเข้า! ประตูปิดอยู่!', 'ปรี๊ด! ถอยออกมาจากรั้วเลย!', 'ปรี๊ด! ปีนไม่ได้นะ ครูเห็นอยู่!'], SLOW = ['ปรี๊ด!! ขับช้า ๆ! หน้าโรงเรียน!', 'ปรี๊ด! เบา ๆ หน่อย เด็กข้ามถนน!'];
 const SCARE = ['ใครอะ!!', 'เดินตามเรามาใช่ม้าย!', 'เมื่อกี้ได้ยินเสียงม้าย?', 'อย่าเข้ามาเงียบ ๆ แบบนี้ดิ!'];
 
 // ---- the tank: four rooms, a fish in each (they would fight)
@@ -65,11 +70,63 @@ export class Skits {
     const x = c.getContext('2d'), fade = x.createLinearGradient(0, 0, 0, 128); fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(0.3, '#fff'); fade.addColorStop(0.75, '#fff'); fade.addColorStop(1, 'rgba(255,255,255,0)');
     x.strokeStyle = fade; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= 40; i++) x.lineTo(16 + Math.sin(i / 40 * Math.PI * 4) * 8, 6 + i * 2.9); x.stroke();
     const map = texFromCanvas(c, { repeat: false });
+    this.stink(map);
     for (const n of this.mgr.list) if (n.def.smell) {
       const g = new THREE.Group(); g.visible = false; this.mgr.scene.add(g);
       for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xb9c46a, transparent: true, depthWrite: false, opacity: 0 })); s.scale.set(0.1, 0.38, 1); g.add(s); }
       this.airs.push({ n, g });
     }
+  }
+
+  // ---- the rubbish heap: flies in a cloud over it, and the smell going up in waves
+  stink(map) {
+    const d = G.world.spots.dump, N = 70, g = new THREE.BufferGeometry(); if (!d) return;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    const flies = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x0c0c0c, size: 0.035, transparent: true, opacity: 0.9, depthWrite: false })), fume = new THREE.Group(); flies.frustumCulled = false; flies.visible = fume.visible = false;
+    for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xa9bd4e, transparent: true, depthWrite: false, opacity: 0 })); s.scale.set(0.34, 1.5, 1); fume.add(s); }
+    this.mgr.scene.add(flies, fume); fume.position.set(d.x, d.y, d.z);
+    this.heap = { ...d, flies, fume, seeds: Array.from({ length: N }, () => [Math.random() * 6.28, 0.6 + Math.random() * 3.6, 0.5 + Math.random() * 1.5, 0.7 + Math.random() * 1.6, Math.random() * 6.28]), hum: 0, say: 0, day: -1 };
+  }
+  reeks(dt) {
+    const h = this.heap, p = G.player; if (!h) return;
+    const d = Math.hypot(p.pos.x - h.x, p.pos.z - h.z), on = d < 34 && Math.abs(p.pos.y - h.y) < 9; h.flies.visible = h.fume.visible = on;
+    const near = on && !G.cutCam ? clamp((9 - d) / 5, 0, 1) : 0; h.k = damp(h.k || 0, near, 3, dt); G.hud.stink(h.k);
+    if (!on) return;
+    const t = G.time, a = h.flies.geometry.attributes.position;
+    h.seeds.forEach(([o, r, y, w, q], i) => { const u = o + t * w, e = Math.sin(t * 5.3 * w + q); a.setXYZ(i, h.x + Math.cos(u) * r * 0.62 + e * 0.16, h.y + y + Math.sin(t * 3.1 * w + q) * 0.3, h.z + Math.sin(u * 1.13 + q) * r + Math.cos(t * 6.1 * w + o) * 0.14); });
+    a.needsUpdate = true;
+    h.fume.children.forEach((s, i) => { const k = (t * 0.16 + i / 9) % 1, b = i * 2.4; s.position.set(Math.cos(b) * (0.5 + i % 3 * 0.5), 0.9 + k * 2.6, Math.sin(b) * (0.6 + i % 4 * 0.75)); s.material.opacity = 0.5 * Math.sin(Math.PI * k) * clamp((34 - d) / 10, 0, 1); });
+    // the hum of the flies
+    if ((h.hum -= dt) <= 0 && d < 11) { h.hum = 0.22 + Math.random() * 0.4; const f = 170 + Math.random() * 90; G.audio.tone(f, 0.34, { type: 'sawtooth', vol: 0.016 * Math.pow(1 - d / 11, 1.5), slide: (Math.random() - 0.5) * 50 }); }
+    if (d < 6 && h.day !== G.clock.day && !G.cutCam && p.control) { h.day = G.clock.day; G.hud.notify('🤢 <b>กองขยะ</b> เหม็นเน่ามาก! ขยะทั้งโรงเรียนมาทิ้งที่นี่', 'bad', 4); }
+    // whoever goes past
+    if ((h.say -= dt) <= 0) {
+      h.say = 0.5;
+      for (const n of this.mgr.list) {
+        if (!n.present || !FREE.includes(n.state) || n.talkT > 0 || t < (n.reekT ?? 0) || n.def.smell) continue;
+        const dx = n.pos.x - h.x, dz = n.pos.z - h.z; if (dx * dx + dz * dz > 100 || n.pos.distanceTo(p.pos) > 26) continue;
+        n.reekT = t + 70; h.say = 5; n.say(pick(n.type === 'janitor' ? EMPTY : REEK), 2.4); break;
+      }
+    }
+  }
+  // Whoever is inside that school all the same (a game saved there before it had its fence) is
+  // put out in front of the gate: from in there nobody could get out again.
+  keepOut() {
+    const W = G.world.spots.wat, p = G.player, { x, z } = p.pos; if (x < 134 || x > 322 || z < 20 || z > 105 || G.cutCam) return;
+    for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) if (!pointInPoly(x + a, z + b, W.poly)) return;
+    if (p.vehicle) G.vehicles.exit(p, true);
+    p.climb = null; p.spawn(W.apron[0], G.terrain.h(...W.apron) + 0.1, W.apron[1], Math.PI); G.hud.notify('โรงเรียนวัดไม้เรียง<b>ยังไม่เปิดให้เข้า</b> ออกมารอหน้าประตูก่อนนะ', '', 4);
+  }
+  // ---- ครูหมี: the whistle for whoever comes right up to the gate or the wall, or races past
+  watch(dt) {
+    const n = this.mgr.get('mee'), W = G.world.spots.wat, p = G.player; if (!n || !n.present || n.out || !FREE.includes(n.state) || n.goalKey !== 'watgate' || n.talkT > 0 || G.cutCam) return;
+    const d = n.pos.distanceTo(p.pos), v = p.vehicle; if (d > 30) return;
+    if (n.state === 'idle' && !this.met && d < 9 && !v) { this.met = true; n.say('หยุดก่อน โรงเรียนยังไม่เปิดนะ', 3); return; }
+    const dx = p.pos.x - W.gate[0], dz = p.pos.z - W.gate[1], c = Math.cos(W.rot), s = Math.sin(W.rot), u = dx * c - dz * s, w = dx * s + dz * c; // (u along the gate, w into the school)
+    const why = v ? (Math.abs(v.speed || 0) > 15 && d < 22 ? SLOW : null) : (Math.abs(u) < 3.6 && w > -0.95) || (d < 22 && p.climb) ? SHUT : null;
+    if (!why || G.time < (this.blowT ?? 0)) return;
+    this.blowT = G.time + 7; G.audio.whistle(n.pos); n.say(pick(why), 2.6); n.model.set('point', true); setTimeout(() => n.model.set('point', false), 1300);
+    n.heading = Math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z);
   }
 
   // ---- the two with the tank. `up`: they are carrying it; otherwise it stands on the ground
@@ -190,7 +247,7 @@ export class Skits {
   untrip(n) { if (!n.trip) return; n.trip = null; n.model.climbT = null; n.model.set('air', false); n.model.set('wave', false); }
 
   update(dt) {
-    this.carry(dt);
+    this.carry(dt); this.reeks(dt); this.keepOut(); this.watch(dt);
     const p = G.player, q = Object.values(G.world.spots.drains).find((d) => p.pos.x > d.x0 - 0.1 && p.pos.x < d.x1 + 0.1 && p.pos.z > d.z0 - 0.1 && p.pos.z < d.z1 + 0.1);
     // the player can go down there as well
     if (q && !p.vehicle && p.onGround && p.pos.y < q.y - 0.5 && p.pos.x > q.x0 - 0.1 && p.pos.x < q.x1 + 0.1 && p.pos.z > q.z0 - 0.1 && p.pos.z < q.z1 + 0.1) { if (!this.fell) { this.fell = true; G.audio.thud(); G.hud.notify('ตกท่อ! <b>กดกระโดด</b>เพื่อปีนขึ้น', '', 3.5); } } else if (p.onGround) this.fell = false;

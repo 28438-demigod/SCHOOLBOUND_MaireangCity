@@ -356,6 +356,7 @@ body.phoning .subtitle { left: calc((100% - 330px - var(--safe-r)) / 2); max-wid
 .modal-layer > * { pointer-events: auto; }
 #touch { z-index: 1; }
 #hud { z-index: 0; }
+.stink { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(120,140,30,0) 42%, rgba(120,140,30,.3) 100%); }
 body.touch .radar-wrap { top: calc(10px + var(--safe-t)); bottom: auto; width: 130px; height: 130px; }
 body.touch .radar { width: 130px; height: 130px; }
 body.touch .radar-bars { bottom: -12px; }

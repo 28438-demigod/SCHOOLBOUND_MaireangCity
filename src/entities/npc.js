@@ -424,8 +424,13 @@ export class NPCs {
       if (min > 400 && min < 1080) return spot('gate', 69.5, 0, 63.5, Math.PI);
       return seatGoal(room('deputy'), 1); // he rests in the deputy director's room
     }
+    if (t === 'warden') { // ครูหมี, before the shut gate of the other school from early till late
+      if (min < 330 || min > 1260) return hideGoal('home', 'watE');
+      const [x, z, h] = sp.wat.post; return spot('watgate', x, G.terrain.h(x, z), z, h);
+    }
     if (t === 'janitor') {
       if (weekend || min < 380 || min > 1020) return hideGoal('home', 'houses');
+      if (n.id === 'janitor2' && ((min >= 604 && min < 626) || (min >= 936 && min < 966))) return spot('dump', sp.dump.at[0], G.terrain.h(...sp.dump.at), sp.dump.at[1], sp.dump.h); // with the day's rubbish (user: it all goes there)
       return { key: 'wander', type: 'wander', area: 'plaza' };
     }
     if (t === 'vendor') {
@@ -707,7 +712,7 @@ export class NPCs {
       return;
     }
     if (g.type === 'patrol' && n.def.trips && g.route[n.patrolI % g.route.length] === n.def.trips + 'A') { this.skits.trip(n); return; }
-    if (g.type === 'patrol') { n.patrolI++; n.waitT = g.run ? 0 : this.R.range(1, 5); n.state = 'pause'; return; }
+    if (g.type === 'patrol') { n.patrolI++; n.waitT = g.run || n.def.nonstop ? 0 : this.R.range(1, 5); n.state = 'pause'; return; }
     if (g.type === 'wander') { n.waitT = g.run ? this.R.range(0.5, 3) : g.face != null ? this.R.range(8, 22) : this.R.range(3, 10); n.state = 'pause'; return; }
   }
 
@@ -843,7 +848,7 @@ export class NPCs {
           if (n.pathI < n.path.length) n.pathI++;
           else {
             this.arrive(n);
-            if (run && n.goal.type === 'patrol') { this.computePath(n); n.pathI = 1; } // runners do not stop at the marks
+            if ((run || n.def.nonstop && n.state === 'pause') && n.goal.type === 'patrol') { this.computePath(n); n.pathI = 1; } // runners do not stop at the marks, nor does ประธานต้นอ้อ (user: so that they fall in the drain often)
           }
         }
       } else if (n.state === 'pause') {
@@ -920,7 +925,7 @@ export class NPCs {
       const near = this.list.filter((n) => n.present && n.state !== 'chase' && n.state !== 'fall' && n.pos.distanceTo(player.pos) < 14 && G.time - n.lastSay > 15);
       if (near.length) {
         const n = this.R.pick(near);
-        n.sayRandom(n.type === 'student' ? 'student' : n.type === 'vendor' || n.type === 'shopkeeper' ? 'vendor' : n.type === 'guard' ? 'guard' : n.type === 'teacher' ? 'teacher' : 'student');
+        n.sayRandom(n.type === 'student' ? 'student' : n.type === 'vendor' || n.type === 'shopkeeper' ? 'vendor' : n.type === 'guard' || n.type === 'warden' ? 'guard' : n.type === 'teacher' ? 'teacher' : 'student');
       }
     }
   }
@@ -1230,7 +1235,7 @@ export class NPCs {
     let kind = 'student';
     if (n.type === 'teacher' || n.type === 'nurse') kind = 'teacher';
     else if (n.type === 'vendor' || n.type === 'shopkeeper') kind = 'vendor';
-    else if (n.type === 'guard') kind = 'guard';
+    else if (n.type === 'guard' || n.type === 'warden') kind = 'guard';
     else if (n.type === 'discipline') kind = 'teacher';
     n.sayRandom(kind);
     G.hud.subtitle(n.name, n.speech.text, 3);
@@ -1282,7 +1287,7 @@ export class NPCs {
     // how they take it: students and villagers fight back or run;
     // staff leave it to the discipline system (stars + chase)
     if (!staff && !chasing && !n.scripted && n.state !== 'brawl' && n.state !== 'flee') {
-      const tough = PUPILS.includes(n.type) ? (n.def.look && n.def.look.female ? 0.25 : 0.55) : n.type === 'guard' ? 0.9 : 0.3;
+      const tough = PUPILS.includes(n.type) ? (n.def.look && n.def.look.female ? 0.25 : 0.55) : n.type === 'guard' || n.type === 'warden' ? 0.9 : 0.3;
       n.after = n.def.meek ? 'flee' : n.def.squad || n.def.power || n.def.shooter || Math.random() < tough ? 'brawl' : 'flee';
     }
     if ((n.state === 'brawl' || n.state === 'flee') && !n.scripted) { n.after = n.state; n.fightT = Math.max(n.fightT, 6); }
@@ -1333,7 +1338,7 @@ export class NPCs {
   blame(n, chasing) {
     if (n === this.follower) this.unfollow();
     if (n.began || (G.bout && G.bout.has(n))) return; // they started it, or both agreed to it
-    const staff = STAFF.includes(n.type), adult = !staff && !PUPILS.includes(n.type);
+    const staff = STAFF.includes(n.type) || n.type === 'warden', adult = !staff && !PUPILS.includes(n.type);
     G.conduct && G.conduct.report(staff || chasing ? (chasing ? 'resist' : 'hitTeacher') : adult ? 'hitAdult' : 'fight', n.pos, staff || chasing ? { seen: n } : { victim: n });
   }
   // one blow less to take; true when that was the last. A minute's peace and they have recovered.

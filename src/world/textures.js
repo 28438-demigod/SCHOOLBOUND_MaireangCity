@@ -166,6 +166,47 @@ export const T = {
     for (let i = 0; i < 2600; i++) { const v = r.range(0.62, 1.16); x.fillStyle = `rgba(${(200 * v) | 0},${(186 * v) | 0},${(160 * v) | 0},.75)`; x.fillRect(r() * 256, r() * 256, r.range(1, 3), r.range(1, 2.4)); }
     return texFromCanvas(c);
   }),
+  // one bay upstairs in the long blue building of โรงเรียนวัดไม้เรียง: a row of pale panes under
+  // the eaves and a row of white casements with louvres (4.75 by 3.2 m)
+  louvreBay: () => cached('louvreBay', () => {
+    const W = 512, H = 344, c = canvas(W, H), x = c.getContext('2d'), r = rng(31);
+    x.fillStyle = '#79b9f8'; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${r() < 0.5 ? '0,20,60' : '255,255,255'},${r.range(0.01, 0.05)})`; x.fillRect(r() * W, r() * H, r.range(20, 120), r.range(2, 24)); }
+    x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, 0, W, 16);
+    const X = 30, L = W - 60;
+    x.fillStyle = '#1d4f86'; x.fillRect(X - 5, 28, L + 10, 78);
+    for (let i = 0; i < 6; i++) { const u = X + i * L / 6; x.fillStyle = '#8d979c'; x.fillRect(u + 2, 32, L / 6 - 4, 70); for (let k = 0; k < 9; k++) { x.fillStyle = k % 2 ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.2)'; x.fillRect(u + 4, 35 + k * 7.4, L / 6 - 8, 3); } }
+    x.fillStyle = '#e8e4d6'; x.fillRect(X - 12, 252, L + 24, 12); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(X - 12, 264, L + 24, 5);
+    x.fillStyle = '#143a63'; x.fillRect(X - 5, 128, L + 10, 124);
+    for (let i = 0; i < 8; i++) {
+      const u = X + i * L / 8, w = L / 8, lit = r.range(0.75, 1); x.fillStyle = '#eef0ea'; x.fillRect(u + 2, 132, w - 4, 118); x.fillStyle = '#28333c'; x.fillRect(u + 9, 140, w - 18, 102);
+      for (let k = 0; k < 11; k++) { x.fillStyle = `rgba(${190 * lit},${205 * lit},${210 * lit},.72)`; x.fillRect(u + 10, 142 + k * 9.2, w - 20, 5); }
+    }
+    return texFromCanvas(c);
+  }),
+  // the cords of a net, eight squares across
+  net: () => cached('net', () => {
+    const c = canvas(256, 256), x = c.getContext('2d');
+    x.strokeStyle = '#22262c'; x.lineWidth = 5;
+    for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 32, 0); x.lineTo(i * 32, 256); x.moveTo(0, i * 32); x.lineTo(256, i * 32); x.stroke(); }
+    return texFromCanvas(c);
+  }),
+  // rubbish trodden together: bags, paper, leaves, wrappers, mud
+  trash: () => cached('trash', () => {
+    const c = canvas(512, 512), x = c.getContext('2d'), r = rng(77), W = 512;
+    speckle(x, W, W, [74, 62, 46], 0.35, 0.08, 16);
+    const tint = ['#e9e6dc', '#cfcabb', '#1c1c20', '#26262b', '#5d6f3a', '#7d6a3c', '#b8a98a', '#3f6fb0', '#c5483a', '#d8b23a', '#7fb7c9', '#8a5a34', '#4a3a28', '#d98aa8', '#3a7a4a'];
+    for (let i = 0; i < 620; i++) { // each again at the edges, so that it repeats
+      const px = r() * W, py = r() * W, s = r.range(7, 34), a = r() * 7, col = tint[Math.floor(r() * tint.length)], n = 5 + Math.floor(r() * 4), pts = Array.from({ length: n }, (_, k) => [Math.cos(k / n * 6.283) * s * r.range(0.55, 1), Math.sin(k / n * 6.283) * s * r.range(0.3, 0.8)]), lit = r() < 0.4;
+      for (const ox of [0, -W, W]) for (const oy of [0, -W, W]) {
+        if (px + ox < -40 || px + ox > W + 40 || py + oy < -40 || py + oy > W + 40) continue;
+        x.save(); x.translate(px + ox, py + oy); x.rotate(a); x.globalAlpha = 0.82; x.fillStyle = col; x.beginPath(); pts.forEach((p, k) => (k ? x.lineTo(...p) : x.moveTo(...p))); x.closePath();
+        x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 5; x.shadowOffsetY = 2; x.fill(); x.shadowColor = 'transparent';
+        x.globalAlpha = 0.35; x.strokeStyle = lit ? '#fff' : '#000'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-s * 0.5, 0); x.lineTo(s * 0.1, -s * 0.2); x.lineTo(s * 0.5, s * 0.1); x.stroke(); x.restore();
+      }
+    }
+    return texFromCanvas(c);
+  }),
   // long grass and creepers for places nobody looks after
   weed: () => cached('weed', () => {
     const c = canvas(128, 128), x = c.getContext('2d'), r = rng(5);

@@ -373,7 +373,7 @@ export class UI {
           { html: `📚 เข้าเรียน ${gr.attended} คาบ · ตอบถูก ${gr.quizRight}/${gr.quizTotal}` },
           { html: `🚶 เดิน ${(st.distance / 1000).toFixed(2)} กม. · 🏍️ ขี่รถ ${(st.bikeDist / 1000).toFixed(2)} กม. · 🏃 ฝีเท้า ${s.fitness || 0}/8` },
           { html: `🍛 กินอาหาร ${st.foodEaten} ครั้ง · ♻️ เก็บขยะ ${st.litter} ชิ้น` },
-          { html: `⚽ ยิงประตู ${st.goals} · 🏀 ชู้ตลง ${st.hoops}` },
+          { html: `⚽ ยิงประตู ${st.goals} · 🏀 ชู้ตลง ${st.hoops} · 🏐 วอลเลย์ ${st.volleys || 0} แต้ม` },
           { html: `🚨 โดนจับ ${st.busted} · 😵 หมดสติ ${st.fainted} · ต่อยคน ${st.shoves}` },
           { html: `✅ ภารกิจสำเร็จ ${s.missions.done.length}/${G.missions.defs.length}` }
         ]);

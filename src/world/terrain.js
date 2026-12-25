@@ -292,7 +292,7 @@ export class Terrain {
       };
       return [...out(n0, -1, f0, lo).slice(1).reverse(), ...v, ...out(n1, 1, f1, hi)];
     };
-    const xs = axis(GROUND.x0, GROUND.x1, -300, 520, -112, 160);
+    const xs = axis(GROUND.x0, GROUND.x1, -300, 520, -112, 324);
     const zs = axis(GROUND.z0, GROUND.z1, -320, 420, -112, 168);
     this.meshGrid = { xs, zs };
     const nx = xs.length, nz = zs.length, n = nx * nz;
@@ -303,7 +303,7 @@ export class Terrain {
       uv[k * 2] = x / 6; uv[k * 2 + 1] = -z / 6;
       // laterite shows on the quarry and on steep cut banks
       const sl = this.slope(x, z);
-      sp[k] = Math.min(1, Math.max(this.bare(x, z) * sstep(1.0, 3.5, this.nat(x, z)), sstep(0.42, 0.8, sl)));
+      sp[k] = this.green && this.green(x, z) ? 0 : Math.min(1, Math.max(this.bare(x, z) * sstep(1.0, 3.5, this.nat(x, z)), sstep(0.42, 0.8, sl)));
     }
     const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
     let q = 0;

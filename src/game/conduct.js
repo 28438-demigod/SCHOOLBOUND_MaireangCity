@@ -44,7 +44,7 @@ export class Conduct {
   // How bad it is by now, with this one added. { fresh: somebody new, level: stars }
   count(type, who) {
     const o = OFFENCES[type], id = who ? who.id : '', fresh = !id || !this.who.has(id);
-    if ((type === 'hitTeacher' || type === 'resist') && !isStaff(who) && who.type !== 'guard') return { fresh: false, level: 0 }; // (police and soldiers)
+    if ((type === 'hitTeacher' || type === 'resist') && !isStaff(who) && who.type !== 'guard' && who.type !== 'warden') return { fresh: false, level: 0 }; // (police and soldiers)
     if (id) this.who.add(id);
     return { fresh, level: o.stars && this.level() };
   }

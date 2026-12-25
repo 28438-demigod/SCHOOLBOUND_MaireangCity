@@ -765,7 +765,7 @@ export function buildBody(o, hi = true) {
     patch('#f4e9c8', 0, y - 0.064, 0.105, 0.01, { nx: 4 });
   }
   if (o.amulet || o.whistle) {
-    const c = o.amulet ? '#d9b23a' : '#1a1a1a';
+    const c = o.amulet ? '#d9b23a' : typeof o.whistle === 'string' ? o.whistle : '#1a1a1a'; // (the cord)
     for (const s of [1, -1]) patch(c, s * 0.0195, 0.802, 0.0042, 0.092, { rz: s * -0.42, ny: 3, off: 0.003 });
     if (o.amulet) { disc('#d9b23a', 0, 0.752, 0.0145, { n: C(10, 6), off: 0.0045 }); disc('#6b4a24', 0, 0.752, 0.009, { n: C(8, 5), off: 0.0056 }); } else M.box('#ffd21f', 0.022, 0.013, 0.013, 0, 0.754, surfZ(0, 0.754) + 0.007, 'spine');
   }

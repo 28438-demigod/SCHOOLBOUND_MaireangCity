@@ -1,6 +1,6 @@
 // Shared materials + static furniture / street props written into a Batcher.
 import * as THREE from 'three';
-import { M, setDetailTexture } from './builder.js';
+import { M, setDetailTexture, beamGeo } from './builder.js';
 import { T, normalOf, facadeRough } from './textures.js';
 import { G } from '../core/game.js';
 
@@ -29,6 +29,17 @@ export function initMaterials() {
     skyWin: M('skyWin', { color: 0x7db4ec, map: T.facade('window'), tile: [4, 3.2], ...FAC }),
     skyPlain: M('skyPlain', { color: 0x7db4ec, map: T.plaster(), tile: [2, 2], ...PL }),
     skyVent: M('skyVent', { color: 0x7db4ec, map: T.facade('vent'), tile: [4, 3.2], ...PL, normalMap: normalOf(T.facade('vent'), 3) }),
+    // โรงเรียนวัดไม้เรียง (watschool.js): blue and yellow, as it is
+    watBlue: M('watBlue', { color: 0x4a9cf2, map: T.plaster(), tile: [2, 2], ...PL }),
+    watWall: M('watWall', { color: 0x84bdf0, map: T.plaster(), tile: [2, 2], ...PL, variation: 0.25, varScale: 0.6 }),
+    watSky: M('watSky', { color: 0xc3e0f6, map: T.plaster(), tile: [2, 2], ...PL }),
+    watWin: M('watWin', { color: 0x6fb2f5, map: T.facade('window'), tile: [4, 3.2], ...FAC }),
+    watBay: M('watBay', { map: T.louvreBay(), tile: [4.75, 3.2], rough: 0.7, normalMap: normalOf(T.louvreBay(), 2), normalScale: 0.7, ao: true }),
+    watVent: M('watVent', { color: 0xffcc55, map: T.facade('vent'), tile: [2, 1.6], ...PL, normalMap: normalOf(T.facade('vent'), 3) }),
+    watGold: M('watGold', { color: 0xffbe50, map: T.plaster(), tile: [2, 2], ...PL }),
+    watRust: M('watRust', { color: 0xd98a62, map: T.plaster(), tile: [2, 2], ...PL }),
+    watStone: M('watStone', { color: 0x15171c, rough: 0.25 }),
+    watFlag: M('watFlag', { color: 0xf5c81e, side: THREE.DoubleSide }),
     // places that are old or not looked after (places.js)
     grime: M('grime', { map: T.grime(), tile: [4, 2.9], rough: 0.95, normalMap: normalOf(T.plaster(), 1.6), ao: true }),
     roofRust: M('roofRust', { map: T.rust(), tile: [2.2, 2.2], side: THREE.DoubleSide, rough: 0.85, metal: 0.15, normalMap: normalOf(T.roof(), 3), normalAlways: true }),
@@ -37,6 +48,8 @@ export function initMaterials() {
     puddle: M('puddle', { color: 0x2f342c, rough: 0.06, metal: 0.1, transparent: true, opacity: 0.55, envI: 1.4 }),
     gravel: M('gravel', { map: T.gravel(), tile: [2.5, 2.5], rough: 0.97, normalMap: normalOf(T.gravel(), 1.6), variation: 0.15 }),
     weed: M('weed', { map: T.weed(), alphaTest: 0.4, side: THREE.DoubleSide, rough: 0.95, envI: 0.5 }),
+    netMesh: M('netMesh', { map: T.net(), alphaTest: 0.35, side: THREE.DoubleSide, rough: 0.9 }),
+    trashHeap: M('trashHeap', { map: T.trash(), tile: [1.6, 1.6], rough: 0.95, normalMap: normalOf(T.trash(), 3), variation: 0.2 }),
     creeper: M('creeper', { map: T.creeper(), alphaTest: 0.4, side: THREE.DoubleSide, rough: 0.95, envI: 0.5 }),
     plumPack: M('plumPack', { color: 0x8e1f4f, rough: 0.35 }),
     yellowPlain: M('yellowPlain', { color: 0xffd21f, map: T.plaster(), tile: [2, 2], ...PL }),
@@ -110,7 +123,18 @@ export function initMaterials() {
     trashBlue: M('trashBlue', { color: 0x2f62d0 }),
     trashGreen: M('trashGreen', { color: 0x3aa655 }),
     trashYellow: M('trashYellow', { color: 0xf2c418 }),
-    trashRed: M('trashRed', { color: 0xd23b2f })
+    trashRed: M('trashRed', { color: 0xd23b2f }),
+    // the rubbish heap (places.js)
+    bagBlack: M('bagBlack', { color: 0x17181c, rough: 0.34, envI: 1.2 }),
+    bagWhite: M('bagWhite', { color: 0xdedfe0, rough: 0.4 }),
+    bagBlue: M('bagBlue', { color: 0x4a7fc4, rough: 0.4 }),
+    bagGreen: M('bagGreen', { color: 0x5f9a4e, rough: 0.4 }),
+    bagPink: M('bagPink', { color: 0xd98fae, rough: 0.4 }),
+    bottle: M('bottle', { color: 0xa9d3e2, rough: 0.15 }),
+    carton: M('carton', { color: 0xa67c4e }),
+    rind: M('rind', { color: 0x4f7a35 }),
+    rot: M('rot', { color: 0x5a3b22 }),
+    dumpEarth: M('dumpEarth', { map: T.dirt(), tile: [1, 1], color: 0x54483a, rough: 0.98 })
   });
   return MT;
 }
@@ -485,6 +509,23 @@ export function hoop(B, x, y, z, rot = 0) {
   ring.rotateX(Math.PI / 2);
   const [dx, dz] = rotXZ(0, 0.3, rot);
   B.geo(MT.orange, ring, { lx: x + dx, ly: y + 3.05, lz: z + dz });
+}
+
+// A volleyball net across x, `w` metres between the posts. One cannot walk through it, only
+// stoop under it, and a ball drops off it (game/sports.js).
+export function volleyNet(B, x, y, z, w, top = 2.3) {
+  for (const s of [-1, 1]) {
+    B.cylinder(MT.metal, x + s * w / 2, y + 1.24, z, 0.045, 0.05, 2.48, 10, { cast: true });
+    B.cylinder(MT.fabricBlue, x + s * w / 2, y + 0.85, z, 0.1, 0.1, 1.5, 10, { cast: true }); // padded
+    B.box(MT.concreteDark, x + s * w / 2, y + 0.05, z, 0.5, 0.1, 0.5, { cast: false });
+    B.collider(x + s * w / 2, y + 1.24, z, 0.2, 2.48, 0.2, { walkable: false });
+    B.geo(MT.metal, beamGeo([x + s * w / 2, y + 2.4, z], [x + s * (w / 2 + 0.85), y + 0.03, z], 0.014, 0.014), { lx: 0, ly: 0, lz: 0, cast: false });
+  }
+  const g = new THREE.PlaneGeometry(w - 0.1, 1), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 0.8, uv.getY(i) / 0.8);
+  B.geo(MT.netMesh, g, { lx: x, ly: y + top - 0.5, lz: z, cast: false });
+  B.box(MT.white, x, y + top - 0.03, z, w - 0.1, 0.07, 0.016); B.box(MT.white, x, y + top - 0.98, z, w - 0.1, 0.04, 0.014, { cast: false });
+  for (const s of [-1, 1]) { B.box(MT.white, x + s * (w / 2 - 0.5), y + top - 0.5, z, 0.05, 0.98, 0.014, { cast: false }); B.cylinder(MT.red, x + s * (w / 2 - 0.5), y + top + 0.1, z, 0.008, 0.008, 1.5, 5, { cast: false }); }
+  B.collider(x, y + top - 0.5, z, w, 1.0, 0.06, { walkable: false, tag: 'net' });
 }
 
 export function fenceRun(B, x0, z0, x1, z1, y = 0, kind = 'wire') {

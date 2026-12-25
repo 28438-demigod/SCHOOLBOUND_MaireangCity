@@ -237,6 +237,61 @@ export function oldToilet(B, spec) {
   B.chunkOverride = null;
 }
 
+// The rubbish heap: everything the school throws away lies here and rots (user). It faces
+// local +z, towards the alley. The flies and the smell are in entities/skits.js.
+export function rubbishHeap(B, spec) {
+  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
+  B.chunkOverride = 'dump';
+  const R = rng(909), turn = (g, m, x, y, z, o = {}) => { if (o.tilt) g.rotateX(o.tilt); if (o.roll) g.rotateZ(o.roll); B.geo(m, g, { lx: x, ly: y, lz: z, rot: o.rot ?? R() * 6.28, cast: o.cast !== false }); };
+  // how high the heap is at (x, z): three humps run together
+  const humps = [[0, -0.5, 2.9, 2.3, 1.5], [-1.9, 0.5, 2.0, 1.7, 0.85], [2.0, 0.35, 1.9, 1.7, 0.95]];
+  const lie = (x, z) => { let h = 0; for (const [cx, cz, rx, rz, t] of humps) { const q = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2; if (q < 1) h = Math.max(h, t * (1 - q) ** 0.75); } return h; };
+  { // the heap itself, uneven
+    const nx = 44, nz = 34, w = 9.6, d = 6.6, g = new THREE.PlaneGeometry(w, d, nx, nz); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), h = lie(x, z); p.setY(i, h > 0.02 ? h + (Math.sin(x * 7.3 + z * 3.1) + Math.sin(z * 8.7 - x * 2.3)) * 0.045 : -0.06); uv.setXY(i, x / 1.6, z / 1.6); }
+    const at = g.index.array, keep = []; for (let i = 0; i < at.length; i += 3) if ([0, 1, 2].some((k) => p.getY(at[i + k]) > 0)) keep.push(at[i], at[i + 1], at[i + 2]);
+    g.setIndex(keep); g.computeVertexNormals(); B.geo(MT.trashHeap, g, { lx: 0, ly: 0.01, lz: 0, cast: true });
+  }
+  // black earth round it, and what runs out of it
+  for (const [x, z, r, k] of [[0, 0.2, 4.6, 0.72], [-2.6, 1.7, 1.7, 0.8], [2.7, 1.6, 1.9, 0.7]]) { const g = new THREE.CircleGeometry(r, 26); g.scale(1, k, 1); g.rotateX(-Math.PI / 2); B.geo(MT.dumpEarth, g, { lx: x, ly: 0.012 + r * 0.002, lz: z, cast: false }); }
+  for (const [x, z, r, k] of [[-1.5, 2.75, 0.62, 0.5], [1.4, 2.95, 0.85, 0.42], [3.5, 2.0, 0.5, 0.6]]) { const g = new THREE.CircleGeometry(r, 18); g.scale(1, k, 1); g.rotateX(-Math.PI / 2); B.geo(MT.puddle, g, { lx: x, ly: 0.03, lz: z, cast: false }); }
+  // bin bags with their ears tied, thrown on and round it
+  const bag = (m, x, z, r, sink = 0.35) => {
+    const g = new THREE.SphereGeometry(r, 11, 8), p = g.attributes.position, a = R() * 9, b = R.range(0.62, 0.86);
+    for (let i = 0; i < p.count; i++) { const u = p.getX(i) / r, v = p.getY(i) / r, w = p.getZ(i) / r, k = 1 + 0.09 * Math.sin(u * 5 + a) * Math.sin(w * 6 - a) + 0.05 * Math.sin(v * 9 + u * 7 + a); p.setXYZ(i, u * r * k, v * r * k * b, w * r * k); }
+    g.computeVertexNormals(); const y = lie(x, z) + r * b * (1 - sink); turn(g, m, x, y, z);
+    for (const s of [-1, 1]) { const e = new THREE.ConeGeometry(r * 0.17, r * 0.46, 5); e.translate(0, r * 0.23, 0); e.rotateZ(s * 0.65); B.geo(m, e, { lx: x, ly: y + r * b * 0.92, lz: z, rot: a, cast: false }); }
+  };
+  const bags = [MT.bagBlack, MT.bagBlack, MT.bagBlack, MT.bagWhite, MT.bagBlack, MT.bagBlue, MT.bagBlack, MT.bagWhite, MT.bagGreen, MT.bagBlack, MT.bagPink];
+  for (let i = 0; i < 46; i++) { const a = R() * 6.28, q = Math.sqrt(R()) * 1.02, x = Math.cos(a) * q * 3.7, z = -0.1 + Math.sin(a) * q * 2.35; bag(bags[i % bags.length], x, z, R.range(0.2, 0.42)); }
+  // boxes gone soft, foam trays, bottles, cans, peel, paper
+  for (let i = 0; i < 9; i++) { const x = R.range(-3.3, 3.3), z = R.range(-1.6, 2.0), s = R.range(0.3, 0.55); turn(new THREE.BoxGeometry(s, s * 0.7, s * 0.85), MT.carton, x, lie(x, z) + s * 0.22, z, { tilt: R.range(-0.5, 0.5), roll: R.range(-0.5, 0.5) }); }
+  for (let i = 0; i < 26; i++) { const x = R.range(-3.9, 3.9), z = R.range(-1.9, 2.7); turn(new THREE.BoxGeometry(0.2, 0.05, 0.15), MT.white, x, lie(x, z) + 0.05, z, { tilt: R.range(-0.4, 0.4), roll: R.range(-0.4, 0.4), cast: false }); }
+  for (let i = 0; i < 42; i++) { const x = R.range(-4.3, 4.3), z = R.range(-2.1, 3.1), can = i % 4 === 0; const g = new THREE.CylinderGeometry(can ? 0.033 : 0.04, can ? 0.033 : 0.045, can ? 0.12 : 0.24, 7); g.rotateZ(Math.PI / 2 + R.range(-0.4, 0.4)); turn(g, can ? [MT.red, MT.steel, MT.greenDark][i % 3] : MT.bottle, x, lie(x, z) + 0.05, z, { cast: false }); }
+  for (let i = 0; i < 30; i++) { const x = R.range(-3.6, 3.6), z = R.range(-1.8, 2.4), g = new THREE.SphereGeometry(R.range(0.05, 0.12), 7, 4, 0, 6.28, 0, 1.6); turn(g, [MT.rind, MT.yellow, MT.rot, MT.orange][i % 4], x, lie(x, z) + 0.03, z, { tilt: R.range(0, 3), cast: false }); }
+  for (let i = 0; i < 30; i++) { const x = R.range(-4.6, 4.6), z = R.range(-2.2, 3.4), g = new THREE.PlaneGeometry(0.21, 0.29); g.rotateX(-Math.PI / 2 + R.range(-0.3, 0.3)); turn(g, MT.paper, x, lie(x, z) + 0.06, z, { cast: false }); }
+  // a tyre, a chair with three legs, a table top, a burst drum and a bin nobody can empty any more
+  { const g = new THREE.TorusGeometry(0.27, 0.1, 8, 18); g.rotateX(1.1); turn(g, MT.black, -3.5, 0.3, 1.6, { rot: 0.6 }); }
+  { const f = [2.95, lie(2.95, 1.5) + 0.42, 1.5]; turn(new THREE.BoxGeometry(0.42, 0.04, 0.4), MT.wood, f[0], f[1], f[2], { roll: 0.7, rot: 0.4 }); turn(new THREE.BoxGeometry(0.42, 0.42, 0.03), MT.wood, f[0] + 0.12, f[1] + 0.22, f[2] - 0.24, { roll: 0.7, rot: 0.4 }); for (const s of [-1, 1]) turn(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 5), MT.metal, f[0] + s * 0.17, f[1] - 0.08, f[2] + 0.1, { roll: 0.5 * s, rot: 0.4 }); }
+  turn(new THREE.BoxGeometry(1.3, 0.04, 0.7), MT.woodDark, -0.9, 1.22, -1.4, { tilt: 0.75, rot: 0.2 });
+  { const g = new THREE.CylinderGeometry(0.29, 0.29, 0.86, 16); g.rotateZ(Math.PI / 2 - 0.12); turn(g, MT.roofRust, -4.3, 0.31, -0.2, { rot: 1.1 }); }
+  B.cylinder(MT.trashGreen, 4.55, 0.45, 1.5, 0.3, 0.25, 0.9, 12, { collide: true, cast: true });
+  bag(MT.bagBlack, 4.5, 1.45, 0.3, -2.4); bag(MT.bagWhite, 4.95, 2.0, 0.26); bag(MT.bagBlack, 4.2, 2.15, 0.33);
+  // what it is, on a board that leans
+  for (const s of [-1, 1]) turn(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 7), MT.metal, -3.9 + s * 0.52, 0.72, 2.55, { rot: 0, roll: 0.06 });
+  { const sg = signMat('จุดทิ้งขยะ', { bg: '#e9e3c8', fg: '#1f5a34', w: 512, h: 224, sub: 'ขยะทั้งโรงเรียนอยู่ตรงนี้', border: '#1f5a34' }); for (const s of [0, 1]) { const g = new THREE.PlaneGeometry(1.25, 0.55); g.rotateZ(s ? -0.06 : 0.06); B.geo(sg, g, { lx: -3.93, ly: 1.24, lz: 2.55 + (s ? -0.035 : 0.035), rot: s * Math.PI, cast: false }); } B.collider(-3.9, 0.75, 2.55, 1.2, 1.5, 0.1, { walkable: false }); }
+  for (let k = 0; k < 22; k++) { const g = new THREE.PlaneGeometry(0.8, 0.6).translate(0, 0.3, 0).rotateY(R() * 3), a = -0.35 - R() * 2.5; B.geo(MT.weed, g, { lx: Math.cos(a) * R.range(4.2, 5.2), ly: 0, lz: Math.sin(a) * R.range(2.7, 3.3), cast: false }); }
+  // one can climb on it, if one must
+  for (const [x, z, sx, h, sz, r] of [[0, -0.4, 5.6, 0.45, 3.0, 0], [0, -0.5, 3.6, 0.95, 2.2, 0], [0, -0.5, 2.0, 1.35, 1.3, 0], [-2.1, 0.5, 2.4, 0.5, 2.0, 0.3], [2.2, 0.4, 2.3, 0.55, 2.0, -0.3]]) B.collider(x, h / 2, z, sx, h, sz, { rot: r, tag: 'floor' });
+  const c = (u, v) => { const [x, , z] = B.toWorld(u, 0, v); return [x, z]; }, poly = [c(-5.2, -3), c(5.2, -3), c(5.4, 3.4), c(-5.2, 3.4)];
+  const top = B.toWorld(0, 0, -0.2);
+  G.world.map.polys.push({ pts: [c(-4.6, -1.6), c(-2.2, -3), c(2.2, -3), c(4.6, -1.4), c(4.4, 2), c(1.6, 3.2), c(-2.4, 3.1), c(-4.5, 1.8)], color: '#6b5a3c' });
+  G.world.map.labels.push({ x: spec.x, z: spec.z, text: 'กองขยะ' });
+  G.world.spots.dump = { x: top[0], y: top[1], z: top[2], at: c(0.4, 4.3), front: c(0.4, 3.0), poly, h: (spec.rot || 0) + Math.PI };
+  B.chunkOverride = null;
+}
+
 // The place behind the toilet beside the gym where students hide all day to eat
 // บ๊วยจอมพลัง (user): planks on concrete blocks in two rows facing each other,
 // trodden earth, wrappers. The first row stands along the back wall (local -z).

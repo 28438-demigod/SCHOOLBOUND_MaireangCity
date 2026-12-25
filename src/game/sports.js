@@ -1,5 +1,5 @@
-// Ball sports: a kickable football on the field and a basketball you can pick
-// up and shoot at the court hoops.
+// Ball sports: a kickable football on the field, a basketball you can pick up and
+// shoot at the court hoops, and a volleyball to bump, set and smash over the net.
 import * as THREE from 'three';
 import { litMat } from '../world/builder.js';
 import { G } from '../core/game.js';
@@ -16,6 +16,10 @@ function ballTexture(kind) {
       const x = i * 22 + (j % 2) * 11, y = 10 + j * 22;
       g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.lineTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6); } g.fill();
     }
+  } else if (kind === 'volley') { // three curved panels to a side, blue and yellow on white
+    g.fillStyle = '#f4f1e6'; g.fillRect(0, 0, 128, 64);
+    for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#1f55b8' : '#f2c21e'; g.beginPath(); g.moveTo(i * 32, 0); g.quadraticCurveTo(i * 32 + 14, 32, i * 32, 64); g.lineTo(i * 32 + 15, 64); g.quadraticCurveTo(i * 32 + 29, 32, i * 32 + 15, 0); g.fill(); }
+    g.strokeStyle = 'rgba(20,30,50,.5)'; g.lineWidth = 1; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.quadraticCurveTo(i * 16 + 14, 32, i * 16, 64); g.stroke(); }
   } else {
     g.fillStyle = '#e8742a'; g.fillRect(0, 0, 128, 64);
     g.strokeStyle = '#2a1408'; g.lineWidth = 2;
@@ -27,7 +31,7 @@ function ballTexture(kind) {
 class Ball {
   constructor(scene, kind, x, y, z) {
     this.kind = kind;
-    this.r = kind === 'foot' ? 0.11 : 0.12;
+    this.r = kind === 'foot' ? 0.11 : kind === 'volley' ? 0.105 : 0.12;
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(this.r, 16, 10), litMat({ map: ballTexture(kind) }));
     this.mesh.castShadow = true;
     scene.add(this.mesh);
@@ -46,7 +50,9 @@ export class Sports {
     const fc = G.world.spots.fieldCenter;
     this.football = new Ball(scene, 'foot', fc[0], 0.11, fc[2]);
     this.basket = new Ball(scene, 'basket', CP.hoopCourt.x + 2, 0.12, CP.hoopCourt.z);
-    this.balls = [this.football, this.basket];
+    const vc = this.court = G.world.spots.volley;
+    this.volley = new Ball(scene, 'volley', vc.x - 1.2, 0.14, vc.z + 5);
+    this.balls = [this.football, this.basket, this.volley];
     this.goals = G.world.spots.goals;     // world positions of the goal mouths
     this.hoops = G.world.spots.hoops;
     this.lastGoalT = -10;
@@ -67,12 +73,14 @@ export class Sports {
   // what the attack button does here: shoot the basketball, kick the football, or nothing
   canUse(player) {
     if (this.basket.held) return 'shoot';
+    if (this.reaches(player)) return !player.onGround && this.volley.pos.y > player.pos.y + 1.45 ? 'spike' : 'bump';
     const b = this.football;
     return Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.5 && Math.abs(b.pos.y - player.pos.y) < 1 ? 'kick' : null;
   }
 
   tryKick(player) {
     if (this.basket.held) { this.shoot(player); return true; }
+    if (this.reaches(player)) { this.hitVolley(player); return true; }
     const b = this.football;
     const d = Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z);
     if (d > 1.5 || Math.abs(b.pos.y - player.pos.y) > 1) return false;
@@ -84,6 +92,39 @@ export class Sports {
     G.audio.kick();
     G.emit('kick', b);
     return true;
+  }
+
+  // ---- volleyball: near enough to get the arms under it, or (jumping) a hand on top of it
+  reaches(player) {
+    const b = this.volley, dy = b.pos.y - player.pos.y;
+    return !player.vehicle && !player.seat && Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.55 && dy > -0.4 && dy < 2.75;
+  }
+  // `lob`: so that it comes down `far` metres away along `yaw`, `up` metres higher on the way
+  lob(b, yaw, far, up) {
+    const vy = Math.sqrt(2 * 9.8 * up), t = (vy + Math.sqrt(vy * vy + 2 * 9.8 * Math.max(0.1, b.pos.y - 1))) / 9.8;
+    b.vel.set(Math.sin(yaw) * far / t, vy, Math.cos(yaw) * far / t);
+  }
+  hitVolley(player) {
+    const b = this.volley, fp = player.mode === 'fp', yaw = fp ? player.yaw : player.heading, up = fp ? clamp(player.pitch, -0.3, 1.2) : 0.1, m = player.model;
+    const low = b.pos.y - G.physics.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.2) < 0.4 && Math.abs(b.vel.y) < 1.5;
+    if (!player.onGround && b.pos.y > player.pos.y + 1.45) { // smashed: hard and down, but over the net if one stands close
+      const v = 15.5; b.vel.set(Math.sin(yaw) * v, -2.2 + up * 5, Math.cos(yaw) * v); b.pos.y = Math.max(b.pos.y, player.pos.y + 1.95);
+      m.punch = { kind: 'swing', side: 1, t: 0, dur: 0.42 }; G.audio.play('kick', 0.6, { rate: 1.35, at: b.pos }) || G.audio.kick(b.pos);
+    } else { // from the ground it is scooped up; otherwise bumped or set in a high arc
+      this.lob(b, yaw, low ? 0.9 : clamp(6.6 - Math.max(0, up - 0.2) * 7.5, 0.5, 6.6), low ? 2.6 : 3.0);
+      m.punch = { kind: 'punch', side: 1, t: 0, dur: 0.3 }; G.audio.bounce(b.pos, 0.8);
+    }
+    const c = this.court; b.side = Math.sign(player.pos.z - c.z) || 1;
+    b.keep = b.lastTouch === 'player' && b.air ? (b.keep || 1) + 1 : 1; b.air = !low; b.over = false; b.lastTouch = 'player';
+    if (b.keep > 2) G.hud.notify(`🏐 เดาะต่อกัน <b>${b.keep}</b> ครั้ง`, '', 1.2);
+    G.emit('volley', b.keep);
+  }
+  // it has come down: on the other side of the net and inside the lines?
+  landed(b) {
+    if (!b.air) return;
+    b.air = false; const c = this.court, dx = b.pos.x - c.x, dz = b.pos.z - c.z;
+    if (b.lastTouch !== 'player' || !b.over || Math.sign(dz) === b.side) return;
+    if (Math.abs(dx) < c.hw + 0.1 && Math.abs(dz) < c.hl + 0.1) { G.state.stats.volleys = (G.state.stats.volleys || 0) + 1; G.audio.success(); G.audio.clap(0.5); G.hud.notify('🏐 ลงในเส้น! ได้แต้ม', 'money', 2); G.emit('volleyPoint', b); } else if (Math.abs(dx) < 14 && Math.abs(dz) < 18) G.hud.notify('🏐 ออก!', '', 1.6);
   }
 
   shoot(player) {
@@ -133,7 +174,8 @@ export class Sports {
       const g = G.physics.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.2) + b.r;
       if (b.pos.y < g) {
         b.pos.y = g;
-        if (b.vel.y < -1.2) { b.vel.y = -b.vel.y * (b.kind === 'basket' ? 0.72 : 0.5); G.audio.bounce(b.pos, b.kind === 'basket' ? 1 : 0.45); }
+        if (b.kind === 'volley') this.landed(b);
+        if (b.vel.y < -1.2) { b.vel.y = -b.vel.y * (b.kind === 'basket' ? 0.72 : b.kind === 'volley' ? 0.62 : 0.5); G.audio.bounce(b.pos, b.kind === 'basket' ? 1 : 0.45); }
         else b.vel.y = 0;
         const f = Math.pow(b.kind === 'basket' ? 0.4 : 0.55, h);
         b.vel.x *= f; b.vel.z *= f;
@@ -144,8 +186,10 @@ export class Sports {
       if (n && G.physics.lastNormal) {
         const nx = G.physics.lastNormal.x, nz = G.physics.lastNormal.z;
         const vn = b.vel.x * nx + b.vel.z * nz;
-        if (vn < 0) { b.vel.x -= 1.6 * vn * nx; b.vel.z -= 1.6 * vn * nz; }
+        const k = G.physics.lastNormal.collider.tag === 'net' ? 1.12 : 1.6; // (it drops off a net)
+        if (vn < 0) { b.vel.x -= k * vn * nx; b.vel.z -= k * vn * nz; }
       }
+      if (b.kind === 'volley' && b.air) { const c = this.court; if (Math.sign(b.pos.z - c.z) !== b.side && Math.abs(b.pos.x - c.x) < c.hw + 1.2 && !b.over) b.over = Math.abs(b.pos.z - c.z) > 0.12 && b.pos.y > 0.2; }
       // hoop detection (basketball): crossing the rim plane downwards near the centre
       if (b.kind === 'basket') {
         for (const h of this.hoops) {
@@ -188,6 +232,18 @@ export class Sports {
         if (n.pos.distanceTo(p.pos) < 25 && Math.random() < 0.3) n.say(Math.random() < 0.5 ? 'ส่งมา ๆ!' : 'ยิงเลยหู!');
       }
     }
+    // whoever stands where a volleyball comes down plays it back to the player, or over the net
+    if (b.kind === 'volley' && b.vel.y < 0 && b.pos.y < 3 && G.npcs) for (const n of G.npcs.list) {
+      if (!n.present || !['idle', 'pause', 'walk'].includes(n.state) || n.scripted) continue;
+      const dx = b.pos.x - n.pos.x, dz = b.pos.z - n.pos.z, dy = b.pos.y - n.pos.y;
+      if (Math.abs(dx) > 1.1 || Math.abs(dz) > 1.1 || dy < 0.7 || dy > 2.1) continue;
+      const back = Math.hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z), to = back < 16 && !p.vehicle ? [p.pos.x, p.pos.z] : [this.court.x, this.court.z - Math.sign(n.pos.z - this.court.z) * 5];
+      const yaw = Math.atan2(to[0] - b.pos.x, to[1] - b.pos.z) + (Math.random() - 0.5) * 0.12;
+      this.lob(b, yaw, Math.max(1, Math.hypot(to[0] - b.pos.x, to[1] - b.pos.z) - 0.4), 3); n.heading = yaw; n.model.punch = { kind: 'punch', side: 1, t: 0, dur: 0.3 };
+      b.lastTouch = n; b.air = false; b.keep = 0; G.audio.bounce(b.pos, 0.8);
+      if (back < 16 && Math.random() < 0.4) n.say(['รับนะ!', 'เอ้า สวน!', 'ลูกนี้ของเธอ!'][Math.floor(Math.random() * 3)]);
+      break;
+    }
     // goal detection (football)
     if (b.kind === 'foot' && G.time - this.lastGoalT > 3) {
       for (let i = 0; i < 2; i++) {
@@ -207,6 +263,6 @@ export class Sports {
       }
     }
     // lost balls come back
-    if (b.pos.y < G.terrain.h(b.pos.x, b.pos.z) - 3 || b.pos.distanceTo(b.home) > 120) b.reset();
+    if (b.pos.y < G.terrain.h(b.pos.x, b.pos.z) - 3 || b.pos.distanceTo(b.home) > (b.kind === 'volley' ? 45 : 120)) b.reset();
   }
 }

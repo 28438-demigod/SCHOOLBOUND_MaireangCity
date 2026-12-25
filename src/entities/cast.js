@@ -113,10 +113,14 @@ for (const o of CAST) {
   if (AGE[o.id]) [o.look.age, o.look.grey = 0] = AGE[o.id];
 }
 
-// The man at the gate, and ป้าจิ๊บ of the shop across the road, who also brings food on a motorbike (game/delivery.js)
+// The man at the gate, ป้าจิ๊บ of the shop across the road, who also brings food on a motorbike (game/delivery.js),
+// and ครูหมี before the shut gate of โรงเรียนวัดไม้เรียง (user; `keeps`: never leaves the place, see talk.js)
 export const GATE = [
   { id: 'guard', name: 'ลุงยาม', type: 'guard', title: 'ยามโรงเรียน', walk: 1.1, look: M({ skin: SKIN.brown, hair: '#20160f', build: 0.97, height: 1.7, hairStyle: 'crew', shirt: '#1d2a4a', shirtStyle: 'short', pants: '#1d2a4a', cap: '#1d2a4a', emb: '#ffd21f' }) },
-  { id: 'shopkeeper', name: 'ป้าจิ๊บ', type: 'shopkeeper', title: 'ร้านตามสั่งป้าจิ๊บ', walk: 1.0, look: F({ skin: SKIN.light, hair: '#1a1410', build: 1.035, height: 1.635, hairStyle: 'pony', shirt: '#e74c3c', shirtStyle: 'short', pants: '#333', apron: '#f4f4f4', bust: 1.3, waist: 0.93, hips: 1.05 }) }
+  { id: 'shopkeeper', name: 'ป้าจิ๊บ', type: 'shopkeeper', title: 'ร้านตามสั่งป้าจิ๊บ', walk: 1.0, look: F({ skin: SKIN.light, hair: '#1a1410', build: 1.035, height: 1.635, hairStyle: 'pony', shirt: '#e74c3c', shirtStyle: 'short', pants: '#333', apron: '#f4f4f4', bust: 1.3, waist: 0.93, hips: 1.05 }) },
+  { id: 'mee', name: 'ครูหมี', type: 'warden', title: 'ครูเวรประตู ร.ร.วัดไม้เรียง', walk: 1.15, keeps: true, tough: 1.4, power: 1.3, look: M({ skin: SKIN.tan, height: 1.66, build: 1.2, belly: 1.05, hairStyle: 'crew', shirt: '#17171a', shirtStyle: 'polo', pants: '#141416', emb: '#17171a', belt: '#0d0d0f', shoes: '#131313', whistle: '#f2f2ee', age: 44 }),
+    say: ['ประตูยังไม่เปิดนะ ไว้วันหลังค่อยมา', 'ครูเฝ้าอยู่นี่แหละ ไม่ไปไหน', 'ข้ามถนนดูรถด้วยนะ แถวนี้รถเร็ว', 'แดดร้อนจัง ขอยืนใต้ป้ายหน่อย', 'โรงเรียนประถมนะ เธอตัวโตไปแล้ว'],
+    angry: ['ปรี๊ด!! ทำอะไรของเธอ!', 'กล้ามากนะ มานี่เลย!'] }
 ];
 
 // The four who sell in the canteen, in the order of its stalls (buildings.js STALLS)
@@ -152,6 +156,12 @@ export const ATHLETES = [
   { id: 'dan', crew: 'm41', name: 'แดน', title: 'ม.4/1 · นักกีฬาวิ่ง', jog: 3, look: RUN({ hairStyle: 'spiky', height: 1.7, skin: SKIN.brown }),
     say: ['พักแป๊บ เดี๋ยววิ่งต่อ', 'รองเท้าคู่นี้วิ่งดีจัง', 'วิ่งทั้งวัน ดีกว่านั่งทั้งวัน'] }
 ].map((o) => ({ type: 'athlete', squad: true, walk: 1.4, ...o }));
+// Two more whose pictures hang with theirs (user): ครูด้วง, and ฟีฟ่า, who has left school
+// and is only a picture (never one of the people who walk about)
+export const HONOURS = [
+  { name: 'ครูด้วง สปอร์ต', sub: 'ครูพลศึกษา · โรงเรียนไม้เรียงประชาสรรค์', look: CAST.find((o) => o.id === 't5').look },
+  { name: 'ฟีฟ่า', sub: 'ศิษย์เก่า · โรงเรียนไม้เรียงประชาสรรค์', look: RUN({ hairStyle: 'sweep', height: 1.74, skin: SKIN.tan }) }
+];
 
 // Two pupils who wander about the school with their eyes on the ground, and the two who
 // sell things in the workshop. (Made-up people: the names and looks are the council's.)
@@ -163,7 +173,7 @@ export const ROAMERS = [
   { id: 'chu', type: 'roamer', name: 'ชูมิวสิค', title: 'ม.6/4', dressK: 0, walk: 1.15, pen: true, touchy: 4, bumps: [2, 3], power: 5, loop: 1, look: PUPIL({ height: 1.56, build: 0.84, skin: SKIN.brown, hairStyle: 'short', down: 0.46, hunch: 0.16, soil: 1, gear: 'speaker' }),
     say: ['...', 'หลีกหน่อย', 'เดินดูพื้นอยู่ อย่ากวน', 'ไม่มีไหร'], angry: ['อย่ามาแตะ!', 'เตือนแล้วนะ!'], hit: ['บอกแล้วว่าอย่า!'] },
   // the pupils' president, busy with papers, who never sees the hole in the drain (skits.js)
-  { id: 'tonor', type: 'roamer', name: 'ประธานต้นอ้อ', title: 'ประธานนักเรียน', wear: 'pe', dressK: 1, walk: 1.3, trips: 'drain', route: ['drainC', 'drainD', 'drainE', 'drainA'], look: F({ adult: false, headScale: 1.045, height: 1.6, build: 1.44, belly: 1.45, shoulders: 0.9, skin: PALE, socks: PALE, hairStyle: 'pony', arm: 'board' }),
+  { id: 'tonor', type: 'roamer', name: 'ประธานต้นอ้อ', title: 'ประธานนักเรียน', wear: 'pe', dressK: 1, walk: 1.3, trips: 'drain', nonstop: true, route: ['drainC', 'drainD', 'drainE', 'drainA'], look: F({ adult: false, headScale: 1.045, height: 1.6, build: 1.44, belly: 1.45, shoulders: 0.9, skin: PALE, socks: PALE, hairStyle: 'pony', arm: 'board' }),
     say: ['สภานักเรียนยินดีรับฟังทุกปัญหา', 'เดี๋ยวประชุมต่อ ขอเดินคิดก่อน', 'เอกสารเยอะจนไม่ได้มองทางเลย', 'ใครเห็นฝาท่อบ้าง?'], angry: ['เรื่องนี้เข้าที่ประชุมแน่!', 'ใจเย็นก่อน คุยกันดี ๆ!'] }
 ];
 // Pupils the council added by nickname, each with things of their own. `cls`: the class whose

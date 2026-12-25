@@ -20,6 +20,7 @@ export class HUD {
     this.root.id = 'hud';
     root.appendChild(this.root);
     const h = this.root;
+    this.stinkEl = el('div', 'stink'); h.appendChild(this.stinkEl);
     this.radarWrap = el('div', 'radar-wrap');
     this.radar = el('div', 'radar');
     this.radarCanvas = document.createElement('canvas');
@@ -156,7 +157,7 @@ export class HUD {
     // interaction prompt
     const cur = G.interact.current, ball = G.sports && !p.vehicle ? G.sports.canUse(p) : null;
     if ((cur || ball) && !G.touch) {
-      this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${ball === 'shoot' ? 'ชู้ตบาส' : 'เตะบอล'}` : `<kbd>E</kbd> ${cur.label}`;
+      this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${{ shoot: 'ชู้ตบาส', kick: 'เตะบอล', bump: 'ตีวอลเลย์', spike: 'ตบวอลเลย์' }[ball]}` : `<kbd>E</kbd> ${cur.label}`;
       this.promptEl.classList.remove('hidden');
     } else if (p.lookedAway && !G.touch) {
       this.promptEl.innerHTML = '<kbd>B</kbd> มองไปข้างหน้า';
@@ -352,6 +353,9 @@ export class HUD {
     if (arrow) { g.fillStyle = '#fff'; g.font = `bold 12px ${FONT}`; g.fillText(arrow, r + 4, -r + 2); }
     g.restore();
   }
+
+  // a sickly tinge round the edges near the rubbish heap, k 0 to 1 (entities/skits.js)
+  stink(k) { k = k < 0.01 ? 0 : Math.round(k * 50) / 50; if (k !== this._stink) { this._stink = k; this.stinkEl.style.opacity = k; } }
 
   // full screen map (M)
   drawBigMap(cv) {

@@ -19,7 +19,7 @@ export function newState(look = {}) {
     conduct: 100,
     health: 100,
     grades: { attended: 0, quizRight: 0, quizTotal: 0 },
-    stats: { distance: 0, sprint: 0, bikeDist: 0, shoves: 0, busted: 0, fainted: 0, foodEaten: 0, litter: 0, goals: 0, hoops: 0, playSeconds: 0 },
+    stats: { distance: 0, sprint: 0, bikeDist: 0, shoves: 0, busted: 0, fainted: 0, foodEaten: 0, litter: 0, goals: 0, hoops: 0, volleys: 0, playSeconds: 0 },
     missions: { done: [], best: {} },
     inventory: {},
     outfitsOwned: ['white', 'pe'],

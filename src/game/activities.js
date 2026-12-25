@@ -124,6 +124,13 @@ export class Activities {
       G.hud.notify(`♻️ ขายขยะ ${n} ชิ้น ได้ ${fmtMoney(n * 2)} · ความประพฤติดีขึ้น`, 'money');
       G.emit('recycled', n);
     } });
+    // ---------- the rubbish heap: it is tidy to bring it here, but nobody pays for it
+    I.add({ x: W.spots.dump.front[0], y: 0, z: W.spots.dump.front[1], r: 2.6, label: 'ทิ้งขยะลงกอง', when: () => (G.state.inventory.litter || 0) > 0 && !G.missions.active, run: () => {
+      const n = G.state.inventory.litter || 0;
+      G.state.inventory.litter = 0; G.state.stats.litter += n;
+      G.state.conduct = Math.min(100, G.state.conduct + Math.min(3, Math.ceil(n / 3)));
+      G.audio.thud(); G.hud.notify(`🗑️ ทิ้งขยะ ${n} ชิ้น · ความประพฤติดีขึ้น <small>(ที่ธนาคารขยะ 3R ขายได้ชิ้นละ 2 บาท)</small>`);
+    } });
     // ---------- going home at the gate
     I.add({ x: 66.5, y: 0, z: 80, r: 3, label: 'กลับบ้าน (เซฟ + ข้ามไปวันพรุ่งนี้)', when: () => (G.clock.minute >= 920 || G.clock.minute < 360 || G.clock.weekend) && !G.missions.active, run: () => this.goHome() });
 

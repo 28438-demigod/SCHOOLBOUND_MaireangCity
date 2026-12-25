@@ -147,6 +147,7 @@ export class Talk {
   }
 
   ask(n) {
+    if (n.def.keeps) { this.me(`${call(n)}ครับ ตามผมมาหน่อยได้ไหมครับ`); this.then(2.2, () => { this.they(pick(['ไม่ได้หรอก ครูต้องเฝ้าประตู', 'ถ้าครูไป แล้วใครจะเฝ้า?', 'ครูขยับไม่ได้ เดี๋ยวเด็กแอบเข้า'])); this.drop(); }); return; }
     const me = self(n), busy = G.clock.inClass() && G.npcs.lessons(G.clock.phase().period).teacher.has(n.id);
     this.me(`${call(n)}ครับ ตามผมมาหน่อยได้ไหมครับ`);
     this.then(2.3, () => {

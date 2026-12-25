@@ -11,7 +11,7 @@ import {
 } from './props.js';
 import { T } from './textures.js';
 import { posterTexture } from './posters.js';
-import { ATHLETES } from '../entities/cast.js';
+import { ATHLETES, HONOURS } from '../entities/cast.js';
 import { WEAPONS, AMMO } from '../entities/arms.js';
 
 const WALLS = {
@@ -682,9 +682,9 @@ function furnishRoom(B, rec, room, rx0, rx1, zf, zBack, y0, wallH) {
 // Every athlete who has won a medal, on the back wall of the room upstairs in the
 // white building (user), with the cups on a shelf under them.
 function medalWall(B, rx0, rx1, y0, zf, zBack) {
-  const x = rx1 - 0.08, n = ATHLETES.length, d = zBack - zf - 0.7, gap = d / n;
+  const x = rx1 - 0.08, all = [...ATHLETES, ...HONOURS], n = all.length, d = zBack - zf - 0.4, gap = d / n, w = Math.min(0.92, gap - 0.1);
   B.plane(signMat('นักกีฬาเหรียญรางวัล ม.ป.', { bg: '#7a1420', fg: '#ffd21f', w: 1024, h: 128, border: '#ffd21f' }), x - 0.02, y0 + 2.85, (zf + zBack) / 2, 4.6, 0.56, { rot: -Math.PI / 2 });
-  ATHLETES.forEach((o, i) => medalPoster(B, x, y0 + 1.86, zf + 0.5 + (i + 0.5) * gap, -Math.PI / 2, posterTexture(o)));
+  all.forEach((o, i) => medalPoster(B, x, y0 + 1.86, zf + 0.3 + (i + 0.5) * gap, -Math.PI / 2, posterTexture(o), w, w * 1.413));
   B.box(MT.woodDark, x - 0.16, y0 + 0.62, (zf + zBack) / 2 + 0.7, 0.32, 0.05, 4.4, { collide: true });
   for (let i = 0; i < 9; i++) {
     const z = (zf + zBack) / 2 - 1.2 + i * 0.47, m = [MT.gold, MT.steel, MT.gold, MT.bronze][i % 4], k = 0.8 + (i * 0.37) % 0.5;

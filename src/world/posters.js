@@ -36,8 +36,8 @@ function draw({ o, x, back }, shot) {
   x.fillStyle = '#b8860b'; x.beginPath(); x.arc(mx, my + 8, 36, 0, 7); x.fill();
   x.fillStyle = '#ffd84a'; x.beginPath(); x.arc(mx, my + 8, 31, 0, 7); x.fill();
   x.fillStyle = '#8a5a00'; x.font = `bold 25px ${FONT}`; x.fillText('ม.ป.', mx, my + 17);
-  x.fillStyle = '#14172b'; x.font = `bold 48px ${FONT}`; x.fillText(o.name, W / 2, 486);
-  x.fillStyle = '#5a5f78'; x.font = `22px ${FONT}`; x.fillText('กรีฑา · โรงเรียนไม้เรียงประชาสรรค์', W / 2, 522);
+  x.fillStyle = '#14172b'; x.font = `bold ${o.name.length > 9 ? 42 : 48}px ${FONT}`; x.fillText(o.name, W / 2, 486);
+  x.fillStyle = '#5a5f78'; x.font = `22px ${FONT}`; x.fillText(o.sub || 'กรีฑา · โรงเรียนไม้เรียงประชาสรรค์', W / 2, 522);
 }
 
 // Photograph each figure into its poster. The renderer's own canvas is used for a
