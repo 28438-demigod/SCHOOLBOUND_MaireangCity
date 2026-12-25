@@ -33,21 +33,31 @@ local folder, cells, list = nil, {}, {}
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
 local FAR = { { 125, 105, 80, 60 }, { 42, 36, 28, 22 }, { 330, 230, 150, 100 }, { 1e6, 520, 290, 180 } }
 local SIZE, level = { 32, 20, 48, 64 }, 0
+-- The ground is there twice, in squares: closely made where the player is, in large pieces further away than this.
+local LAND, land, plots, soil = { 175, 145, 115, 95 }, {}, {}, nil
+local function plot(layer, x, z)
+  local i, j = floor((x - soil[1]) / soil.land), floor((z - soil[2]) / soil.land) local k = i .. "," .. j
+  local c = plots[k] if not c then
+    c = { x = soil[1] + (i + 0.5) * soil.land, z = soil[2] + (j + 0.5) * soil.land, [5] = Instance.new("Folder"), [6] = Instance.new("Folder"), on = 6, far = LAND[level + 1] }
+    c[5].Name = "Land " .. k c[6].Name = "Far land " .. k c[6].Parent = folder plots[k] = c table.insert(land, c)
+  end
+  return c[layer]
+end
 local function home(layer, x, z)
   if layer == 0 then return folder end
   local size = SIZE[layer] local i, j = floor(x / size), floor(z / size) local k = layer .. "," .. i .. "," .. j
   local c = cells[k] if not c then c = { folder = Instance.new("Folder"), x = (i + 0.5) * size, z = (j + 0.5) * size, layer = layer, far = FAR[layer][level + 1], on = false } c.folder.Name = k cells[k] = c table.insert(list, c) end
   return c.folder
 end
-function E.level(k) level = k for _, c in list do c.far = FAR[c.layer][k + 1] end M["lib/nature"].level(k) end
-function E.count() local n = #folder:GetChildren() - #list for _, c in list do if c.on then n += #c.folder:GetChildren() + 1 end end return max(0, n) end
+function E.level(k) level = k for _, c in list do c.far = FAR[c.layer][k + 1] end for _, c in land do c.far = LAND[k + 1] end M["lib/nature"].level(k) end
+function E.count() local n = #folder:GetChildren() for _, c in list do if c.on then n += #c.folder:GetChildren() - 1 end end for _, c in land do n += #c[c.on]:GetChildren() - 1 end return n end
 
 -- where a tree that stands there belongs
 local function grove(x, z) return home(4, x, z) end
 
 function E.build(whole, step) -- whole(name): a file of roblox/world in one piece
   AT = M["lib/world"].AT
-  local D = W.JSONDecode(whole("looks")) looks = D.looks
+  local D = W.JSONDecode(whole("looks")) looks = D.looks soil = D.soil soil.land = D.land
   folder = Instance.new("Folder") folder.Name = "School"
   local turns, text = {}, whole("turns")
   local function read(s, i, k) local v = 0 for j = i, i + k - 1 do v = v * N + AT[byte(s, j)] end return v end
@@ -61,6 +71,11 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
     local sx, sy, sz = read(text, i + 15, 4) / 40000, read(text, i + 19, 4) / 40000, read(text, i + 23, 4) / 40000
     if kind == "s" and abs(sx - sy) < 0.03 * sx and abs(sx - sz) < 0.03 * sx then kind = "o" sy = sx sz = sx end
     local p = mould(kind, look):Clone() p.Size = V3.new(sx * S, sy * S, sz * S) p.CFrame = CF.new(x * S, y * S, z * S) * turns[read(text, i + 27, 3) + 1]
+    if layer > 4 then -- (the middle of a wedge is not the middle of its box, and that may lie on the edge of a square)
+      if kind == "w" then local up, look_ = p.CFrame.UpVector, p.CFrame.LookVector x -= (up.X * sy + look_.X * sz) / 6 z -= (up.Z * sy + look_.Z * sz) / 6 end
+      p.Parent = plot(layer, x, z) if count % 1500 == 0 then step(count / n * 0.8) end
+      continue
+    end
     if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 end end
     local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
@@ -72,9 +87,16 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
 end
 
 -- what is small comes and goes with the player; a few cells looked at a frame, few of them moved
-local turn = 0
+local turn, lot, gone = 0, 0, nil
 function E.update(x, z, all, y)
   M["lib/nature"].update(x, z, all, y)
+  local busy = gone if gone then gone.Parent = nil gone = nil end -- (first the one comes, in the next frame the other goes: never a hole)
+  if #land > 0 and (all or not busy) then
+    for _ = 1, if all then #land else 8 do
+      lot = lot % #land + 1 local c = land[lot] local d = (c.x - x) ^ 2 + (c.z - z) ^ 2 local to = if d < c.far ^ 2 then 5 elseif d > (c.far + 14) ^ 2 then 6 else c.on
+      if to ~= c.on then local old = c[c.on] c.on = to c[to].Parent = folder if all then old.Parent = nil else gone = old return end end
+    end
+  end
   local moved, n = 0, #list
   for _ = 1, if all then n else min(n, 24) do
     turn = turn % n + 1 local c = list[turn] local dx, dz = c.x - x, c.z - z local d = dx * dx + dz * dz

@@ -33,18 +33,20 @@ function ears(pts) { // a polygon cut in triangles
 // it matters there, so nothing stands out at their seams. Their corners are corners of the height data (every two metres).
 // `soil`: what each square metre of SOIL is made of (0-3), `wide`: 1 at the edge of something hard, 2 well under it (nothing
 // is made there), `cap`: how high the ground may stand under a floor, against the ground of the data; `fine`: things stand there.
-// `ground(i, j, y)` tells how high the sheet ends up in the open, so that people walk on what one sees.
-const NEAR = globalThis.NEARTOL ?? [[-0.7, 0.7], [-0.25, 0.25], [-0.13, 0.13]], FINE = [-0.025, 0.025];
-function sheet(d, soil, wide, cap, fine, ground) {
-  const { nx, nz, x0, z0 } = SOIL, T = d.terrain, st = T.step, K = 9, D = 1 << K, S = D + 1, near = new Uint8Array(nx * nz), Y = new Float32Array(S * S), LO = new Float32Array(S * S), HI = new Float32Array(S * S), open = new Uint8Array(S * S), FACE = new Float32Array(S * S), NX = nx / st, NZ = nz / st, i0 = (x0 - T.x0) / st, j0 = (z0 - T.z0) / st;
+// `ground(i, j, y)` tells how high the sheet ends up in the open, so that people walk on what one sees. `rough`: large pieces,
+// for squares of LAND metres that are far away (scene.luau); every piece lies in one such square.
+export const LAND = 64;
+const NEAR = globalThis.NEARTOL ?? [[-0.7, 0.7], [-0.25, 0.25], [-0.13, 0.13]], FINE = [-0.025, 0.025], ROUGH = globalThis.ROUGHTOL ?? [-0.55, 0.35], LEAST = globalThis.ROUGHLEAST ?? 4;
+function sheet(d, soil, wide, cap, fine, ground, rough) {
+  const { nx, nz, x0, z0 } = SOIL, T = d.terrain, st = T.step, K = 9, D = 1 << K, S = D + 1, near = new Uint8Array(nx * nz), Y = new Float32Array(S * S), LO = new Float32Array(S * S), HI = new Float32Array(S * S), open = new Uint8Array(S * S), FACE = new Float32Array(S * S), NX = nx / st, NZ = nz / st, CELL = LAND / st, i0 = (x0 - T.x0) / st, j0 = (z0 - T.z0) / st;
   const mark = (x, z, r, v) => { for (let j = Math.max(0, Math.floor(z - r - z0)); j <= Math.min(nz - 1, Math.floor(z + r - z0)); j++) for (let i = Math.max(0, Math.floor(x - r - x0)); i <= Math.min(nx - 1, Math.floor(x + r - x0)); i++) if (near[j * nx + i] < v) near[j * nx + i] = v; };
   for (const [r, v] of [[45, 1], [14, 2]]) { for (const n of d.nodes) mark(n[0], n[1], r, v); for (const p of d.roadPts) mark(p[0], p[1], r - 2, v); }
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const k = j * S + i, g = T.h[Math.min(T.nz - 1, j + j0) * T.nx + Math.min(T.nx - 1, i + i0)] / 1000; let some = 0, all = 1, mid = 0, c = 0, n = 0, f = 0, in_ = 0;
     for (let b = -2; b < 2; b++) for (let a = -2; a < 2; a++) { const u = i * st + a, v = j * st + b; if (u < 0 || v < 0 || u >= nx || v >= nz) { all = 0; continue; } const q = v * nx + u; in_ = 1; if (wide[q]) { some = 1; if (a > -2 && b > -2 && a < 1 && b < 1) mid = 1; c = Math.min(c, cap[q]); } if (wide[q] !== 2) all = 0; n = Math.max(n, near[q]); f |= fine[q]; }
     let y, lo, hi;
-    if (!in_) { y = -0.02; lo = -3; hi = 3; } else if (all) { y = Math.min(-0.06, c - 0.03); lo = -9; hi = Math.min(-0.02, c); } else if (some) { hi = Math.min(-0.003, c); y = Math.min(mid ? -0.03 : -0.012, hi - 0.005); lo = Math.min(-0.1, y - 0.05); }
-    else { open[k] = 1; y = 0; [lo, hi] = f ? FINE : NEAR[n]; }
+    if (!in_) { y = -0.02; lo = -3; hi = 3; } else if (all) { y = Math.min(-0.06, c - 0.03); lo = -9; hi = Math.min(-0.02, c); } else if (some) { hi = Math.min(-0.003, c); y = Math.min(mid ? -0.03 : -0.012, hi - 0.005); lo = Math.min(-0.1, y - 0.05); if (rough) { y = hi - 0.25; lo = y - 0.5; } }
+    else { open[k] = 1; y = 0; [lo, hi] = rough ? ROUGH : f ? FINE : NEAR[n]; }
     Y[k] = g + y; LO[k] = g + lo; HI[k] = g + hi;
   }
   // the kind of ground in the triangle a, b, c: -1 none (all of it well under something hard), -2 several
@@ -54,12 +56,13 @@ function sheet(d, soil, wide, cap, fine, ground) {
   const bareAt = (x, y) => T.earth[Math.min(T.nz - 1, y + j0) * T.nx + Math.min(T.nx - 1, x + i0)] - BARE;
   const dry = (ax, ay, bx, by, cx, cy) => { for (let y = Math.min(ay, by, cy) * st; y < Math.min(nz, Math.max(ay, by, cy) * st); y++) for (let x = Math.min(ax, bx, cx) * st; x < Math.min(nx, Math.max(ax, bx, cx) * st); x++) if (soil[y * nx + x] > 1) return true; return false; };
   const bad = (ax, ay, bx, by, cx, cy) => { // does the plane through a, b, c leave what the ground allows somewhere?
-    const leg = Math.max(Math.abs(ax - cx), Math.abs(ay - cy)), l = Math.min(ax, bx, cx), t = Math.min(ay, by, cy), e = Math.max(ax, bx, cx), f = Math.max(ay, by, cy); if (l >= NX || t >= NZ) return false; if ((e > NX || f > NZ) && leg > 16) return true;
+    const leg = Math.max(Math.abs(ax - cx), Math.abs(ay - cy)), l = Math.min(ax, bx, cx), t = Math.min(ay, by, cy), e = Math.max(ax, bx, cx), f = Math.max(ay, by, cy); if (l >= NX || t >= NZ) return false; if ((e > NX || f > NZ) && leg > 16 || Math.max(e - l, f - t) > CELL) return true; if (rough && leg <= LEAST && (leg < 2 || l % CELL && t % CELL && e % CELL && f % CELL)) return false; // (closer at the edge of its square: there it meets the fine one)
+   
     const ya = Y[ay * S + ax], yb = Y[by * S + bx], yc = Y[cy * S + cx], q = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     for (let y = t; y <= f; y++) for (let x = l; x <= e; x++) { const wc = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / q, wa = ((cx - bx) * (y - by) - (cy - by) * (x - bx)) / q, wb = 1 - wa - wc; if (wa < 0 || wb < 0 || wc < 0) continue; const k = y * S + x, p = ya * wa + yb * wb + yc * wc; if (p < LO[k] - 1e-4 || p > HI[k] + 1e-4) return true; }
     // (in the middle of a square of the data the ground the game reckons with lies half way between two of its corners)
     for (let y = t; y < f; y++) for (let x = l; x < e; x++) { const X = x + 0.5, Z = y + 0.5, wc = ((bx - ax) * (Z - ay) - (by - ay) * (X - ax)) / q, wa = ((cx - bx) * (Z - by) - (cy - by) * (X - bx)) / q, wb = 1 - wa - wc; if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue; const k = y * S + x; if (Math.abs(ya * wa + yb * wb + yc * wc - (Y[k + 1] + Y[k + S]) / 2) > Math.min(1, HI[k] - LO[k]) / 2 + 0.06) return true; }
-    return kindOf(ax, ay, bx, by, cx, cy) === -2; };
+    return (!rough || leg > 8) && kindOf(ax, ay, bx, by, cx, cy) === -2; };
   const split = new Uint8Array(S * S);
   for (let i = D * D * 4 - 3; i >= 0; i--) { // the finest first: whoever halves a triangle halves its neighbour over the long side too
     let id = i + 2, ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0; if (id & 1) bx = by = cx = D; else ax = ay = cy = D;
@@ -70,10 +73,10 @@ function sheet(d, soil, wide, cap, fine, ground) {
   const go = (ax, ay, bx, by, cx, cy) => { const mx = (ax + bx) / 2, my = (ay + by) / 2; if (Number.isInteger(mx) && Number.isInteger(my) && split[my * S + mx]) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); return; } if (Math.min(ax, bx, cx) >= NX || Math.min(ay, by, cy) >= NZ) return;
     { const l = Math.min(ax, bx, cx), t = Math.min(ay, by, cy), e = Math.max(ax, bx, cx), f = Math.max(ay, by, cy), q = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); for (let y = t; y <= f; y++) for (let x = l; x <= e; x++) { const wc = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / q, wa = ((cx - bx) * (y - by) - (cy - by) * (x - bx)) / q, wb = 1 - wa - wc; if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue; const v = FACE[y * S + x] = Y[ay * S + ax] * wa + Y[by * S + bx] * wb + Y[cy * S + cx] * wc; if (open[y * S + x]) ground(x + i0, y + j0, v); } }
     let kind = kindOf(ax, ay, bx, by, cx, cy); if (kind === -1) return;
-    const small = Math.abs(ax - bx) + Math.abs(ay - by) <= 2 && kind !== 2 && !dry(ax, ay, bx, by, cx, cy);
+    const small = !rough && Math.abs(ax - bx) + Math.abs(ay - by) <= 2 && kind !== 2 && !dry(ax, ay, bx, by, cx, cy);
     if (small) { const k = [bareAt(ax, ay), bareAt(bx, by), bareAt(cx, cy)].map((v) => v > 0); kind = k[0] === k[1] && k[1] === k[2] ? +k[0] : 0.5;
     } else if (kind === -2) { const x = Math.min(nx - 1, Math.floor((ax + bx + cx) * st / 3)), y = Math.min(nz - 1, Math.floor((ay + by + cy) * st / 3)); kind = soil[y * nx + x]; }
-    const key = mx + ' ' + my, o = leaves.get(key), A = at(ax, ay), B = at(bx, by), C = at(cx, cy); if (o && o.kind === kind && kind !== 0.5 && Math.abs(o.C[1] + C[1] - A[1] - B[1]) < 0.03) { o.E = C; return; }
+    const key = mx + ' ' + my, o = leaves.get(key), A = at(ax, ay), B = at(bx, by), C = at(cx, cy); if (o && o.kind === kind && kind !== 0.5 && Math.abs(o.C[1] + C[1] - A[1] - B[1]) < (rough ? 0.3 : 0.03) && !(ax === bx && ax % CELL === 0 || ay === by && ay % CELL === 0)) { o.E = C; return; }
     // the smallest squares are cut the way the ground the game reckons with is cut
     if (o && !o.E && Math.abs(ax - bx) === 1 && Math.abs(ay - by) === 1 && (ax - bx) * (ay - by) > 0) { const E = o.C, k = o.kind; o.A = C; o.B = E; o.C = A; const t = { kind: k === kind ? kind : k, A: E, B: C, C: B, small: small && o.small }; o.small = t.small; if (!t.small) { if (t.kind === 0.5) t.kind = 0; if (o.kind === 0.5) o.kind = 0; } out.push(t); return; }
     const t = { kind, A, B, C, small }; leaves.set(key, t); out.push(t); };
@@ -296,15 +299,16 @@ export function writeScene(d, put) {
   }
   const wide = new Uint8Array(cover.length).map((_, k) => { if (!cover[k]) return 0; const i = k % SOIL.nx, j = (k - i) / SOIL.nx; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= SOIL.nx || y >= SOIL.nz || cover[y * SOIL.nx + x] !== 511) return 1; } return 2; });
   const SINK = [0, 0.006, 0.003, 0.009], TH = 0.6; // (every piece a little larger than its place, so there are no cracks; where two kinds overlap, grass is what one sees)
-  for (const { kind, A, B, C, E, ridge, over: edge } of sheet(d, soil, wide, cap, fine, (i, j, y) => { low[j * d.terrain.nx + i] = Math.round(y * 1000 + 10); })) {
+  const near = sheet(d, soil, wide, cap, fine, (i, j, y) => { low[j * d.terrain.nx + i] = Math.round(y * 1000 + 10); }), away = sheet(d, soil, wide, cap, fine, () => {}, true);
+  for (const [pieces, layer, far] of [[near, 5, ''], [away, 6, ' far']]) for (const { kind, A, B, C, E, ridge, over: edge } of pieces) {
     let u = sub(A, C), v = sub(B, C); if (E) { u = mul(add(u, sub(E, B)), 0.5); v = mul(add(v, sub(E, A)), 0.5); } const U = unit(u), over = Math.abs(dot(U, v)), V = unit(sub(v, mul(U, dot(U, v)))), p = len(u), q = len(sub(v, mul(U, dot(U, v)))); let n = cross(V, U); if (n[1] < 0) n = mul(n, -1);
     const m = 0.002 + over * 0.6, down = mul(n, -TH / 2 - SINK[kind]), look = tone(kind, (A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3);
     if (edge) { const g = unit(cross(sub(B, A), sub(C, A))), lift = mul(g, 0.008 * Math.sign(g[1])); tri(add(A, lift), add(B, lift), add(C, lift), 0.03, look, 1, 'edges'); continue; }
     if (over < (ridge > 0.12 ? 0.02 : 0.05)) {
-      if (E) { const mid = mul(add(add(A, B), add(C, E)), 0.25); part('b', look, add(mid, down), U, n, cross(U, n), p + 2 * m, TH, q + 2 * m, 0, 'ground'); continue; }
-      const f = 1 + (m * 2) / (p + q - Math.hypot(p, q)), corner = sub(C, mul(add(U, V), m)), mid = add(corner, mul(add(mul(U, p * f), mul(V, q * f)), 0.5)), z = mul(V, -1); part('w', look, add(mid, down), cross(U, z), U, z, TH, p * f, q * f, 0, 'wedge'); continue;
+      if (E) { const mid = mul(add(add(A, B), add(C, E)), 0.25); part('b', look, add(mid, down), U, n, cross(U, n), p + 2 * m, TH, q + 2 * m, layer, 'ground' + far); continue; }
+      const f = 1 + (m * 2) / (p + q - Math.hypot(p, q)), corner = sub(C, mul(add(U, V), m)), mid = add(corner, mul(add(mul(U, p * f), mul(V, q * f)), 0.5)), z = mul(V, -1); part('w', look, add(mid, down), cross(U, z), U, z, TH, p * f, q * f, layer, 'wedge' + far); continue;
     }
-    for (const [a, b, c] of E ? [[A, B, C], [B, A, E]] : [[A, B, C]]) { tri(...grow(a, b, c, 0.002).map((t) => add(t, mul(n, -SINK[kind]))), TH, look, 0, 'steep'); }
+    for (const [a, b, c] of E ? [[A, B, C], [B, A, E]] : [[A, B, C]]) { tri(...grow(a, b, c, 0.002).map((t) => add(t, mul(n, -SINK[kind]))), TH, look, layer, 'steep' + far); }
   }
   const was = h; d.terrain.h = low; const now = heights(d);
   { const at = (k) => (cover[k] ? 4 : soil[k]); let r = ''; for (let i = 0; i < cover.length;) { const v = at(i); let n = 1; while (i + n < cover.length && n < 1655 && at(i + n) === v) n++; r += CH[v * 18 + Math.floor(n / N)] + CH[n % N]; i += n; } put('soil', r); } // (two letters a run)
@@ -319,6 +323,6 @@ export function writeScene(d, put) {
     if (ops.length > 420) { const area = (o) => (o[0] === 'r' ? o[3] * o[4] : 1e9); const keep = new Set([...ops].sort((a, b) => area(b) - area(a)).slice(0, 420)); ops = ops.filter((o) => keep.has(o)); }
     const books = keys[mi] === 'books'; if (books) ops = ops.filter((o) => !/^rgba/.test(o[5]));
     return { w: t.w, h: t.h, bg: t.avg, c: M[mi].color, ops, ...(books ? { far: 16 } : {}) }; });
-  put('looks', JSON.stringify({ looks, n: out.length, soil: [SOIL.x0, SOIL.z0, SOIL.nx, SOIL.nz] })); put('signs', JSON.stringify({ pics, at: signs }));
+  put('looks', JSON.stringify({ looks, n: out.length, soil: [SOIL.x0, SOIL.z0, SOIL.nx, SOIL.nz], land: LAND })); put('signs', JSON.stringify({ pics, at: signs }));
   return { parts: out.length, count, turns: turnList.length, signs: signs.length, pics: pics.length, trees: trees.length };
 }
