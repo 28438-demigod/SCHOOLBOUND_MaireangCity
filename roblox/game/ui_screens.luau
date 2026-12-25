@@ -1,0 +1,168 @@
+-- Made from the web game's src/ui/screens.js by roblox/tools/build.mjs. Change that file, not this one.
+--!nocheck
+--!nolint
+return function(R, M, W)
+local E = M["ui/screens"]
+local len, ix, T, S, add, iter, nan = R.len, R.ix, R.T, R.S, R.add, R.iter, 0 / 0
+local function round(x) return math.floor(x + 0.5) end
+local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
+local function hypot(a, b) return math.sqrt(a * a + b * b) end
+local random = R.random
+  local G = M["core/game"].G
+  local el = M["core/util"].el
+  local SKIN = M["entities/humanoid"].SKIN
+  local HAIR_CHOICES = M["entities/humanoid"].HAIR_CHOICES
+  local LOGO = "<div class=\"logo\"><img src=\"assets/logo.png\" alt=\"SCHOOLBOUND: MAIREANGCITY\" draggable=\"false\"\n  onerror=\"this.replaceWith(Object.assign(document.createElement('div'),{className:'logo-text',innerHTML:'<b>SCHOOLBOUND:</b><i>MaireangCity</i>'}))\">\n  <span class=\"l3\">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>"
+  local TIPS = { "โรงเรียนไม้เรียงประชาสรรค์ (ม.ป.) เปิดสอนครั้งแรกปี 2537 เป็นสาขาของโรงเรียนฉวางรัชดาภิเษก", "สีประจำโรงเรียนคือ น้ำเงิน–เหลือง และต้นไม้ประจำโรงเรียนคือ พญาสัตบรรณ", "รอบโรงเรียนเต็มไปด้วยสวนยางพารา — พืชเศรษฐกิจหลักของ ต.ไม้เรียง", "ภาษาใต้: \"หรอยจังหู\" = อร่อยมาก, \"แหลง\" = พูด, \"หลบบ้าน\" = กลับบ้าน", "ติดดาวแล้วครูจะตามมาตี เลือดหมดเมื่อไหร่คือโดนจับ — วิ่งหนีให้พ้นสายตาจนดาวหาย!", "1 ดาว ครูไม่รู้ว่าเราอยู่ไหน แต่ถ้าใครเห็นเราจะวิ่งมาจับ · 3 ดาวขึ้นไป หนีไปไหนครูก็รู้", "หลังห้องน้ำข้างโรงยิมมีเอเย่นต์นะโมขายบ๊วยจอมพลังทั้งวัน กินแล้ววิ่งไม่เหนื่อย", "เข้าแถวเคารพธงชาติ 07:45 น. ทุกเช้า อย่ามาสายนะ", "นั่งที่โต๊ะในห้องเรียนแล้วกด E ระหว่างคาบเพื่อเข้าเรียน ได้คะแนนเก็บเป็นเงิน", "เก็บขยะไปขายที่ธนาคารขยะ 3R ได้ชิ้นละ 2 บาท", "มีใบยางทองคำ 20 ใบ ซ่อนอยู่ทั่วโรงเรียน ลองตามหาดู!", "ทางทิศตะวันตกของสนามคือหน้าผาบ่อลูกรังเก่า ที่เห็นในภาพสำรวจสนามฟุตบอลของโรงเรียน" }
+  local function showLoading(self, root)
+    local s = el(nil, "div", "screen", "<div class=\"load-art\"></div>" .. LOGO .. "\n    <div class=\"tip\"></div><div class=\"loadbox\"><span>กำลังโหลด</span><div class=\"loadbar\"><i></i></div></div>")
+    s.id = "loading"
+    root:appendChild(s)
+    local bar = s:querySelector(".loadbar i")
+    local tip = s:querySelector(".tip")
+    local ti = math.floor(random() * #TIPS)
+    tip.textContent = "💡 " .. S(TIPS[ti + 1])
+    local iv = W.setInterval(nil, function(_)
+      ti = math.fmod(ti + 1, #TIPS)
+      tip.textContent = "💡 " .. S(TIPS[ti + 1])
+    end, 3500)
+    return {
+      set = function(self, p, text)
+      bar.style.width = S(round(p * 100)) .. "%"
+      if T(text) then
+        tip.textContent = text
+      end
+    end,
+      done = function(self)
+      W.clearInterval(nil, iv)
+      s:remove()
+    end
+    }
+  end
+  E.showLoading = showLoading
+  local function showTitle(self, root, _p1)
+    local hasSave = _p1.hasSave
+    local onNew = _p1.onNew
+    local onContinue = _p1.onContinue
+    local s = el(nil, "div", "screen")
+    s.id = "title"
+    s.innerHTML = LOGO
+    local btns = el(nil, "div", "title-menu")
+    local function mk(_, label, cls, fn)
+      local b = el(nil, "button", "tm-item " .. cls, label)
+      b.onclick = function(_)
+        G.audio:init()
+        G.audio:select()
+        fn(nil)
+      end
+      b.onpointerenter = function(_) return b:focus({ preventScroll = true }) end
+      btns:appendChild(b)
+      return b
+    end
+    if T(hasSave) then
+      mk(nil, "เล่นต่อ", "primary", function(_)
+        s:remove()
+        onContinue(nil)
+      end)
+    end
+    mk(nil, if T(hasSave) then "เริ่มเกมใหม่" else "เริ่มเกม", if T(hasSave) then "" else "primary", function(_)
+      local function go(_)
+        s:remove()
+        onNew(nil)
+      end
+      if not T(hasSave) then
+        return go(nil)
+      end
+      G.ui:panel("<p>เซฟเดิมจะถูกลบ (เงิน ภารกิจ ใบยางทองคำ และคะแนนที่สะสมไว้)</p>", { title = "เริ่มเกมใหม่?", name = "newgame", pause = false, buttons = { { label = "เริ่มใหม่เลย", onClick = go }, { label = "ยกเลิก" } } })
+    end)
+    mk(nil, "ตั้งค่า", "", function(_) return G.ui:openSettings() end)
+    mk(nil, "วิธีเล่น", "", function(_) return G.ui:openHelp() end)
+    mk(nil, "เกี่ยวกับ", "", function(_) return G.ui:openAbout() end)
+    s:appendChild(btns)
+    s:appendChild(el(nil, "div", "title-foot", (if G.touch then "เล่นแนวนอน · แนะนำให้เปิดเต็มจอ" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
+    root:appendChild(s)
+    s:addEventListener("keydown", function(_, e)
+      local items = R.arr(btns.children, true)
+      local i = R.indexOf(items, W.document.activeElement)
+      local d = if e.key == "ArrowDown" or e.key == "s" then 1 else if e.key == "ArrowUp" or e.key == "w" then -1 else 0
+      if not (d ~= 0) then
+        return
+      end
+      e:preventDefault()
+      items[math.fmod(i + d + #items, #items) + 1]:focus()
+      if T(G.audio.click) then
+        G.audio:click()
+      end
+    end)
+    W.setTimeout(nil, function(_) return if T(btns.firstChild) then btns.firstChild:focus() else btns.firstChild end, 50)
+    return s
+  end
+  E.showTitle = showTitle
+  local function showCreator(self, root, onDone)
+    local look = { name = "", outfit = "white", skin = "tan", hair = "spiky", glasses = false }
+    local s = el(nil, "div", "screen")
+    s.id = "creator"
+    local wrap = el(nil, "div", "creator-wrap")
+    local preview = el(nil, "div", "creator-preview", "<div class=\"tag\">สูง 171 ซม. · ลากเพื่อหมุนตัวละคร</div>")
+    local form = el(nil, "div", "panel creator-form")
+    form.innerHTML = "<div class=\"creator-scroll\"><h2>สร้างตัวละคร</h2>\n    <div class=\"field\"><label>ชื่อเล่น (แสดงในเกม)</label><input type=\"text\" id=\"cr-name\" maxlength=\"16\" placeholder=\"เช่น บ่าวเก่ง\" autocomplete=\"off\"></div>\n    <div class=\"field\"><label>ชุด</label><div class=\"choices\" data-k=\"outfit\">\n      <button class=\"choice\" data-v=\"white\">ชุดนักเรียน</button><button class=\"choice\" data-v=\"pe\">ชุดพละ</button></div></div>\n    <div class=\"field\"><label>สีผิว</label><div class=\"choices\" data-k=\"skin\">\n      " .. S(R.dyn(R.map(R.O_entries(SKIN), function(_, _p2)
+      local k, c = _p2[1], _p2[2]
+      return "<button class=\"choice swatch\" data-v=\"" .. S(k) .. "\" style=\"background:" .. S(c) .. "\" title=\"" .. S(k) .. "\"></button>"
+    end), "join", "")) .. "</div></div>\n    <div class=\"field\"><label>ทรงผม</label><div class=\"choices\" data-k=\"hair\">\n      " .. S(R.dyn(R.map(R.O_entries(HAIR_CHOICES), function(_, _p3)
+      local k, n = _p3[1], _p3[2]
+      return "<button class=\"choice\" data-v=\"" .. S(k) .. "\">" .. S(n) .. "</button>"
+    end), "join", "")) .. "</div></div>\n    <div class=\"field\"><label>แว่นตา</label><div class=\"choices\" data-k=\"glasses\">\n      <button class=\"choice\" data-v=\"0\">ไม่ใส่</button><button class=\"choice\" data-v=\"1\">ใส่แว่น</button></div></div>\n    <p style=\"font-size:13px;opacity:.75\">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่ ชั้น ม.4/1</p></div>"
+    local go = el(nil, "button", "btn primary", "เริ่มวันแรกที่ ม.ป. ▶")
+    form:appendChild(go)
+    wrap:append(preview, form)
+    s:appendChild(wrap)
+    root:appendChild(s)
+    local function sync(_)
+      R.forEach(form:querySelectorAll(".choices"), function(_, c)
+        local k = c.dataset.k
+        R.forEach(c:querySelectorAll(".choice"), function(_, b) return b.classList:toggle("on", S(if k == "glasses" then if look.glasses then 1 else 0 else look[ix(k)]) == b.dataset.v) end)
+      end)
+      G.player:setLook(look)
+    end
+    R.forEach(form:querySelectorAll(".choices"), function(_, c)
+      return R.forEach(c:querySelectorAll(".choice"), function(_, b)
+        b.onclick = function(_)
+          local k = c.dataset.k
+          look[ix(k)] = if k == "glasses" then b.dataset.v == "1" else b.dataset.v
+          G.creatorHead = k ~= "outfit"
+          G.audio:click()
+          sync(nil)
+        end
+      end)
+    end)
+    local drag = nil
+    preview:addEventListener("pointerdown", function(_, e)
+      drag = e.clientX
+      preview:setPointerCapture(e.pointerId)
+    end)
+    preview:addEventListener("pointermove", function(_, e)
+      if drag ~= nil then
+        G.player.heading += (e.clientX - drag) * 0.01
+        drag = e.clientX
+        G.creatorSpin = false
+      end
+    end)
+    preview:addEventListener("pointerup", function(_) drag = nil end)
+    local nameIn = form:querySelector("#cr-name")
+    go.onclick = function(_)
+      local _t4 = R.trim((if (nameIn.value or 0) ~= 0 then nameIn.value else ""))
+      look.name = if _t4 ~= "" then _t4 else "นักเรียนใหม่"
+      G.audio:select()
+      s:remove()
+      onDone(nil, look)
+    end
+    sync(nil)
+    W.setTimeout(nil, function(_)
+      if not G.touch then
+        nameIn:focus()
+      end
+    end, 100)
+    return s
+  end
+  E.showCreator = showCreator
+end

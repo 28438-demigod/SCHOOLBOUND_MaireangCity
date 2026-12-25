@@ -5,7 +5,7 @@ import { G } from '../core/game.js';
 import { clamp } from '../core/util.js';
 import { roadNearest } from '../world/campus.js';
 
-export const M = { x0: -125, z0: -98, s: 1.5, w: 210, h: 166 };
+export const M = { x0: -125, z0: -98, s: 1.5, w: 286, h: 166 }; // (east as far as ป้าจิ๊บ's)
 export const cell = (x, z) => clamp(Math.round((z - M.z0) / M.s), 0, M.h - 1) * M.w + clamp(Math.round((x - M.x0) / M.s), 0, M.w - 1);
 export const centre = (k) => [M.x0 + (k % M.w) * M.s, M.z0 + Math.floor(k / M.w) * M.s];
 function around(k) { const i = k % M.w, j = (k / M.w) | 0, o = []; if (i) o.push(k - 1); if (i < M.w - 1) o.push(k + 1); if (j) o.push(k - M.w); if (j < M.h - 1) o.push(k + M.w); return o; }

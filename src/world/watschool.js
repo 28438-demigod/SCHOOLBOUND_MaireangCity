@@ -85,7 +85,7 @@ function block(B, o) {
 }
 
 // A sheet of corrugated roof, wd wide in x, from (z0, y0) down to (z1, y1)
-function sheet(B, m, x, wd, z0, y0, z1, y1) {
+export function sheet(B, m, x, wd, z0, y0, z1, y1) {
   const g = beamGeo([0, y0, z0], [0, y1, z1], wd, 0.05), uv = g.attributes.uv, L = Math.abs(z1 - z0);
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * wd / 1.6, uv.getY(i) * L / 1.6);
   B.geo(m, g, { lx: x, ly: 0, lz: 0, cast: true });

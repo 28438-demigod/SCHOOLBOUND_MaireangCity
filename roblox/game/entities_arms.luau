@@ -1,0 +1,405 @@
+-- Made from the web game's src/entities/arms.js by roblox/tools/build.mjs. Change that file, not this one.
+--!nocheck
+--!nolint
+return function(R, M, W)
+local E = M["entities/arms"]
+local len, ix, T, S, add, iter, nan = R.len, R.ix, R.T, R.S, R.add, R.iter, 0 / 0
+local function round(x) return math.floor(x + 0.5) end
+local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
+local function hypot(a, b) return math.sqrt(a * a + b * b) end
+local random = R.random
+  local THREE = M["lib/three"]
+  local mergeGeometries = M["lib/three"].mergeGeometries
+  local litMat = M["lib/builder"].litMat
+  local RoundedBoxGeometry = M["lib/three"].RoundedBoxGeometry
+  local FONT = M["lib/textures"].FONT
+  local texFromCanvas = M["lib/textures"].texFromCanvas
+  local mat = nil
+  local function material(_)
+    local _t2 = mat
+    if not T(_t2) then
+      local _t1 = litMat(nil, { vertexColors = true }, { roughness = 0.6, metalness = 0.1 })
+      mat = _t1
+      _t2 = _t1
+    end
+    return _t2
+  end
+  local function paint(_, g, color)
+    g = if T(g.index) then g:toNonIndexed() else g
+    g:deleteAttribute("uv")
+    local c = THREE.Color.new(color)
+    local n = g.attributes.position.count
+    local a = table.create(n * 3, 0)
+    do
+      for i = 0, math.ceil(n) - 1 do
+        a[i * 3 + 1] = c.r
+        a[i * 3 + 2] = c.g
+        a[i * 3 + 3] = c.b
+      end
+    end
+    g:setAttribute("color", THREE.BufferAttribute.new(a, 3))
+    return g
+  end
+  local function box(_, color, x, y, z, w, h, d, r)
+    if r == nil then
+      r = {}
+    end
+    local g = THREE.BoxGeometry.new(w, h, d)
+    if r.z ~= 0 then
+      g:rotateZ(r.z)
+    end
+    if r.x ~= 0 then
+      g:rotateX(r.x)
+    end
+    if r.y ~= 0 then
+      g:rotateY(r.y)
+    end
+    g:translate(x, y, z)
+    return paint(nil, g, color)
+  end
+  local function rod(_, color, z0, z1, r0, r1, x, y, seg)
+    if r1 == nil then
+      r1 = r0
+    end
+    if x == nil then
+      x = 0
+    end
+    if y == nil then
+      y = 0
+    end
+    if seg == nil then
+      seg = 9
+    end
+    local g = THREE.CylinderGeometry.new(r1, r0, z1 - z0, seg)
+    g:rotateX(math.pi / 2)
+    g:translate(x, y, (z0 + z1) / 2)
+    return paint(nil, g, color)
+  end
+  local WEAPONS = R.ord({
+    fist = { name = "มือเปล่า", icon = "👊" },
+    stick = { name = "ไม้คมแฝก", icon = "🏏", reach = 2.05, dmg = 60, life = 2, dur = 0.56, price = 150 },
+    sling = { name = "หนังสติ๊ก", icon = "🎯", dmg = 60, life = 2, full = { dmg = 90, life = 5 }, draw = 1.1, dur = 0.75, price = 150, load = "ammo" },
+    popgun = { name = "ฉับโผงยักษ์", icon = "🎋", dmg = 60, life = 5, head = 2, dur = 0.9, price = 5000, load = "shells", shell = 50, max = 99 }
+  }, "fist|stick|sling|popgun")
+  E.WEAPONS = WEAPONS
+  local GUNS = R.ord({
+    rifle = { dmg = 4, burst = 3, gap = 0.12, rest = { 1.3, 2.1 }, hit = 0.5, range = { 8, 15 }, muzzle = { 0, -0.64, 0.066 }, two = true, run = 4.6 },
+    smg = { dmg = 3, burst = 5, gap = 0.08, rest = { 1.1, 1.8 }, hit = 0.42, range = { 4, 8.5 }, muzzle = { 0, -0.4, 0.06 }, two = true, run = 5.1 },
+    goldgun = { dmg = 11, burst = 1, gap = 0.2, rest = { 0.8, 1.25 }, hit = 0.6, range = { 4, 9 }, muzzle = { 0, -0.2, 0.04 }, two = false, run = 4.7 },
+    popgun = { muzzle = { 0, -0.56, 0.05 }, two = true }
+  }, "rifle|smg|goldgun|popgun")
+  E.GUNS = GUNS
+  local AMMO = R.ord({ pack = 15, price = 20, max = 200 }, "pack|price|max")
+  E.AMMO = AMMO
+  local PARTS = R.ord({
+    stick = function(_)
+    local p = { (box(nil, "#a56a36", 0, 0, 0.36, 0.018, 0.05, 0.62)) }
+    for _, s in { 1, -1 } do
+      R.push(p, box(nil, "#8a5528", 0, s * 0.024, 0.37, 0.026, 0.012, 0.6), box(nil, "#bd8248", s * 0.0095, 0, 0.4, 0.002, 0.022, 0.5))
+    end
+    table.insert(p, (rod(nil, "#2b1d14", -0.13, 0.06, 0.0165, 0.0175)))
+    for _, z in { -0.11, -0.07, -0.03, 0.01, 0.045 } do
+      table.insert(p, (rod(nil, "#c9a36a", z, z + 0.012, 0.0185)))
+    end
+    return p
+  end,
+    sling = function(_)
+    local p = { (rod(nil, "#7a4f28", -0.075, 0.045, 0.013, 0.012)) }
+    for _, s in { 1, -1 } do
+      R.push(p, box(nil, "#7a4f28", s * 0.02, 0, 0.065, 0.018, 0.02, 0.055, { y = s * 0.62 }), rod(nil, "#83562d", 0.08, 0.125, 0.0095, 0.009, s * 0.037))
+      table.insert(p, (rod(nil, "#c8202a", 0.1, 0.114, 0.0125, 0.0125, s * 0.037)))
+    end
+    return p
+  end,
+    popgun = function(_)
+    local function y(_, color, y0, y1, r0, r1, seg, z)
+      if r1 == nil then
+        r1 = r0
+      end
+      if seg == nil then
+        seg = 14
+      end
+      if z == nil then
+        z = 0.045
+      end
+      local g = THREE.CylinderGeometry.new(r1, r0, math.abs(y1 - y0), seg)
+      g:translate(0, (y0 + y1) / 2, z)
+      return paint(nil, g, color)
+    end
+    local p = { y(nil, "#8fae4e", -0.56, 0.1, 0.036), y(nil, "#17130c", -0.5615, -0.55, 0.026), y(nil, "#c9a36a", 0.1, 0.24, 0.014), y(nil, "#8a5a2c", 0.22, 0.27, 0.034, 0.03), (y(nil, "#7c5228", -0.02, 0.03, 0.017, 0.017, 10, 0)) }
+    for _, v in { -0.55, -0.33, -0.1, 0.09 } do
+      table.insert(p, (y(nil, "#6d8b38", v - 0.009, v + 0.009, 0.0405)))
+    end
+    for _, v in { -0.46, -0.2, -0.17, 0.03 } do
+      table.insert(p, (y(nil, "#c8202a", v - 0.012, v + 0.012, 0.0385)))
+    end
+    R.push(p, box(nil, "#8a5a2c", 0, 0, 0.012, 0.03, 0.04, 0.06), box(nil, "#7c5228", 0, -0.3, 0, 0.03, 0.05, 0.03))
+    return p
+  end,
+    baton = function(_) return rod(nil, "#141518", -0.09, 0.44, 0.0165, 0.0155), rod(nil, "#2a2c31", -0.1, 0.05, 0.019), rod(nil, "#3a3d44", 0.05, 0.058, 0.026) end,
+    pen = function(_)
+    local function y(_, c, y0, y1, r0, r1)
+      if r1 == nil then
+        r1 = r0
+      end
+      local g = THREE.CylinderGeometry.new(r1, r0, math.abs(y1 - y0), 12)
+      g:translate(0, (y0 + y1) / 2, 0)
+      return paint(nil, g, c)
+    end
+    return { y(nil, "#1d55c4", -0.11, 0.07, 0.0095), y(nil, "#e9edf2", -0.118, -0.11, 0.0098), y(nil, "#c9ced6", -0.15, -0.118, 0.0035, 0.009), y(nil, "#15161a", -0.156, -0.15, 0.0016, 0.003), y(nil, "#e9edf2", 0.07, 0.078, 0.0098), y(nil, "#1b1c20", 0.078, 0.1, 0.0055), (box(nil, "#dfe3e8", 0.0115, 0.045, 0, 0.003, 0.055, 0.006)) }
+  end,
+    board = function(_)
+    return R.join_(false, box(nil, "#7a5230", -0.012, -0.12, 0.02, 0.008, 0.3, 0.215), false, box(nil, "#f6f6f1", -0.018, -0.13, 0.02, 0.004, 0.26, 0.19), false, box(nil, "#c9ced6", -0.02, 0.012, 0.02, 0.012, 0.022, 0.08), true, R.map(({ 0, 1, 2, 3, 4, 5 }), function(_, i) return box(nil, "#8a93a6", -0.0205, -0.04 - i * 0.034, 0.02, 0.001, 0.005, 0.15) end))
+  end,
+    umbrella = function(_)
+    return rod(nil, "#15161b", 0.02, 0.6, 0.026, 0.012), rod(nil, "#d8dce2", 0.6, 0.68, 0.006, 0.003), rod(nil, "#d8dce2", 0.015, 0.03, 0.028), rod(nil, "#2b1a12", -0.1, 0.02, 0.011), box(nil, "#2b1a12", 0, 0.018, -0.105, 0.02, 0.05, 0.02)
+  end,
+    rifle = function(_)
+    return { box(nil, "#23251f", 0, -0.02, 0.062, 0.042, 0.3, 0.062), box(nil, "#1b1c1f", 0, -0.17, 0.055, 0.05, 0.02, 0.066), box(nil, "#4a4f38", 0, -0.29, 0.06, 0.05, 0.24, 0.054), box(nil, "#17181a", 0, -0.5, 0.066, 0.017, 0.22, 0.017), box(nil, "#17181a", 0, -0.61, 0.066, 0.026, 0.05, 0.026), box(nil, "#17181a", 0, -0.44, 0.092, 0.012, 0.014, 0.05), box(nil, "#17181a", 0, 0, 0.012, 0.034, 0.042, 0.075), box(nil, "#17181a", 0, -0.115, -0.005, 0.026, 0.056, 0.13, { x = 0.18 }), box(nil, "#23251f", 0, 0.02, 0.112, 0.02, 0.17, 0.02), box(nil, "#4a4f38", 0, 0.21, 0.05, 0.036, 0.2, 0.05), (box(nil, "#4a4f38", 0, 0.31, 0.028, 0.038, 0.035, 0.11)) }
+  end,
+    smg = function(_)
+    return { box(nil, "#1a1b1e", 0, -0.03, 0.058, 0.044, 0.27, 0.06), box(nil, "#26282d", 0, -0.2, 0.056, 0.046, 0.1, 0.05), box(nil, "#111214", 0, -0.31, 0.06, 0.034, 0.14, 0.034), box(nil, "#111214", 0, 0, 0.01, 0.034, 0.042, 0.072), box(nil, "#111214", 0, -0.13, -0.022, 0.026, 0.04, 0.14), box(nil, "#2f3238", 0, -0.03, 0.105, 0.036, 0.075, 0.034), box(nil, "#c8282f", 0, -0.069, 0.106, 0.02, 0.004, 0.02), box(nil, "#1a1b1e", 0, 0.19, 0.062, 0.018, 0.2, 0.02), (box(nil, "#1a1b1e", 0, 0.28, 0.035, 0.03, 0.025, 0.09)) }
+  end,
+    goldgun = function(_)
+    return box(nil, "#e0b43a", 0, -0.07, 0.036, 0.028, 0.23, 0.036), box(nil, "#f2d06a", 0, -0.07, 0.056, 0.02, 0.22, 0.007), box(nil, "#1a1412", 0, 0.008, -0.004, 0.026, 0.044, 0.072), box(nil, "#b98d22", 0, -0.055, 0.004, 0.012, 0.05, 0.012), box(nil, "#17130d", 0, -0.187, 0.04, 0.012, 0.004, 0.012)
+  end,
+    cane = function(_)
+    return rod(nil, "#1a1412", -0.02, 0.78, 0.013, 0.011), rod(nil, "#e0b84a", 0.02, 0.05, 0.016), rod(nil, "#e0b84a", 0.76, 0.79, 0.014), (function(_)
+      local g = THREE.SphereGeometry.new(0.03, 12, 9)
+      g:translate(0, 0, -0.035)
+      return paint(nil, g, "#e0b84a")
+    end)(nil)
+  end
+  }, "stick|sling|popgun|baton|pen|board|umbrella|rifle|smg|goldgun|cane")
+  local function turn(_, g, z, x, y, dz)
+    if x == nil then
+      x = 0
+    end
+    if y == nil then
+      y = 0
+    end
+    if dz == nil then
+      dz = 0
+    end
+    g:rotateZ(z)
+    g:translate(x, y, dz)
+    return g
+  end
+  local function tube(_, color, y0, y1, r0, r1, seg, open)
+    if seg == nil then
+      seg = 14
+    end
+    if open == nil then
+      open = false
+    end
+    local g = THREE.CylinderGeometry.new(r1, r0, y1 - y0, seg, 1, open)
+    g:translate(0, (y0 + y1) / 2, 0)
+    return paint(nil, g, color)
+  end
+  local function flat(_, color, r, y, d, z, sx, x)
+    if sx == nil then
+      sx = 1
+    end
+    if x == nil then
+      x = 0
+    end
+    local g = THREE.CylinderGeometry.new(r, r, d, 22)
+    g:rotateX(math.pi / 2)
+    g:scale(sx, 1, 1)
+    g:translate(x, y, z)
+    return paint(nil, g, color)
+  end
+  local function plugged(_, color, guard, long, strings)
+    local p = { flat(nil, color, 0.15, -0.21, 0.045, 0, 1.05), flat(nil, color, 0.112, -0.06, 0.045, 0, 1.16), (flat(nil, guard, 0.1, -0.13, 0.004, 0.024, 0.92, -0.02)) }
+    for _, s in { 1, -1 } do
+      table.insert(p, (turn(nil, box(nil, color, 0, 0, 0, 0.055, 0.12, 0.044), s * 0.42, s * 0.1, 0.045 - (if s < 0 then 0.015 else 0))))
+    end
+    for _, y in { -0.07, -0.17 } do
+      table.insert(p, (box(nil, "#101114", 0, y, 0.029, 0.085, 0.03, 0.012)))
+    end
+    R.push(p, box(nil, "#c9ccd0", 0, -0.255, 0.028, 0.08, 0.028, 0.012), box(nil, "#c99a5c", 0, 0.24 + long / 2, 0.012, 0.046, 0.5 + long, 0.024), box(nil, "#2a1810", 0, 0.23 + long / 2, 0.026, 0.044, 0.52 + long, 0.006), box(nil, color, 0.006, 0.55 + long, 0.01, 0.066, 0.14, 0.018))
+    do
+      for i = 0, math.ceil(strings) - 1 do
+        local x = (i - (strings - 1) / 2) * 0.011
+        R.push(p, box(nil, "#e8e4da", x, 0.12 + long / 2, 0.036, 0.0018, 0.76 + long, 0.0018), box(nil, "#c9ccd0", 0.05, 0.505 + long + i * 0.095 / strings, 0.012, 0.026, 0.011, 0.011))
+      end
+    end
+    return p
+  end
+  R.O_assign(PARTS, {
+    bass = function(_) return plugged(nil, "#a8202c", "#17181b", 0.13, 4) end,
+    electric = function(_) return plugged(nil, "#2a62b8", "#f1efe8", 0, 6) end,
+    tea = function(_)
+    return rod(nil, "#e08a3c", -0.045, 0.058, 0.026, 0.034, 0, 0, 14), rod(nil, "#f3e3d0", 0.058, 0.068, 0.0345, 0.035, 0, 0, 14), rod(nil, "#ffffff", 0.068, 0.071, 0.037, 0.037, 0, 0, 14), rod(nil, "#d8262e", 0.06, 0.15, 0.0035, 0.0035, 0.012, 0.004, 6)
+  end,
+    pinkbag = function(_)
+    local y = -0.03
+    local p = { box(nil, "#f07fae", -0.012, y - 0.185, 0, 0.055, 0.25, 0.34), box(nil, "#f79ec2", -0.012, y - 0.15, 0, 0.061, 0.17, 0.325), (box(nil, "#c9527f", -0.012, y - 0.312, 0, 0.06, 0.012, 0.344)) }
+    for _, s in { 1, -1 } do
+      R.push(p, box(nil, "#fff3f8", -0.012, y - 0.235, s * 0.1, 0.066, 0.034, 0.03), box(nil, "#c9527f", -0.012, y - 0.035, s * 0.065, 0.016, 0.07, 0.016))
+    end
+    table.insert(p, (box(nil, "#c9527f", -0.012, y, 0, 0.02, 0.018, 0.146)))
+    return p
+  end,
+    bag = function(_)
+    local y = -0.03
+    local p = { box(nil, "#15161a", -0.012, y - 0.185, 0, 0.055, 0.25, 0.36), box(nil, "#23252b", -0.012, y - 0.15, 0, 0.061, 0.17, 0.345), (box(nil, "#0d0e10", -0.012, y - 0.312, 0, 0.06, 0.012, 0.364)) }
+    for _, s in { 1, -1 } do
+      R.push(p, box(nil, "#c9ccd0", -0.012, y - 0.235, s * 0.1, 0.066, 0.034, 0.03), box(nil, "#15161a", -0.012, y - 0.035, s * 0.065, 0.016, 0.07, 0.016))
+    end
+    table.insert(p, (box(nil, "#1c1e23", -0.012, y, 0, 0.02, 0.018, 0.146)))
+    return p
+  end,
+    boom = function(_)
+    local y = -0.03
+    local x = -0.035
+    local p = { box(nil, "#1a1c21", x, y - 0.2, 0, 0.15, 0.24, 0.42), box(nil, "#e0402a", x, y - 0.2, 0, 0.154, 0.022, 0.425), (box(nil, "#30343c", x, y - 0.085, 0, 0.13, 0.02, 0.38)) }
+    for _, s in { 1, -1 } do
+      table.insert(p, (box(nil, "#2a2d34", x, y - 0.04, s * 0.13, 0.024, 0.09, 0.024)))
+      for _, sx in { 1, -1 } do
+        for _, _t3 in { { "#d8dce2", 0.083, 0.004 }, { "#101114", 0.074, 0.007 }, { "#ffb02a", 0.032, 0.011 } } do
+          local color, r, d = _t3[1], _t3[2], _t3[3]
+          local g = THREE.CylinderGeometry.new(r, r, 0.006, 18)
+          g:rotateZ(math.pi / 2)
+          g:translate(x + sx * add(0.075, d), y - 0.2, s * 0.105)
+          table.insert(p, (paint(nil, g, color)))
+        end
+      end
+    end
+    table.insert(p, (box(nil, "#2a2d34", x, y, 0, 0.026, 0.022, 0.284)))
+    return p
+  end,
+    pack = function(_)
+    local function soft(_, color, x, y, z, w, h, d, r)
+      local g = RoundedBoxGeometry.new(w, h, d, 3, r)
+      g:translate(x, y, z)
+      return paint(nil, g, color)
+    end
+    local p = { soft(nil, "#17181c", 0, 0, 0, 0.3, 0.42, 0.13, 0.05), soft(nil, "#1f2127", 0, -0.09, 0.062, 0.25, 0.2, 0.05, 0.022), box(nil, "#c22a34", 0, 0.012, 0.085, 0.2, 0.006, 0.004), box(nil, "#e8e8e4", 0.092, 0.002, 0.088, 0.008, 0.03, 0.004), soft(nil, "#0f1013", 0, 0.215, -0.02, 0.09, 0.035, 0.014, 0.006), (box(nil, "#c22a34", 0, 0.187, 0.03, 0.17, 0.005, 0.004)) }
+    R.push(p, tube(nil, "#3f8fd0", -0.17, 0, 0.031, 0.031, 12):translate(0.163, 0, 0), tube(nil, "#f2f2ee", 0, 0.032, 0.019, 0.017, 10):translate(0.163, 0, 0), box(nil, "#0f1013", 0.158, -0.14, 0, 0.05, 0.09, 0.075))
+    return p
+  end,
+    satchel = function(_)
+    local function soft(_, color, x, y, z, w, h, d, r)
+      local g = RoundedBoxGeometry.new(w, h, d, 3, r)
+      g:translate(x, y, z)
+      return paint(nil, g, color)
+    end
+    return soft(nil, "#27406b", 0, 0, 0, 0.29, 0.4, 0.14, 0.05), soft(nil, "#30507f", 0, -0.08, 0.066, 0.23, 0.19, 0.05, 0.022), box(nil, "#1b2c4a", 0, 0.02, 0.09, 0.19, 0.006, 0.004), box(nil, "#d9b04a", 0.086, 0.01, 0.092, 0.008, 0.028, 0.004), soft(nil, "#1b2c4a", 0, 0.205, -0.02, 0.09, 0.035, 0.014, 0.006), box(nil, "#1b2c4a", 0, 0.176, 0.034, 0.16, 0.005, 0.004)
+  end,
+    lunch = function(_)
+    local function soft(_, color, x, y_, z, w, h, d, r)
+      local g = RoundedBoxGeometry.new(w, h, d, 3, r)
+      g:translate(x, y_, z)
+      return paint(nil, g, color)
+    end
+    local y = -0.03
+    local p = { soft(nil, "#f3f5f4", -0.012, y - 0.2, 0, 0.13, 0.19, 0.21, 0.035), soft(nil, "#f6d9b8", -0.012, y - 0.225, 0, 0.134, 0.075, 0.19, 0.02), (box(nil, "#d8432f", -0.012, y - 0.225, 0, 0.1365, 0.016, 0.18)) }
+    for _, s in { 1, -1 } do
+      local g = box(nil, "#f3f5f4", 0, 0, 0, 0.014, 0.13, 0.03)
+      g:rotateX(s * 0.32)
+      g:translate(-0.012, y - 0.055, s * 0.024)
+      table.insert(p, g)
+    end
+    return p
+  end,
+    sticks = function(_) return rod(nil, "#d9b27a", -0.1, 0.28, 0.0065, 0.005, -0.008), rod(nil, "#d9b27a", -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006) end,
+    guitar = function(_)
+    local p = {}
+    for _, _t4 in { { 0.17, -0.2, 1.08 }, { 0.128, 0.02, 1.04 }, { 0.13, -0.09, 0.98 } } do
+      local r, y, sx = _t4[1], _t4[2], _t4[3]
+      R.push(p, flat(nil, "#7a4420", r, y, 0.085, 0, sx), flat(nil, "#d9a45c", r * 0.97, y, 0.006, 0.044, sx))
+    end
+    R.push(p, flat(nil, "#1b120c", 0.046, -0.04, 0.003, 0.0485), box(nil, "#3a2114", 0, -0.23, 0.05, 0.13, 0.022, 0.01), box(nil, "#3a2114", 0, 0.3, 0.035, 0.046, 0.46, 0.024), box(nil, "#1c1410", 0, 0.23, 0.051, 0.044, 0.58, 0.006), box(nil, "#3a2114", 0, 0.585, 0.03, 0.066, 0.13, 0.018))
+    for _, x in { -0.013, 0, 0.013 } do
+      table.insert(p, (box(nil, "#e8e4da", x, 0.15, 0.0565, 0.0018, 0.78, 0.0018)))
+    end
+    for _, s in { 1, -1 } do
+      for _, y in { 0.55, 0.585, 0.62 } do
+        table.insert(p, (box(nil, "#c9ccd0", s * 0.042, y, 0.03, 0.02, 0.012, 0.012)))
+      end
+    end
+    return p
+  end,
+    drum = function(_)
+    local p = { tube(nil, "#c8202a", -0.085, 0.085, 0.17, 0.17, 20), (tube(nil, "#f4f1e8", 0.085, 0.092, 0.163, 0.163, 20)) }
+    for _, y in { -0.085, 0.08 } do
+      table.insert(p, (tube(nil, "#d8dce2", y - 0.008, y + 0.012, 0.176, 0.176, 20)))
+    end
+    do
+      for k = 0, 7 do
+        local a = k / 8 * math.pi * 2
+        table.insert(p, (box(nil, "#d8dce2", math.sin(a) * 0.176, 0, math.cos(a) * 0.176, 0.01, 0.15, 0.01)))
+      end
+    end
+    R.push(p, turn(nil, box(nil, "#f4f1e8", 0, 0, 0, 0.024, 0.3, 0.008), 0.5, 0.11, 0.2, -0.16), turn(nil, box(nil, "#f4f1e8", 0, 0, 0, 0.024, 0.3, 0.008), -0.5, -0.11, 0.2, -0.16))
+    return p
+  end,
+    speaker = function(_)
+    return R.join_(false, box(nil, "#20242c", 0, 0, 0, 0.2, 0.1, 0.075), false, box(nil, "#c8202a", 0, 0, 0, 0.206, 0.018, 0.08), true, R.flatMap(({ -0.055, 0.055 }), function(_, x)
+      local function ring(_, color, r, z)
+        local g = THREE.CylinderGeometry.new(r, r, 0.006, 16)
+        g:rotateX(math.pi / 2)
+        g:translate(x, 0, z)
+        return paint(nil, g, color)
+      end
+      return { ring(nil, "#8f959e", 0.036, 0.04), (ring(nil, "#0f1013", 0.03, 0.043)) }
+    end), false, box(nil, "#0f1013", 0, 0.062, 0, 0.14, 0.012, 0.02))
+  end
+  })
+  local nikke = nil
+  local function nikkeMark(self)
+    if nikke then
+      return nikke
+    end
+    local c = W.document:createElement("canvas")
+    c.width = 256
+    c.height = 160
+    local x = c:getContext("2d")
+    x.fillStyle = "#f4f4f0"
+    x.textAlign = "center"
+    x.textBaseline = "alphabetic"
+    x.font = "italic 800 92px " .. S(FONT)
+    x:fillText("นิกเก้", 128, 100)
+    x:beginPath()
+    x:moveTo(34, 122)
+    x:quadraticCurveTo(48, 104, 74, 112)
+    x:quadraticCurveTo(140, 128, 232, 152)
+    x:quadraticCurveTo(120, 146, 72, 134)
+    x:quadraticCurveTo(50, 128, 34, 122)
+    R.fill(x)
+    nikke = THREE.Mesh.new(THREE.PlaneGeometry.new(0.21, 0.131), litMat(nil, { map = texFromCanvas(nil, c, { ["repeat"] = false }), transparent = true, alphaTest = 0.35 }, { roughness = 0.6 }))
+    return nikke
+  end
+  local geos = {}
+  local function armMesh(self, kind)
+    local _t6 = geos[ix(kind)]
+    if not T(_t6) then
+      local _t5 = mergeGeometries(nil, PARTS[ix(kind)](PARTS))
+      geos[ix(kind)] = _t5
+      _t6 = _t5
+    end
+    local m = THREE.Mesh.new(_t6, material(nil))
+    m.castShadow = true
+    if kind == "pack" then
+      local k = nikkeMark(nil)
+      local l = THREE.Mesh.new(k.geometry, k.material)
+      l.position:set(0, -0.09, 0.0885)
+      m:add(l)
+    end
+    if kind == "sling" then
+      local g = mergeGeometries(nil, { box(nil, "#d8a23a", 0.037, 0.5, 0.108, 0.005, 1, 0.007, {}), (box(nil, "#d8a23a", -0.037, 0.5, 0.108, 0.005, 1, 0.007, {})) })
+      local pouch = THREE.Mesh.new(mergeGeometries(nil, { (box(nil, "#3a2417", 0, 0, 0.108, 0.075, 0.01, 0.028)) }), material(nil))
+      local bands = THREE.Mesh.new(g, material(nil))
+      m:add(bands, pouch)
+      m.userData.pull = function(_, d)
+        local k = math.max(0.05, d)
+        bands.scale:set(1, k, 1)
+        pouch.position.y = k
+      end
+      m.userData:pull(0)
+    end
+    return m
+  end
+  E.armMesh = armMesh
+end

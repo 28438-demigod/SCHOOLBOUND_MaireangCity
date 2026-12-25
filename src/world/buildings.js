@@ -1191,33 +1191,6 @@ export function house(B, spec) {
   B.chunkOverride = null;
 }
 
-// Open-front roadside shop (enterable)
-export function roadShop(B, spec) {
-  const w = spec.w ?? 7, d = spec.d ?? 6, h = 3.2;
-  B.setFrame(spec.x, 0, spec.z, spec.rot || 0);
-  B.chunkOverride = 'b:' + spec.id;
-  B.footing(MT.concreteDark, w / 2 + 0.15, d / 2 + 0.15, B.fitGround(w / 2 + 0.15, d / 2 + 1.0));
-  G.world.buildings.push({ id: spec.id, name: spec.name, x: spec.x, z: spec.z, rot: spec.rot || 0, hx: w / 2, hz: d / 2, floors: 1, color: '#f0c060', rooms: [] });
-  B.box(MT.concreteDark, 0, 0.12, 0, w + 0.3, 0.24, d + 0.3, { collide: true, tag: 'floor' });
-  B.box(MT.floorTile, 0, 0.25, 0, w, 0.02, d);
-  B.box(MT.creamPlain, 0, h / 2 + 0.24, d / 2 - 0.08, w, h, 0.16, { collide: 'wall' });
-  B.box(MT.creamPlain, -w / 2 + 0.08, h / 2 + 0.24, 0, 0.16, h, d, { collide: 'wall' });
-  B.box(MT.creamPlain, w / 2 - 0.08, h / 2 + 0.24, 0, 0.16, h, d, { collide: 'wall' });
-  B.box(MT.ceiling, 0, h + 0.3, 0, w, 0.12, d);
-  B.geo(MT.roofBlue, gableRoofGeo(w + 1, d + 1.4, 1.4, 1.6), { lx: 0, ly: h + 0.36, lz: 0, cast: true });
-  B.box(MT.roofBlue, 0, h - 0.2, -d / 2 - 0.9, w, 0.06, 1.8); // awning
-  productShelf(B, -w / 2 + 1.4, 0.25, d / 2 - 0.4, Math.PI, 1.8);
-  productShelf(B, 0.6, 0.25, d / 2 - 0.4, Math.PI, 1.8);
-  fridge(B, w / 2 - 0.6, 0.25, d / 2 - 1.2, -Math.PI / 2);
-  fridge(B, w / 2 - 0.6, 0.25, d / 2 - 2.0, -Math.PI / 2);
-  B.box(MT.wood, -0.5, 0.75, -0.6, 2.4, 1.0, 0.7, { collide: true });
-  B.plane(signMat(spec.sign || 'ร้านค้า', { bg: '#ffd21f', fg: '#c0392b', w: 768, h: 160, sub: spec.sub || '', border: '#c0392b' }), 0, h - 0.2 + 0.5, -d / 2 - 1.82, w - 0.6, 1.0, { rot: Math.PI });
-  const counter = B.toWorld(-0.5, 0.25, -1.3);
-  const keeper = B.toWorld(-0.5, 0.25, 0.1), park = B.toWorld(2.2, 0, -d / 2 - 1.9); // (the scooter, along the front)
-  B.chunkOverride = null;
-  return { counter, keeper, park, h: B.frame.rot };
-}
-
 export function waterTower(B, x, z, style = 'frame') {
   B.setFrame(x, 0, z, 0);
   if (style === 'mushroom') {

@@ -148,7 +148,7 @@ export class Delivery {
     while (r.i < last && Math.hypot(W.pts[r.i][0] - v.pos.x, W.pts[r.i][1] - v.pos.z) < reach) r.i++;
     const [tx, tz] = W.pts[r.i], ang = angleDiff(v.heading, Math.atan2(tx - v.pos.x, tz - v.pos.z)), left = W.total - W.at[r.i] + Math.hypot(tx - v.pos.x, tz - v.pos.z);
     const p = this.who(), pd = flat(p, v.pos), [fx, fz] = v.forward();
-    let want = Math.min(roadNearest(v.pos.x, v.pos.z).dist < 5 ? 11 : 8, Math.sqrt(Math.max(0, left) * 5) + 0.5) * (1 - Math.min(0.72, Math.abs(ang) * 0.85)), turn = clamp(ang * 1.7, -S.steer, S.steer);
+    let want = Math.min(roadNearest(v.pos.x, v.pos.z).dist < 5 ? 14.5 : 8, Math.sqrt(Math.max(0, left) * 5) + 0.5) * (1 - Math.min(0.72, Math.abs(ang) * 0.85)), turn = clamp(ang * 1.7, -S.steer, S.steer);
     const ahead = 1.8 + Math.abs(v.speed) * 0.5, y = v.pos.y + 0.7;
     if (!G.physics.lineOfSight(v.pos.x, y, v.pos.z, v.pos.x + fx * ahead, y + Math.sin(v.pitch || 0) * ahead, v.pos.z + fz * ahead)) want = Math.min(want, 2.6); // (towards a wall: gently round the corner)
     const block = (x, z, wide, gap) => { const dx = x - v.pos.x, dz = z - v.pos.z, a = dx * fx + dz * fz; if (a > 0 && a < 12 && Math.abs(dx * fz - dz * fx) < wide) want = Math.min(want, Math.max(0, (a - gap) * 1.4)); };

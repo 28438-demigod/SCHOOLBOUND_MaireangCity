@@ -579,18 +579,18 @@ async function snackMission(c) {
   c.faceEachOther(friend);
   await c.talk([
     [friend.name, 'ชู่ว์... ครูยังไม่เข้าห้องเลย'],
-    [friend.name, 'แอบไปซื้อขนมร้านป้าจิ๊บหน้าโรงเรียนให้หน่อย ซื้อมา 2 อย่างนะ เดี๋ยวให้ค่าขนม'],
+    [friend.name, 'แอบไปซื้อขนมร้านป้าจิ๊บให้หน่อย ตรงข้ามโรงเรียนวัดไม้เรียงนั่นแหละ ซื้อมา 2 อย่างนะ เดี๋ยวให้ค่าขนม'],
+    [friend.name, 'มันไกลหน่อย เอาจักรยานหรือมอไซไปก็ได้ แต่อย่าให้ใครจับได้!'],
     [friend.name, 'ระวังอย่าให้ครูหรือลุงยามเห็นล่ะ! ลุงยามชอบหันมองไปมา'],
     [friend.name, 'จุดสีฟ้าบนแผนที่คือครู หลบให้พ้นสายตา แล้วย่อตัวเดินจะเห็นยากกว่า']
   ]);
   c.control(true);
-  const ph = G.clock.phase();
-  c.timer(Math.min(200, (ph.end - G.clock.minute - 2) / G.clock.scale));
-  c.excuse('skip', 'escape');
+  c.timer(270); // (the shop is 370 metres away)
+  c.excuse('skip', 'escape', 'borrow');
   let seenT = 0;
   c.every((dt) => {
     const pos = G.player.pos;
-    if (inRoom(room, pos)) return;
+    if (inRoom(room, pos) || !G.clock.isSchoolTime()) { seenT = 0; return; } // (in a break anybody may walk about)
     const w = G.npcs.witnesses(pos.x, pos.y, pos.z, G.player.crouching ? 14 : 22);
     if (w.length) {
       seenT += dt;
@@ -598,7 +598,7 @@ async function snackMission(c) {
     } else seenT = Math.max(0, seenT - dt);
   });
   const rs = G.world.spots.roadShop;
-  c.obj('แอบออกไปซื้อขนม <b>2 อย่าง</b> ที่ <b>ร้านตามสั่งป้าจิ๊บ</b> หน้าโรงเรียน');
+  c.obj('แอบออกไปซื้อขนม <b>2 อย่าง</b> ที่ <b>ร้านตามสั่งป้าจิ๊บ</b> ตรงข้ามโรงเรียนวัดไม้เรียง');
   c.target(rs.counter[0], rs.counter[1], rs.counter[2]);
   let bought = 0;
   c.on('bought', (name, title) => { if (title.includes('ป้าจิ๊บ')) { bought++; G.activities.food = null; G.hud.objective(`ซื้อขนม <b>${bought}/2</b> อย่าง`); } });

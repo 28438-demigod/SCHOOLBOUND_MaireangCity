@@ -306,7 +306,7 @@ export const CLASSMATES = [
 // A man of the village who walks along the road and round through the school with his eyes on the
 // ground and a loudspeaker in his hand (npc.js boomPlays). meek: never hits anybody.
 export const VILLAGERS = [
-  { id: 'khaitit', type: 'villager', name: 'ไข่ติด', title: 'ชาวบ้านไม้เรียง', walk: 0.95, meek: true, route: ['roadMW', 'gateOut', 'gateIn', 'drive32', 'drive0', 'court', 'pz30,-16', 'pz2,-28', 'flag', 'pz-26,6', 'pz2,6', 'pz30,6', 'drive32', 'gateIn', 'gateOut', 'roadshopFront', 'gateOut', 'roadMW', 'roadW'],
+  { id: 'khaitit', type: 'villager', name: 'ไข่ติด', title: 'ชาวบ้านไม้เรียง', walk: 0.95, meek: true, route: ['roadMW', 'gateOut', 'gateIn', 'drive32', 'drive0', 'court', 'pz30,-16', 'pz2,-28', 'flag', 'pz-26,6', 'pz2,6', 'pz30,6', 'drive32', 'gateIn', 'gateOut', 'roadE', 'gateOut', 'roadMW', 'roadW'],
     look: M({ height: 1.62, build: 0.83, skin: SKIN.brown, hairStyle: 'short', down: 0.44, hunch: 0.14, age: 34, shirt: '#3f6b4a', shirtStyle: 'tee', emb: '#e8d9a0', pants: '#4a4238', pantsStyle: 'shorts', belt: null, shoes: '#3a2c22', socks: SKIN.brown, arm: 'boom' }),
     say: ['หา? ว่าไหรนะ เพลงมันดัง!', 'เพลงนี้มันส์นะน้อง', 'ลำโพงตัวนี้ชาร์จทีเดียวอยู่ได้ทั้งวัน', 'เดินฟังเพลงไปเรื่อยแหละ'], angry: ['โอ๊ย! อย่าทำพี่เลย!', 'พี่ไม่สู้ใครหรอกน้อง!', 'ระวังลำโพงพี่!'] },
   // สแน็ป: sure that somebody is behind them, and so never sees the open drain before the light blue building (skits.js)

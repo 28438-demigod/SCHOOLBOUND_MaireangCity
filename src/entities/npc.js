@@ -440,7 +440,7 @@ export class NPCs {
     }
     if (t === 'shopkeeper') {
       const rs = sp.roadShop;
-      if (min < 360 || min > 1230) return hideGoal('home', 'roadE');
+      if (min < 360 || min > 1230) return hideGoal('home', 'roadshopIn');
       return spot('shop', rs.keeper[0], rs.keeper[1], rs.keeper[2], rs.h + Math.PI);
     }
     if (n.def.star) return hideGoal('gone', 'roadE'); // police and soldiers: only there while they are after the player

@@ -1,0 +1,170 @@
+-- Made from the web game's src/game/clock.js by roblox/tools/build.mjs. Change that file, not this one.
+--!nocheck
+--!nolint
+return function(R, M, W)
+local E = M["game/clock"]
+local len, ix, T, S, add, iter, nan = R.len, R.ix, R.T, R.S, R.add, R.iter, 0 / 0
+local function round(x) return math.floor(x + 0.5) end
+local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
+local function hypot(a, b) return math.sqrt(a * a + b * b) end
+local random = R.random
+  local G = M["core/game"].G
+  local fmtTime = M["core/util"].fmtTime
+  local DAYS = { "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์" }
+  E.DAYS = DAYS
+  local DAY_COLORS = { "#ffd21f", "#ff7eb6", "#3cba54", "#ff8c1a", "#4aa3ff", "#9b59b6", "#e74c3c" }
+  E.DAY_COLORS = DAY_COLORS
+  local SCHEDULE = R.filter(({ { id = "night", name = "กลางคืน", start = 0, ["end"] = 360 }, { id = "dawn", name = "เช้ามืด", start = 360, ["end"] = 420 }, { id = "morning", name = "ก่อนเข้าแถว", start = 420, ["end"] = 465 }, { id = "assembly", name = "เข้าแถวเคารพธงชาติ", start = 465, ["end"] = 500 }, { id = "homeroom", name = "โฮมรูม", start = 500, ["end"] = 500 }, { id = "p1", name = "คาบ 1", start = 500, ["end"] = 550, period = 1 }, { id = "p2", name = "คาบ 2", start = 550, ["end"] = 600, period = 2 }, { id = "break", name = "พัก 10 นาที", start = 600, ["end"] = 610 }, { id = "p3", name = "คาบ 3", start = 610, ["end"] = 660, period = 3 }, { id = "p4", name = "คาบ 4", start = 660, ["end"] = 710, period = 4 }, { id = "lunch", name = "พักกลางวัน", start = 710, ["end"] = 770 }, { id = "p5", name = "คาบ 5", start = 770, ["end"] = 820, period = 5 }, { id = "p6", name = "คาบ 6", start = 820, ["end"] = 870, period = 6 }, { id = "p7", name = "คาบ 7", start = 870, ["end"] = 920, period = 7 }, { id = "after", name = "หลังเลิกเรียน", start = 920, ["end"] = 1050 }, { id = "evening", name = "ตอนเย็น", start = 1050, ["end"] = 1200 }, { id = "late", name = "กลางคืน", start = 1200, ["end"] = 1440 } }), function(_, p) return (p["end"] or nan) > (p.start or nan) end)
+  E.SCHEDULE = SCHEDULE
+  local TIMETABLE = { { "คณิตศาสตร์", "ภาษาไทย", "เคมี", "ภาษาอังกฤษ", "สังคมศึกษา", "พลศึกษา", "ชุมนุม" }, { "ภาษาอังกฤษ", "คณิตศาสตร์", "ประวัติศาสตร์", "ชีววิทยา", "คอมพิวเตอร์", "ศิลปะ", "แนะแนว" }, { "เคมี", "ฟิสิกส์", "ภาษาไทย", "คณิตศาสตร์", "การงานอาชีพ", "การงานอาชีพ", "ลูกเสือ/รด." }, { "ภาษาไทย", "ภาษาอังกฤษ", "คณิตศาสตร์", "สุขศึกษา", "ดนตรี", "สังคมศึกษา", "กิจกรรม 3R" }, { "คณิตศาสตร์", "สังคมศึกษา", "ภาษาอังกฤษ", "ชีววิทยา", "ภาษาไทย", "พลศึกษา", "พัฒนาผู้เรียน" } }
+  E.TIMETABLE = TIMETABLE
+  local SUBJECT_ROOM = R.ord({
+    ["เคมี"] = "lab",
+    ["ชีววิทยา"] = "biolab",
+    ["ฟิสิกส์"] = "physics",
+    ["ภาษาอังกฤษ"] = "eng1",
+    ["คอมพิวเตอร์"] = "computer",
+    ["ดนตรี"] = "music",
+    ["พลศึกษา"] = "field",
+    ["ลูกเสือ/รด."] = "field",
+    ["การงานอาชีพ"] = "home-ec",
+    ["กิจกรรม 3R"] = "recycle",
+    ["คณิตศาสตร์"] = "math3",
+    ["ภาษาไทย"] = "thai1",
+    ["สังคมศึกษา"] = "social2",
+    ["ประวัติศาสตร์"] = "social2",
+    ["ศิลปะ"] = "art",
+    ["สุขศึกษา"] = "health"
+  }, "เคมี|ชีววิทยา|ฟิสิกส์|ภาษาอังกฤษ|คอมพิวเตอร์|ดนตรี|พลศึกษา|ลูกเสือ/รด.|การงานอาชีพ|กิจกรรม 3R|คณิตศาสตร์|ภาษาไทย|สังคมศึกษา|ประวัติศาสตร์|ศิลปะ|สุขศึกษา")
+  E.SUBJECT_ROOM = SUBJECT_ROOM
+  local SCHOOL_DAY = { 450, 1000 }
+  E.SCHOOL_DAY = SCHOOL_DAY
+  local Clock = R.class("Clock")
+  Clock.constructor = function(self, state)
+    self.always = false
+    self.minute = state.minute or 435
+    self.day = state.day or 0
+    self.scale = 0.5
+    self.frozen = false
+    self.last = self:phase()
+    self.lastMinute = math.floor(self.minute)
+  end
+  Clock.get_dow = function(self) return self.day % 7 end
+  Clock.get_weekend = function(self) return (self:get_dow() or nan) >= 5 end
+  Clock.get_dayName = function(self) return DAYS[ix(self:get_dow())] end
+  Clock.get_hhmm = function(self) return fmtTime(nil, self.minute) end
+  Clock.phase = function(self, min)
+    if min == nil then
+      min = self.minute
+    end
+    local m = math.fmod(math.fmod(min, 1440) + 1440, 1440)
+    if self:get_weekend() and m >= 420 and m < 1050 then
+      return { id = "weekend", name = "วันหยุด", start = 420, ["end"] = 1050 }
+    end
+    return R.find(SCHEDULE, function(_, p) return m >= (p.start or nan) and m < (p["end"] or nan) end) or SCHEDULE[1]
+  end
+  Clock.isSchoolTime = function(self)
+    local p = self:phase()
+    return not not ((p.period or 0) ~= 0) or p.id == "assembly" or p.id == "homeroom"
+  end
+  Clock.inClass = function(self) return not not ((self:phase().period or 0) ~= 0) end
+  Clock.subject = function(self, period)
+    if period == nil then
+      period = self:phase().period
+    end
+    if not T(period) or self:get_weekend() then
+      return nil
+    end
+    return TIMETABLE[ix(self:get_dow())][period - 1 + 1]
+  end
+  Clock.subjectRoom = function(self, period)
+    if period == nil then
+      period = self:phase().period
+    end
+    local s = self:subject(period)
+    local _t2
+    if (s and s ~= "") then
+      local _t1 = SUBJECT_ROOM[s]
+      _t2 = if T(_t1) then _t1 else "m41"
+    else
+      _t2 = nil
+    end
+    return _t2
+  end
+  Clock.get_over = function(self) return self.always and (self:get_weekend() or self.minute < (SCHOOL_DAY[1] or nan) or self.minute >= (SCHOOL_DAY[2] or nan)) end
+  Clock.toMorning = function(self)
+    local before = self.minute
+    local day0 = self.day
+    if self.minute >= (SCHOOL_DAY[1] or nan) then
+      self.day += 1
+    end
+    while self:get_weekend() do
+      self.day += 1
+    end
+    self.minute = SCHOOL_DAY[1]
+    self.last = self:phase()
+    self.lastMinute = self.minute
+    G:emit("timeSkip", before, self.minute)
+    if self.day ~= day0 then
+      G:emit("newDay", self.day)
+    end
+  end
+  Clock.skipTo = function(self, min, nextDay)
+    if nextDay == nil then
+      nextDay = false
+    end
+    local before = self.minute
+    local day0 = self.day
+    if nextDay or min <= self.minute then
+      self.day += 1
+    end
+    self.minute = min
+    self.last = self:phase()
+    self.lastMinute = math.floor(min)
+    G:emit("timeSkip", before, min)
+    if self.day ~= day0 then
+      G:emit("newDay", self.day)
+    end
+  end
+  Clock.advance = function(self, minutes)
+    local m = self.minute + minutes
+    local day0 = self.day
+    while m >= 1440 do
+      m -= 1440
+      self.day += 1
+    end
+    self.minute = m
+    self.last = self:phase()
+    self.lastMinute = math.floor(m)
+    G:emit("timeSkip")
+    if self.day ~= day0 then
+      G:emit("newDay", self.day)
+    end
+  end
+  Clock.update = function(self, dt)
+    if self.frozen or T(self.over) then
+      return
+    end
+    self.minute += dt * self.scale
+    if self.minute >= 1440 then
+      self.minute -= 1440
+      self.day += 1
+      G:emit("newDay", self.day)
+    end
+    local mi = math.floor(self.minute)
+    if mi ~= self.lastMinute then
+      self.lastMinute = mi
+      G:emit("minute", mi)
+    end
+    local p = self:phase()
+    if p.id ~= self.last.id then
+      local prev = self.last
+      self.last = p
+      G:emit("phase", p, prev)
+      if not self:get_weekend() and R.includes(({ "assembly", "p1", "p2", "break", "p3", "p4", "lunch", "p5", "p6", "p7", "after" }), p.id) then
+        G:emit("bell", p)
+      end
+    end
+  end
+  E.Clock = Clock
+end

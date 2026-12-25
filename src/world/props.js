@@ -82,6 +82,10 @@ export function initMaterials() {
     cladBlue: M('cladBlue', { color: 0x2d6ad8, map: T.cladding(), tile: [0.8, 3], rough: 0.42, metal: 0.35, normalMap: normalOf(T.cladding(), 3), normalAlways: true }),
     turquoise: M('turquoise', { color: 0x2bb3b1, map: T.plaster(), tile: [2, 2], ...PL }),
     roofAsb: M('roofAsb', { color: 0x8e8f8b, map: T.roof(), tile: [0.7, 0.7], side: THREE.DoubleSide, rough: 0.85, metal: 0.05, normalMap: normalOf(T.roof(), 4), normalAlways: true }),
+    roofOld: M('roofOld', { color: 0x5d504a, map: T.roof(), tile: [0.7, 0.7], side: THREE.DoubleSide, rough: 0.9, metal: 0.02, normalMap: normalOf(T.roof(), 4), normalAlways: true }), // (ป้าจิ๊บ's: foodshop.js)
+    awningRed: M('awningRed', { color: 0xb5433c, rough: 0.9, side: THREE.DoubleSide }),
+    tarpBlack: M('tarpBlack', { color: 0x23262a, rough: 0.6, side: THREE.DoubleSide }),
+    umbrella: M('umbrellaBlue', { color: 0x2a5fc4, rough: 0.75, side: THREE.DoubleSide }),
     doorLightBlue: M('doorLightBlue', { color: 0xa8d6e8, rough: 0.55 }),
     doorYellow: M('doorYellow', { color: 0xe0b040, rough: 0.55 }),
     fabricGreen: M('fabricGreen', { color: 0x3aa864, rough: 0.92, side: THREE.DoubleSide, emissive: 0x0c3318, emissiveIntensity: 0.35 }),
@@ -320,7 +324,7 @@ export function productShelf(B, x, y, z, rot = 0, w = 1.8) {
   part(B, MT.white, x, z, rot, 0, y + 0.8, 0, w, 1.6, 0.45, { collide: true });
   const cols = [MT.red, MT.yellow, MT.blue, MT.orange, MT.trashGreen, MT.pink];
   for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) {
-    part(B, cols[(r * 2 + i) % cols.length], x, z, rot, -w / 2 + 0.17 + i * (w - 0.3) / 5, y + 0.3 + r * 0.38, 0.12, 0.16, 0.24, 0.18);
+    part(B, cols[(r * 2 + i) % cols.length], x, z, rot, -w / 2 + 0.17 + i * (w - 0.3) / 5, y + 0.3 + r * 0.38, 0.165, 0.16, 0.24, 0.18); // (they stand out a little)
   }
 }
 
