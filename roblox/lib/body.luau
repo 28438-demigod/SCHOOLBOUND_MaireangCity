@@ -14,11 +14,11 @@ E.SKIN = M["lib/face"].SKIN
 function E.bodyMaterial() return THREE.MeshStandardMaterial.new({ roughness = 0.85 }) end
 
 -- how broad the blocks are (the bones follow: humanoid.js asks for `hx` and `shoulderX`)
-J.hx = 0.065
+J.hx = 0.077
 local function broad(b) return (b or 1) ^ 0.7 end
 local function has(v) return v ~= nil and v ~= false and v ~= 0 and v ~= "" end
-local function trunkW(o) return (if has(o.female) then 0.25 else 0.278) * broad(o.build) * (0.5 + 0.5 * (tonumber(o.shoulders) or 1)) end
-local function armW(o) return (if has(o.female) then 0.098 else 0.112) * (o.build or 1) ^ 0.45 end
+local function trunkW(o) return (if has(o.female) then 0.284 else 0.326) * broad(o.build) * (0.5 + 0.5 * (tonumber(o.shoulders) or 1)) end
+local function armW(o) return (if has(o.female) then 0.112 else 0.134) * (o.build or 1) ^ 0.45 end
 E.shoulderX = function(_, o) return trunkW(o) / 2 + armW(o) / 2 + 0.001 end
 
 local UP = CF.Angles(0, 0, pi / 2) -- (a cylinder's length runs along its x)
@@ -54,9 +54,9 @@ function E.buildBody(_, o, full)
   local knit = if has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open elseif has(o.denim) then o.denim elseif has(o.varsity) or has(o.sport) or has(o.stripes) then shirt else nil
   local untuck = tee or knit ~= nil or (not has(o.belt) and not has(o.skirt) and not long)
   local coat = if has(o.jacket) then o.jacket elseif has(o.suit) then str(o.suit, shirt) else shirt
-  local TW, TD = trunkW(o), (if f then 0.128 else 0.14) * B ^ 0.6
+  local TW, TD = trunkW(o), (if f then 0.142 else 0.16) * B ^ 0.6
   local hx = J.hx * min(1.12, B ^ 0.95) * (if f then 1.02 else 1)
-  local LW = min((if f then 0.118 else 0.126) * B ^ 0.7 * (0.6 + 0.4 * slim), hx * 2 - 0.003) local LD = max(LW * 1.02, TD * 0.88)
+  local LW = min((if f then 0.136 else 0.15) * B ^ 0.7 * (0.6 + 0.4 * slim), hx * 2 - 0.003) local LD = max(LW * 1.02, TD * 0.88)
   local HW, HD = min(hx * 2 + LW, TW), TD - 0.004
   local skirt, shorts = has(o.skirt), o.pantsStyle == "shorts" and not has(o.skirt)
   local lower = if skirt then o.skirt else o.pants
@@ -73,7 +73,7 @@ function E.buildBody(_, o, full)
   end
 
   -- ---------------------------------------------------------------- the head
-  local RH = if f then 0.096 else 0.099
+  local RH = if f then 0.103 else 0.107
   local Y0, Y1 = 0.848, if f then 1.03 else 1.036
   local TOP = Y1
   drum("head", if full then Y0 + 0.014 else Y0, Y1 - 0.012, RH * 2, 0, skin) if full then drum("head", Y0, Y1, RH * 2 - 0.026, 0, skin) end

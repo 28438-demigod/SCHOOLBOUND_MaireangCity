@@ -592,7 +592,7 @@ export function buildCampus(scene) {
   world.map.labels.push({ x: 66, z: 70, text: 'ประตู' });
   // spirit house + flowers near the gate
   B.setFrame(0, 0, 0, 0);
-  spiritHouse(B, 80, 56, -0.4);
+  spiritHouse(B, 80, 0, 56, -Math.PI / 2); // (it faces the drive)
   for (let i = 0; i < 5; i++) pottedPlant(B, 61 + i * 0.1, 0, 66 - i * 3.2);
   // gate nav
   const gOut = nav.add(P.gateOut[0], 0, P.gateOut[1], 'gateOut', 'path');
