@@ -7,8 +7,9 @@ local E = M["lib/sign"]
 local X = W.P.rbx
 local Instance, Color3, UDim2, UDim, Vector2, Enum = X.Instance, X.Color3, X.UDim2, X.UDim, X.Vector2, X.Enum
 local max, min, abs, floor, sqrt, atan2, deg, cos, sin = math.max, math.min, math.abs, math.floor, math.sqrt, math.atan2, math.deg, math.cos, math.sin
-E.KANIT = "rbxasset://fonts/families/Kanit.json"
-E.SARABUN = "rbxasset://fonts/families/Sarabun.json"
+-- Roblox's own letters (Thai ones come with every font there). To use others, upload a font and write its number: "rbxassetid://…"
+E.KANIT = "rbxasset://fonts/families/BuilderSans.json"
+E.SARABUN = E.KANIT
 local faces = {}
 function E.font(bold, body, italic)
   local k = (if body then "s" else "k") .. (if bold then "b" else "n") .. (if italic then "i" else "")

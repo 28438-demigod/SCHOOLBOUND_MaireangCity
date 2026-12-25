@@ -54,7 +54,7 @@ local random = R.random
     self.onKey = onKey
     self.layer:appendChild(node)
     self.pausedByModal = pause
-    if pause then
+    if (pause and pause ~= 0) then
       G.paused = true
     end
     if not T(lock) then
@@ -74,7 +74,7 @@ local random = R.random
     local cb = self.onClose
     self.onClose = nil
     self.layer.innerHTML = ""
-    if self.pausedByModal then
+    if (self.pausedByModal or 0) ~= 0 then
       G.paused = false
     end
     self.modal = nil

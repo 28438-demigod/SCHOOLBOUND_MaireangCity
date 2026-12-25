@@ -6,7 +6,7 @@ local E = M["lib/dom"]
 local T = R.T
 local function trim(s) return (string.match(s, "^%s*(.-)%s*$")) end
 local El, GET, SET, FN = {}, {}, {}, {}
-E.El = El E.changed = {}
+E.El = El E.FN = FN E.changed = {}
 El.__index = function(o, k) local g = GET[k] if g then return g(o) end return FN[k] end
 El.__newindex = function(o, k, v) local s = SET[k] if s then s(o, v) else rawset(o, k, v) end end
 local camel = {}
@@ -37,7 +37,7 @@ function Class:toggle(c, on) if on == nil then on = not self.s[c] else on = T(on
 function Class:contains(c) return self.s[c] == true end
 
 local function make(tag)
-  local n = { tag = tag, tagName = string.upper(tag), nodes = {}, attrs = {}, dataset = {}, on = {}, stamp = 0, deep = 0, born = W.now(), scrollTop = 0 }
+  local n = { tag = tag, tagName = string.upper(tag), nodes = {}, attrs = {}, dataset = {}, on = {}, stamp = 0, deep = 0, born = W.now() }
   n.style = setmetatable({ _v = {}, _n = n }, Style) n.classList = setmetatable({ s = {}, n = n }, Class)
   setmetatable(n, El) dirty(n) return n
 end
@@ -47,6 +47,8 @@ local function node(x) return if type(x) == "table" then x else text(R.S(x)) end
 
 GET.children = function(o) if o._kidsAt ~= o.treeAt or not o._kids then local k = {} for _, c in o.nodes do if c.tag then table.insert(k, c) end end rawset(o, "_kids", k) rawset(o, "_kidsAt", o.treeAt) end return o._kids end
 GET.firstChild = function(o) return o.nodes[1] end GET.lastChild = function(o) return o.nodes[#o.nodes] end
+local function beside(o, by) local p = o.parentNode local i = p and table.find(p.nodes, o) return i and p.nodes[i + by] or nil end
+GET.previousSibling = function(o) return beside(o, -1) end GET.nextSibling = function(o) return beside(o, 1) end
 GET.firstElementChild = function(o) return o.children[1] end
 GET.parentElement = function(o) return o.parentNode end
 GET.isConnected = function(o) local n = o while n do if n == E.root then return true end n = n.parentNode end return false end
@@ -67,6 +69,9 @@ GET.checked = function(o) if o._checked ~= nil then return o._checked end return
 GET.disabled = function(o) return o.attrs.disabled ~= nil end SET.disabled = function(o, v) o.attrs.disabled = if T(v) then "" else nil dirty(o) end
 GET.open = function(o) return o.attrs.open ~= nil end SET.open = function(o, v) o.attrs.open = if T(v) then "" else nil dirty(o) end
 GET.type = function(o) return o.attrs.type end SET.type = function(o, v) o.attrs.type = v end
+-- how far a list is scrolled (gui.luau knows)
+E.scrollOf = function() return 0 end E.setScroll = function() end
+GET.scrollTop = function(o) return E.scrollOf(o) end SET.scrollTop = function(o, v) E.setScroll(o, v) end
 GET.title = function(o) return o.attrs.title or "" end SET.title = function(o, v) o.attrs.title = v end
 local function box(o) return E.boxOf(o) end
 GET.offsetWidth = function(o) return box(o).w end GET.offsetHeight = function(o) return box(o).h end
@@ -79,6 +84,7 @@ function FN:appendChild(c) c = node(c) if c.parentNode then c:remove() end rawse
 function FN:append(...) for i = 1, select("#", ...) do self:appendChild((select(i, ...))) end end
 function FN:insertBefore(c, ref) if ref == nil then return self:appendChild(c) end if c.parentNode then c:remove() end rawset(c, "parentNode", self) table.insert(self.nodes, table.find(self.nodes, ref) or #self.nodes + 1, c) tree(self) return c end
 function FN:prepend(c) return self:insertBefore(node(c), self.nodes[1]) end
+function FN:after(c) local p = self.parentNode if p then local i = table.find(p.nodes, self) p:insertBefore(node(c), p.nodes[i + 1]) end end
 function FN:removeChild(c) c:remove() return c end
 function FN:replaceWith(c) local p = self.parentNode if p then p:insertBefore(node(c), self) self:remove() end end
 function FN:setAttribute(k, v) self.attrs[k] = R.S(v) dirty(self) end
@@ -162,6 +168,7 @@ local function match(n, chain, i)
 end
 E.match = match
 function FN:matches(s) for _, c in E.selector(s) do if match(self, c, #c) then return true end end return false end
+function FN:contains(q) while q do if q == self then return true end q = q.parentNode end return false end
 function FN:closest(s) local n = self while n do if n.tag and n:matches(s) then return n end n = n.parentNode end return nil end
 local function walk(n, sel, out, one) for _, c in n.nodes do if c.tag then for _, q in sel do if match(c, q, #q) then table.insert(out, c) break end end if one and #out > 0 then return end walk(c, sel, out, one) if one and #out > 0 then return end end end end
 function FN:querySelectorAll(s) local out = {} walk(self, E.selector(s), out, false) return out end

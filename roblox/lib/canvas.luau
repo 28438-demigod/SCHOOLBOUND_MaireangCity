@@ -6,7 +6,7 @@ local E = M["lib/canvas"]
 local pi, cos, sin, sqrt, atan2 = math.pi, math.cos, math.sin, math.sqrt, math.atan2
 local X = {} X.__index = X
 local function none() end
-for _, k in { "clearRect", "clip", "rect", "setLineDash", "drawImage", "putImageData", "resetTransform", "closePath" } do X[k] = none end
+for _, k in { "clearRect", "clip", "rect", "setLineDash", "putImageData", "resetTransform", "closePath" } do X[k] = none end
 E.new = function(c) c.ops = c.ops or {} return setmetatable({ canvas = c, ops = c.ops, m = { 1, 0, 0, 1, 0, 0 }, stack = {}, path = {}, fillStyle = "#000000", strokeStyle = "#000000", lineWidth = 1, globalAlpha = 1, font = "10px sans-serif", textAlign = "start", textBaseline = "alphabetic" }, X) end
 local function at(x, a, b) local m = x.m return m[1] * a + m[3] * b + m[5], m[2] * a + m[4] * b + m[6], sqrt(m[1] ^ 2 + m[2] ^ 2), sqrt(m[3] ^ 2 + m[4] ^ 2), atan2(m[2], m[1]) end
 local function colour(s) return if type(s) == "table" then s.mean else s end
@@ -21,14 +21,17 @@ function X:fillRect(a, b, w, h) local x, y, sx, sy, r = at(self, a, b) table.ins
 function X:strokeRect(a, b, w, h) local x, y, sx, sy = at(self, a, b) table.insert(self.ops, { "o", x, y, w * sx, h * sy, colour(self.strokeStyle), self.lineWidth * sx, self.globalAlpha }) end
 local function letters(t) return utf8.len((string.gsub(string.gsub(t, "\u{e31}", ""), "\u{e47}", ""))) or #t end
 function X:measureText(t) local px = tonumber(string.match(self.font, "([%d.]+)px")) or 10 local n = 0 for _, c in utf8.codes(t) do if not (c == 0xe31 or (c >= 0xe34 and c <= 0xe3a) or (c >= 0xe47 and c <= 0xe4e)) then n += if c < 128 then 0.55 elseif c > 0x2000 then 1.15 else 0.6 end end return { width = n * px } end
-function X:fillText(t, a, b, mw) t = R.S(t) local x, y, sx, sy, r = at(self, a, b) local w = self:measureText(t).width if mw and w > mw then w = mw end table.insert(self.ops, { "t", x, y, t, self.font, self.textAlign, self.textBaseline, colour(self.fillStyle), w * sx, sy, r, self.globalAlpha }) end
-function X:strokeText() end
+function X:fillText(t, a, b, mw) t = R.S(t) local x, y, sx, sy, r = at(self, a, b) local w = self:measureText(t).width if mw and w > mw then w = mw end table.insert(self.ops, { "t", x, y, t, self.font, self.textAlign, self.textBaseline, colour(self.fillStyle), w * sx, sy, r, self.globalAlpha }) local q = self.around if q then self.around = nil if q[1] == t and q[2] == a and q[3] == b then local o = self.ops[#self.ops] o[13] = q[4] o[14] = q[5] end end end
+-- (an outline: drawn with the letters that follow, at the same place)
+function X:strokeText(t, a, b) local _, _, sx = at(self, 0, 0) self.around = { R.S(t), a, b, colour(self.strokeStyle), self.lineWidth * sx } end
+-- only the map of the school is ever drawn as a picture (map.luau)
+function X:drawImage(img, a, b, w) if type(img) == "table" and img.isMap then local x, y, sx, _, r = at(self, a, b) table.insert(self.ops, { "m", x, y, if w then w / img.width * sx else sx, r }) end end
 function X:beginPath() self.path = {} end
 function X:moveTo(a, b) local x, y = at(self, a, b) table.insert(self.path, { "m", x, y }) end
 function X:lineTo(a, b) local x, y = at(self, a, b) table.insert(self.path, { "l", x, y }) end
 function X:quadraticCurveTo(_, _, a, b) self:lineTo(a, b) end
 function X:bezierCurveTo(_, _, _, _, a, b) self:lineTo(a, b) end
-function X:arc(a, b, r, s, e) local x, y, sx = at(self, a, b) table.insert(self.path, { "c", x, y, r * sx, r * sx, math.abs(e - s) }) end
+function X:arc(a, b, r, s, e) local x, y, sx = at(self, a, b) table.insert(self.path, { "c", x, y, r * sx, r * sx, math.abs(e - s), s, e }) end
 function X:ellipse(a, b, rx, ry, _, s, e) local x, y, sx, sy = at(self, a, b) table.insert(self.path, { "c", x, y, rx * sx, ry * sy, math.abs(e - s) }) end
 function X:roundRect(a, b, w, h, r) local x, y, sx, sy = at(self, a, b) table.insert(self.path, { "q", x, y, w * sx, h * sy, (if type(r) == "table" then r[1] else r or 0) * sx }) end
 function X:fill() if #self.path > 0 then table.insert(self.ops, { "f", table.clone(self.path), colour(self.fillStyle), self.globalAlpha, 0 }) end end

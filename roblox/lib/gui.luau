@@ -229,7 +229,7 @@ E.adv = { {}, {} }
 local function guess(c, bold)
   if (c >= 0xe31 and c <= 0xe31) or (c >= 0xe34 and c <= 0xe3a) or (c >= 0xe47 and c <= 0xe4e) or c == 0xfe0f or c == 0x200d then return 0 end
   local w
-  if c == 32 then w = 0.27 elseif c < 128 then w = if string.find("ilI.,:;'!|()[]jtfr/", string.char(c), 1, true) then 0.31 elseif string.find("mwMW@%", string.char(c), 1, true) then 0.85 elseif c >= 65 and c <= 90 then 0.65 else 0.555 end
+  if c == 32 then w = 0.27 elseif c < 128 then w = if string.find("ilI.,:;'!|()[]jtfr/", string.char(c), 1, true) then 0.31 elseif string.find("mwMW@%", string.char(c), 1, true) then 0.85 elseif c >= 65 and c <= 90 then 0.65 else 0.555
   elseif c >= 0xe00 and c <= 0xe7f then w = if c == 0xe40 or c == 0xe30 or c == 0xe32 then (if c == 0xe40 then 0.33 else 0.48) elseif c >= 0xe41 and c <= 0xe45 then 0.42 else 0.61
   elseif c >= 0x2190 then w = if c >= 0x1f000 or (c >= 0x2600 and c < 0x2800) then 1.25 else 0.9 else w = 0.5 end
   return if bold and c >= 128 and c < 0x1000 then w * 1.05 elseif bold then w * 1.04 else w
@@ -355,9 +355,9 @@ function pref(n)
   elseif own(n) then w = own(n)
   else
     w = 0 local I = items(n)
-    if s.display == "flex" and s.dir ~= "column" then for i, k in I do w += pref(k) + (if k.s and not k.run then sideMargins(k.s) else 0) + (if i > 1 then s.colGap else 0) end
-    elseif s.display == "grid" then for _, k in I do w = max(w, pref(k)) end w = w * (s.cols or 1) + s.colGap * ((s.cols or 1) - 1)
-    else for _, k in I do w = max(w, pref(k) + (if k.run then 0 else sideMargins(k.s))) end end
+    if s.display == "flex" and s.dir ~= "column" then for i, k in ipairs(I) do w += pref(k) + (if k.s and not k.run then sideMargins(k.s) else 0) + (if i > 1 then s.colGap else 0) end
+    elseif s.display == "grid" then for _, k in ipairs(I) do w = max(w, pref(k)) end w = w * (s.cols or 1) + s.colGap * ((s.cols or 1) - 1)
+    else for _, k in ipairs(I) do w = max(w, pref(k) + (if k.run then 0 else sideMargins(k.s))) end end
     w += s.pl + s.pr + s.bl + s.br
   end
   w = limit(s, w, nil) n.P = { at = n.lay, ep = epoch, w = w } return w
@@ -389,7 +389,7 @@ local function flow(n, I, cw, ch, x0, y0, limitH)
   elseif kind == "flex" and s.dir == "column" then
     local hs, total, grow, auto = {}, 0, 0, 0
     local ws = {}
-    for i, k in I do
+    for i, k in ipairs(I) do
       local mt, mr, mb, ml = margins(k, cw) local ks = k.s
       local w if not k.run and ks.w then w = limit(ks, ks.w.f(ks.fs, cw), cw) elseif s.ai == "stretch" and not k.run then w = limit(ks, cw - ml - mr, cw) elseif k.run then w = if s.ai == "stretch" then cw else min(cw, pref(k)) else w = limit(ks, min(cw - ml - mr, pref(k)), cw) end
       ws[i] = w
@@ -399,14 +399,14 @@ local function flow(n, I, cw, ch, x0, y0, limitH)
     local room = ch or limitH
     if room and total > room + 0.5 then -- what can scroll gives way, then what may
       local over = total - room
-      for pass = 1, 2 do for i, k in I do if over > 0.5 and not k.run and ((pass == 1 and (k.s.scroll or k.s.clip)) or (pass == 2 and k.s.shrink and #items(k) > 0 and k.s.minH and k.s.minH.f(16, 0) == 0)) then local cut = min(over, hs[i] - (if pass == 1 then 30 else 20)) if cut > 0 then hs[i] -= cut over -= cut total -= cut outer(k, ws[i], nil, hs[i]) end end end end
+      for pass = 1, 2 do for i, k in ipairs(I) do if over > 0.5 and not k.run and ((pass == 1 and (k.s.scroll or k.s.clip)) or (pass == 2 and k.s.shrink and #items(k) > 0 and k.s.minH and k.s.minH.f(16, 0) == 0)) then local cut = min(over, hs[i] - (if pass == 1 then 30 else 20)) if cut > 0 then hs[i] -= cut over -= cut total -= cut outer(k, ws[i], nil, hs[i]) end end end end
     end
     local free = if ch then ch - total else 0
-    if ch and grow > 0 then for i, k in I do if not k.run and k.s.grow > 0 then hs[i] += max(0, free) * k.s.grow / grow outer(k, ws[i], nil, hs[i]) end end free = min(0, free) end
+    if ch and grow > 0 then for i, k in ipairs(I) do if not k.run and k.s.grow > 0 then hs[i] += max(0, free) * k.s.grow / grow outer(k, ws[i], nil, hs[i]) end end free = min(0, free) end
     local y, gap = 0, s.rowGap
     local each = if auto > 0 and free > 0 then free / auto else 0
     if each == 0 and free ~= 0 then if s.jc == "center" then y = free / 2 elseif s.jc == "flex-end" then y = free elseif s.jc == "space-between" and #I > 1 and free > 0 then gap += free / (#I - 1) elseif s.jc == "space-around" and free > 0 then y = free / #I / 2 gap += free / #I end end
-    for i, k in I do
+    for i, k in ipairs(I) do
       local mt, mr, mb, ml = margins(k, cw) if not k.run and k.s.autoT then y += each end y += mt
       local x = if s.ai == "center" then (cw - ws[i] - ml - mr) / 2 + ml elseif s.ai == "flex-end" then cw - ws[i] - mr else ml
       if not k.run and k.s.autoL then x = cw - ws[i] - mr end
@@ -416,7 +416,7 @@ local function flow(n, I, cw, ch, x0, y0, limitH)
   elseif kind == "flex" then
     -- rows: as many on each as fit
     local rows, row, x = {}, {}, 0
-    for _, k in I do
+    for _, k in ipairs(I) do
       local _, mr, _, ml = margins(k, cw) local ks = k.s
       local w = if not k.run and ks.basis0 and ks.grow > 0 then ks.pl + ks.pr + ks.bl + ks.br elseif not k.run and ks.w then limit(ks, ks.w.f(ks.fs, cw), cw) else pref(k)
       if ks and not k.run then w = limit(ks, w, cw) end
@@ -426,16 +426,16 @@ local function flow(n, I, cw, ch, x0, y0, limitH)
     if #row > 0 then table.insert(rows, row) end
     local y = 0
     for r, q in rows do
-      local free = cw - q.w local grow = 0 for _, o in q do if not o.k.run then grow += o.k.s.grow end end
-      if free > 0 and grow > 0 then for _, o in q do if not o.k.run then o.w += free * o.k.s.grow / grow end end free = 0
+      local free = cw - q.w local grow = 0 for _, o in ipairs(q) do if not o.k.run then grow += o.k.s.grow end end
+      if free > 0 and grow > 0 then for _, o in ipairs(q) do if not o.k.run then o.w += free * o.k.s.grow / grow end end free = 0
       elseif free < -0.5 then -- too wide: words may break
-        local give = 0 for _, o in q do if o.k.run or (o.k.s.shrink and not (o.k.s.w and #items(o.k) == 0)) then give += o.w end end
-        if give > 0 then for _, o in q do if o.k.run or (o.k.s.shrink and not (o.k.s.w and #items(o.k) == 0)) then o.w = max(if o.k.run or not o.k.s.minW then 10 else o.k.s.minW.f(16, cw), o.w + free * o.w / give) end end free = 0 end
+        local give = 0 for _, o in ipairs(q) do if o.k.run or (o.k.s.shrink and not (o.k.s.w and #items(o.k) == 0)) then give += o.w end end
+        if give > 0 then for _, o in ipairs(q) do if o.k.run or (o.k.s.shrink and not (o.k.s.w and #items(o.k) == 0)) then o.w = max(if o.k.run or not o.k.s.minW then 10 else o.k.s.minW.f(16, cw), o.w + free * o.w / give) end end free = 0 end
       end
-      local hh = 0 for _, o in q do local mt, _, mb = margins(o.k, cw) o.h = height(o.k, o.w, ch) o.mt = mt o.mb = mb hh = max(hh, o.h + mt + mb) end
+      local hh = 0 for _, o in ipairs(q) do local mt, _, mb = margins(o.k, cw) o.h = height(o.k, o.w, ch) o.mt = mt o.mb = mb hh = max(hh, o.h + mt + mb) end
       if ch and #rows == 1 then hh = max(ch, 0) end
       local gx, gap = 0, s.colGap if free > 0 then if s.jc == "center" then gx = free / 2 elseif s.jc == "flex-end" then gx = free elseif s.jc == "space-between" and #q > 1 then gap += free / (#q - 1) elseif s.jc == "space-around" then gx = free / #q / 2 gap += free / #q end end
-      for _, o in q do
+      for _, o in ipairs(q) do
         local k = o.k gx += o.ml
         local yy = o.mt if s.ai == "center" then yy = (hh - o.h - o.mt - o.mb) / 2 + o.mt elseif s.ai == "flex-end" then yy = hh - o.h - o.mb elseif s.ai == "baseline" then yy = (hh - o.h) * 0.75 elseif s.ai == "stretch" and not k.run and not k.s.h and o.h < hh - o.mt - o.mb then outer(k, o.w, nil, hh - o.mt - o.mb) end
         if k.run then k.w = o.w end mv(k, x0 + gx, y0 + y + yy) gx += o.w + o.mr + gap
@@ -446,7 +446,7 @@ local function flow(n, I, cw, ch, x0, y0, limitH)
   end
   -- one under the other
   local y, last = 0, 0
-  for i, k in I do
+  for i, k in ipairs(I) do
     if k.run then
       y += last last = 0 k.w = cw local h = lines(k, cw).h mv(k, x0, y0 + y)
       for _, l in lines(k, cw).lines do for _, q in l[1] do if q.node then local all = k.s.align local dx = if all == "center" then (cw - l[2]) / 2 elseif all == "right" then cw - l[2] else 0 mv(q.node, x0 + dx + q.x, y0 + y + (l[3] - q.h) / 2) end end end
@@ -490,7 +490,7 @@ function place(n, w, h, lo, hi)
   local used = if #I > 0 then flow(n, I, cw, ch, x0, y0, if hi and hi < huge then hi - extra else nil) else 0
   local H = h or max(lo or 0, min(hi or huge, used + extra))
   -- a button's words stand in its middle
-  if (n.tag == "button") and s.display ~= "flex" and H > used + extra + 0.5 then local d = (H - used - extra) / 2 for _, k in I do if k.run then k.y += d else k.L.y += d end end end
+  if (n.tag == "button") and s.display ~= "flex" and H > used + extra + 0.5 then local d = (H - used - extra) / 2 for _, k in ipairs(I) do if k.run then k.y += d else k.L.y += d end end end
   if s.display == "flex" and s.dir ~= "column" and not h and H > used + extra + 0.5 then flow(n, I, cw, H - extra, x0, y0) end
   L.w = w L.h = H L.full = used + extra L.at = n.lay L.ep = epoch L.iw = w L.ih = h L.vw = VW L.ver = (L.ver or 0) + 1
   if #I.abs > 0 then putAt(n, I, w - s.bl - s.br, H - s.bt - s.bb) end
@@ -552,8 +552,9 @@ local function set(o, I, k, v) local c = I.c if c[k] ~= v then c[k] = v o[k] = v
 local function make(class, to) local f = Instance.new(class) if class ~= "UICorner" and class ~= "UIStroke" and class ~= "UIGradient" and class ~= "UIScale" then f.BorderSizePixel = 0 f.BackgroundTransparency = 1 end f.Parent = to return f end
 local function piece(I, key, class, to) local p = I[key] if not p then p = { o = make(class, to), c = {} } I[key] = p end return p end
 local function drop(I, key) local p = I[key] if p then p.o:Destroy() I[key] = nil end end
+local owner = setmetatable({}, { __mode = "k" }) -- frame -> what it is the frame of
 local function gone(n) -- its frames are no more, nor those of what is in it
-  if n.I then n.I.o:Destroy() rawset(n, "I", nil) end
+  if n.I then n.I.dead = true n.I.o:Destroy() rawset(n, "I", nil) end
   local function down(q) if q.tag then rawset(q, "I", nil) if q._before then rawset(q._before, "I", nil) end if q._after then rawset(q._after, "I", nil) end for _, c in q.nodes do down(c) end end end
   down(n)
 end
@@ -632,11 +633,15 @@ local paint
 function paint(n, to, dx, dy, op, zi, now, moved)
   local s, L = n.s, n.L
   local I = n.I
+  if I and I.to ~= to then -- (it is in something else now; its frame went away with what it was in, or comes along)
+    local u = I while u and not u.dead do u = u.up end
+    if u then I = nil rawset(n, "I", nil) else I.to = to I.up = owner[to] I.o.Parent = to end
+  end
   if s.display == "none" or not L or not L.w then if I then set(I.o, I, "Visible", false) end moving[n] = nil return end
   local fresh = not I
   if fresh then
     local class = if n.attrs and n.attrs.type == "text" then "TextBox" elseif s.scroll then "ScrollingFrame" else "Frame"
-    I = { o = make(class, to), c = {}, t = {}, kids = {} } n.I = I I.o.Name = if n.attrs.id then n.attrs.id else n.tag
+    I = { o = make(class, to), c = {}, t = {}, kids = {}, to = to, up = owner[to] } n.I = I owner[I.o] = I I.o.Name = if n.attrs.id then n.attrs.id else n.tag
     if class == "ScrollingFrame" then I.o.ScrollBarThickness = 4 I.o.ScrollingDirection = Enum.ScrollingDirection.Y I.o.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
     elseif class == "TextBox" then local o = I.o o.ClearTextOnFocus = false o.PlaceholderText = n.attrs.placeholder or "" o.Text = n.value o.TextXAlignment = Enum.TextXAlignment.Left if W.P.typed then W.P.typed(o, n) end end
   end
@@ -690,7 +695,7 @@ function paint(n, to, dx, dy, op, zi, now, moved)
   local list = items(n) local seen, z = {}, 1
   local function kid(k, zz) seen[k] = true local a = I.kids[k] if k.parentNode ~= n and not k.pseudo then paint(k, o, -b, -b, all, zz, now, again) else paint(k, o, -b, -b, all, zz, now, again) end I.kids[k] = true return a end
   local nt = 0
-  for _, k in list do
+  for _, k in ipairs(list) do
     z += 1
     if k.run then
       local has = false for _, q in k.run do if q.t then has = true elseif q.node then kid(q.node, z) end end
@@ -761,7 +766,7 @@ end
 E.corners = corners
 -- filled, by rows: every other stretch between the edges
 local function rows(to, parts, map, col, alpha, z, step)
-  local P, lo, hi = {}, huge, -huge for _, l in parts do local q = {} for j, p in l do local a, b = map(p[1], p[2]) q[j] = { a, b } lo = min(lo, b) hi = max(hi, b) end table.insert(P, q) end
+  local P, lo, hi = {}, huge, -huge for _, l in parts do local q = {} for j, p in ipairs(l) do local a, b = map(p[1], p[2]) q[j] = { a, b } lo = min(lo, b) hi = max(hi, b) end table.insert(P, q) end
   local n = max(1, math.ceil((hi - lo) / step)) local h = (hi - lo) / n
   for i = 0, n - 1 do
     local y, xs = lo + (i + 0.5) * h, {}
@@ -822,7 +827,7 @@ dom.boxOf = function(n, real)
   local x, y, w, h = 0, 0, L.w, L.h
   local q = n
   while q and q ~= dom.body do
-    local s, l = q.s, q.L if not s or s.display == "none" then return ZERO end
+    local s, l = q.s, q.L if not s or not l or not l.x or s.display == "none" then return ZERO end
     if s.tf then local tx, ty, sc = transform(s.tf, l.w, l.h, s.fs) local ox, oy = 0.5, 0.5 if s.origin == "50% 100%" then oy = 1 elseif s.origin == "0 50%" then ox = 0 end x = l.w * ox + (x - l.w * ox) * sc + tx y = l.h * oy + (y - l.h * oy) * sc + ty w *= sc h *= sc end
     x += l.x y += l.y
     local p = q.parentNode if p and p.I and p.s and p.s.scroll then y -= E.scrolled(p) end
@@ -831,6 +836,7 @@ dom.boxOf = function(n, real)
   return { x = x, y = y, w = w, h = h }
 end
 function E.scrolled(n) return if n.I and n.s.scroll then n.I.o.CanvasPosition.Y else 0 end
+dom.scrollOf = E.scrolled dom.setScroll = function(n, v) if n.I and n.s and n.s.scroll then n.I.o.CanvasPosition = Vector2.new(0, v) end end
 -- what lies at this place of the screen (the page's own order: what is painted later is on top)
 function E.at(x, y)
   arrange()
@@ -840,7 +846,7 @@ function E.at(x, y)
     local inside = px1 >= 0 and py1 >= 0 and px1 < L.w and py1 < L.h
     if s.clip and not inside then return nil end
     local list = items(n) local up = E.scrolled(n) local kids = {}
-    for i, k in list do if k.run then for _, q in k.run do if q.node then table.insert(kids, { q.node, i }) end end else table.insert(kids, { k, i + (if k.s.pos ~= "static" then 1000 else 0) + k.s.z * 10000 }) end end
+    for i, k in ipairs(list) do if k.run then for _, q in k.run do if q.node then table.insert(kids, { q.node, i }) end end else table.insert(kids, { k, i + (if k.s.pos ~= "static" then 1000 else 0) + k.s.z * 10000 }) end end
     for i, a in list.abs do table.insert(kids, { a[1], 1000 + #list + i + a[1].s.z * 10000 }) end
     table.sort(kids, function(a, b) return a[2] > b[2] end)
     for _, k in kids do if not k[1].pseudo then local hit = look(k[1], px1, py1 + up) if hit then return hit end end end

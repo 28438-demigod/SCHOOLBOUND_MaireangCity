@@ -68,6 +68,7 @@ local random = R.random
     G.audio:startAmbient()
     G.state = state
     G.delivery:begin()
+    G.joyride:begin()
     G.clock.minute = state.minute
     G.clock.day = state.day
     G.clock.frozen = false
@@ -243,6 +244,7 @@ local random = R.random
       G.npcs:update(dt)
       G.force:update(dt)
       G.delivery:update(dt)
+      G.joyride:update(dt)
       G.arms:update(dt)
       G.bout:update(dt)
       G.friends:update()

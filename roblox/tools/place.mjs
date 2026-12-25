@@ -1,0 +1,40 @@
+// The whole game as one Roblox place: roblox/Schoolbound.rbxlx, made from roblox/{lib,game,world,place}.
+import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+
+const root = new URL('../..', import.meta.url).pathname, dir = root + 'roblox/';
+const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const cdata = (s) => `<![CDATA[${s.split(']]>').join(']]]]><![CDATA[>')}]]>`;
+const prop = (k, v) => { const [t, x] = v; return t === 'source' ? `<ProtectedString name="Source">${cdata(x)}</ProtectedString>` : t === 'color' ? `<Color3 name="${k}"><R>${x[0]}</R><G>${x[1]}</G><B>${x[2]}</B></Color3>` : `<${t} name="${k}">${xml(String(x))}</${t}>`; };
+let n = 0;
+const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
+const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
+
+export function writePlace() {
+  n = 0;
+  const mods = [], names = new Set();
+  const add = (name, code) => { const len = [...code].length; if (len > LIMIT) throw new Error(`${name} is too long for a script: ${len}`); if (names.has(name)) throw new Error(name + ' twice'); names.add(name); mods.push(item('ModuleScript', name, { Source: ['source', code] })); };
+  for (const [d, pre] of [['lib', 'lib_'], ['game', ''], ['world', 'world_']]) for (const f of readdirSync(dir + d).sort()) {
+    const s = readFileSync(`${dir}${d}/${f}`, 'utf8');
+    if (f.endsWith('.luau')) { const name = f.slice(0, -5); add(d === 'game' && !name.includes('_') && name !== 'main' ? 'game_' + name : pre + name, s); }
+    else if (f === 'order.json') add('game_order', `return [==[${s}]==]`);
+  }
+  // game/* and lib/* that the loader asks for must all be there
+  const order = JSON.parse(readFileSync(dir + 'game/order.json', 'utf8')), tail = readFileSync(dir + 'lib/order.luau', 'utf8').match(/"lib\/\w+"/g).map((q) => q.slice(1, -1));
+  for (const m of [...order, ...tail, 'lib/rt', 'lib/host', 'lib/order', 'game/style', 'game/words']) if (!names.has(m.replace('/', '_'))) throw new Error('missing module ' + m);
+  const read = (f) => readFileSync(dir + 'place/' + f, 'utf8');
+  const out = `<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n`
+    + item('Workspace', 'Workspace', { StreamingEnabled: ['bool', false], FallenPartsDestroyHeight: ['float', -50000] })
+    + item('Players', 'Players', { CharacterAutoLoads: ['bool', false] })
+    + item('Lighting', 'Lighting', { Technology: ['token', 3], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
+    + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, mods)])
+    + item('ServerScriptService', 'ServerScriptService', {}, [item('Script', 'Server', { Source: ['source', read('server.server.luau')] })])
+    + item('StarterGui', 'StarterGui', { ScreenOrientation: ['token', 2], ResetPlayerGuiOnSpawn: ['bool', false] })
+    // (empty ones under these names keep Roblox's own camera and walking controls away)
+    + item('StarterPlayer', 'StarterPlayer', { EnableMouseLockOption: ['bool', false] }, [item('StarterPlayerScripts', 'StarterPlayerScripts', {}, [
+      item('LocalScript', 'Client', { Source: ['source', read('client.client.luau')] }), item('LocalScript', 'PlayerScriptsLoader', { Source: ['source', '-- not used: the game has its own controls\n'] }),
+      item('LocalScript', 'RbxCharacterSounds', { Source: ['source', '-- not used\n'] }), item('ModuleScript', 'PlayerModule', { Source: ['source', 'return {}\n'] })])])
+    + '</roblox>\n';
+  writeFileSync(dir + 'Schoolbound.rbxlx', out);
+  return { modules: mods.length, bytes: Buffer.byteLength(out) };
+}
+if (process.argv[1].endsWith('place.mjs')) console.log(existsSync(dir + 'world') ? writePlace() : 'no world yet: node roblox/tools/build.mjs');

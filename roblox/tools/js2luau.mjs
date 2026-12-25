@@ -227,6 +227,7 @@ export class Program {
     for (const [nm, fs] of this.meth) { if (nm.startsWith('get_') || (this.opts.shimMethods && this.opts.shimMethods.includes(nm))) continue; const s = size(fs[0]); if (s && fs.every((f) => own.has(f)) && fs.every((f) => size(f) === s) && !this.escaped.has(nm)) cand.set(nm, s); }
     this.tupleM = cand; this.tupleF = new Set();
     for (const [nm] of cand) for (const f of this.meth.get(nm)) f.tuple = cand.get(nm);
+    for (const m of this.mods.values()) for (const b of m.binds) if (b.from && b.escapes) real(b, this).exportedEscape = true; // (handed on by a file that got it from another)
     for (const m of this.mods.values()) for (const b of m.binds) { if (b.fn && !b.escapes && !b.fn.asMethod && size(b.fn) && !b.exportedEscape) { b.fn.tuple = size(b.fn); } }
   }
 }
@@ -987,7 +988,7 @@ export class Gen {
       return `R.dyn(${o}, ${luaStr(m)}${args})`; // (arrays and things of the game's own both have one of these)
     }
     if (m === 'set' && t === A) return `R.put(${o}${args})`; // (numbers copied into a row of numbers)
-    if (m === 'call') return `${o}(${args ? args.slice(2) : 'nil'})`;
+    if (m === 'call' && o !== 'self') return `${o}(${args ? args.slice(2) : 'nil'})`;
     if (m === 'bind') return `R.bind(${o}${args})`;
     if (!isName(m)) { const v = word ? o : this.temp(o); return `${v}[${luaStr(m)}](${v}${args})`; }
     return `${o}:${m}(${args.slice(2)})`;

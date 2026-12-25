@@ -342,7 +342,8 @@ local random = R.random
               if not ((R.index(g.ok, k) or 0) ~= 0) or math.abs(g.y[k + 1] - q.y) > 0.7 then
                 continue
               end
-              local x, z = centre(nil, k)
+              local _t5 = centre(nil, k)
+              local x, z = _t5[1], _t5[2]
               local d = hypot(x - p.x, z - p.z)
               local e = math.abs(foot[ix(q.id)] + hypot(x - q.x, z - q.z) - 9) + (if d < 7 then 30 else 0)
               if e < best then
@@ -357,17 +358,18 @@ local random = R.random
     if goal < 0 then
       return nil
     end
-    local _t5 = CARS:flood(goal)
-    local dist = _t5.dist
-    local next_ = _t5.next
-    local ends = R.filter(R.map(({ { 176, 0 }, { -100, 0 } }), function(_, _p6)
-      local x = _p6[1]
+    local _t6 = CARS:flood(goal)
+    local dist = _t6.dist
+    local next_ = _t6.next
+    local ends = R.filter(R.map(({ { 176, 0 }, { -100, 0 } }), function(_, _p7)
+      local x = _p7[1]
       local b = -1
       local bd = math.huge
       do
         for j = 0, math.ceil(M_.h) - 1 do
           local k = j * M_.w + clamp(nil, round((x - M_.x0) / M_.s), 0, M_.w - 1)
-          local cx, cz = centre(nil, k)
+          local _t8 = centre(nil, k)
+          local cx, cz = _t8[1], _t8[2]
           local d = roadNearest(nil, cx, cz).dist
           if (R.index(g.ok, k) or 0) ~= 0 and (d or nan) < bd then
             bd = d
@@ -381,28 +383,29 @@ local random = R.random
       return nil
     end
     local function far(_, k)
-      local x, z = centre(nil, k)
+      local _t9 = centre(nil, k)
+      local x, z = _t9[1], _t9[2]
       return hypot(x - p.x, z - p.z)
     end
     R.sort(ends, function(_, a, b)
-      local _t7 = R.num(far(nil, a) < 70) - R.num(far(nil, b) < 70)
-      return if (_t7 or 0) ~= 0 then _t7 else dist[ix(a)] - dist[ix(b)]
+      local _t10 = R.num(far(nil, a) < 70) - R.num(far(nil, b) < 70)
+      return if (_t10 or 0) ~= 0 then _t10 else dist[ix(a)] - dist[ix(b)]
     end)
     local line = {}
     do
       local k = ends[1]
       while (k or nan) >= 0 do
-        table.insert(line, { centre(nil, k) })
+        table.insert(line, (centre(nil, k)))
         k = next_[ix(k)]
       end
     end
-    local _t8 = lay(nil, line)
-    local pts = _t8.pts
-    local at = _t8.at
-    local total = _t8.total
+    local _t11 = lay(nil, line)
+    local pts = _t11.pts
+    local at = _t11.at
+    local total = _t11.total
     local yaw = G.player.yaw
-    local function hidden(_, _p9)
-      local x, z = _p9[1], _p9[2]
+    local function hidden(_, _p12)
+      local x, z = _p12[1], _p12[2]
       local dx = x - p.x
       local dz = z - p.z
       local d = hypot(dx, dz)
@@ -430,8 +433,8 @@ local random = R.random
     while (k or nan) > 0 and (R.index(way.at, k) or nan) > back do
       k -= 1
     end
-    local _t10 = way.pts[ix(k)]
-    local x, z = _t10[1], _t10[2]
+    local _t13 = way.pts[ix(k)]
+    local x, z = _t13[1], _t13[2]
     local n = way.pts[math.min(len(way.pts) - 1, add(k, 2)) + 1]
     local h = math.atan2(n[1] - x, n[2] - z)
     if not T(v) then
@@ -444,13 +447,13 @@ local random = R.random
       else
         letter(nil, v, "ทหาร", "#e9ecd8", if kind == "jeep" then { { 0.8, 0.945, 0.95, 0.35, math.pi / 2 }, { 0.8, -0.945, 0.95, 0.35, -math.pi / 2 } } else { { 1, 1.055, 1.6, 2.05, math.pi / 2 }, { 1, -1.055, 1.6, 2.05, -math.pi / 2 } })
       end
-      local _t12 = self.pool
-      if not _t12 then
-        local _t11 = {}
-        self.pool = _t11
-        _t12 = _t11
+      local _t15 = self.pool
+      if not _t15 then
+        local _t14 = {}
+        self.pool = _t14
+        _t15 = _t14
       end
-      R.dyn(_t12, "push", v)
+      R.dyn(_t15, "push", v)
     end
     if not v.heads then
       local lamp = ({ police = { 0.66, 0.86, 2.6 }, jeep = { 0.74, 1.05, 2.16 }, army = { 0.84, 1.3, 3.32 } })[kind]
@@ -540,19 +543,19 @@ local random = R.random
         return false
       end
       c.foot = true
-      local spots = R.map(DOORS, function(_, _p13)
-        local x, z = _p13[1], _p13[2]
+      local spots = R.map(DOORS, function(_, _p16)
+        local x, z = _p16[1], _p16[2]
         return R.join_(true, { v:toWorld(x * (v.spec.r / 0.95), z * (v.spec.len / 1.55)) }, false, x, false, z)
       end)
       local y = v.pos.y
       local P = G.physics
       local order = R.join_(true, R.slice(spots, c.k), true, R.slice(spots, 0, c.k))
-      local at = R.find(order, function(_, _p14)
-        local x, z = _p14[1], _p14[2]
+      local at = R.find(order, function(_, _p17)
+        local x, z = _p17[1], _p17[2]
         local g = P:groundAt(x, z, y + 0.6)
-        local _t15 = math.abs(g - y) < 0.7 and P:free(x, g + 0.35, z, 0.28, 1.3)
-        local _t16 = if (_t15 or 0) ~= 0 then P:lineOfSight(v.pos.x, y + 1.2, v.pos.z, x, y + 1.2, z) else _t15
-        return if (_t16 or 0) ~= 0 then not R.some(G.npcs.list, function(_, q) return q.present and hypot(q.pos.x - x, q.pos.z - z) < 0.5 end) else _t16
+        local _t18 = math.abs(g - y) < 0.7 and P:free(x, g + 0.35, z, 0.28, 1.3)
+        local _t19 = if (_t18 or 0) ~= 0 then P:lineOfSight(v.pos.x, y + 1.2, v.pos.z, x, y + 1.2, z) else _t18
+        return if (_t19 or 0) ~= 0 then not R.some(G.npcs.list, function(_, q) return q.present and hypot(q.pos.x - x, q.pos.z - z) < 0.5 end) else _t19
       end)
       if not T(at) then
         G.npcs:arriveForce(n)
@@ -620,8 +623,8 @@ local random = R.random
     while (r.i or nan) < last and hypot(W_.pts[ix(r.i)][1] - v.pos.x, W_.pts[ix(r.i)][2] - v.pos.z) < reach do
       r.i += 1
     end
-    local _t17 = W_.pts[ix(r.i)]
-    local tx, tz = _t17[1], _t17[2]
+    local _t20 = W_.pts[ix(r.i)]
+    local tx, tz = _t20[1], _t20[2]
     local ang = angleDiff(nil, v.heading, math.atan2(tx - v.pos.x, tz - v.pos.z))
     local left = r.stop - (R.index(W_.at, r.i) - hypot(tx - v.pos.x, tz - v.pos.z))
     local p = self:who()
@@ -660,8 +663,8 @@ local random = R.random
       return
     end
     G.audio:engineStart(v.id, if T(S_.voice) then S_.voice else "car")
-    local _t18 = G.audio:from(v.pos, 7, 75)
-    local loud, side = _t18[1], _t18[2]
+    local _t21 = G.audio:from(v.pos, 7, 75)
+    local loud, side = _t21[1], _t21[2]
     G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) + 0.15, loud, side)
   end
   Force.halt = function(self, v)

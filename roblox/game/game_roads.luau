@@ -15,7 +15,7 @@ local random = R.random
   E.M = M_
   local function cell(_, x, z) return clamp(nil, round(((z or nan) - M_.z0) / M_.s), 0, M_.h - 1) * M_.w + clamp(nil, round(((x or nan) - M_.x0) / M_.s), 0, M_.w - 1) end
   E.cell = cell
-  local function centre(_, k) return M_.x0 + math.fmod(k, M_.w) * M_.s, M_.z0 + math.floor(R.num(k) / M_.w) * M_.s end
+  local function centre(_, k) return { M_.x0 + math.fmod(k, M_.w) * M_.s, M_.z0 + math.floor(R.num(k) / M_.w) * M_.s } end
   E.centre = centre
   local function around(self, k)
     local i = math.fmod(k, M_.w)
@@ -106,7 +106,7 @@ local random = R.random
             y[k + 1] = g
             up[k + 1] = g - t
             ok[k + 1] = if P:resolveCircle(c, self.r, g + 0.42, g + 2.6, 1) == 0 then 1 else 0
-            if i == M_.w - 1 and j % 2 ~= 0 then
+            if i == M_.w - 1 and (T(self.light) or j % 2 ~= 0) then
               coroutine.yield()
             end
             i += 1
@@ -141,7 +141,8 @@ local random = R.random
     do
       for k = 0, math.ceil(n) - 1 do
         if (seen[k + 1] or 0) ~= 0 then
-          local x, z = centre(nil, k)
+          local _t1 = centre(nil, k)
+          local x, z = _t1[1], _t1[2]
           local road = (roadNearest(nil, x, z).dist or nan) < 4.5
           cost[k + 1] = (if road then 0.7 else 1) + R.reduce(around(nil, k), function(_, a, m) return a + (if (seen[ix(m)] or 0) ~= 0 then 0 else 0.8) end, 0)
           if T(self.light) and T(G.sky:covered(x, y[k + 1] + 1.6, z)) then
@@ -158,13 +159,13 @@ local random = R.random
   end)
   Roads.prepare = function(self)
     if not self.grid then
-      local _t2 = self.making
-      if not _t2 then
-        local _t1 = self:build()
-        self.making = _t1
-        _t2 = _t1
+      local _t3 = self.making
+      if not _t3 then
+        local _t2 = self:build()
+        self.making = _t2
+        _t3 = _t2
       end
-      _t2:next()
+      _t3:next()
     end
     return not not self.grid
   end
@@ -200,8 +201,8 @@ local random = R.random
     local H = { { 0, goal } }
     dist[goal + 1] = 0
     while #H ~= 0 do
-      local _t3 = pop(nil, H)
-      local d, k = _t3[1], _t3[2]
+      local _t4 = pop(nil, H)
+      local d, k = _t4[1], _t4[2]
       if (d or nan) > (dist[ix(k)] or nan) then
         continue
       end
@@ -273,7 +274,8 @@ local random = R.random
             if not ((R.index(g.ok, k) or 0) ~= 0) or math.abs(math.fmod(k, M_.w) - math.fmod(c, M_.w)) > most then
               continue
             end
-            local a, b = centre(nil, k)
+            local _t5 = centre(nil, k)
+            local a, b = _t5[1], _t5[2]
             local d = hypot(a - (x or nan), b - (z or nan))
             if d < bd then
               bd = d

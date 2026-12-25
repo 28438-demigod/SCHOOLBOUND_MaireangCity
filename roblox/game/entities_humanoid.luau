@@ -27,6 +27,13 @@ local random = R.random
   local BARE = R.ord(R.nul({
     hoodie = nil,
     cardi = nil,
+    open = nil,
+    varsity = nil,
+    sleeves = nil,
+    jacket = nil,
+    denim = nil,
+    sport = nil,
+    stripes = nil,
     collar = nil,
     crest = false,
     tie = nil,
@@ -40,7 +47,7 @@ local random = R.random
     shoes = "#1a1a1a",
     pantsStyle = "long",
     emb = "#1d2a6b"
-  }, "hoodie|cardi|collar|tie|scarf|beret|skirt|belt|sockTop"), "hoodie|cardi|collar|crest|tie|scarf|beret|skirt|belt|sockTop|slim|socks|shoes|pantsStyle|emb")
+  }, "hoodie|cardi|open|varsity|sleeves|jacket|denim|sport|stripes|collar|tie|scarf|beret|skirt|belt|sockTop"), "hoodie|cardi|open|varsity|sleeves|jacket|denim|sport|stripes|collar|crest|tie|scarf|beret|skirt|belt|sockTop|slim|socks|shoes|pantsStyle|emb")
   local WHITE = R.merge(BARE, { shirt = "#f4f5f2", shirtStyle = "short" })
   local PE = R.merge(BARE, PE_SHIRT, { pants = "#1f2f6b", shoes = "#f4f4f4", emb = "#1338a8" })
   local SCARF = "#e9bf2c"

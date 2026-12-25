@@ -79,7 +79,7 @@ local random = R.random
   local LIFE = 10
   local PLAYER_CLASS = 6
   E.PLAYER_CLASS = PLAYER_CLASS
-  local BAND = { "kan", "kit", "gan", "bat" }
+  local BAND = { "kan", "kit", "gan", "bat", "mos" }
   local PLAYER_SEAT = 7
   E.PLAYER_SEAT = PLAYER_SEAT
   local tmp = THREE.Vector3.new()
@@ -449,7 +449,7 @@ local random = R.random
   end
   NPCs.subjectTeacher = function(self, subj) return R.find(self.list, function(_, n) return n.def.subj and R.includes(n.def.subj, subj) end) or nil end
   NPCs.stayOut = function(self, n, period)
-    return if n.def.often then self:off(n.def.cls, period) else not not n.lounge and not (period == 1 and G.missions and G.missions.active and G.missions.active.def.id == "first_day")
+    return if n.def.idles then math.fmod(period + G.clock.day, 2) == 0 else if n.def.often then self:off(n.def.cls, period) else not not n.lounge and not (period == 1 and G.missions and G.missions.active and G.missions.active.def.id == "first_day")
   end
   NPCs.off = function(self, ci, period) return math.fmod(period + G.clock.day, 2) == 0 and R.some(self.list, function(_, n) return n.def.often and n.def.cls == ci end) end
   NPCs.learns = function(self, ci)
@@ -579,7 +579,7 @@ local random = R.random
       if (n.def.day or 0) ~= 0 then
         return R.merge(seatGoal(nil, room(nil, n.def.day), n.def.place, n.def.pose), { key = "stay:" .. S(n.def.day) })
       end
-      if G.vehicles and G.vehicles:isOut(n.id) then
+      if G.vehicles and T(G.vehicles:isOut(n.id)) then
         return { key = "drive", type = "hide", node = "houses" }
       end
       if n.def.post then
@@ -594,8 +594,8 @@ local random = R.random
       if T(n.def.band) and (id == "assembly" or id == "after") then
         return self:bandSpot(n, id == "after")
       end
-      if id == "after" and n.def.fan then
-        return seatGoal(nil, room(nil, "music"), 2)
+      if id == "after" and (n.def.fan or 0) ~= 0 then
+        return seatGoal(nil, room(nil, "music"), n.def.fan)
       end
       if id == "morning" then
         return self:hangGoal(n)
@@ -844,7 +844,7 @@ local random = R.random
     end
     local r = G.world.rooms:get("music")
     local h = r.desk.h - math.pi
-    local _t13 = ({ { -0.25, -0.2 }, { -1.6, 0 }, { -2.95, -0.1 }, { 1.1, -1.05 } })[i + 1]
+    local _t13 = ({ { -0.25, -0.2 }, { -1.6, 0 }, { -2.95, -0.1 }, { 1.1, -1.05 }, { 2.95, -0.25 } })[i + 1]
     local a, b = _t13[1], _t13[2]
     return {
       key = "practice",

@@ -1,0 +1,89 @@
+--!nocheck
+-- Runs on the player's own device: puts the parts of the game together and starts it. (LocalScript in StarterPlayerScripts)
+-- Every player has the whole school to themself: nothing of the play goes over the network but what is saved.
+local RunService, UIS, Http, Gui = game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("HttpService"), game:GetService("GuiService")
+local Players, Lighting, SoundService, Storage = game:GetService("Players"), game:GetService("Lighting"), game:GetService("SoundService"), game:GetService("ReplicatedStorage")
+local StarterGui, Text = game:GetService("StarterGui"), game:GetService("TextService")
+local me = Players.LocalPlayer
+local home = Storage:WaitForChild("Schoolbound")
+local function module(name) return require(home:WaitForChild((string.gsub(name, "/", "_")))) end
+
+-- Roblox's own list of players, backpack and health are not wanted (the menu button stays)
+task.spawn(function() for _, k in { "PlayerList", "Backpack", "Health", "EmotesMenu", "Chat" } do for _ = 1, 8 do if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType[k], false) then break end task.wait(0.5) end end end)
+pcall(function() me:WaitForChild("PlayerScripts") end)
+pcall(function() Gui.TouchControlsEnabled = false end)
+
+-- the screen: one ScreenGui, right to the edges
+local pg = me:WaitForChild("PlayerGui")
+local screen = Instance.new("ScreenGui") screen.Name = "Schoolbound" screen.IgnoreGuiInset = true screen.ResetOnSpawn = false screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling screen.DisplayOrder = 10
+pcall(function() screen.ScreenInsets = Enum.ScreenInsets.None end) screen.Parent = pg
+pcall(function() pg.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor end)
+-- (what of it is free of notches and round corners)
+local probe = Instance.new("ScreenGui") probe.Name = "SafeArea" probe.ResetOnSpawn = false probe.DisplayOrder = -10 pcall(function() probe.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets end)
+local area = Instance.new("Frame") area.BackgroundTransparency = 1 area.Size = UDim2.fromScale(1, 1) area.Parent = probe probe.Parent = pg
+local wait1 = Instance.new("TextLabel") wait1.Size = UDim2.fromScale(1, 1) wait1.BackgroundColor3 = Color3.fromRGB(10, 14, 32) wait1.TextColor3 = Color3.new(1, 1, 1) wait1.TextSize = 24 wait1.Text = "SCHOOLBOUND: MAIREANG CITY" wait1.ZIndex = 1000 wait1.Parent = screen
+task.wait()
+
+-- what is kept: the server has it (server.server.luau); a copy here answers at once
+local ask, put = home:WaitForChild("Load"), home:WaitForChild("Save")
+local kept = {} do local ok, t = pcall(function() return ask:InvokeServer() end) if ok and type(t) == "table" then kept = t end end
+
+local camera = workspace.CurrentCamera camera.CameraType = Enum.CameraType.Scriptable
+local stage = Instance.new("Folder") stage.Name = "School" stage.Parent = workspace
+local function one(parent, class) local o = parent:FindFirstChildOfClass(class) if not o then o = Instance.new(class) o.Parent = parent end return o end
+local terrain = workspace.Terrain
+local X = {
+  Instance = Instance, Enum = Enum, Color3 = Color3, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim = UDim, UDim2 = UDim2, Font = Font, ColorSequence = ColorSequence, ColorSequenceKeypoint = ColorSequenceKeypoint,
+  NumberSequence = NumberSequence, NumberSequenceKeypoint = NumberSequenceKeypoint, NumberRange = NumberRange, Rect = Rect,
+  stage = stage, camera = camera, Lighting = Lighting, atmosphere = one(Lighting, "Atmosphere"), clouds = one(terrain, "Clouds"),
+  writeVoxels = function(at, size, mats, occ) terrain:WriteVoxels(Region3.new(at, at + size), 4, mats, occ) end,
+  soilColours = function(t) for m, c in t do terrain:SetMaterialColor(m, c) end end,
+  bulk = function(parts, places) workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged) end
+}
+local t0 = os.clock()
+local touch = UIS.TouchEnabled and not (UIS.MouseEnabled and UIS.KeyboardEnabled)
+local P = {
+  CFrame = CFrame, Vector3 = Vector3, now = function() return (os.clock() - t0) * 1000 end, time = os.time, warn = warn, touch = touch,
+  JSONDecode = function(s) return Http:JSONDecode(s) end, JSONEncode = function(o) return Http:JSONEncode(o) end,
+  size = function() local v = camera.ViewportSize return math.max(320, v.X), math.max(200, v.Y) end,
+  load = function(k) return kept[k] end, save = function(k, v) if kept[k] ~= v then kept[k] = v put:FireServer(k, v) end end,
+  Instance = Instance, soundHome = SoundService, rbx = X, studs = 1 / 0.28,
+  lock = function(on) UIS.MouseBehavior = if on then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default UIS.MouseIconEnabled = not on end
+}
+local R = module("lib/rt")
+local M = setmetatable({}, { __index = function(t, k) local v = {} rawset(t, k, v) return v end })
+local said = {} R.report = function(e) local s = if type(e) == "table" then R.S(e) else tostring(e) if not said[s] then said[s] = true warn("[Schoolbound] " .. s) end end
+local W = module("lib/host")(R, P)
+for _, n in { "style", "words" } do M["game/" .. n].text = module("game/" .. n) end
+for _, n in module("lib/order")(P.JSONDecode(module("game/order"))) do
+  local f = module(n)
+  if n == "lib/dom" then f(R, M, W) W.listen(M["lib/dom"]) elseif type(f) == "function" then f(R, M, W) end
+end
+local gui, input, boot = M["lib/gui"], M["lib/input"], M["lib/boot"]
+
+-- something to write in
+P.typed = function(box, node)
+  box:GetPropertyChangedSignal("Text"):Connect(function() local most = tonumber(node.attrs.maxlength) or 24 local t = box.Text if utf8.len(t) and utf8.len(t) > most then t = string.sub(t, 1, utf8.offset(t, most + 1) - 1) box.Text = t end if node.value ~= t then node.value = t M["lib/dom"].fire(node, "input", {}) end end)
+  box.Focused:Connect(function() node:focus() end) box.FocusLost:Connect(function() node:blur() end)
+end
+-- how wide the letters are that Roblox really shows
+do
+  local sign = M["lib/sign"] if not pcall(function() assert(#Text:GetFamilyInfoAsync(sign.KANIT).Faces > 0) end) then sign.KANIT = "rbxasset://fonts/families/SourceSansPro.json" sign.SARABUN = sign.KANIT end
+  local params = {} for i, bold in { false, true } do local q = Instance.new("GetTextBoundsParams") q.Font = M["lib/sign"].font(bold, true) q.Size = 100 q.Width = 1e5 params[i] = q end
+  local lost = false
+  gui.learn(function(t, bold) if lost then return nil end local q = params[if bold then 2 else 1] q.Text = t local ok, v = pcall(Text.GetTextBoundsAsync, Text, q) if not ok then lost = true return nil end return v.X end)
+end
+local function safe() local v, p, s = camera.ViewportSize, area.AbsolutePosition, area.AbsoluteSize local top = Gui:GetGuiInset().Y local y = p.Y + (if p.Y < 0 then top else 0) gui.safe(math.max(0, p.X), math.max(0, y), math.max(0, v.X - p.X - s.X), math.max(0, v.Y - y - s.Y)) end
+pcall(safe) area:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() pcall(safe) end) camera:GetPropertyChangedSignal("ViewportSize"):Connect(function() M["lib/dom"].fire(nil, "resize", {}) end)
+
+local function text(name) local m = home:FindFirstChild("world_" .. name) return m and require(m) end
+local function whole(name) local s, k = text(name), 1 while true do local more = text(name .. k) if not more then return s end s ..= more k += 1 end end
+local function draw() local ok, e = pcall(gui.draw, screen, P.now()) if not ok then R.report(e) end end
+boot.boot({ text = text, Render = M["lib/render"].start(whole) }, function() draw() if wait1 then wait1:Destroy() wait1 = nil end task.wait() end)
+input.connect(UIS, Gui:GetGuiInset())
+-- Roblox's own menu is opened: the game waits too
+pcall(function() Gui.MenuOpened:Connect(function() local G = M["core/game"].G input.leave() if G.running and G.ui and not G.ui.modal then G.ui:openPause() end end) end)
+RunService:BindToRenderStep("Schoolbound", Enum.RenderPriority.Camera.Value + 1, function(dt)
+  local ok, e = pcall(boot.frame, dt) if not ok then R.report(e) W.requestAnimationFrame(nil, M["main"].loop) end
+  input.frame() draw()
+end)

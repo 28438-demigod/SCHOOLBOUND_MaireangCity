@@ -48,7 +48,7 @@ function E.buildBody(_, o, full)
   local function box(bone, x, y, z, sx, sy, sz, colour, r) return add(bone, "box", sx, sy, sz, if r then at(x, y, z) * r else at(x, y, z), colour) end
 
   -- ---------------------------------------------------------------- the trunk
-  local knit = if has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open else nil
+  local knit = if has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open elseif has(o.denim) then o.denim elseif has(o.varsity) or has(o.sport) or has(o.stripes) then shirt else nil
   local untuck = tee or knit ~= nil or (not has(o.belt) and not has(o.skirt) and not long)
   local coat = if has(o.jacket) then o.jacket elseif has(o.suit) then (if type(o.suit) == "string" then o.suit else shirt) else shirt
   local chestW, chestD = (if f then 0.178 else 0.206) * bw * wide, (if f then 0.105 else 0.115) * bd
@@ -216,7 +216,7 @@ function E.buildBody(_, o, full)
 
   -- ---------------------------------------------------------------- the arms
   local sx, aw = E.shoulderX(nil, o), B ^ 0.8 * (if f then 0.86 else 1)
-  local sleeves = if has(o.sleeves) then o.sleeves elseif has(o.jacket) then o.jacket elseif has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open elseif has(o.suit) then coat else shirt
+  local sleeves = if has(o.sleeves) then o.sleeves elseif has(o.jacket) then o.jacket elseif has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open elseif has(o.denim) then o.denim elseif has(o.suit) then coat else shirt
   local longS = long or knit ~= nil or has(o.jacket) or has(o.suit) or has(o.varsity)
   local hand = if has(o.glove) then (if type(o.glove) == "string" then o.glove else "#c8202a") else skin
   for _, s in { 1, -1 } do
@@ -229,6 +229,12 @@ function E.buildBody(_, o, full)
     else
       limb(arm, x, if tee then 0.69 else 0.7, 0.795, 0.0355 * aw, 0, sleeves) limb(arm, x, 0.64, 0.71, 0.0232 * aw, 0, skin) ball(fore, x, 0.64, 0, 0.0455 * aw, 0.046 * aw, 0.0455 * aw, skin) limb(fore, x, 0.495, 0.64, 0.0205 * aw, 0, skin)
       if full and has(o.collar) then add(arm, "cyl", 0.012, 0.0735 * aw, 0.0735 * aw, at(x, 0.707, 0) * UP, o.collar) end
+    end
+    if full and longS then -- bands round the sleeves of a sweater, the cuffs of a jeans jacket
+      local function round(y, h, c) add(if y > 0.64 then arm else fore, "cyl", h, (if y > 0.64 then 0.0665 else 0.0565) * aw, (if y > 0.64 then 0.0665 else 0.0565) * aw, at(x, y + h / 2, 0) * UP, c) end
+      if has(o.sport) then round(0.722, 0.026, o.sport[1]) round(0.708, 0.008, o.sport[2] or o.sport[1]) end
+      if has(o.stripes) then for _, y in { 0.512, 0.564, 0.608, 0.668, 0.72 } do round(y, 0.026, o.stripes) end end
+      if has(o.denim) then round(0.501, 0.019, dim(o.denim, 0.88)) round(0.5205, 0.002, "#c98f4e") end
     end
     local big = (if has(o.glove) then 1.3 else 1) * (if f then 0.9 else 1)
     ball(fore, x, 0.47, 0, 0.026 * big, 0.058 * big, 0.046 * big, hand)
@@ -262,6 +268,13 @@ function E.buildBody(_, o, full)
     if has(o.jacket) then box("spine", 0, 0.715, front(0.715) + 0.003, 0.006, 0.2, 0.004, dim(o.jacket, 0.5)) limb("spine", 0, 0.832, 0.872, 0.047, -0.002, dim(o.jacket, 0.8)) end
     if has(o.open) or has(o.cardi) then add("spine", "box", 0.05, 0.2, 0.004, at(0, 0.735, front(0.735) - 0.0005), "#f4f5f2") end
     if has(o.hoodie) then add("spine", "ball", 0.1, 0.05, 0.05, at(0, 0.83, -chestD * 0.42), dim(o.hoodie, 0.93)) for _, s in { 1, -1 } do box("spine", s * 0.014, 0.79, z + 0.002, 0.0035, 0.045, 0.003, "#f4f5f2") end end
+    if has(o.sport) then for _, side in { 1, -1 } do for _, s in { 1, -1 } do for _, q in { { 0.728, 0.03, o.sport[1] }, { 0.7, 0.009, o.sport[2] or o.sport[1] } } do add("spine", "box", chestW * 0.5, q[2], 0.004, at(s * chestW * 0.21, q[1], if side > 0 then front(q[1]) + 0.001 else -front(q[1]) - 0.001) * CF.Angles(0, 0, s * 0.4), q[3]) end end end end
+    if has(o.stripes) then for _, q in { { 0.617, waistW + 0.0145, waistD + 0.0145, belly * 0.014 }, { 0.669, (waistW + chestW) / 2 + 0.018, (waistD + chestD) / 2 + 0.018, belly * 0.007 }, { 0.721, (waistW + chestW) / 2 + 0.018, (waistD + chestD) / 2 + 0.018, belly * 0.007 }, { 0.773, chestW + 0.014, chestD + 0.014, 0 } } do drum("spine", 0, q[1], q[1] + 0.026, q[2], q[3], q[4], o.stripes) end end
+    if has(o.denim) then
+      box("spine", 0, 0.7, front(0.7) - 0.0005, 0.018, 0.23, 0.004, dim(o.denim, 0.86))
+      for _, y in { 0.795, 0.75, 0.705, 0.66, 0.615 } do ball("spine", 0, y, front(y) + 0.002, 0.008, 0.008, 0.004, "#d9a35f") end
+      for _, s in { 1, -1 } do box("spine", s * 0.0105, 0.7, front(0.7) + 0.0005, 0.0018, 0.23, 0.004, "#c98f4e") box("spine", s * 0.05 * bw, 0.748, front(0.748), 0.04, 0.02, 0.005, dim(o.denim, 0.86)) box("spine", s * 0.05 * bw, 0.7385, front(0.7385) + 0.001, 0.04, 0.0018, 0.005, "#c98f4e") end
+    end
     if has(o.apron) then local c = if type(o.apron) == "string" then o.apron else "#f4f4f0" box("spine", 0, 0.7, front(0.66) + 0.004, 0.1 * bw, 0.17, 0.005, c) box("hips", 0, 0.52, hipD / 2 + 0.008 + belly * 0.02, 0.15 * bw, 0.2, 0.005, c) end
     if has(o.race) then box("spine", 0, 0.755, front(0.755) + 0.001, chestW * 0.86, 0.022, 0.003, if type(o.race) == "string" then o.race else "#d8202a") end
     if has(o.amulet) then for _, s in { 1, -1 } do add("spine", "box", 0.0035, 0.07, 0.003, at(s * 0.017, 0.8, z + 0.001) * CF.Angles(-0.1, 0, -s * 0.45), "#d8b04a") end ball("spine", 0, 0.768, front(0.768) + 0.002, 0.016, 0.02, 0.006, "#d8b04a") end

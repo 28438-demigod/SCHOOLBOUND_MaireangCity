@@ -62,11 +62,15 @@ local random = R.random
     end
   end
   Friends.sub = function(self, n) return if R.re("^ม\\.", ""):test(n.title) then n.title else "นักเรียน ม.ป." end
+  Friends.riding = function(self, n) return G.joyride.n == n and not not T(G.joyride.at) end
   Friends.away = function(self, n) return not n.present or (if T(n.goal) then n.goal.type == "hide" else n.goal) end
   Friends.inLesson = function(self, n) return n.state == "sit" and G.clock:inClass() and R.startsWith((if T(n.goalKey) then n.goalKey else ""), "seat:") end
   Friends.status = function(self, n)
     if (n.out or 0) ~= 0 then
       return { "⚫", "พักรักษาตัวอยู่" }
+    end
+    if self:riding(n) then
+      return { "🛵", "ขี่รถวนรอบโรงเรียน" }
     end
     if T(self:away(n)) then
       return { "⚪", "ไม่ได้อยู่ที่โรงเรียน" }
@@ -108,6 +112,13 @@ local random = R.random
     return if T(best) then if bd < 5 then best else "แถว" .. S(best) else "บนถนนหน้าโรงเรียน"
   end
   Friends.where = function(self, n)
+    local J = G.joyride
+    if self:riding(n) then
+      self.track = nil
+      G.hud.waypoint = { x = J.v.pos.x, z = J.v.pos.z, y = J.v.pos.y }
+      G.hud.routeT = 0
+      return "ขี่รถวนอยู่ ตอนนี้อยู่" .. S(self:placeName(J.v.pos.x, J.v.pos.y, J.v.pos.z)) .. " เดี๋ยวก็กลับไปที่ศาลาเก่า"
+    end
     if T(self:away(n)) then
       return pick(nil, { "อยู่บ้านแล้ว ไว้เจอกันที่โรงเรียนนะ", "หลบบ้านแล้ว พรุ่งนี้ค่อยเจอกัน" })
     end
@@ -119,6 +130,9 @@ local random = R.random
   end
   Friends.cannot = function(self, n)
     local p = G.player
+    if self:riding(n) then
+      return "ขี่รถอยู่ รอให้จอดก่อนดิ"
+    end
     if T(self:away(n)) then
       return "อยู่บ้านแล้วอะ พรุ่งนี้ค่อยว่ากัน"
     end
@@ -220,7 +234,7 @@ local random = R.random
           was = false
           return
         end
-        self(n, ui)
+        self:call(n, ui)
       end
       l:appendChild(e)
       return e
