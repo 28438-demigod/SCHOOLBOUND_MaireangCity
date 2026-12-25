@@ -158,7 +158,7 @@ export function writeScene(d, put) {
   // (without its small patches: the web lets grass and earth run into each other, here there is an edge between them)
   { const T = d.terrain, w = T.nx, n = T.nz; let a = Float32Array.from(T.earth); for (let k = 0; k < 3; k++) for (const [u, v] of [[1, 0], [0, 1]]) { const b = new Float32Array(a.length); for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) b[j * w + i] = (a[Math.max(0, j - v) * w + Math.max(0, i - u)] + 2 * a[j * w + i] + a[Math.min(n - 1, j + v) * w + Math.min(w - 1, i + u)]) / 4; a = b; } d.terrain.earth = a; }
   { const T = d.terrain, E = (a, b) => T.earth[Math.min(T.nz - 1, b) * T.nx + Math.min(T.nx - 1, a)]; for (let j = 0; j < SOIL.nz; j++) for (let i = 0; i < SOIL.nx; i++) { const u = (cx(i) - T.x0) / T.step, v = (cz(j) - T.z0) / T.step, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b; if ((E(a, b) * (1 - f) + E(a + 1, b) * f) * (1 - g) + (E(a, b + 1) * (1 - f) + E(a + 1, b + 1) * f) * g >= BARE) soil[j * SOIL.nx + i] = 1; } }
-  const SOFT = { dirtDecal: 1, shoulderDecal: 1, dryDecal: 2, gravelDecal: 3, stonyDecal: 3 }, kinds = [[116, 196, 66, 'Grass'], [211, 173, 124, 'Ground'], [172, 204, 82, 'Grass'], [226, 210, 172, 'Sand']].map(([r, g, b, m]) => [-2, -1, 0, 1, 2].map((k) => extra({ c: [r, g, b].map((v, i) => Math.min(255, Math.round(v * (1 + k * (i === 1 ? 0.022 : 0.034))))), m, flat: 1 })));
+  const SOFT = { dirtDecal: 1, shoulderDecal: 1, dryDecal: 2, gravelDecal: 3, stonyDecal: 3 }, kinds = [[116, 196, 66, 'Grass'], [211, 173, 124, 'Ground'], [172, 204, 82, 'Grass'], [212, 196, 166, 'Ground']].map(([r, g, b, m]) => [-2, -1, 0, 1, 2].map((k) => extra({ c: [r, g, b].map((v, i) => Math.min(255, Math.round(v * (1 + k * (i === 1 ? 0.022 : 0.034))))), m, flat: 1 })));
   // each kind of soft ground has five tones, in patches as large as a yard with smaller ones in them
   const rough = (x, z, s) => { const r = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + s) * 43758.5453; return v - Math.floor(v); }, u = x / s, v = z / s, i = Math.floor(u), j = Math.floor(v), a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j)); return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b; };
   const tone = (kind, x, z) => kinds[kind][Math.max(0, Math.min(4, Math.round(((rough(x, z, 34) * 0.62 + rough(x, z, 9) * 0.38) - 0.5) * 7 + 2)))];
@@ -258,7 +258,7 @@ export function writeScene(d, put) {
   };
   // (one building has bays of its own: the largest pieces of its picture)
   const watRects = []; { const i = find('watBay'); if (i >= 0) { const t = M[i].tex, seen = []; for (const o of t.ops) if (o[0] === 'r' && o[5] && o[6] > 0.5 && !/rgba|@/.test(o[5]) && o[3] * o[4] > t.w * t.h * 0.004) seen.push(o); seen.slice(0, 40).forEach((o, k) => { const c = /^#/.test(o[5]) ? hex(o[5].length === 4 ? '#' + [...o[5].slice(1)].map((v) => v + v).join('') : o[5]) : o[5].match(/\d+/g).slice(0, 3).map(Number); watRects.push({ m: extra({ c, m: 'SmoothPlastic' }), x0: o[1] / t.w, x1: (o[1] + o[3]) / t.w, y0: 1 - (o[2] + o[4]) / t.h, y1: 1 - o[2] / t.h, k }); }); } }
-  const flat = []; // what lies on the ground like a floor
+  const bald = new Set(), flat = []; // squares where nothing grows; what lies on the ground like a floor
   for (const [k, mi, c, a, b, e, s, o] of d.parts) {
     const key = keys[mi], det = o && o.detail;
     if (k === 'b') {
@@ -270,7 +270,9 @@ export function writeScene(d, put) {
       if (/(Win|Vent|watBay)$/.test(key) && y[1] > 0.99) bays(mi, c, x, y, z, s[0], s[1], s[2]);
       if (y[1] > 0.995 && s[0] * s[2] > 1.4) flat.push([c, x, z, s]);
     } else if (k === 'c' || k === 'd') {
-      if (k === 'd') { const n = unit(a), r = Math.max(s[1], s[2]); if (r < 0.05) continue; const u = unit(b); part('c', mi, c, n, u, cross(n, u), 0.015, r, r, layerOf(r, det)); continue; }
+      if (k === 'd') { const n = unit(a), r = Math.max(s[1], s[2]); if (r < 0.05) continue; const u = unit(b);
+        if (key === 'dumpEarth') { const R = r / 2 + 0.3; cells(c[0] - R, c[0] + R, c[2] - R, c[2] + R, (j, x, z) => { const v = [x - c[0], 0, z - c[2]]; if ((dot(v, u) / s[1] * 2) ** 2 + (dot(v, unit(e)) / s[2] * 2) ** 2 < 1.15) bald.add(j); }); } // (nothing grows in the black earth)
+        if (r > 0.6 && Math.min(s[1], s[2]) < r * 0.9) { const N = r > 4 ? 18 : 12, at = (i) => add(c, add(mul(b, Math.cos(i / N * 6.28319)), mul(e, Math.sin(i / N * 6.28319)))); for (let i = 0; i < N; i++) tri(c, at(i), at(i + 1), 0.02, mi, 0, 'triangles'); continue; } part('c', mi, c, n, u, cross(n, u), 0.015, r, r, layerOf(r, det)); continue; }
       const H = s[0], D = Math.max(s[1], s[2]), m = Math.max(H, D); if (m < 0.045) continue; const x = unit(a), y = unit(sub(b, mul(x, dot(b, x)))), z = cross(x, y), r1 = o.r1 * 2, r0 = o.r0 * 2, small = Math.min(r1, r0) < D * 0.45 && D > 0.12;
       if (small) for (const [t, r] of [[-0.25, (r0 * 3 + r1) / 4], [0.25, (r0 + r1 * 3) / 4]]) part('c', mi, add(c, mul(x, t * H)), x, y, z, H / 2, r, r, layerOf(m, det)); else part('c', mi, c, x, y, z, H, (r1 + r0) / 2, (r1 + r0) / 2, layerOf(m, det));
     } else if (k === 's') { const m = sizeOf(s); if (m < 0.05) continue; part('s', mi, c, X, Y, Z, s[0], s[1], s[2], layerOf(m, det)); }
@@ -281,7 +283,16 @@ export function writeScene(d, put) {
       if (pic) { let i = texts.get(mi); if (i === undefined) { i = texts.size; texts.set(mi, i); } signs.push([i, out.length, o && o.uv]); }
       part('b', key === 'emblem' ? extraClear() : mi, c, x, y, z, s[0], s[1], 0.015, layerOf(m, det), 'plates');
       if (SHEET.test(key)) folds(mi, [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => add(add(c, mul(x, u * s[0] / 2)), mul(y, v * s[1] / 2))), 0.015);
-    } else if (k === 't') { tri(c, a, b, mi === heap ? 0.5 : /^roof/.test(key) ? 0.05 : 0.03, mi, 0, mi === heap ? 'heap' : 'triangles'); if (SHEET.test(key)) folds(mi, [c, a, b], 0.05); }
+    } else if (k === 't') { if (mi === heap) litter(c, a, b); tri(...(mi === heap ? grow(c, a, b, 0.02) : [c, a, b]), mi === heap ? 0.1 : /^roof/.test(key) ? 0.05 : 0.03, mi, 0, mi === heap ? 'heap' : 'triangles'); if (SHEET.test(key)) folds(mi, [c, a, b], 0.05); }
+  }
+  function dice(v) { return () => { v = v * 16807 % 2147483647; return v / 2147483647; }; }
+  // the rubbish heap is covered with bags, paper, wrappers and leaves (on the web a picture on it)
+  function litter(a, b, c) {
+    const L = (litter.L ??= [[240, 238, 228], [222, 214, 196], [34, 34, 40], [48, 48, 54], [122, 148, 74], [168, 142, 80], [212, 194, 154], [70, 128, 208], [226, 84, 66], [244, 200, 60], [140, 204, 224], [168, 106, 62], [104, 82, 58], [240, 160, 190], [66, 154, 92]].map((q) => extra({ c: q, m: 'SmoothPlastic', flat: 1 }))), R = (litter.R ??= dice(77)), n0 = cross(sub(b, a), sub(c, a)), n = unit(n0[1] < 0 ? mul(n0, -1) : n0);
+    for (let i = len(n0) / 2 * 20; i > 0; i--) {
+      if (i < 1 && R() > i) break; let u = R(), v = R(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const large = R() < 0.3, s = large ? 0.3 + R() * 0.2 : 0.13 + R() * 0.15, at = add(add(a, add(mul(sub(b, a), u), mul(sub(c, a), v))), mul(n, 0.012 + R() * 0.025));
+      const y = unit(add(n, [R() * 0.7 - 0.35, 0, R() * 0.7 - 0.35])), t = R() * 6.28, x = unit(cross(y, [Math.cos(t), 0, Math.sin(t)])); part('b', L[Math.floor(R() * L.length)], at, x, y, cross(x, y), s, 0.02 + R() * 0.05, s * (0.45 + R() * 0.45), large ? 1 : 2, 'litter');
+    }
   }
   function extraClear() { return (extraClear.i ??= extra({ c: [255, 255, 255], m: 'SmoothPlastic', t: 1 })); }
   // the terrain keeps clear of floors
@@ -311,7 +322,7 @@ export function writeScene(d, put) {
     for (const [a, b, c] of E ? [[A, B, C], [B, A, E]] : [[A, B, C]]) { tri(...grow(a, b, c, 0.002).map((t) => add(t, mul(n, -SINK[kind]))), TH, look, layer, 'steep' + far); }
   }
   const was = h; d.terrain.h = low; const now = heights(d);
-  { const at = (k) => (cover[k] ? 4 : soil[k]); let r = ''; for (let i = 0; i < cover.length;) { const v = at(i); let n = 1; while (i + n < cover.length && n < 1655 && at(i + n) === v) n++; r += CH[v * 18 + Math.floor(n / N)] + CH[n % N]; i += n; } put('soil', r); } // (two letters a run)
+  { const at = (k) => (cover[k] || bald.has(k) ? 4 : soil[k]); let r = ''; for (let i = 0; i < cover.length;) { const v = at(i); let n = 1; while (i + n < cover.length && n < 1655 && at(i + n) === v) n++; r += CH[v * 18 + Math.floor(n / N)] + CH[n % N]; i += n; } put('soil', r); } // (two letters a run)
   put('scene', out.join('')); put('turns', turnList.join(''));
   const trees = treesToKeep(d), TY = ['rubber', 'orchard', 'bush', 'round', 'palm', 'banana', 'ashoka', 'alstonia'];
   put('trees', trees.map((v) => CH[TY.indexOf(v.type)] + big((v.x + 900) * 100, 3) + big((v.y + now(v.x, v.z) - was(v.x, v.z) + 100) * 100, 3) + big((v.z + 900) * 100, 3) + [v.th * 100, v.tr * 400, v.cr * 100, v.ch * 100, v.rot * 1000].map((q) => big(q, 2)).join('') + big(v.tint * 60, 1) + (v.wide ? '1' : '0')).join(''));

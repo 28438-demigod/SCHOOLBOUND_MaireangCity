@@ -50,7 +50,7 @@ local function plain(t)
   local function block(k2, w, high, l, x1, y1, z1, a, tip) put(LEAF, r * k2, g * k2, b * k2, w, high, l, CF.new(x1, y1, z1) * CF.Angles(tip or 0, a, (tip or 0) * 0.7)) end
   if T == RUBBER or T == ORCHARD then
     block(0.84, cr * 1.85, cr * 1.05, cr * 1.6, x, top + ch * 0.12, z, rot, 0.08) local ax, az = at(0, cr * 0.4) block(1, cr * 1.45, cr, cr * 1.5, ax, top + ch * 0.12 + cr * 0.62, az, rot + 0.5, -0.16) if not t.wide then ax, az = at(3, cr * 0.35) block(1.14, cr * 1.05, cr * 0.7, cr * 1.05, ax, top + ch * 0.12 + cr * 1.2, az, rot + 1.1, 0.2) end
-  elseif T == BUSH then block(1, cr * 1.6, ch * 1.35, cr * 1.45, x, y + ch * 0.5, z, rot) local ax, az = at(1, cr * 0.45) block(1.12, cr * 1.05, ch * 0.95, cr * 1.05, ax, y + ch * 0.42, az, rot + 0.7, 0.15)
+  elseif T == BUSH then cr *= 0.8 ch *= 0.86 block(1, cr * 1.6, ch * 1.35, cr * 1.45, x, y + ch * 0.5, z, rot) local ax, az = at(1, cr * 0.45) block(1.12, cr * 1.05, ch * 0.95, cr * 1.05, ax, y + ch * 0.42, az, rot + 0.7, 0.15)
   elseif T == ROUND then
     block(0.82, cr * 1.7, ch * 0.85, cr * 1.6, x, top + ch * 0.28, z, rot, 0.06) for i = 0, 3 do local ax, az = at(i * 1.57 + 0.4, cr * 0.62) block(0.92 + i % 2 * 0.1, cr * 0.95, ch * 0.62, cr * 0.95, ax, top + ch * (0.42 + i % 2 * 0.16), az, rot + i, 0.18) end local ax, az = at(3.6, cr * 0.15) block(1.14, cr * 1.15, ch * 0.55, cr * 1.15, ax, top + ch * 1.02, az, rot + 1.2, -0.12)
   elseif T == ASHOKA then for i = 0, 4 do local q = cr * (1.75 - i * 0.32) block(0.86 + i * 0.07, q, ch * 0.52, q, x, top + ch * (0.12 + i * 0.4), z, rot + i * 0.6) end
@@ -71,14 +71,14 @@ local function full(t)
   local top = y + th
   local function leaf(q, sx, sy, sz, cx, cy, cz, tip) q *= rnd(0.95, 1.06) put(LEAF, r * q * rnd(0.96, 1.06), g * q, b * q, sx, sy, sz, CF.new(cx, cy, cz) * CF.Angles(rnd(-tip, tip), rnd(0, 6.28), rnd(-tip, tip))) end
   -- a crown round (cx, cy, cz): dark inside, tufts all over it, and small ones that stand out
-  local function crown(cx, cy, cz, rx, ry, n, m)
-    leaf(0.62, rx * 1.05, ry * 1.05, rx * 1.05, cx, cy, cz, 0.1)
+  local function crown(cx, cy, cz, rx, ry, n, m, fine) -- (`fine`: smaller tufts, more of them)
+    fine = fine or 1 leaf(0.62, rx * 1.05, ry * 1.05, rx * 1.05, cx, cy, cz, 0.1)
     for i = 0, n - 1 do
-      local v = 0.94 - (i + 0.5) / n * 1.8 local a, q, f, s = i * 2.39996 + rot, sqrt(1 - v * v), rnd(0.6, 0.74), rx * rnd(0.56, 0.8)
+      local v = 0.94 - (i + 0.5) / n * 1.8 local a, q, f, s = i * 2.39996 + rot, sqrt(1 - v * v), rnd(0.6, 0.74) + (1 - fine) * 0.35, rx * rnd(0.56, 0.8) * fine
       leaf(if v > 0.3 then 1.13 elseif v < -0.3 then 0.78 else 0.97, s, s * rnd(0.6, 0.8), s, cx + cos(a) * q * rx * f, cy + v * ry * f, cz + sin(a) * q * rx * f, 0.45)
     end
     for i = 1, m do
-      local v = rnd(-0.55, 0.95) local a, q, f, s = i * 2.39996 * 1.7 + rot, sqrt(1 - v * v), rnd(0.88, 1.04), rx * rnd(0.24, 0.4)
+      local v = rnd(-0.55, 0.95) local a, q, f, s = i * 2.39996 * 1.7 + rot, sqrt(1 - v * v), rnd(0.88, 1.04), rx * rnd(0.24, 0.4) * fine
       leaf(if v > 0.2 then 1.22 else 0.92, s, s * rnd(0.5, 0.8), s, cx + cos(a) * q * rx * f, cy + v * ry * f, cz + sin(a) * q * rx * f, 0.7)
     end
   end
@@ -94,11 +94,11 @@ local function full(t)
     trunk(tr * 2.1, 0.84) boughs(4, top + ch * 0.3, cr, 0.16) crown(x + lx, top + ch * 0.42, z + lz, cr, ch, 8, 7)
     local a = rot + 1 local c = CF.new(x + sin(a) * tr * 1.02 + lx * 0.18, y + 1.25, z + cos(a) * tr * 1.02 + lz * 0.18) * CF.Angles(0, a, 0) -- (tapped: the cut in the bark, and the cup under it)
     put(SMOOTH, br * 0.55, bg * 0.5, bb * 0.45, tr * 1.9, 0.05, 0.03, c * CF.Angles(0, 0, 0.5)) put(SMOOTH, 0.96, 0.95, 0.9, 0.014, 0.26, 0.03, c * CF.new(-tr * 0.7, -0.24, 0)) put(WOOD, 0.2, 0.19, 0.19, 0.09, 0.13, 0.13, c * CF.new(-tr * 0.7, -0.42, 0.07) * UP)
-  elseif T == ORCHARD then trunk(tr * 2.2, 0.82) boughs(4, top + ch * 0.25, cr, 0.3) crown(x + lx, top + ch * 0.4, z + lz, cr, ch * 0.95, 11, 9)
+  elseif T == ORCHARD then trunk(tr * 2.2, 0.82) boughs(4, top + ch * 0.25, cr, 0.3) crown(x + lx, top + ch * 0.4, z + lz, cr, ch * 0.95, 17, 15, 0.8)
   elseif T == ROUND then
-    trunk(tr * 2.3, 0.86) boughs(5, top + ch * 0.2, cr, 0.25) crown(x + lx, top + ch * 0.46, z + lz, cr, ch * 0.92, 13, 11)
+    trunk(tr * 2.3, 0.86) boughs(5, top + ch * 0.2, cr, 0.25) crown(x + lx, top + ch * 0.46, z + lz, cr, ch * 0.92, 20, 16, 0.78)
     crown(x + lx + cos(rot) * cr * 0.62, top + ch * 0.18, z + lz + sin(rot) * cr * 0.62, cr * 0.6, ch * 0.55, 6, 4)
-  elseif T == BUSH then crown(x, y + ch * 0.42, z, cr, ch * 0.9, 7, 7)
+  elseif T == BUSH then cr *= 0.8 ch *= 0.86 crown(x, y + ch * 0.42, z, cr, ch * 0.9, 8, 10)
   elseif T == ASHOKA then trunk(tr * 2, 0.9) for i = 0, 11 do local q = cr * (1.5 - i * 0.105) local a = rot + i * 2.4 leaf(0.8 + i * 0.035, q, ch * 0.27, q, x + cos(a) * cr * 0.16, top - 0.2 + i * ch * 0.165, z + sin(a) * cr * 0.16, 0.16) end
   elseif T == TIERS then
     trunk(tr * 2, 0.8) for i = 0, 2 do local q, h = cr * (1 - i * 0.26), top - 0.3 + i * ch * 1.1 beam(br, bg, bb, x + lx, h - ch * 0.8, z + lz, x + lx, h + 0.2, z + lz, tr * (1.3 - i * 0.25)) for j = 0, 6 - i do local a = rot + i * 0.5 + j / (7 - i) * 6.28 local w = q * rnd(0.62, 0.82) leaf(if j % 2 == 0 then 0.96 else 1.1, w, ch * rnd(0.26, 0.36), w, x + lx + cos(a) * q * 0.6, h + rnd(-0.12, 0.12), z + lz + sin(a) * q * 0.6, 0.14) end leaf(0.8, q * 0.9, ch * 0.3, q * 0.9, x + lx, h - 0.05, z + lz, 0.05) end

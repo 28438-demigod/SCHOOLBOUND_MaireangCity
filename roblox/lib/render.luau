@@ -162,7 +162,7 @@ local function sprite(o)
   if a < 0.02 then if rec.on ~= false then rec.on = false rec.gui.Enabled = false end return end
   if not rec.on then rec.on = true rec.gui.Enabled = true end
   if rec.w ~= o._sx or rec.h ~= o._sy then rec.w, rec.h = o._sx, o._sy rec.gui.Size = UDim2.fromScale(o._sx * S, o._sy * S) end
-  if rec.img and (rec.a ~= a or rec.r ~= m.color.r) then rec.a = a rec.r = m.color.r rec.img.ImageTransparency = 1 - a rec.img.ImageColor3 = rgb(m.color) end
+  if rec.img and (rec.a ~= a or rec.r ~= m.color.r) then rec.a = a rec.r = m.color.r rec.img.ImageTransparency = 1 - a local c, own = rgb(m.color), m.map and m.map.tint rec.img.ImageColor3 = if own then Color3.new(c.R * own[1], c.G * own[2], c.B * own[3]) else c end
   if rec.bars and (abs((rec.a or 9) - a) > 0.03 or rec.r ~= m.color.r) then if rec.r ~= m.color.r then local c = rgb(m.color) for _, b in rec.bars do b[1].BackgroundColor3 = c end end rec.a = a rec.r = m.color.r for _, b in rec.bars do b[1].BackgroundTransparency = 1 - a * b[2] end end
   local t = m.rotation or 0 if rec.img and rec.t ~= t then rec.t = t rec.img.Rotation = -math.deg(t) end
   put(rec, o._cf)
@@ -281,7 +281,7 @@ local function rainfall(dt, eye)
 end
 
 -- --------------------------------------------------------- every frame --
-local skyT = 0
+local skyT, stood = 0, nil
 -- (the limbs of those who are drawn less often are worked out less often too, just before they are drawn)
 local Humanoid = M["entities/humanoid"].Humanoid
 local limbs = Humanoid.update
@@ -348,7 +348,8 @@ function View:render(dt)
   skyT -= dt if skyT <= 0 then skyT = 0.25 sky(dt, eye) if #Sign.portraits > 0 then E.portraits(eye) end end
   rainfall(dt, eye)
   flush()
-  Scene.update(eye.X, eye.Z, nil, eye.Y)
+  local far = not stood or (eye.X - stood.X) ^ 2 + (eye.Z - stood.Z) ^ 2 > 900 stood = eye -- (a game loaded, carried to the nurse: everything there is there at once)
+  Scene.update(eye.X, eye.Z, far, eye.Y)
 end
 -- ---------------------------------------------------- pictures of people --
 -- a thing as it stands, once and for all, in parts of its own (a folder)

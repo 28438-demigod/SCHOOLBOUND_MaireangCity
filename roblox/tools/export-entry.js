@@ -81,7 +81,7 @@ function shapes(geometry, g, mi) {
     const x = W[1].clone().sub(W[0]), y = W[0].clone().sub(W[2]), c = mean(0, 4), uv = geometry.attributes.uv;
     if (Math.abs(x.dot(y)) < 1e-3 * x.length() * y.length() + 1e-6) return put('p', c, x, y, x.clone().cross(y), x.length(), y.length(), 0, { uv: uv ? [uv.getX(0), uv.getY(0), uv.getX(3), uv.getY(3)] : null });
   }
-  if (geometry.type === 'CircleGeometry' && !(pr.thetaLength < 6.2)) { const c = W[0], u = W[1].clone().sub(c), w = W[1 + Math.round(pr.segments / 4)].clone().sub(c); return put('d', c, u.clone().cross(w), u, w, 0, u.length() * 2, w.length() * 2); }
+  if (geometry.type === 'CircleGeometry' && pr.segments > 5 && !(pr.thetaLength < 6.2)) { const c = W[0], u = W[1].clone().sub(c), w = W[1 + Math.round(pr.segments / 4)].clone().sub(c); return put('d', c, u.clone().cross(w), u, w, 0, u.length() * 2, w.length() * 2); }
   if (geometry.type === 'TorusGeometry' && !(pr.arc < 6.2)) {
     const R = pr.radialSegments, T = pr.tubularSegments, ring = (i) => { const c = new V(); for (let j = 0; j < R; j++) c.add(W[j * (T + 1) + i]); return c.divideScalar(R); }, m = 12, pts = []; for (let i = 0; i < m; i++) pts.push(ring(Math.round(i / m * T) % T));
     const c = pts.reduce((a, b) => a.add(b), new V()).divideScalar(m), nrm = pts[0].clone().sub(c).cross(pts[3].clone().sub(c)).normalize(), tube = W[0].distanceTo(ring(0));
@@ -94,14 +94,18 @@ function shapes(geometry, g, mi) {
     const T = pr.tubularSegments, R = pr.radialSegments, ring = (i) => { const c = new V(); for (let j = 0; j < R; j++) c.add(W[i * (R + 1) + j]); return c.divideScalar(R); }, step = Math.max(1, Math.round(T / 8)), r = W[0].distanceTo(ring(0));
     for (let i = 0; i < T; i += step) { const a = ring(i), b = ring(Math.min(T, i + step)), up = Math.abs(b.y - a.y) > a.distanceTo(b) * 0.9 ? new V(1, 0, 0) : new V(0, 1, 0); bar(a, b, r * 1.8, r * 1.8, up); } return true;
   }
-  if (geometry.type === 'CircleGeometry') { const c = W[0], u = W[1].clone().sub(c), w = W[1 + Math.round(pr.segments / 4)].clone().sub(c), nn = u.clone().cross(w), q = nn.clone().normalize().cross(u); return put('d', c, nn, u, q, 0, u.length() * 2, u.length() * 2); }
+  if (geometry.type === 'CircleGeometry' && pr.segments > 5) { const c = W[0], u = W[1].clone().sub(c), w = W[1 + Math.round(pr.segments / 4)].clone().sub(c), nn = u.clone().cross(w), q = nn.clone().normalize().cross(u); return put('d', c, nn, u, q, 0, u.length() * 2, u.length() * 2); }
   if (geometry.type === 'RingGeometry') { const T = pr.thetaSegments, m = Math.max(8, Math.round(T * 0.75)), mid = (i) => W[i].clone().add(W[i + T + 1]).multiplyScalar(0.5), up = W[0].clone().sub(W[Math.round(T / 4)]).cross(W[T + 1].clone().sub(W[0])).normalize(), wd = W[0].distanceTo(W[T + 1]); for (let i = 0; i < m; i++) bar(mid(Math.round(i / m * T)), mid(Math.round((i + 1) / m * T)), wd, 0.004, up); return true; }
   if (geometry.type === 'PlaneGeometry') {
     const nx = pr.widthSegments, ny = pr.heightSegments, q = (i, j) => W[j * (nx + 1) + i];
     if (nx < 8 && [q(0, 0), q(nx, 0), q(0, ny), q(nx, ny)].every(Boolean)) { const x = q(nx, 0).clone().sub(q(0, 0)), y = q(0, 0).clone().sub(q(0, ny)), c = q(0, 0).clone().add(q(nx, 0)).add(q(0, ny)).add(q(nx, ny)).multiplyScalar(0.25); y.addScaledVector(x, -x.dot(y) / x.lengthSq()); return put('p', c, x, y, x.clone().cross(y), x.length(), y.length(), 0); }
-    const T = [], k = 5, X = [], Y = []; for (let i = 0; i <= nx; i += k) X.push(i); if (X[X.length - 1] !== nx) X.push(nx); for (let j = 0; j <= ny; j += k) Y.push(j); if (Y[Y.length - 1] !== ny) Y.push(ny);
-    for (let j = 1; j < Y.length; j++) for (let i = 1; i < X.length; i++) { const a = q(X[i - 1], Y[j - 1]), b = q(X[i], Y[j - 1]), c = q(X[i - 1], Y[j]), d = q(X[i], Y[j]); T.push([a, c, b], [b, c, d]); }
-    for (const [a, b, c] of T) if (a && b && c) parts.push(['t', mi, a, b, c, b.clone().sub(a).cross(c.clone().sub(a)).normalize(), [0, 0, 0], 0]); return true;
+    const cut = W.includes(undefined), T = [], k = cut ? 4 : 5, X = [], Y = []; let out = q;
+    if (cut) { // a sheet with its outer part cut away: what is missing lies as low as its lowest point, so its rim comes down to the ground
+      const y = Math.min(...W.filter(Boolean).map((p) => p.y)); let i0 = 0, j0 = 0; while (!(q(i0, j0) && q(i0 + 1, j0) && q(i0, j0 + 1))) if (++i0 >= nx) { i0 = 0; j0++; }
+      const o = q(i0, j0), e = q(i0 + 1, j0), f = q(i0, j0 + 1); out = (i, j) => q(i, j) || new V(o.x + (i - i0) * (e.x - o.x) + (j - j0) * (f.x - o.x), y, o.z + (i - i0) * (e.z - o.z) + (j - j0) * (f.z - o.z));
+    } for (let i = 0; i <= nx; i += k) X.push(i); if (X[X.length - 1] !== nx) X.push(nx); for (let j = 0; j <= ny; j += k) Y.push(j); if (Y[Y.length - 1] !== ny) Y.push(ny);
+    for (let j = 1; j < Y.length; j++) for (let i = 1; i < X.length; i++) { const a = out(X[i - 1], Y[j - 1]), b = out(X[i], Y[j - 1]), c = out(X[i - 1], Y[j]), d = out(X[i], Y[j]); T.push([a, c, b], [b, c, d]); }
+    const low = cut ? Math.min(...T.flat().map((q) => q.y)) + 0.09 : 0; for (const [a, b, c] of T) if (cut ? Math.max(a.y, b.y, c.y) > low : a && b && c) parts.push(['t', mi, a, b, c, b.clone().sub(a).cross(c.clone().sub(a)).normalize(), [0, 0, 0], 0]); return true;
   }
   const n1 = parts.length; tris(P, mi); const k = `${geometry.type} ${[...mats.values()][mi].key.slice(0, 20)} ${JSON.stringify(pr).slice(0, 160)}`; (odd[k] ||= [0, 0])[0]++; odd[k][1] += parts.length - n1; return true;
 }
