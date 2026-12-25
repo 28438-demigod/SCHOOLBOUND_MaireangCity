@@ -131,16 +131,21 @@ function E.noPad() pad = nil end
 E.taps = {} -- the last few of them, for the page that tells what is wrong (lib/report.luau)
 -- To be sure of that the screen also lies in strips, and Roblox itself tells on which of them a finger came down (`strip`: from
 -- `a` to `b` of the width or the height). Each finger leaves less room for a mistake. As long as none is possible nothing is
--- changed; else the difference is made good from then on.
+-- changed; else the difference is made good from then on. (What does not go with the fingers before is only believed when the
+-- next one says the same.)
 local off = { X = { -1e9, 1e9, 0 }, Y = { -1e9, 1e9, 0 } } E.off = off
+local slid = setmetatable({}, { __mode = "k" }) -- fingers that have moved: what they come upon then tells nothing
 function E.strip(o, all, axis, a, b)
-  local t = o.UserInputType if t ~= Enum.UserInputType.Touch and t ~= Enum.UserInputType.MouseButton1 then return end
+  local t = o.UserInputType if t ~= Enum.UserInputType.Touch and t ~= Enum.UserInputType.MouseButton1 or o.UserInputState ~= Enum.UserInputState.Begin or slid[o] then return end
   local q, size, at = off[axis], all.AbsoluteSize[axis], o.Position[axis] - all.AbsolutePosition[axis] if size < 50 then return end
   local lo, hi = a * size - at, b * size - at -- (what has to be added, at least and at most)
-  if lo > q[2] + 1 or hi < q[1] - 1 then q[1], q[2] = lo, hi else q[1], q[2] = math.max(q[1], lo), math.min(q[2], hi) end
-  q[3] = if q[1] > 2 or q[2] < -2 then (q[1] + q[2]) / 2 else 0
+  if lo > q[2] + 1 or hi < q[1] - 1 then
+    local w = q[4] if not w or lo > w[2] + 1 or hi < w[1] - 1 then q[4] = { lo, hi } return end
+    q[1], q[2] = w[1], w[2]
+  end
+  q[1], q[2], q[4] = math.max(q[1], lo), math.min(q[2], hi), nil q[3] = if q[1] > 2 or q[2] < -2 then (q[1] + q[2]) / 2 else 0
 end
-function E.anew() for _, q in off do q[1], q[2], q[3] = -1e9, 1e9, 0 end end -- (the phone was turned)
+function E.anew() for _, q in off do q[1], q[2], q[3], q[4] = -1e9, 1e9, 0, nil end end -- (the phone was turned)
 function E.connect(UIS, all, menu)
   local I, S = Enum.UserInputType, Enum.UserInputState local function at(p) local s, o = W.scale, all.AbsolutePosition return (p.X - o.X + off.X[3]) / s, (p.Y - o.Y + off.Y[3]) / s end
   local ids, n = {}, 1
@@ -160,7 +165,7 @@ function E.connect(UIS, all, menu)
   end)
   UIS.InputChanged:Connect(function(o)
     local t = o.UserInputType
-    if t == I.Touch then if ids[o] then local x, y = at(o.Position) E.move(ids[o], x, y, "touch") end
+    if t == I.Touch then slid[o] = true if ids[o] then local x, y = at(o.Position) E.move(ids[o], x, y, "touch") end
     elseif t == I.MouseMovement then
       if doc.pointerLockElement then E.look(o.Delta.X / W.scale, o.Delta.Y / W.scale)
       else local x, y = at(o.Position) E.mx = x E.my = y if down.m0 then E.move("m0", x, y, "mouse") else E.move("m", x, y, "mouse") end end

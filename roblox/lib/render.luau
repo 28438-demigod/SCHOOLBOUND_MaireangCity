@@ -18,9 +18,10 @@ local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = n
 
 -- ------------------------------------------------- how much is shown --
 -- Four levels: 0 everything, 3 for the slowest phones. From how many metres people, dogs and vehicles are drawn only every
--- second, fourth and eighth picture (the last number: behind one's back), and from where on not at all.
-local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 26, 52, 110, 8, 1e4 }, { 16, 32, 62, 12, 135 }, { 10, 20, 42, 16, 95 } }
+-- second, fourth and eighth picture (then: how seldom behind one's back), and from where on not at all (vehicles: 1.7 times that).
+local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 15, 32, 70, 12, 170 }, { 11, 24, 50, 16, 115 }, { 8, 16, 34, 24, 80 } }
 local near2, mid2, far2, back, gone2 = 0, 0, 0, 8, 1e9
+local frame, ex, ez = 0, 0, 0 -- (which picture this is, and from where it is seen)
 local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], l[5] ^ 2 end range(0)
 
 -- ------------------------------------------------------------- pieces --
@@ -157,14 +158,15 @@ local function many(o) -- the same thing in many places
   local rec, g = o._rec, o.geometry local m = material(o)
   if not rec then rec = { geo = g, parts = {}, sets = {}, at = {} } o._rec = rec end
   for i in o.changed do
-    local q = o.at[i] local set = rec.sets[i]
+    local q = o.at[i] local set = rec.sets[i] local p = q.cf.Position
+    if set and q.sx >= 0.01 and (frame + i) % 8 ~= 0 and (p.X - ex) ^ 2 + (p.Z - ez) ^ 2 > near2 then continue end -- (far off, a fan on a ceiling: now and then will do)
+    o.changed[i] = nil
     if q.sx < 0.01 then if set then for _, p in set.parts do move(p, NONE) end rec.at[i] = nil end
     else
       if not set then set = { parts = {}, loc = {} } rec.sets[i] = set for j, pr in g.prims do local p, at = make(pr, m, q.sx, q.sy, q.sz, E.home) paint(p, m, pr) set.parts[j], set.loc[j] = p, at table.insert(rec.parts, p) end end
       if rec.at[i] ~= q.cf then rec.at[i] = q.cf set.cf = nil put(set, q.cf) end
     end
   end
-  table.clear(o.changed)
 end
 
 local draw
@@ -250,7 +252,7 @@ local function rainfall(dt, eye)
 end
 
 -- --------------------------------------------------------- every frame --
-local frame, skyT = 0, 0
+local skyT = 0
 -- (the limbs of those who are drawn less often are worked out less often too, just before they are drawn)
 local Humanoid = M["entities/humanoid"].Humanoid
 local limbs = Humanoid.update
@@ -289,19 +291,19 @@ end
 function View:render(dt)
   frame += 1 n = 0 if self.auto then adapt(self) end
   local cam, scene = self.camera, self.scene
-  cam:view() local c = cam._cf local eye, look = c.Position, c.LookVector
+  cam:view() local c = cam._cf local eye, look = c.Position, c.LookVector ex, ez = eye.X, eye.Z
   local o = cam.offset
   if o and o[1] ~= 0 then local w, h = W.P.size() local half = math.tan(math.rad(cam.fov) / 2) * w / h c *= CF.Angles(0, -math.atan(o[1] * 2 * half), 0) end
   local C = X.camera C.CFrame = c + c.Position * LONG C.FieldOfView = clamp(cam.fov, 5, 118) C.Focus = CF.new(eye * S)
   for _, t in scene.children do
     if t == cam then for _, q in t.children do draw(q) end
     elseif t.visible then
-      -- who is far off or behind one's back moves less often
+      -- who is far off or behind one's back moves less often (a car is quicker than a person: it counts as half as far)
       local p = t.position local dx, dz = p.x - eye.X, p.z - eye.Z local d = dx * dx + dz * dz
-      local every, live = 1, t.isSkinned or #t.children > 0
-      if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif d > far2 then every = 8 elseif d > mid2 then every = 4 elseif d > near2 then every = 2 end end
+      local every, live, q = 1, t.isSkinned or #t.children > 0, if t.isSkinned then d else d / 4
+      if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 * 2.5 then every = 16 elseif q > far2 then every = 8 elseif q > mid2 then every = 4 elseif q > near2 then every = 2 end end
       t._every = every
-      if live and d > gone2 then if t._on or t._under then hide(t) t._under = nil end
+      if live and d > (if t.isSkinned then gone2 else gone2 * 3) then if t._on or t._under then hide(t) t._under = nil end
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
     elseif t._on or t._under then hide(t) t._under = nil end
   end
