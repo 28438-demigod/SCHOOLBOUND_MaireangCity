@@ -14,15 +14,15 @@ local random = R.random
   local M_
   local KHAKI = R.ord({ shirt = "#b9a57a", pants = "#a8956a", shirtStyle = "long", emb = "#7a6a45" }, "shirt|pants|shirtStyle|emb")
   local ARMY = R.ord({ shirt = "#5d6845", pants = "#56613f", shirtStyle = "long", shoes = "#15130f", belt = "#2a2d1e", camo = { "#3d4a2c", "#7b7a52", "#4a3f2a", "#6f7d55" }, beret = "#3a1f24" }, "shirt|pants|shirtStyle|shoes|belt|camo|beret")
-  local SPORT = R.ord({ shirtStyle = "polo", pants = "#8b9096", slim = 0.84, shoes = "#f4f4f4", belt = nil, whistle = true, emb = "#ffffff" }, "shirtStyle|pants|slim|shoes|belt|whistle|emb")
+  local SPORT = R.ord(R.nul({ shirtStyle = "polo", pants = "#8b9096", slim = 0.84, shoes = "#f4f4f4", belt = nil, whistle = true, emb = "#ffffff" }, "belt"), "shirtStyle|pants|slim|shoes|belt|whistle|emb")
   local PURPLE = R.ord({ shirt = "#7d4fb0", shirtStyle = "polo", pants = "#17171b", emb = "#e8dcf5" }, "shirt|shirtStyle|pants|emb")
   local function dress(_, color, o)
     if o == nil then
       o = {}
     end
-    return R.merge({ shirt = color, skirt = color, shirtStyle = "short", belt = nil }, o)
+    return R.merge(R.nul({ shirt = color, skirt = color, shirtStyle = "short", belt = nil }, "belt"), o)
   end
-  local function thai(_, blouse, cloth, sash) return { shirt = blouse, shirtStyle = "long", skirt = cloth, long = true, hem = "#e0b84a", sash = sash, belt = nil, hairStyle = "bun" } end
+  local function thai(_, blouse, cloth, sash) return R.nul({ shirt = blouse, shirtStyle = "long", skirt = cloth, long = true, hem = "#e0b84a", sash = sash, belt = nil, hairStyle = "bun" }, "belt") end
   local function F(_, o)
     return R.merge({ female = true, adult = true, height = 1.58, skin = SKIN.light, hairStyle = "long", hair = "#1a1410", emb = "#333333", socks = SKIN.light }, o)
   end
@@ -118,7 +118,7 @@ local random = R.random
     name = "ครูทวีพร",
     title = "ครู",
     slides = true,
-    look = M_(nil, R.merge({
+    look = M_(nil, R.merge(R.nul({
     shirt = "#1f8fd6",
     shirtStyle = "tee",
     emb = "#1f8fd6",
@@ -130,7 +130,7 @@ local random = R.random
     longSleeve = true,
     hood = "#1f8fd6",
     height = 1.68
-  }, STOUT)),
+  }, "belt"), STOUT)),
     say = { "ทางลาดตรงนี้ลื่นจังหู!", "โอ๊ย... ไม่เจ็บ ๆ ชุดมันนุ่ม", "วันนี้ใส่ชุดแมวสีฟ้ามา เด็ก ๆ ชอบกันใหญ่", "ขออีกรอบ!" }
   }, {
     id = "ef",
@@ -141,7 +141,7 @@ local random = R.random
     room = "staff4",
     seat = 1,
     breaks = true,
-    look = M_(nil, R.merge(ARMY, { beret = nil, cap = "#4a5538", height = 1.75 })),
+    look = M_(nil, R.merge(ARMY, R.nul({ beret = nil, cap = "#4a5538", height = 1.75 }, "beret"))),
     say = { "พร้อมลุยเสมอครับ", "ซ้อมบ่อย ๆ เดี๋ยวก็เก่ง", "ดื่มน้ำเยอะ ๆ นะ แดดแรง" }
   }, {
     id = "tb",
@@ -420,7 +420,7 @@ local random = R.random
     name = "น้ากบรถตู้",
     title = "คนขับรถตู้",
     post = { -25.3, 13.6, math.pi },
-    look = M_(nil, { shirt = "#c8202a", shirtStyle = "tee", emb = "#c8202a", emblem = "bull", pants = "#131316", slim = 0.8, belt = nil, shoes = "#e8e8e8", skin = SKIN.brown }),
+    look = M_(nil, R.nul({ shirt = "#c8202a", shirtStyle = "tee", emb = "#c8202a", emblem = "bull", pants = "#131316", slim = 0.8, belt = nil, shoes = "#e8e8e8", skin = SKIN.brown }, "belt")),
     say = { "ขึ้นรถตู้กับน้าม้าย?", "มอไซคันแดงนั่น น้าแต่งเองกับมือ", "คาดเข็มขัดก่อนนะหู" }
   } }
   E.CAST = CAST
@@ -479,11 +479,11 @@ local random = R.random
     nakob = { 47, 0.15 }
   }, "dir|dep|somkid|d0|t0|t2|t9|nurse|thawi|ef|tb|t3|d1|thong|t5|t6|ray|pin|phat|kob|sai|t4|t7|don|jaeng|t1|t8|orawan|ti|boem|big|janitor|janitor2|nakob")
   for _, o in CAST do
-    if T(FIGURE[o.id + 1]) then
-      R.O_assign(o.look, { fringe = FIGURE[o.id + 1][1] }, FIGURE[o.id + 1][2])
+    if T(FIGURE[ix(o.id)]) then
+      R.O_assign(o.look, { fringe = FIGURE[ix(o.id)][1] }, FIGURE[ix(o.id)][2])
     end
-    if T(AGE[o.id + 1]) then
-      local _t1 = AGE[o.id + 1]
+    if T(AGE[ix(o.id)]) then
+      local _t1 = AGE[ix(o.id)]
       o.look.age = _t1[1]
       local _t2 = _t1[2]
       if _t2 == nil then
@@ -560,7 +560,7 @@ local random = R.random
   E.GATE = GATE
   local VENDORS = { {
     name = "ป้าจอย",
-    look = F(nil, {
+    look = F(nil, R.nul({
     height = 1.6,
     build = 1.42,
     belly = 1.45,
@@ -578,11 +578,11 @@ local random = R.random
     shoes = "#4a3a34",
     age = 50,
     grey = 0.15
-  }),
+  }, "belt")),
     say = { "เส้นเล็กหรือเส้นใหญ่ดีลูก?", "น้ำซุปนี่ป้าเคี่ยวตั้งแต่ตีห้า", "ชิมก่อนปรุงนะลูก พริกป้าเผ็ดจริง", "ผักเพิ่มได้ ไม่คิดตังค์" }
   }, {
     name = "พี่เต้ย",
-    look = M_(nil, {
+    look = M_(nil, R.nul({
     height = 1.75,
     build = 0.84,
     skin = SKIN.tan,
@@ -595,7 +595,7 @@ local random = R.random
     apron = "#2f3a4c",
     shoes = "#26282c",
     age = 29
-  }),
+  }, "belt")),
     say = { "ต้มหรือทอดดีน้อง? ผสมก็มี", "น้ำจิ้มสูตรพี่เอง ขิงถึง พริกถึง", "เอาหนังไม่เอาหนัง บอกได้เลย", "น้ำซุปเติมได้ ไม่ต้องเกรงใจ" }
   }, {
     name = "ลุงเล็ก",
@@ -618,7 +618,7 @@ local random = R.random
     say = { "ชาเย็นหรือชาร้อนดีหลาน?", "ลุงชงแบบโบราณ ใช้ถุงผ้า หอมกว่า", "หวานน้อยบอกลุงก่อนนะ", "แก้วนี้แก่ชานิด กินแล้วไม่ง่วงในคาบ" }
   }, {
     name = "พี่น้อย",
-    look = M_(nil, {
+    look = M_(nil, R.nul({
     hair = "#d8a23a",
     hairStyle = "side",
     height = 1.78,
@@ -632,12 +632,12 @@ local random = R.random
     belt = nil,
     apron = "#fdf6ea",
     shoes = "#f4f4f4"
-  }),
+  }, "belt")),
     say = { "มาจ้ะน้อง วันนี้เอาแกงอะไรดีจ๊ะ?", "ข้าวสวยร้อน ๆ เพิ่มข้าวฟรีจ้า", "กางเกงลายเสือตัวนี้ตัวโปรดพี่เลยนะ", "ไข่เจียวกรอบ ๆ พี่ทอดใหม่ให้เลย", "กินให้อิ่มนะจ๊ะ บ่ายจะได้ไม่หลับในห้อง" }
   } }
   E.VENDORS = VENDORS
   local function RUN(_, o)
-    return M_(nil, R.merge({ adult = false, shirt = "#1f5fbf", shirtStyle = "tee", emb = "#ffd21f", pants = "#15182a", pantsStyle = "shorts", belt = nil, shoes = "#f0f0f0", slim = 0.92 }, o))
+    return M_(nil, R.merge(R.nul({ adult = false, shirt = "#1f5fbf", shirtStyle = "tee", emb = "#ffd21f", pants = "#15182a", pantsStyle = "shorts", belt = nil, shoes = "#f0f0f0", slim = 0.92 }, "belt"), o))
   end
   local ATHLETES = R.map(({ {
     id = "eggoat",
@@ -737,9 +737,11 @@ local random = R.random
   } }
   E.ROAMERS = ROAMERS
   local function HOODY(_, c) return { shirt = c, shirtStyle = "long", hoodie = c, crest = false, emb = c, collar = "#f4f5f2" } end
-  local function JACKET(_, c) return { shirt = c, shirtStyle = "long", jacket = c, collar = nil, crest = false, scarf = nil, beret = nil, tie = nil, emb = c, belt = nil } end
+  local function JACKET(_, c)
+    return R.nul({ shirt = c, shirtStyle = "long", jacket = c, collar = nil, crest = false, scarf = nil, beret = nil, tie = nil, emb = c, belt = nil }, "collar|scarf|beret|tie|belt")
+  end
   local function OPEN(_, c) return { shirt = c, shirtStyle = "long", open = c, crest = false, emb = c, collar = "#f4f5f2" } end
-  local VARSITY = R.ord({ shirt = "#c22a34", shirtStyle = "long", varsity = "#f4f5f2", sleeves = "#f4f5f2", collar = nil, crest = false, scarf = nil, beret = nil, tie = nil, emb = "#f4f5f2" }, "shirt|shirtStyle|varsity|sleeves|collar|crest|scarf|beret|tie|emb")
+  local VARSITY = R.ord(R.nul({ shirt = "#c22a34", shirtStyle = "long", varsity = "#f4f5f2", sleeves = "#f4f5f2", collar = nil, crest = false, scarf = nil, beret = nil, tie = nil, emb = "#f4f5f2" }, "collar|scarf|beret|tie"), "shirt|shirtStyle|varsity|sleeves|collar|crest|scarf|beret|tie|emb")
   local NAVY = "#2450a8"
   local RED = "#c22a34"
   local YELLOW = "#e8b92a"
@@ -1444,7 +1446,7 @@ local random = R.random
     walk = 0.95,
     meek = true,
     route = { "roadMW", "gateOut", "gateIn", "drive32", "drive0", "court", "pz30,-16", "pz2,-28", "flag", "pz-26,6", "pz2,6", "pz30,6", "drive32", "gateIn", "gateOut", "roadE", "gateOut", "roadMW", "roadW" },
-    look = M_(nil, {
+    look = M_(nil, R.nul({
     height = 1.62,
     build = 0.83,
     skin = SKIN.brown,
@@ -1461,7 +1463,7 @@ local random = R.random
     shoes = "#3a2c22",
     socks = SKIN.brown,
     arm = "boom"
-  }),
+  }, "belt")),
     say = { "หา? ว่าไหรนะ เพลงมันดัง!", "เพลงนี้มันส์นะน้อง", "ลำโพงตัวนี้ชาร์จทีเดียวอยู่ได้ทั้งวัน", "เดินฟังเพลงไปเรื่อยแหละ" },
     angry = { "โอ๊ย! อย่าทำพี่เลย!", "พี่ไม่สู้ใครหรอกน้อง!", "ระวังลำโพงพี่!" }
   }, {
@@ -1521,9 +1523,9 @@ local random = R.random
       arm = "baton"
     }, o))
   end
-  local function GI(_, o) return M_(nil, R.merge(ARMY, { beret = nil, helmet = "#4b5437", vest = "#454d33", hairStyle = "crew", build = 1.1, arm = "rifle" }, o)) end
+  local function GI(_, o) return M_(nil, R.merge(ARMY, R.nul({ beret = nil, helmet = "#4b5437", vest = "#454d33", hairStyle = "crew", build = 1.1, arm = "rifle" }, "beret"), o)) end
   local function RAID(_, o)
-    return M_(nil, R.merge({
+    return M_(nil, R.merge(R.nul({
       shirt = "#1b1d22",
       shirtStyle = "long",
       pants = "#1b1d22",
@@ -1537,7 +1539,7 @@ local random = R.random
       hairStyle = "crew",
       build = 1.12,
       arm = "smg"
-    }, o))
+    }, "glove"), o))
   end
   local TONES = { SKIN.tan, SKIN.brown, SKIN.light, SKIN.brown, SKIN.tan, SKIN.dark, SKIN.tan, SKIN.brown }
   local TALL = { 1.74, 1.7, 1.77, 1.72, 1.79, 1.71, 1.75, 1.69 }

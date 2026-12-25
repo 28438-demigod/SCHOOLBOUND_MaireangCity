@@ -53,7 +53,7 @@ local random = R.random
     if T(id) then
       self.who:add(id)
     end
-    return { fresh = fresh, level = if o.stars ~= 0 then self:level() else o.stars }
+    return { fresh = fresh, level = if (o.stars or 0) ~= 0 then self:level() else o.stars }
   end
   Conduct.level = function(self)
     local k = self:staffOut().out
@@ -62,7 +62,7 @@ local random = R.random
   Conduct.setStars = function(self, k)
     local before = self.stars
     self.stars = clamp(nil, k, 0, 5)
-    if self.stars <= before then
+    if (self.stars or nan) <= (before or nan) then
       return
     end
     self.unseen = 0
@@ -94,7 +94,7 @@ local random = R.random
     if (self.busy or 0) ~= 0 or (T(G.bout) and G.bout:has(n)) then
       return
     end
-    if self.stars > 0 and self.stars < SCHOOL_MAX then
+    if (self.stars or nan) > 0 and (self.stars or nan) < SCHOOL_MAX then
       self:setStars(math.max(self.stars, self:level()))
     end
     self:escalate()
@@ -103,7 +103,7 @@ local random = R.random
     local all = R.filter(G.npcs.list, function(_, n) return isStaff(nil, n) or n.type == "guard" end)
     local out = #R.filter(all, function(_, n) return if (n.out or 0) ~= 0 then n.outDay == G.clock.day else n.out end)
     local need = math.ceil(#all * POLICE_AT)
-    return { out = out, need = need, all = #all, next = R.find(({ { OUT[3], 2 }, { OUT[4], 3 }, { need, 4 } }), function(_, q) return out < (q[1] or nan) end) or nil }
+    return { out = out, need = need, all = #all, next = R.find(({ { OUT[3], 2 }, { OUT[4], 3 }, { need, 4 } }), function(_, q) return (out or nan) < (q[1] or nan) end) or nil }
   end
   Conduct.escalate = function(self)
     local day = G.clock.day
@@ -143,7 +143,7 @@ local random = R.random
       return false
     end
     local now = G.time
-    if self.cool[type_] ~= 0 and now - self.cool[type_] < 2.5 then
+    if (self.cool[type_] or 0) ~= 0 and now - self.cool[type_] < 2.5 then
       return false
     end
     local w = if T(opts.seen) then { opts.seen } else G.npcs:witnesses(pos.x, pos.y, pos.z)
@@ -159,23 +159,23 @@ local random = R.random
     local _t2 = self:count(type_, if T(opts.victim) then opts.victim else opts.seen)
     local fresh = _t2.fresh
     local level = _t2.level
-    if o.stars ~= 0 then
+    if (o.stars or 0) ~= 0 then
       self.unseen = 0
     end
-    if not fresh and self.cool[type_] ~= 0 and now - self.cool[type_] < 15 then
+    if not fresh and (self.cool[type_] or 0) ~= 0 and now - self.cool[type_] < 15 then
       return true
     end
     self.cool[type_] = now
-    if self.stars < SCHOOL_MAX then
+    if (self.stars or nan) < SCHOOL_MAX then
       self:setStars(math.max(self.stars, math.min(level, SCHOOL_MAX)))
     end
     self:escalate()
-    if not (level and level ~= 0) and o.stars ~= 0 then
+    if not (level and level ~= 0) and (o.stars or 0) ~= 0 then
       return true
     end
     G.state.conduct = math.max(0, G.state.conduct - o.points)
     local t = w[1]
-    if o.stars ~= 0 then
+    if (o.stars or 0) ~= 0 then
       t:sayRandom("chase")
     elseif o == OFFENCES.borrow then
       t:say("รถใครน่ะ? ใช้เสร็จแล้วเอามาคืนที่เดิมด้วยนะ")
@@ -185,7 +185,7 @@ local random = R.random
     return true
   end
   Conduct.checkPoints = function(self)
-    if G.state.conduct <= 0 then
+    if (G.state.conduct or nan) <= 0 then
       G.state.conduct = 50
       G.hud:banner("เชิญผู้ปกครอง!", "คะแนนความประพฤติหมด — ทำความดีชดเชยนะ", { fail = true, time = 4 })
     end
@@ -194,8 +194,8 @@ local random = R.random
     if msg == nil then
       msg = true
     end
-    if self.stars ~= 0 and msg then
-      G.hud:notify(if self.stars > 3 then "รอดตัวไป! พวกนั้นถอยกลับแล้ว" else "รอดตัวไป! ครูเลิกตามแล้ว", "money")
+    if (self.stars or 0) ~= 0 and msg then
+      G.hud:notify(if (self.stars or nan) > 3 then "รอดตัวไป! พวกนั้นถอยกลับแล้ว" else "รอดตัวไป! ครูเลิกตามแล้ว", "money")
     end
     self.stars = 0
     self.unseen = 0
@@ -207,16 +207,16 @@ local random = R.random
       return
     end
     self.checkT -= dt
-    local pos = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
-    if self.stars > 0 then
-      local seen = R.some(G.npcs.pursuers, function(_, n) return n.canSee end) or (self.stars > 4 and G.force.sees) or ((self.checkT or nan) <= 0 and #G.npcs:witnesses(pos.x, pos.y, pos.z, 18) > 0)
+    local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
+    if (self.stars or nan) > 0 then
+      local seen = R.some(G.npcs.pursuers, function(_, n) return n.canSee end) or ((self.stars or nan) > 4 and G.force.sees) or ((self.checkT or nan) <= 0 and #G.npcs:witnesses(pos.x, pos.y, pos.z, 18) > 0)
       if seen then
         self.unseen = 0
       else
         self.unseen += dt
       end
       self.seen = seen
-      if self.stars > SCHOOL_MAX and not self.arrived then
+      if (self.stars or nan) > SCHOOL_MAX and not self.arrived then
         self.unseen = 0
         self.arrived = R.some(G.npcs.pursuers, function(_, n) return if (n.def.star or 0) ~= 0 then n.canSee else n.def.star end) or G.time - self.sentAt > 45
       end
@@ -241,9 +241,9 @@ local random = R.random
     end
     self.wasInside = inside
     local ph = clock:phase()
-    if (ph.period or 0) ~= 0 and not clock:get_weekend() and min > ph.start + 6 and not (self.stars ~= 0) and not excused(nil, "skip") and not self:inClassPlace(pos) then
-      local key = clock.day + ph.id
-      if self.skipWarned ~= key or ((self.skipGrace or 0) ~= 0 and G.time > (self.skipGrace or nan)) then
+    if (ph.period or 0) ~= 0 and not clock:get_weekend() and (min or nan) > add(ph.start, 6) and not ((self.stars or 0) ~= 0) and not excused(nil, "skip") and not self:inClassPlace(pos) then
+      local key = add(clock.day, ph.id)
+      if self.skipWarned ~= key or ((self.skipGrace or 0) ~= 0 and (G.time or nan) > (self.skipGrace or nan)) then
         local w = G.npcs:witnesses(pos.x, pos.y, pos.z, 22)
         if #w ~= 0 and self.skipWarned ~= key then
           self.skipWarned = key
@@ -258,7 +258,7 @@ local random = R.random
         end
       end
     end
-    if not clock:get_weekend() and min >= 480 and min < 500 and self.lineChecked ~= clock.day then
+    if not clock:get_weekend() and (min or nan) >= 480 and (min or nan) < 500 and self.lineChecked ~= clock.day then
       self.lineChecked = clock.day
       local lx, lz = G.world.spots.playerLine[1], G.world.spots.playerLine[2]
       if hypot(pos.x - lx, pos.z - lz) > 8 and not (G.missions and G.missions:excused("late")) then
@@ -301,7 +301,7 @@ local random = R.random
   end
   Conduct.arrester = function(self)
     local p = G.player
-    return if self.stars > 0 then R.find(G.npcs.pursuers, function(_, n) return n.canSee and n.state == "chase" and n.pos:distanceTo(p.pos) < 9 end) or nil else nil
+    return if (self.stars or nan) > 0 then R.find(G.npcs.pursuers, function(_, n) return n.canSee and n.state == "chase" and n.pos:distanceTo(p.pos) < 9 end) or nil else nil
   end
   Conduct.caught = function(self, by)
     if (self.busy or 0) ~= 0 or self.stars == 0 then
@@ -310,7 +310,7 @@ local random = R.random
     self.busy = true
     local p = G.player
     p.control = false
-    if (p.vehicle or 0) ~= 0 then
+    if T(p.vehicle) then
       G.vehicles:exit(p, true)
     end
     if T(p.seat) then
@@ -359,7 +359,7 @@ local random = R.random
     self.busy = true
     local p = G.player
     p.control = false
-    if (p.vehicle or 0) ~= 0 then
+    if T(p.vehicle) then
       G.vehicles:exit(p, true)
     end
     if T(p.seat) then
@@ -392,6 +392,7 @@ local random = R.random
       G.hud:subtitle("ครูบุ๋ม", "ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย", 4.5)
     end, 3200)
   end
+  R.getters(Conduct, { "points" })
   E.Conduct = Conduct
   inRoom = function(self, r, pos)
     local b = r.bounds

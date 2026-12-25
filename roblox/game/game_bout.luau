@@ -44,7 +44,7 @@ local random = R.random
     if G.missions.active then
       return "เธอมีธุระอยู่ไม่ใช่หรือ ทำให้เสร็จก่อนค่อยมา"
     end
-    if m > 970 or m < 430 or G.clock:get_weekend() then
+    if (m or nan) > 970 or (m or nan) < 430 or G.clock:get_weekend() then
       return "ห้องชกมวยปิดแล้วนิ ไว้วันหลังนะ"
     end
     if G.time - (n.noAt or -999) < 75 then
@@ -104,7 +104,7 @@ local random = R.random
     p.gloves = RED
     p:setLook(p.look)
     self:take(n, bx, by, bz, h + math.pi, "box")
-    n.model:wear(R.merge(n.def.look, { cap = nil, strap = nil, packStraps = nil, glove = BLUE }))
+    n.model:wear(R.merge(n.def.look, R.nul({ cap = nil, strap = nil, packStraps = nil, glove = BLUE }, "cap|strap|packStraps")))
     n.model.arm = nil
     n.model.bare = true
     if T(d1) and not ((d1.out or 0) ~= 0) and not R.includes(({ "chase", "fall" }), d1.state) and d1 ~= G.npcs.follower then
@@ -135,7 +135,7 @@ local random = R.random
     n.after = nil
     n.speech = nil
     local q = R.indexOf(G.npcs.queue, n)
-    if q >= 0 then
+    if (q or nan) >= 0 then
       R.splice(G.npcs.queue, q, 1)
     end
     for _, k in { "fall", "guard", "wave", "point" } do
@@ -166,8 +166,8 @@ local random = R.random
       return R.includes(PUPILS, n.type) and n.present and not ((n.out or 0) ~= 0) and not n.scripted and n ~= self.n and not R.includes(({ "fall", "brawl", "flee", "chase" }), n.state) and boxes(nil, n)
     end)
     R.sort(free, function(_, a, b)
-      local _t4 = inside(nil, b) - inside(nil, a)
-      return if _t4 ~= 0 then _t4 else a.pos:distanceToSquared(r) - b.pos:distanceToSquared(r)
+      local _t4 = R.num(inside(nil, b)) - R.num(inside(nil, a))
+      return if (_t4 or 0) ~= 0 then _t4 else a.pos:distanceToSquared(r) - b.pos:distanceToSquared(r)
     end)
     local function face(_, x, z) return math.atan2(r.x - x, r.z - z) end
     local places = R.dyn(room.seats, "map", function(_, s) return { x = s.x, y = s.y, z = s.z, h = s.h, seat = s } end)
@@ -222,8 +222,8 @@ local random = R.random
           n.guardUp = n.stunT + 0.6
         end
       end
-      n.pos.x += fx * 0.14
-      n.pos.z += fz * 0.14
+      n.pos.x += (fx or nan) * 0.14
+      n.pos.z += (fz or nan) * 0.14
       if random() < 0.35 then
         self:shout()
       end
@@ -266,7 +266,7 @@ local random = R.random
     local dx = p.pos.x - n.pos.x
     local dz = p.pos.z - n.pos.z
     local _t7 = hypot(dx, dz)
-    local d = if _t7 ~= 0 then _t7 else 1
+    local d = if (_t7 or 0) ~= 0 then _t7 else 1
     local ux = dx / d
     local uz = dz / d
     m:set("guard", self.phase == "fight" or self.phase == "count")
@@ -278,15 +278,15 @@ local random = R.random
       return 0
     end
     n.heading = dampAngle(nil, n.heading, math.atan2(dx, dz), 12, dt)
-    n.guardUp = math.max(0, (if (n.guardUp or 0) ~= 0 then n.guardUp else 0) - dt)
-    n.firm = (if (n.firm or 0) ~= 0 then n.firm else 0) - dt
+    n.guardUp = math.max(0, (if (n.guardUp or 0) ~= 0 then n.guardUp else 0) - R.num(dt))
+    n.firm = (if (n.firm or 0) ~= 0 then n.firm else 0) - R.num(dt)
     if (n.stunT or nan) > 0 then
       n.stunT -= dt
       self:keep(n.pos)
       return 0
     end
     n.atkCd -= dt
-    n.moveT = (if (n.moveT or 0) ~= 0 then n.moveT else 0) - dt
+    n.moveT = (if (n.moveT or 0) ~= 0 then n.moveT else 0) - R.num(dt)
     if (n.moveT or nan) <= 0 then
       n.moveT = 0.7 + random() * 0.9
       n.sideStep = pick(nil, { -1, 0, 1 })
@@ -299,8 +299,8 @@ local random = R.random
     local pace = if (n.def.pace or 0) ~= 0 then n.def.pace else 1
     local go = clamp(nil, (d - want) * 3, -1.5, 2.4) * pace
     local sd = (if (n.sideStep or 0) ~= 0 then n.sideStep else 0) * 0.8 * pace
-    n.pos.x += (ux * go - uz * sd) * dt
-    n.pos.z += (uz * go + ux * sd) * dt
+    n.pos.x += (ux * go - uz * sd) * R.num(dt)
+    n.pos.z += (uz * go + ux * sd) * R.num(dt)
     self:keep(n.pos)
     if (n.atkCd or nan) <= 0 and d < 1.3 and not ((n.hitPending or nan) > 0) then
       local kick = random() < 0.18
@@ -484,14 +484,14 @@ local random = R.random
         self.cheerT = 1.6 + random() * 1.8
         self:shout()
       end
-      if self.t <= 0 then
+      if (self.t or nan) <= 0 then
         self:finish((self.foe or nan) <= (self.hp or nan))
       end
     elseif self.phase == "end" then
       self.endT -= dt
       if self.ten ~= nil then
         local k = math.floor(self.ten)
-        self.ten += dt * 1.15
+        self.ten += (dt or nan) * 1.15
         if math.floor(self.ten) ~= k and k < 3 then
           G.audio:countdown(false)
           G.hud:banner(S(k + 1), "", { time = 0.7 })

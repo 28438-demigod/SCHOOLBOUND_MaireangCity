@@ -32,7 +32,7 @@ local random = R.random
       e:preventDefault()
       local tt = e.changedTouches[1]
       local m = G.hud.radarWrap:getBoundingClientRect()
-      if m.width ~= 0 and (tt.clientX or nan) < m.right + 6 and (tt.clientY or nan) < add(m.bottom, 6) and not G.cutCam then
+      if (m.width or 0) ~= 0 and (tt.clientX or nan) < m.right + 6 and (tt.clientY or nan) < add(m.bottom, 6) and not G.cutCam then
         self.mapId = tt.identifier
         return
       end
@@ -241,8 +241,8 @@ local random = R.random
     if not p then
       return
     end
-    if not not ((p.vehicle or 0) ~= 0) ~= self.driving then
-      self:setDriving(not not ((p.vehicle or 0) ~= 0))
+    if not not T(p.vehicle) ~= self.driving then
+      self:setDriving(not not T(p.vehicle))
     end
     local cur = if self.driving then nil else G.interact.current
     local ib = self.btns.interact
@@ -260,14 +260,14 @@ local random = R.random
       self.btns.recenter.classList:toggle("hidden", not p:get_lookedAway())
       return
     end
-    self.btns.vehicle.classList:toggle("hidden", not (G.vehicles and (G.vehicles:nearest(p.pos.x, p.pos.z, 2.8) or 0) ~= 0))
+    self.btns.vehicle.classList:toggle("hidden", not (G.vehicles and T(G.vehicles:nearest(p.pos.x, p.pos.z, 2.8))))
     self.btns.jump.innerHTML = if T(p.seat) then "ลุก" else "กระโดด"
     local _t3 = ({ shoot = "🏀<br>ชู้ต", kick = "⚽<br>เตะ", bump = "🏐<br>ตี", spike = "🏐<br>ตบ" })[ix(if T(G.sports) then G.sports:canUse(p) else G.sports)]
     local _t4 = if T(_t3) then _t3 else ({ stick = "🏏<br>ฟาด", sling = "🎯<br>ยิง", popgun = "🎋<br>ยิง" })[ix(G.arms:inHand())]
     local act = if T(_t4) then _t4 else "👊<br>ต่อย"
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
-    local wl = S(WEAPONS[ix(arm)].icon) .. "<br>" .. (if (load and load ~= "") then "<b" .. (if R.index(G.state, load) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(G.state, load)) .. "</b>" else "อาวุธ")
+    local wl = S(WEAPONS[ix(arm)].icon) .. "<br>" .. (if (load and load ~= "") then "<b" .. (if (R.index(G.state, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(G.state, load)) .. "</b>" else "อาวุธ")
     self.btns.weapon.classList:toggle("hidden", G.bout.on or not not T(p.seat))
     if self.btns.weapon._l ~= wl then
       self.btns.weapon.innerHTML = wl

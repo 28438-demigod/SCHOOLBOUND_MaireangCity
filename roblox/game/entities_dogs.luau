@@ -36,7 +36,7 @@ local random = R.random
     g = g:toNonIndexed()
     g:deleteAttribute("uv")
     g:scale(sx, sy, sz)
-    if rx ~= 0 then
+    if (rx and rx ~= 0) then
       g:rotateX(rx)
     end
     g:translate(x, y, z)
@@ -127,7 +127,7 @@ local random = R.random
       self.scene:add(m.group)
       local bx = x + (i - 1) * 0.55
       local bz = z + 1.35 + (if i == 1 then 0.2 else 0)
-      R.dyn(self.list, "push", R.merge(d, m, { i = i, bowl = { bx, bz }, pos = THREE.Vector3.new(bx, G.physics:groundAt(bx, bz, y + 0.5), bz), h = math.pi, state = "eat", t = 4 + i * 5, sp = 0, ph = i, happy = 0 }))
+      R.dyn(self.list, "push", R.merge(d, m, R.nul({ i = i, bowl = { bx, bz }, pos = THREE.Vector3.new(bx, G.physics:groundAt(bx, bz, y + 0.5), bz), h = math.pi, state = "eat", t = 4 + i * 5, sp = 0, ph = i, happy = 0 }, "i|ph")))
     end)
     G.interact:provider(function(_, px, py, pz)
       local best = nil
@@ -159,8 +159,8 @@ local random = R.random
         continue
       end
       d.t -= dt
-      d.happy = math.max(0, d.happy - dt)
-      if d.t <= 0 then
+      d.happy = math.max(0, d.happy - (dt or nan))
+      if (d.t or nan) <= 0 then
         if d.state == "walk" or d.state == "sit" then
           d.state = if (self:R() or nan) < 0.6 then "back" else "walk"
         else
@@ -190,8 +190,8 @@ local random = R.random
         else
           sp = 1.3
           d.want = math.atan2(dx, dz)
-          d.pos.x += dx / q * math.min(q, sp * dt)
-          d.pos.z += dz / q * math.min(q, sp * dt)
+          d.pos.x += dx / q * math.min(q, sp * (dt or nan))
+          d.pos.z += dz / q * math.min(q, sp * (dt or nan))
           G.physics:resolveCircle(d.pos, 0.2, d.pos.y + 0.3, d.pos.y + 0.7)
         end
       end
@@ -200,15 +200,15 @@ local random = R.random
       end
       d.pos.y = damp(nil, d.pos.y, G.physics:groundAt(d.pos.x, d.pos.z, d.pos.y + 0.4), 15, dt)
       d.sp = damp(nil, d.sp, sp, 8, dt)
-      d.ph += dt * (2 + d.sp * 7)
+      d.ph += (dt or nan) * (2 + d.sp * 7)
       local eat = if d.state == "eat" then 1 else 0
       local sit = if d.state == "sit" then 1 else 0
       local sw = math.sin(d.ph) * 0.5 * math.min(1, d.sp)
       R.forEach(d.legs, function(_, l, k) l.rotation.x = (if k == 0 or k == 3 then sw else -sw) - (if (k or nan) > 1 then sit * 1.1 else 0) end)
-      d.head.position.y = damp(nil, d.head.position.y, if eat ~= 0 then 0.27 + math.sin(d.ph * 3) * 0.015 else 0.63, 6, dt)
-      d.head.position.z = damp(nil, d.head.position.z, if eat ~= 0 then 0.4 else 0.3, 6, dt)
-      d.head.rotation.x = damp(nil, d.head.rotation.x, if eat ~= 0 then 0.7 else 0, 6, dt)
-      d.tail.rotation.z = math.sin(G.time * (if (d.happy or 0) ~= 0 then 22 else 9) + d.i) * (if (d.happy or 0) ~= 0 then 0.8 else 0.35)
+      d.head.position.y = damp(nil, d.head.position.y, if (eat and eat ~= 0) then 0.27 + math.sin(d.ph * 3) * 0.015 else 0.63, 6, dt)
+      d.head.position.z = damp(nil, d.head.position.z, if (eat and eat ~= 0) then 0.4 else 0.3, 6, dt)
+      d.head.rotation.x = damp(nil, d.head.rotation.x, if (eat and eat ~= 0) then 0.7 else 0, 6, dt)
+      d.tail.rotation.z = math.sin(add(G.time * (if (d.happy or 0) ~= 0 then 22 else 9), d.i)) * (if (d.happy or 0) ~= 0 then 0.8 else 0.35)
       d.group.position:copy(d.pos)
       d.group.rotation:set(-sit * 0.32, d.h, 0, "YXZ")
       d.group.position.y -= sit * 0.04

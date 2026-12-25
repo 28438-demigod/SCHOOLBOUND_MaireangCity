@@ -91,11 +91,11 @@ local random = R.random
     end
     return _t2
   end
-  Clock.get_over = function(self) return self.always and (self:get_weekend() or self.minute < (SCHOOL_DAY[1] or nan) or self.minute >= (SCHOOL_DAY[2] or nan)) end
+  Clock.get_over = function(self) return self.always and (self:get_weekend() or (self.minute or nan) < (SCHOOL_DAY[1] or nan) or (self.minute or nan) >= (SCHOOL_DAY[2] or nan)) end
   Clock.toMorning = function(self)
     local before = self.minute
     local day0 = self.day
-    if self.minute >= (SCHOOL_DAY[1] or nan) then
+    if (self.minute or nan) >= (SCHOOL_DAY[1] or nan) then
       self.day += 1
     end
     while self:get_weekend() do
@@ -115,7 +115,7 @@ local random = R.random
     end
     local before = self.minute
     local day0 = self.day
-    if nextDay or min <= self.minute then
+    if nextDay or min <= (self.minute or nan) then
       self.day += 1
     end
     self.minute = min
@@ -145,8 +145,8 @@ local random = R.random
     if self.frozen or T(self.over) then
       return
     end
-    self.minute += dt * self.scale
-    if self.minute >= 1440 then
+    self.minute += (dt or nan) * self.scale
+    if (self.minute or nan) >= 1440 then
       self.minute -= 1440
       self.day += 1
       G:emit("newDay", self.day)
@@ -166,5 +166,6 @@ local random = R.random
       end
     end
   end
+  R.getters(Clock, { "over" })
   E.Clock = Clock
 end

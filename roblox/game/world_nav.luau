@@ -114,7 +114,7 @@ local random = R.random
           best = b.id
         end
       end
-      if best >= 0 then
+      if (best or nan) >= 0 then
         self:link(a.id, best)
       end
     end

@@ -101,11 +101,11 @@ function Ev:preventDefault() self.defaultPrevented = true end
 function Ev:stopPropagation() self.stopped = true end
 Ev.stopImmediatePropagation = Ev.stopPropagation
 E.window = { on = {} } -- (what listens to the whole page)
-local function run(l, e) if l then for _, f in table.clone(l) do local ok, err = pcall(f, nil, e) if not ok then R.report(err) end end end end
+local function run(l, e) if l then for _, f in table.clone(l) do R.try(f, nil, e) end end end
 function E.fire(target, kind, e)
   e = setmetatable(e or {}, Ev) e.type = kind e.target = target or E.root
   local n = target
-  while n and not e.stopped do e.currentTarget = n run(n.on[kind], e) local f = n["_on" .. kind] if f then local ok, err = pcall(f, nil, e) if not ok then R.report(err) end end n = n.parentNode end
+  while n and not e.stopped do e.currentTarget = n run(n.on[kind], e) local f = n["_on" .. kind] if f then R.try(f, nil, e) end n = n.parentNode end
   if not e.stopped then run(E.window.on[kind], e) end
   return e
 end
@@ -114,7 +114,8 @@ function FN:click() E.fire(self, "click", { clientX = 0, clientY = 0 }) end
 -- ----------------------------------------------------------- selectors --
 -- "#id", ".a.b", "tag", "[data-k=v]", ":focus" …, one after another (inside) or with ">" (straight inside)
 local cache = {}
-local function simple(s)
+local simple
+function simple(s)
   local o = { classes = {}, attrs = {}, pseudo = {}, spec = 0 }
   local i = 1
   while i <= #s do
@@ -122,6 +123,7 @@ local function simple(s)
     if c == "#" then local a, b = string.find(s, "^[%w_%-]+", i + 1) o.id = string.sub(s, a, b) o.spec += 100 i = b + 1
     elseif c == "." then local a, b = string.find(s, "^[%w_%-]+", i + 1) table.insert(o.classes, string.sub(s, a, b)) o.spec += 10 i = b + 1
     elseif c == "[" then local e = string.find(s, "]", i, true) local k, v = string.match(string.sub(s, i + 1, e - 1), "^([%w%-]+)=?[\"']?(.-)[\"']?$") table.insert(o.attrs, { k, v }) o.spec += 10 i = e + 1
+    elseif c == ":" and string.sub(s, i, i + 4) == ":not(" then local e = string.find(s, ")", i, true) local q = simple(string.sub(s, i + 5, e - 1)) o.no = o.no or {} table.insert(o.no, q) o.spec += q.spec i = e + 1
     elseif c == ":" then local a, b = string.find(s, "^:?[%w%-]+", i + 1) local p = string.sub(s, a, b) if string.sub(p, 1, 1) == ":" then o.part = string.sub(p, 2) else table.insert(o.pseudo, p) o.spec += 10 end i = b + 1
     elseif c == "*" then i += 1
     else local a, b = string.find(s, "^[%w_%-]+", i) o.tag = string.sub(s, a, b) o.spec += 1 i = b + 1 end
@@ -141,6 +143,7 @@ end
 local PSEUDO = { focus = function(n) return E.focused == n end, hover = function(n) return E.hovered == n end, active = function(n) return E.pressed == n end, empty = function(n) return #n.nodes == 0 end, root = function(n) return n == E.root end }
 PSEUDO["focus-visible"] = PSEUDO.focus
 local function fits(n, q)
+  if q.no then for _, o in q.no do if E.fits(n, o) then return false end end end
   if q.tag and q.tag ~= n.tag then return false end
   if q.id and n.attrs.id ~= q.id then return false end
   local cs = n.classList and n.classList.s for _, c in q.classes do if not cs[c] then return false end end
@@ -148,6 +151,7 @@ local function fits(n, q)
   for _, p in q.pseudo do local f = PSEUDO[p] if not f or not f(n) then return false end end
   return true
 end
+E.fits = fits
 local function match(n, chain, i)
   if not fits(n, chain[i]) then return false end
   if i == 1 then return true end

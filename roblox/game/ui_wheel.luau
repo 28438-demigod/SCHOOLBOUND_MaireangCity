@@ -78,7 +78,7 @@ local random = R.random
     self.root.innerHTML = "<svg viewBox=\"-200 -200 400 400\">" .. S(R.dyn(R.dyn(l, "map", function(_, k, i)
       local a0 = (i - 0.5) * w + GAP
       local a1 = (i + 0.5) * w - GAP
-      local big = if w > math.pi then 1 else 0
+      local big = if w > (math.pi or nan) then 1 else 0
       local m = i * w
       local x = math.sin(m) * 137
       local y = -math.cos(m) * 137
@@ -162,7 +162,7 @@ local random = R.random
     end
     local p = G.player
     local inp = G.input
-    if T(G.ui.modal) or (p.vehicle or 0) ~= 0 or T(p.seat) or (p.down or 0) ~= 0 or not p.control or p.mount or p.climb or G.bout.on or G.cutCam or G.mode ~= "play" then
+    if T(G.ui.modal) or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or not p.control or p.mount or p.climb or G.bout.on or G.cutCam or G.mode ~= "play" then
       self:close()
       return
     end
@@ -170,14 +170,14 @@ local random = R.random
     local lx = inp.look.x
     local ly = inp.look.y
     local own = G.arms:get_owned()
-    if T(inp:menuPressed("pause")) or T(inp:menuPressed("cancel")) then
+    if inp:menuPressed("pause") or inp:menuPressed("cancel") then
       inp:consume("pause")
       inp:consume("cancel")
       self:close()
       return
     end
-    if not G.touch and (lx ~= 0 or ly ~= 0) then
-      if T(inp.pad) and hypot(inp.pad.lx, inp.pad.ly) > 0.5 then
+    if not G.touch and ((lx and lx ~= 0) or (ly and ly ~= 0)) then
+      if inp.pad and hypot(inp.pad.lx, inp.pad.ly) > 0.5 then
         self.vx = inp.pad.lx
         self.vy = inp.pad.ly
       else
@@ -197,44 +197,42 @@ local random = R.random
         self:hover(k)
       end
     end
-    if T(inp.wheelDelta) then
+    if (inp.wheelDelta or 0) ~= 0 then
       self.moved = true
       local i = R.indexOf(own, self.sel)
       self:hover(own[math.fmod(i + inp.wheelDelta + len(own) * 9, len(own)) + 1])
     end
     do
       for i = 0, len(own) - 1 do
-        if T(inp:pressed("opt" .. S(i + 1))) then
+        if inp:pressed("opt" .. S(i + 1)) then
           inp:consume("opt" .. S(i + 1))
           self:pick(own[i + 1])
           return
         end
       end
     end
-    local _t5 = inp:pressed("weapon")
-    local again = if T(_t5) then self.t > 0.05 else _t5
-    local _t6 = inp:pressed("action")
-    local _t7 = if T(_t6) then _t6 else inp:pressed("interact")
-    local click = if T(_t7) then _t7 else inp:menuPressed("confirm")
+    local again = inp:pressed("weapon") and (self.t or nan) > 0.05
+    local click = inp:pressed("action") or inp:pressed("interact") or inp:menuPressed("confirm")
     for _, a in { "weapon", "action", "interact", "confirm" } do
       inp:consume(a)
     end
-    if T(again) or T(click) then
+    if again or click then
       self:pick(self.sel)
       return
     end
-    if not G.touch and not T(inp:held("weapon")) and not self.let then
+    if not G.touch and not inp:held("weapon") and not self.let then
       self.let = true
-      if self.t > 0.28 and (self.moved or self.t > 0.6) then
+      if (self.t or nan) > 0.28 and (self.moved or (self.t or nan) > 0.6) then
         self:pick(self.sel)
         return
       end
     end
-    if T(inp:held("weapon")) then
+    if inp:held("weapon") then
       self.let = false
     end
     inp.look.y = 0
     inp.look.x = 0
   end
+  R.getters(Wheel, { "speed" })
   E.Wheel = Wheel
 end

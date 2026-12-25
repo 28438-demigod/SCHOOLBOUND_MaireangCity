@@ -73,7 +73,7 @@ local random = R.random
     self.still = 0
     self.w:addScaledVector(self:spin(tq:set(px - self.p.x, py - self.p.y, pz - self.p.z):cross(vr:set(dx, dy, dz))), turn)
     local l = self.w:length()
-    if l > 14 then
+    if (l or nan) > 14 then
       self.w:multiplyScalar(14 / l)
     end
   end
@@ -124,12 +124,12 @@ local random = R.random
             R.normalize(n1:set(if math.abs(gx) < 0.6 then -gx * 2 else 0, 1, if math.abs(gz) < 0.6 then -gz * 2 else 0))
             vr:copy(w):cross(r1):add(self.v)
             local vn = vr:dot(n1)
-            if vn >= 0 then
+            if (vn or nan) >= 0 then
               continue
             end
             r2:copy(r1)
             local k = 1 + self:spin(tq:copy(r2):cross(n1)):cross(r2):dot(n1)
-            local jn = -(1 + (if vn < -1.6 then self.bounce else 0)) * vn / k
+            local jn = -(1 + (if (vn or nan) < -1.6 then self.bounce else 0)) * vn / k
             if -vn > (self.jolt or nan) then
               self.jolt = -vn
             end
@@ -140,7 +140,7 @@ local random = R.random
               vr:addScaledVector(f1, -0.97 * vr:dot(f1))
             end
             local vt = vr:length()
-            if vt > 0.0001 then
+            if (vt or nan) > 0.0001 then
               vr:divideScalar(vt)
               local kt = 1 + self:spin(tq:copy(r2):cross(vr)):cross(r2):dot(vr)
               self:add(vr, -math.min(self.grip * jn, vt / kt), r2)
@@ -170,5 +170,6 @@ local random = R.random
     self.w:add(self:spin(tq:copy(at):cross(dir):multiplyScalar(j)))
   end
   Body.get_upright = function(self) return f1:copy(UP):applyQuaternion(self.q).y end
+  R.getters(Body, { "upright" })
   E.Body = Body
 end

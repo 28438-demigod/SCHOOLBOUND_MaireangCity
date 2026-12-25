@@ -8,6 +8,7 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
+  local rng = M["lib/rng"].rng
   local function clamp(_, v, a, b) return if v < a then a else if v > b then b else v end
   E.clamp = clamp
   local function lerp(_, a, b, t) return a + (b - a) * t end
@@ -22,7 +23,7 @@ local random = R.random
   E.DEG = DEG
   local function angleDiff(self, a, b)
     local d = math.fmod(b - a, TAU)
-    if d > math.pi then
+    if d > (math.pi or nan) then
       d -= TAU
     end
     if d < -math.pi then
@@ -33,24 +34,6 @@ local random = R.random
   E.angleDiff = angleDiff
   local function dampAngle(self, a, b, lambda, dt) return a + angleDiff(nil, a, b) * (1 - math.exp(-lambda * dt)) end
   E.dampAngle = dampAngle
-  local function rng(self, seed)
-    if seed == nil then
-      seed = 1
-    end
-    local s = bit32.rshift(seed, 0)
-    local function f(_)
-      s = bit32.rshift(s + 1831565813, 0)
-      local t = s
-      t = R.imul(R.i32(bit32.bxor(t, bit32.rshift(t, 15))), R.i32(bit32.bor(t, 1)))
-      t = R.i32(bit32.bxor(t, t + R.imul(R.i32(bit32.bxor(t, bit32.rshift(t, 7))), R.i32(bit32.bor(t, 61)))))
-      return bit32.rshift(R.i32(bit32.bxor(t, bit32.rshift(t, 14))), 0) / 4294967296
-    end
-    f.range = function(_, a, b) return a + (b - a) * f(nil) end
-    f.int = function(_, a, b) return math.floor(a + (b - a + 1) * f(nil)) end
-    f.pick = function(_, arr) return R.index(arr, math.floor(f(nil) * len(arr))) end
-    f.chance = function(_, p) return f(nil) < p end
-    return f
-  end
   E.rng = rng
   local R_ = rng(nil, 20260101)
   E.R = R_

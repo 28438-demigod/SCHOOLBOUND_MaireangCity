@@ -28,7 +28,7 @@ local random = R.random
     end, 3500)
     return {
       set = function(self, p, text)
-      bar.style.width = S(round(p * 100)) .. "%"
+      bar.style.width = S(round(R.num(p) * 100)) .. "%"
       if T(text) then
         tip.textContent = text
       end
@@ -85,7 +85,7 @@ local random = R.random
       local items = R.arr(btns.children, true)
       local i = R.indexOf(items, W.document.activeElement)
       local d = if e.key == "ArrowDown" or e.key == "s" then 1 else if e.key == "ArrowUp" or e.key == "w" then -1 else 0
-      if not (d ~= 0) then
+      if not (d and d ~= 0) then
         return
       end
       e:preventDefault()

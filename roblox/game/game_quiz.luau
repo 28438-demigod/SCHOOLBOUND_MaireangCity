@@ -150,7 +150,7 @@ local random = R.random
       end, 100)
       local function keyH(_, e)
         local n = R.num(e.key)
-        if n >= 1 and n <= 4 and G.ui.modal == "quiz" then
+        if (n or nan) >= 1 and (n or nan) <= 4 and G.ui.modal == "quiz" then
           pick(nil, n - 1)
         end
       end

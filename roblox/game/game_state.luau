@@ -30,7 +30,7 @@ local random = R.random
     if look == nil then
       look = {}
     end
-    return {
+    return R.nul({
       version = 1,
       created = W.Date:now(),
       name = if T(look.name) then look.name else "นักเรียนใหม่",
@@ -57,7 +57,7 @@ local random = R.random
       fitness = 0,
       tutorialDone = false,
       pos = nil
-    }
+    }, "order|pos")
   end
   E.newState = newState
   local function loadSettings(self)

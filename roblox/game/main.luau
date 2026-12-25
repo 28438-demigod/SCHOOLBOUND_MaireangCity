@@ -41,6 +41,7 @@ local random = R.random
     G.npcs:placeAll()
     showTitle(nil, uiRoot, { hasSave = hasSave(nil) and not not loadGame(nil), onNew = function(_) return creator(nil) end, onContinue = function(_) return startGame(nil, loadGame(nil), false) end })
   end
+  E.title = title
   creator = function(self)
     G.mode = "creator"
     if G.touch and G.settings.fullscreen ~= false then
@@ -61,6 +62,7 @@ local random = R.random
       startGame(nil, st, true)
     end)
   end
+  E.creator = creator
   startGame = function(self, state, isNew)
     G.audio:init()
     G.audio:startAmbient()
@@ -111,6 +113,7 @@ local random = R.random
       G.hud:banner("วัน" .. S(G.clock:get_dayName()) .. " " .. S(G.clock:get_hhmm()), "ยินดีต้อนรับกลับ " .. S(G.state.name), { time = 3 })
     end
   end
+  E.startGame = startGame
   local function isFullscreen(self) return not not (T(W.document.fullscreenElement) or T(W.document.webkitFullscreenElement)) end
   requestFullscreenLandscape = function(self)
     local el = W.document.documentElement
@@ -149,7 +152,7 @@ local random = R.random
   local last = W.performance:now()
   local orbitA = 0
   local autoQ = R.ord({ t = 0, frames = 0, slow = 0 }, "t|frames|slow")
-  local detail = R.ord({ list = nil, t = 0 }, "list|t")
+  local detail = R.ord(R.nul({ list = nil, t = 0 }, "list"), "list|t")
   local function cullDetail(self, dt, cam)
     detail.rebuild = (if (detail.rebuild or 0) ~= 0 then detail.rebuild else 0) - dt
     if not detail.list or (detail.rebuild or nan) <= 0 then
@@ -162,7 +165,7 @@ local random = R.random
       end
     end
     detail.t -= dt
-    if detail.t > 0 then
+    if (detail.t or nan) > 0 then
       return
     end
     detail.t = 0.25
@@ -267,7 +270,7 @@ local random = R.random
         end
       end
       local M_ = G.clock.minute
-      local lesson = (M_ > 500 and M_ < 710) or (M_ > 770 and M_ < 920)
+      local lesson = ((M_ or nan) > 500 and (M_ or nan) < 710) or ((M_ or nan) > 770 and (M_ or nan) < 920)
       G.audio:updateAmbient(dt, {
         day = G.sky.dayFactor,
         rain = G.sky.rain,
@@ -294,7 +297,7 @@ local random = R.random
     if G.settings.quality == "auto" and not paused then
       autoQ.t += real
       autoQ.frames += 1
-      if autoQ.t > 4 then
+      if (autoQ.t or nan) > 4 then
         local fps = autoQ.frames / autoQ.t
         if fps < 28 and (G.renderer:getPixelRatio() or nan) > 0.75 then
           G.renderer:setPixelRatio(math.max(0.75, G.renderer:getPixelRatio() - 0.25))
@@ -314,4 +317,5 @@ local random = R.random
       end
     end
   end
+  E.loop = loop
 end

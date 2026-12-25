@@ -87,7 +87,7 @@ local random = R.random
       end
       pulse(nil, it.mesh)
       R.dyn(blips, "push", { x = it.pos[1], y = it.pos[2], z = it.pos[3], color = it.color, icon = it.icon })
-      if it.asked or d > it.r or not level or not p.control or (p.vehicle or 0) ~= 0 or T(p.seat) or (p.down or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 or G.conduct.stars ~= 0 then
+      if it.asked or d > (it.r or nan) or not level or not p.control or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 or (G.conduct.stars or 0) ~= 0 then
         continue
       end
       it.asked = true
@@ -177,13 +177,13 @@ local random = R.random
     end,
       items = R.dyn(choices, "map", function(_, _p4)
       local id, c = _p4[1], _p4[2]
-      return {
+      return R.nul({
         id = id,
         label = c.label,
         price = c.price or nil,
         right = if id == old then "ใช้อยู่" else nil,
         desc = if T(c.desc) then c.desc else "",
-        disabled = c.price ~= nil and st.money < c.price,
+        disabled = c.price ~= nil and (st.money or nan) < (c.price or nan),
         onSelect = function(_)
         if c.price ~= nil then
           st.money -= c.price
@@ -192,7 +192,7 @@ local random = R.random
         end
         kept = id
       end
-      }
+      }, "right")
     end),
       onClose = function(_)
       W.clearTimeout(nil, timer)

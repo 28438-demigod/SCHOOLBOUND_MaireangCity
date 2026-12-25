@@ -52,7 +52,7 @@ function R.N_isInteger(v) return type(v) == "number" and v == math.floor(v) end
 function R.class(name, base)
   local C = { __name = name }
   C.__index = C
-  if base then setmetatable(C, { __index = base }) C.__base = base end
+  if base then setmetatable(C, { __index = base }) C.__base = base if base.__get then R.getters(C, {}) end end
   C.new = function(...)
     local o = setmetatable({}, C)
     local k = C.constructor
@@ -63,7 +63,7 @@ function R.class(name, base)
 end
 -- properties that are worked out when they are read (only those whose name is an ordinary property elsewhere)
 function R.getters(C, names)
-  local g = {}
+  local g = if C.__get then table.clone(C.__get) else {} C.__get = g
   for _, n in names do g[n] = C["get_" .. n] end
   C.__index = function(o, k)
     local v = C[k]
@@ -74,7 +74,7 @@ function R.getters(C, names)
   end
 end
 function R.is(o, C) if type(o) ~= "table" then return false end if C == R.Array then return R.isArray(o) end local m = getmetatable(o) while m do if m == C then return true end m = m.__base end return false end
-function R.bind(f, me, ...) local n, a = select("#", ...), { ... } return function(_, ...) if n == 0 then return f(me, ...) end local b = table.clone(a) for i = 1, select("#", ...) do b[n + i] = (select(i, ...)) end return f(me, table.unpack(b, 1, n + select("#", ...))) end end
+function R.bind(f, me, ...) if type(f) == "table" then return f:bind(me, ...) end local n, a = select("#", ...), { ... } return function(_, ...) if n == 0 then return f(me, ...) end local b = table.clone(a) for i = 1, select("#", ...) do b[n + i] = (select(i, ...)) end return f(me, table.unpack(b, 1, n + select("#", ...))) end end
 
 -- ------------------------------------------------------- Map and Set --
 local Map = { isMap = true, __name = "Map" } Map.__index = Map
@@ -119,6 +119,7 @@ function R.isArray(x) return type(x) == "table" and getmetatable(x) == nil and (
 function R.A_isArray(x) return R.isArray(x) end
 function R.A_from(x, f) local o = {} if type(x) == "table" and x.length and not x[1] and not x.ks then for i = 1, x.length do o[i] = if f then f(nil, nil, i - 1) else 0 end return o end for i, e in R.iter(x) do o[i] = if f then f(nil, e, i - 1) else e end return o end
 function R.typed(x) return if type(x) == "number" then table.create(x, 0) else table.clone(x) end
+function R.put(a, l, k) table.move(l, 1, #l, (k or 0) + 1, a) end
 function R.setlen(a, n) if n == 0 then table.clear(a) else for i = #a, n + 1, -1 do a[i] = nil end end end
 function R.dyn(o, m, ...) if type(o) == "table" then local f = o[m] if f then return f(o, ...) end end return R[m](o, ...) end
 function R.push(a, ...) for i = 1, select("#", ...) do a[#a + 1] = (select(i, ...)) end return #a end
@@ -141,6 +142,7 @@ function R.forEach(a, f) if a.ks then a:forEach(f) return end for i = 1, #a do f
 function R.reduce(a, f, v, ...) local i0 = 1 if v == nil then v = a[1] i0 = 2 end for i = i0, #a do v = f(nil, v, a[i], i - 1, a) end return v end
 function R.some(a, f) for i = 1, #a do if T(f(nil, a[i], i - 1, a)) then return true end end return false end
 function R.every(a, f) for i = 1, #a do if not T(f(nil, a[i], i - 1, a)) then return false end end return true end
+function R.yes(...) local o = {} for i = 1, select("#", ...) do local v = select(i, ...) if T(v) then table.insert(o, v) end end return o end -- [a, b, c].filter(Boolean)
 function R.find(a, f) for i = 1, #a do if T(f(nil, a[i], i - 1, a)) then return a[i] end end return nil end
 function R.findLast(a, f) for i = #a, 1, -1 do if T(f(nil, a[i], i - 1, a)) then return a[i] end end return nil end
 function R.findIndex(a, f) for i = 1, #a do if T(f(nil, a[i], i - 1, a)) then return i - 1 end end return -1 end
@@ -310,9 +312,14 @@ function R.O_keys(o)
 end
 function R.O_values(o) local out = {} for i, k in R.O_keys(o) do out[i] = o[R.ix(k)] end return out end
 function R.O_entries(o) local out = {} for i, k in R.O_keys(o) do out[i] = { k, o[R.ix(k)] } end return out end
-function R.O_assign(o, ...) for i = 1, select("#", ...) do local s = select(i, ...) if s then for k, v in s do o[k] = v end if order[s] and not order[o] and order[o] ~= nil then order[o] = order[s] end end end return o end
-function R.merge(...) local o = {} for i = 1, select("#", ...) do local s = select(i, ...) if s then for k, v in s do o[k] = v end end end return o end
-function R.omit(o, ...) o = table.clone(o) for i = 1, select("#", ...) do o[(select(i, ...))] = nil end return o end
+-- the names under which an object says "nothing" in so many words: laid over another object, it takes them away
+local nulls, lists = setmetatable({}, { __mode = "k" }), {}
+function R.nul(t, names) local l = lists[names] if not l then l = string.split(names, "|") lists[names] = l end nulls[t] = l return t end
+local function lay(o, s) local q = nulls[s] if q then for _, k in q do o[k] = nil end end for k, v in s do o[k] = v end return q end
+local function gone(o, a, b) if not b then return a end local l, seen = {}, {} for _, q in { a or {}, b } do for _, k in q do if o[k] == nil and not seen[k] then seen[k] = true table.insert(l, k) end end end return if #l > 0 then l else nil end
+function R.O_assign(o, ...) for i = 1, select("#", ...) do local s = select(i, ...) if s then local q = lay(o, s) if q then nulls[o] = gone(o, nulls[o], q) end end end return o end
+function R.merge(...) local o, n = {}, nil for i = 1, select("#", ...) do local s = select(i, ...) if s then local q = lay(o, s) if q then n = gone(o, n, q) end end end if n then nulls[o] = n end return o end
+function R.omit(o, ...) local n = nulls[o] o = table.clone(o) for i = 1, select("#", ...) do o[(select(i, ...))] = nil end if n then nulls[o] = n end return o end
 function R.O_fromEntries(e) local o = {} for _, p in R.iter(e) do o[R.ix(p[1])] = p[2] end return o end
 function R.O_freeze(o) return o end
 R.Array = {} R.Object = {}
@@ -347,7 +354,10 @@ end
 
 -- ------------------------------------------- promises, async, generators --
 local jobs, jn = {}, 0
-function R.flush() local k = 1 while k <= jn do local j = jobs[k] jobs[k] = nil k += 1 local ok, e = pcall(j) if not ok then R.report(e) end end jn = 0 end
+-- runs f; what goes wrong is reported, with where, and the rest goes on
+local function trace(e) if type(e) == "string" and not string.find(e, "\n") then return e .. "\n" .. debug.traceback(nil, 2) end return e end
+function R.try(f, ...) local ok, e = xpcall(f, trace, ...) if not ok then R.report(e) end return ok end
+function R.flush() local k = 1 while k <= jn do local j = jobs[k] jobs[k] = nil k += 1 R.try(j) end jn = 0 end
 function R.report(e) warn(if type(e) == "table" then S(e) else e) end
 local function later(f) jn += 1 jobs[jn] = f end
 local Promise = { isPromise = true } Promise.__index = Promise

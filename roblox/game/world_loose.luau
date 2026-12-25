@@ -32,7 +32,7 @@ local random = R.random
     local col = table.create(n * 3, 0)
     do
       for i = 0, math.ceil(n) - 1 do
-        col:set({ c.r, c.g, c.b }, i * 3)
+        R.put(col, { c.r, c.g, c.b }, i * 3)
       end
     end
     g:deleteAttribute("uv")
@@ -48,9 +48,9 @@ local random = R.random
     self.day = 0
     self.moving = R.Set.new()
   end
-  Loose.cone = function(self, x, y, z, rot, col) R.dyn(self.cones, "push", { x = x, y = y, z = z, rot = rot, col = col, body = nil }) end
+  Loose.cone = function(self, x, y, z, rot, col) R.dyn(self.cones, "push", R.nul({ x = x, y = y, z = z, rot = rot, col = col, body = nil }, "body")) end
   Loose.post = function(self, x, y, z, rot, h, col, lamp)
-    local p = { x = x, y = y, z = z, rot = rot, h = h, col = col, lamp = lamp, body = nil }
+    local p = R.nul({ x = x, y = y, z = z, rot = rot, h = h, col = col, lamp = lamp, body = nil }, "body")
     col.post = p
     R.dyn(self.posts, "push", p)
   end
@@ -135,7 +135,7 @@ local random = R.random
   end
   Loose.show = function(self, o)
     local i = R.indexOf(self.cones, o)
-    if i >= 0 then
+    if (i or nan) >= 0 then
       if T(o.body) then
         self:put(self.coneMesh, i, o.body.p, o.body.q)
       else
@@ -144,7 +144,7 @@ local random = R.random
       return
     end
     i = R.indexOf(self.posts, o)
-    if i >= 0 then
+    if (i or nan) >= 0 then
       local p = if T(o.body) then o.body.p else p4:set(o.x, o.y + o.h / 2, o.z)
       local q = if T(o.body) then o.body.q else q4:setFromAxisAngle(UP, o.rot)
       self:put(self.postMesh, i, p, q)
@@ -157,7 +157,7 @@ local random = R.random
       return
     end
     i = R.indexOf(self.poles, o)
-    if i >= 0 then
+    if (i or nan) >= 0 then
       self:put(self.poleMesh, i, p4:set(o.x, o.y, o.z), self:leaning(o, q4))
     end
   end
@@ -215,18 +215,18 @@ local random = R.random
       if math.abs(x - v.pos.x) > 4.5 or math.abs(z - v.pos.z) > 4.5 or math.abs(h - y) > 1 or (T(o.body) and G.time - o.hitAt < 0.25) or not into(nil, x, z, 0.16) then
         continue
       end
-      self:fling(o, vx, vz, if S_.car then 1 else 0.8)
-      if not S_.car then
+      self:fling(o, vx, vz, if T(S_.car) then 1 else 0.8)
+      if not T(S_.car) then
         v.speed *= 0.93
       end
     end
     local broke = false
     for _, o in self.posts do
-      if T(o.body) or math.abs(o.x - v.pos.x) > 4.5 or math.abs(o.z - v.pos.z) > 4.5 or math.abs(o.y - y) > 1.2 or sp < (if S_.car then 4.5 else 7) or not into(nil, o.x, o.z, 0.08) then
+      if T(o.body) or math.abs(o.x - v.pos.x) > 4.5 or math.abs(o.z - v.pos.z) > 4.5 or math.abs(o.y - y) > 1.2 or sp < (if T(S_.car) then 4.5 else 7) or not into(nil, o.x, o.z, 0.08) then
         continue
       end
       self:snap(o, vx, vz)
-      local keep = if S_.car then clamp(nil, 0.6 + (S_.mass - 1200) / 9000, 0.6, 0.88) else 0.35
+      local keep = if T(S_.car) then clamp(nil, 0.6 + (S_.mass - 1200) / 9000, 0.6, 0.88) else 0.35
       v.speed *= keep
       if v.knock then
         v.knock.x *= keep
@@ -238,7 +238,7 @@ local random = R.random
       end
       if v.driver == G.player then
         G.player.shake = math.min(1, G.player.shake + 0.35 + sp * 0.03)
-        if S_.car and sp > 14 then
+        if T(S_.car) and sp > 14 then
           G.player:damage((sp - 13) * 0.8, "รถชน")
         end
       end
@@ -316,7 +316,7 @@ local random = R.random
     local p = G.player
     local _t6 = G.clock.day ~= self.day
     if _t6 then
-      local _t5 = (if (self.tidy or 0) ~= 0 then self.tidy else 0) - dt
+      local _t5 = (if (self.tidy or 0) ~= 0 then self.tidy else 0) - (dt or nan)
       self.tidy = _t5
       _t6 = _t5 <= 0
     end
@@ -326,7 +326,7 @@ local random = R.random
         self:restore()
       end
     end
-    if p and not ((p.vehicle or 0) ~= 0) and not T(p.seat) then
+    if p and not T(p.vehicle) and not T(p.seat) then
       for _, o in self.cones do
         local b = o.body
         if T(b) and math.abs(b.p.x - p.pos.x) < 0.4 and math.abs(b.p.z - p.pos.z) < 0.4 and math.abs(b.p.y - p.pos.y) < 0.6 and hypot(p.vel.x, p.vel.z) > 1.2 and G.time - o.hitAt > 0.4 then
@@ -347,10 +347,10 @@ local random = R.random
       local b = o.body
       b:step(math.min(dt, 0.05), ground)
       local P = G.physics
-      local r = if o.h ~= 0 then 0 else 0.14
-      if r ~= 0 then
+      local r = if (o.h or 0) ~= 0 then 0 else 0.14
+      if (r and r ~= 0) then
         local c = { x = b.p.x, z = b.p.z }
-        if P:resolveCircle(c, r, b.p.y - 0.1, b.p.y + 0.15, 1) ~= 0 then
+        if (P:resolveCircle(c, r, b.p.y - 0.1, b.p.y + 0.15, 1) or 0) ~= 0 then
           local n = P.lastNormal
           local vn = b.v.x * n.x + b.v.z * n.z
           b.p.x = c.x
@@ -362,8 +362,8 @@ local random = R.random
         end
       end
       if (b.jolt or nan) > 1.6 then
-        if o.h ~= 0 then
-          if G.time > (o.loud or nan) then
+        if (o.h or 0) ~= 0 then
+          if (G.time or nan) > (o.loud or nan) then
             o.loud = G.time + 0.3
             G.audio:play("ping", clamp(nil, b.jolt / 14, 0.12, 0.5), { rate = 0.45, at = b.p, near = 6, far = 70 })
             G.audio:thud(b.p, clamp(nil, b.jolt / 6, 0.3, 1))
@@ -383,7 +383,7 @@ local random = R.random
     do
       for s = 0, 1 do
         for _, i in { 0, 1 } do
-          local h = dt / 2
+          local h = (dt or nan) / 2
           local _t7 = i
           o.v[_t7 + 1] = add(o.v[_t7 + 1], ((R.index(o.to, i) - o.lean[i + 1]) * 70 - R.index(o.v, i) * 2.6) * h)
           local _t8 = i
@@ -401,7 +401,7 @@ local random = R.random
     self:hang(R.filter(self.spans, function(_, S_) return R.includes(S_, o) end))
   end
   Loose.away = function(self, p)
-    local at = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+    local at = if T(p.vehicle) then p.vehicle.pos else p.pos
     local function near(_, o) return hypot(o.x - at.x, o.z - at.z) < 70 or (if T(o.body) then hypot(o.body.p.x - at.x, o.body.p.z - at.z) < 70 else o.body) end
     return not R.some(R.join_(true, R.filter(self.cones, function(_, o) return o.body end), true, R.filter(self.posts, function(_, o) return o.body end), true, R.filter(self.poles, function(_, o)
       local _t9 = R.index(o.to, 0)

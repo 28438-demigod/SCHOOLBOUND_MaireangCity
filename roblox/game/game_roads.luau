@@ -13,32 +13,32 @@ local random = R.random
   local roadNearest = M["world/campus"].roadNearest
   local M_ = R.ord({ x0 = -125, z0 = -98, s = 1.5, w = 286, h = 166 }, "x0|z0|s|w|h")
   E.M = M_
-  local function cell(_, x, z) return clamp(nil, round((z - M_.z0) / M_.s), 0, M_.h - 1) * M_.w + clamp(nil, round((x - M_.x0) / M_.s), 0, M_.w - 1) end
+  local function cell(_, x, z) return clamp(nil, round(((z or nan) - M_.z0) / M_.s), 0, M_.h - 1) * M_.w + clamp(nil, round(((x or nan) - M_.x0) / M_.s), 0, M_.w - 1) end
   E.cell = cell
-  local function centre(_, k) return M_.x0 + math.fmod(k, M_.w) * M_.s, M_.z0 + math.floor(k / M_.w) * M_.s end
+  local function centre(_, k) return M_.x0 + math.fmod(k, M_.w) * M_.s, M_.z0 + math.floor(R.num(k) / M_.w) * M_.s end
   E.centre = centre
   local function around(self, k)
     local i = math.fmod(k, M_.w)
-    local j = trunc(k / M_.w)
+    local j = trunc((k or nan) / M_.w)
     local o = {}
-    if i ~= 0 then
-      table.insert(o, k - 1)
+    if (i and i ~= 0) then
+      table.insert(o, (k or nan) - 1)
     end
     if i < M_.w - 1 then
-      table.insert(o, k + 1)
+      table.insert(o, (k or nan) + 1)
     end
-    if j ~= 0 then
-      table.insert(o, k - M_.w)
+    if (j and j ~= 0) then
+      table.insert(o, (k or nan) - M_.w)
     end
     if j < M_.h - 1 then
-      table.insert(o, k + M_.w)
+      table.insert(o, (k or nan) + M_.w)
     end
     return o
   end
   local function push(self, H, e)
     local c = #H
     table.insert(H, e)
-    while c ~= 0 do
+    while (c and c ~= 0) do
       local p = bit32.arshift(c - 1, 1)
       if (H[p + 1][1] or nan) <= (e[1] or nan) then
         break
@@ -95,10 +95,10 @@ local random = R.random
     do
       local j = 0
       local k = 0
-      while j < M_.h do
+      while j < (M_.h or nan) do
         do
           local i = 0
-          while i < M_.w do
+          while i < (M_.w or nan) do
             c.x = M_.x0 + i * M_.s
             c.z = M_.z0 + j * M_.s
             local t = T_:h(c.x, c.z)
@@ -142,7 +142,7 @@ local random = R.random
       for k = 0, math.ceil(n) - 1 do
         if (seen[k + 1] or 0) ~= 0 then
           local x, z = centre(nil, k)
-          local road = roadNearest(nil, x, z).dist < 4.5
+          local road = (roadNearest(nil, x, z).dist or nan) < 4.5
           cost[k + 1] = (if road then 0.7 else 1) + R.reduce(around(nil, k), function(_, a, m) return a + (if (seen[ix(m)] or 0) ~= 0 then 0 else 0.8) end, 0)
           if T(self.light) and T(G.sky:covered(x, y[k + 1] + 1.6, z)) then
             roof[k + 1] = 1
@@ -175,17 +175,17 @@ local random = R.random
   end
   Roads.each = function(self, g, k, go)
     local i = math.fmod(k, M_.w)
-    local j = trunc(k / M_.w)
+    local j = trunc(R.num(k) / M_.w)
     do
       for a = -1, 1 do
         do
           for b = -1, 1 do
-            if (not (a ~= 0) and not (b ~= 0)) or i + a < 0 or i + a >= M_.w or j + b < 0 or j + b >= M_.h then
+            if (not (a and a ~= 0) and not (b and b ~= 0)) or i + a < 0 or i + a >= (M_.w or nan) or j + b < 0 or j + b >= (M_.h or nan) then
               continue
             end
-            local m = k + b * M_.w + a
-            if (R.index(g.ok, m) or 0) ~= 0 and T(g:step(m, k)) and not (a ~= 0 and b ~= 0 and (not ((R.index(g.ok, k + a) or 0) ~= 0) or not ((R.index(g.ok, k + b * M_.w) or 0) ~= 0))) then
-              go(nil, m, g.cost[m + 1] * (if a ~= 0 and b ~= 0 then 1.414 else 1))
+            local m = add(add(k, b * M_.w), a)
+            if (R.index(g.ok, m) or 0) ~= 0 and T(g:step(m, k)) and not ((a and a ~= 0) and (b and b ~= 0) and (not ((R.index(g.ok, add(k, a)) or 0) ~= 0) or not ((R.index(g.ok, add(k, b * M_.w)) or 0) ~= 0))) then
+              go(nil, m, g.cost[ix(m)] * (if (a and a ~= 0) and (b and b ~= 0) then 1.414 else 1))
             end
           end
         end
@@ -206,10 +206,10 @@ local random = R.random
         continue
       end
       self:each(g, k, function(_, m, w)
-        if d + w < (dist[ix(m)] or nan) then
-          dist[ix(m)] = d + w
+        if add(d, w) < (dist[ix(m)] or nan) then
+          dist[ix(m)] = add(d, w)
           next_[ix(m)] = k
-          push(nil, H, { d + w, m })
+          push(nil, H, { add(d, w), m })
         end
       end)
     end
@@ -221,10 +221,10 @@ local random = R.random
     local dist = R.fill(table.create(n, 0), math.huge)
     local came = R.fill(table.create(n, 0), -1)
     local tx = math.fmod(to, M_.w)
-    local tz = trunc(to / M_.w)
+    local tz = trunc(R.num(to) / M_.w)
     local function h(_, k)
       local a = math.abs(math.fmod(k, M_.w) - tx)
-      local b = math.abs(trunc(k / M_.w) - tz)
+      local b = math.abs(trunc(R.num(k) / M_.w) - tz)
       return 0.7 * (math.max(a, b) + 0.414 * math.min(a, b))
     end
     local H = { { h(nil, from), from } }
@@ -274,7 +274,7 @@ local random = R.random
               continue
             end
             local a, b = centre(nil, k)
-            local d = hypot(a - x, b - z)
+            local d = hypot(a - (x or nan), b - (z or nan))
             if d < bd then
               bd = d
               best = k

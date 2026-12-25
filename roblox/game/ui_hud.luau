@@ -146,7 +146,7 @@ local random = R.random
       local map = self.radarWrap:getBoundingClientRect()
       local row = G.touchUI and G.touchUI.btns and G.touchUI.btns.pause
       local r = if T(row) then row:getBoundingClientRect() else row
-      self.room = { left = if map.width ~= 0 and (map.top or nan) < W.innerHeight * 0.3 then map.right else 0, row = if T(r) and r.width ~= 0 then r else nil }
+      self.room = R.nul({ left = if (map.width or 0) ~= 0 and (map.top or nan) < W.innerHeight * 0.3 then map.right else 0, row = if T(r) and (r.width or 0) ~= 0 then r else nil }, "row")
     end
   end
   HUD.banner = function(self, big, small, _p3)
@@ -179,7 +179,7 @@ local random = R.random
       self.timerEl.classList:add("hidden")
       return
     end
-    local m = math.floor(sec / 60)
+    local m = math.floor((sec or nan) / 60)
     local s = math.floor(math.fmod(sec, 60))
     self.timerEl.textContent = S(m) .. ":" .. R.padStart(S(s), 2, "0")
     self.timerEl.classList:toggle("warn", warn_)
@@ -229,20 +229,20 @@ local random = R.random
       self.moneyEl.textContent = fmtMoney(nil, st.money)
     end
     local c = G.conduct
-    R.forEach(R.arr(self.starsEl.children, true), function(_, s, i) return s.classList:toggle("on", (i or nan) < c.stars) end)
-    self.starsEl.classList:toggle("flash", c.stars > 0 and not T(c.seen))
-    self.starsEl.style.visibility = if c.stars > 0 then "visible" else "hidden"
+    R.forEach(R.arr(self.starsEl.children, true), function(_, s, i) return s.classList:toggle("on", (i or nan) < (c.stars or nan)) end)
+    self.starsEl.classList:toggle("flash", (c.stars or nan) > 0 and not T(c.seen))
+    self.starsEl.style.visibility = if (c.stars or nan) > 0 then "visible" else "hidden"
     self.conductEl.textContent = "ความประพฤติ " .. S(st.conduct) .. "/100"
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
-    local armHtml = if arm == "fist" then "" else S(WEAPONS[ix(arm)].icon) .. " " .. S(if (load and load ~= "") then "<b" .. (if R.index(st, load) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(st, load)) .. "</b>" else WEAPONS[ix(arm)].name)
+    local armHtml = if arm == "fist" then "" else S(WEAPONS[ix(arm)].icon) .. " " .. S(if (load and load ~= "") then "<b" .. (if (R.index(st, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(st, load)) .. "</b>" else WEAPONS[ix(arm)].name)
     if armHtml ~= self._arm then
       self._arm = armHtml
       self.armEl.innerHTML = armHtml
       self.armEl.classList:toggle("hidden", not (armHtml ~= ""))
     end
     self.hpBar.firstChild.style.width = S(p.health) .. "%"
-    self.hpBar.classList:toggle("low", p.health < 25)
+    self.hpBar.classList:toggle("low", (p.health or nan) < 25)
     self.stBar.firstChild.style.width = S(p.stamina) .. "%"
     self.stBar.classList:toggle("pep", (p.pep or nan) > 0)
     if (self.subT or nan) > 0 then
@@ -258,7 +258,7 @@ local random = R.random
       end
     end
     local cur = G.interact.current
-    local ball = if T(G.sports) and not ((p.vehicle or 0) ~= 0) then G.sports:canUse(p) else nil
+    local ball = if T(G.sports) and not T(p.vehicle) then G.sports:canUse(p) else nil
     if (T(cur) or (ball and ball ~= "")) and not G.touch then
       self.promptEl.innerHTML = if ball == "shoot" or not T(cur) then "<kbd>คลิกซ้าย</kbd> " .. S(({ shoot = "ชู้ตบาส", kick = "เตะบอล", bump = "ตีวอลเลย์", spike = "ตบวอลเลย์" })[ball]) else "<kbd>E</kbd> " .. S(cur.label)
       self.promptEl.classList:remove("hidden")
@@ -268,9 +268,9 @@ local random = R.random
     else
       self.promptEl.classList:add("hidden")
     end
-    self.cross.style.display = if (p.mode == "fp" or (load and load ~= "")) and not ((p.vehicle or 0) ~= 0) and not G.cutCam then "" else "none"
+    self.cross.style.display = if (p.mode == "fp" or (load and load ~= "")) and not T(p.vehicle) and not G.cutCam then "" else "none"
     self.cross.classList:toggle("aim", not not (load and load ~= ""))
-    if (p.vehicle or 0) ~= 0 then
+    if T(p.vehicle) then
       self.speedo.innerHTML = S(round(math.abs(p.vehicle.speed) * 3.6)) .. "<small>กม./ชม. · " .. S(p.vehicle.spec.name) .. "</small>"
       self.speedo.classList:remove("hidden")
     else
@@ -285,7 +285,7 @@ local random = R.random
     local v = self.voice
     local lead = if (v and v ~= "") and v.n.speech == v.speech then v.n else nil
     if T(lead) then
-      R.sort(list, function(_, a, b) return (b == lead) - (a == lead) end)
+      R.sort(list, function(_, a, b) return R.num(b == lead) - R.num(a == lead) end)
     end
     local W_ = W.innerWidth
     local H = W.innerHeight
@@ -296,7 +296,7 @@ local random = R.random
         break
       end
       local d = n.pos:distanceTo(cam.position)
-      if d > (if (n.def.loud or 0) ~= 0 then 32 else 20) then
+      if (d or nan) > (if (n.def.loud or 0) ~= 0 then 32 else 20) then
         continue
       end
       proj:set(n.pos.x, n.pos.y + n.model.H + 0.35, n.pos.z):project(cam)
@@ -324,12 +324,12 @@ local random = R.random
         if self.root.classList:contains("cine") then
           top += H * 0.09
         end
-        if T(row) and (left and left ~= 0) and row.left - left > 200 then
+        if T(row) and (left and left ~= 0) and row.left - (left or nan) > 200 then
           right = math.min(right, row.left)
         elseif T(row) then
           top = math.max(top, add(row.bottom, 4))
         end
-        wide = math.min(wide, math.floor((right - left - 12) / s))
+        wide = math.min(wide, math.floor((right - (left or nan) - 12) / s))
       end
       b.style.display = ""
       if b._h ~= html or b._m ~= wide then
@@ -443,8 +443,8 @@ local random = R.random
     local S_ = cv.width
     local R_ = S_ / 2
     local p = G.player
-    local pos = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
-    local zoom = if (p.vehicle or 0) ~= 0 then 1 else 1.5
+    local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
+    local zoom = if T(p.vehicle) then 1 else 1.5
     local yaw = if G.cutCam then 0 else p.yaw
     g.fillStyle = "#3d5f33"
     g:fillRect(0, 0, S_, S_)
@@ -491,7 +491,7 @@ local random = R.random
     end
     local area = G.npcs and G.npcs:searching()
     local scale = MAP_SCALE * zoom
-    local sneak = if G.conduct ~= 0 then G.conduct.stars == 1 or G.conduct.stars == 2 else G.conduct
+    local sneak = if (G.conduct or 0) ~= 0 then G.conduct.stars == 1 or G.conduct.stars == 2 else G.conduct
     if area then
       local rx, ry = toR(nil, area.x, area.z)
       g.fillStyle = "rgba(255,50,50,.16)"
@@ -562,7 +562,7 @@ local random = R.random
     end
     g:save()
     g:translate(R_, R_)
-    g:rotate(if (p.vehicle or 0) ~= 0 then -(p.vehicle.heading - yaw) else -(p.heading - yaw))
+    g:rotate(if T(p.vehicle) then -(p.vehicle.heading - yaw) else -(p.heading - yaw))
     g.fillStyle = "#fff"
     g.strokeStyle = "#000"
     g.lineWidth = 2
@@ -684,19 +684,19 @@ local random = R.random
       end
       seen:add(add(l.text, round(l.x / 30)))
       local x, y = toS(nil, l.x, l.z)
-      if x < 0 or y < 0 or x > W_ or y > H then
+      if x < 0 or y < 0 or x > (W_ or nan) or y > (H or nan) then
         continue
       end
       local hw = g:measureText(l.text).width / 2 + 2
       local best = nil
       do
         for k = 0, 7 do
-          for _, s in if k ~= 0 then { -1, 1 } else { 1 } do
+          for _, s in if (k and k ~= 0) then { -1, 1 } else { 1 } do
             for _, u in { 0, -0.5, 0.5, -1, 1, -1.5, 1.5 } do
               local cx = x + u * (hw + 8)
               local cy = y + s * k * h * 0.5
               local box = { cx - hw, cy - h / 2, cx + hw, cy + h / 2 }
-              local cost = over(nil, box) * 4 + hypot(cx - x, (cy - y) * 1.2) + (if (box[1] or nan) < 0 or (box[3] or nan) > W_ or (box[2] or nan) < 0 or (box[4] or nan) > H then 10000 else 0)
+              local cost = over(nil, box) * 4 + hypot(cx - x, (cy - y) * 1.2) + (if (box[1] or nan) < 0 or (box[3] or nan) > (W_ or nan) or (box[2] or nan) < 0 or (box[4] or nan) > (H or nan) then 10000 else 0)
               if not best or cost < (best.cost or nan) then
                 best = { cost = cost, cx = cx, cy = cy, box = box }
               end
@@ -737,11 +737,11 @@ local random = R.random
       self:drawBlip(g, x, y, { color = "#c86bff", icon = "▼", big = true })
     end
     local p = G.player
-    local pos = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+    local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
     local px, py = toS(nil, pos.x, pos.z)
     g:save()
     g:translate(px, py)
-    g:rotate(math.pi - (if (p.vehicle or 0) ~= 0 then p.vehicle.heading else p.heading))
+    g:rotate(math.pi - (if T(p.vehicle) then p.vehicle.heading else p.heading))
     g.fillStyle = "#fff"
     g.strokeStyle = "#000"
     g.lineWidth = 2
@@ -760,7 +760,7 @@ local random = R.random
     local ox = _t9.ox
     local oy = _t9.oy
     local sc = _t9.sc
-    return { x = (sx - ox) / sc / MAP_SCALE + BOUNDS.x0, z = (sy - oy) / sc / MAP_SCALE + BOUNDS.z0 }
+    return { x = (sx - (ox or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.x0, z = (sy - (oy or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.z0 }
   end
   E.HUD = HUD
 end

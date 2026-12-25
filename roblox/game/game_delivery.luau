@@ -82,7 +82,7 @@ local random = R.random
   end
   Delivery.who = function(self)
     local p = G.player
-    return if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+    return if T(p.vehicle) then p.vehicle.pos else p.pos
   end
   Delivery.get_riding = function(self) return self.at == "ride" or self.at == "home" end
   Delivery.get_place = function(self) return if T(self.v.riderModel.mesh.visible) then self.v.pos else self.n.pos end
@@ -99,7 +99,7 @@ local random = R.random
     if (n.out or 0) ~= 0 or n.state == "fall" then
       return { "ไม่มีใครรับสาย" }
     end
-    if (c.minute < OPEN or c.minute > CLOSE) and not T(self.at) then
+    if ((c.minute or nan) < OPEN or (c.minute or nan) > CLOSE) and not T(self.at) then
       return { "ไม่มีใครรับสาย ร้านเปิด 06:00–20:15" }
     end
     if G.time - n.hurtAt < 90 or R.includes(({ "brawl", "flee" }), n.state) then
@@ -118,7 +118,7 @@ local random = R.random
     if not T(self.at) and (v.tip or flat(nil, v.pos, { x = v.home[1], z = v.home[3] }) > 3) then
       return "รถป้าหายไปไหนก็ไม่รู้ วันนี้ไปส่งให้ไม่ได้ลูก เดินมาเอาที่ร้านนะ"
     end
-    if G.conduct.stars > 3 then
+    if (G.conduct.stars or nan) > 3 then
       return "โอ๊ย ตำรวจเต็มโรงเรียน ป้าไม่กล้าเข้าไปหรอกลูก!"
     end
     return nil
@@ -198,7 +198,7 @@ local random = R.random
       end
     end
     for _, q in G.world.nav.nodes do
-      local f = foot[q.id + 1]
+      local f = foot[ix(q.id)]
       if not ((f or nan) < be) then
         continue
       end
@@ -299,11 +299,11 @@ local random = R.random
     local p = self:who()
     local pd = flat(nil, p, v.pos)
     local fx, fz = v:forward()
-    local want = math.min(if roadNearest(nil, v.pos.x, v.pos.z).dist < 5 then 14.5 else 8, math.sqrt(math.max(0, left) * 5) + 0.5) * (1 - math.min(0.72, math.abs(ang) * 0.85))
+    local want = math.min(if (roadNearest(nil, v.pos.x, v.pos.z).dist or nan) < 5 then 14.5 else 8, math.sqrt(math.max(0, left) * 5) + 0.5) * (1 - math.min(0.72, math.abs(ang) * 0.85))
     local turn = clamp(nil, ang * 1.7, -S_.steer, S_.steer)
     local ahead = 1.8 + math.abs(v.speed) * 0.5
     local y = v.pos.y + 0.7
-    if not G.physics:lineOfSight(v.pos.x, y, v.pos.z, v.pos.x + fx * ahead, y + math.sin(if v.pitch ~= 0 then v.pitch else 0) * ahead, v.pos.z + fz * ahead) then
+    if not G.physics:lineOfSight(v.pos.x, y, v.pos.z, v.pos.x + fx * ahead, y + math.sin(if (v.pitch or 0) ~= 0 then v.pitch else 0) * ahead, v.pos.z + fz * ahead) then
       want = math.min(want, 2.6)
     end
     local function block(_, x, z, wide, gap)
@@ -315,7 +315,7 @@ local random = R.random
       end
     end
     block(nil, p.x, p.z, 0.9, 1.6)
-    if not ((r.push or nan) > G.time) then
+    if not ((r.push or nan) > (G.time or nan)) then
       for _, o in G.vehicles.list do
         local rx = o.pos.x - v.pos.x
         local rz = o.pos.z - v.pos.z
@@ -323,7 +323,7 @@ local random = R.random
           continue
         end
         if math.abs(rx) < 14 and math.abs(rz) < 14 then
-          block(nil, o.pos.x, o.pos.z, if o.spec.car then 1.7 else 0.9, S_.len + o.spec.len + 1.1)
+          block(nil, o.pos.x, o.pos.z, if T(o.spec.car) then 1.7 else 0.9, S_.len + o.spec.len + 1.1)
         end
         if math.abs(o.speed) < 2 or rx * fx + rz * fz < 0 then
           continue
@@ -332,7 +332,7 @@ local random = R.random
         local wx = ox - fx * v.speed
         local wz = oz - fz * v.speed
         local t = clamp(nil, -(rx * wx + rz * wz) / (wx * wx + wz * wz + 0.01), 0, 2.2)
-        if t > 0 and hypot(rx + wx * t, rz + wz * t) < 2.6 then
+        if (t or nan) > 0 and hypot(rx + wx * t, rz + wz * t) < 2.6 then
           want = math.min(want, 0.6)
         end
       end
@@ -350,16 +350,16 @@ local random = R.random
     end
     if folk then
       want = math.min(want, 3.4)
-      if not ((r.hornT or nan) > G.time) then
+      if not ((r.hornT or nan) > (G.time or nan)) then
         r.hornT = G.time + 4
         G.audio:horn("bike", v.pos)
       end
     end
-    if (r.back or nan) > G.time then
+    if (r.back or nan) > (G.time or nan) then
       want = -1.7
       turn = -turn
     end
-    v.speed = damp(nil, v.speed, want, if want < v.speed then 4 else 1.7, dt)
+    v.speed = damp(nil, v.speed, want, if want < (v.speed or nan) then 4 else 1.7, dt)
     v.steerAng = damp(nil, v.steerAng, turn, 9, dt)
     local x0 = v.pos.x
     local z0 = v.pos.z
@@ -368,7 +368,7 @@ local random = R.random
       return
     end
     G.npcs:hitAt(v.pos.x + fx * S_.len, v.pos.z + fz * S_.len, S_.r + 0.2, fx * v.speed, fz * v.speed, math.min(4.4, math.abs(v.speed)), true, 1, v.pos.y)
-    r.still = if hypot(v.pos.x - x0, v.pos.z - z0) < 0.7 * dt then r.still + dt else math.max(0, r.still - dt)
+    r.still = if hypot(v.pos.x - x0, v.pos.z - z0) < 0.7 * (dt or nan) then r.still + (dt or nan) else math.max(0, r.still - (dt or nan))
     if (r.still or nan) > 1.1 then
       r.still = 0
       G.audio:horn("bike", v.pos)
@@ -380,7 +380,7 @@ local random = R.random
         r.back = G.time + 1.2
       end
     end
-    local near = self.at == "ride" and pd < 4.6 and math.abs(p.y - v.pos.y) < 1 and G.physics:lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z)
+    local near = self.at == "ride" and (pd or nan) < 4.6 and math.abs(p.y - v.pos.y) < 1 and G.physics:lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z)
     if left < 0.9 or near or (r.held or nan) > 5 or (T(r.held) and left < 9 and self.at == "ride") then
       self:halt(v)
       return
@@ -451,15 +451,15 @@ local random = R.random
       local to = self:who()
       local d_ = flat(nil, to, n.pos)
       local dy = math.abs(to.y - n.pos.y)
-      if (q and q ~= 0) then
+      if T(q) then
         local b = G.vehicles:beside(q, q:sideOf(n.pos.x, n.pos.z))
         R.O_assign(self.door, { x = R.index(b.at, 0), y = q.pos.y, z = R.index(b.at, 1) })
       end
-      local here = not G.bout.on and (if (q and q ~= 0) then flat(nil, self.door, n.pos) < 0.7 and math.abs(q.speed) < 1.5 else d_ < 1.75) and dy < 1.3 and p.health > 0
+      local here = not G.bout.on and (if T(q) then flat(nil, self.door, n.pos) < 0.7 and math.abs(q.speed) < 1.5 else (d_ or nan) < 1.75) and dy < 1.3 and (p.health or nan) > 0
       if self.at == "give" then
         n.heading = dampAngle(nil, n.heading, math.atan2(to.x - n.pos.x, to.z - n.pos.z), 9, dt)
-        n.model:set("point", self.t < 1)
-        if T(self.order) and self.t > 0.55 then
+        n.model:set("point", (self.t or nan) < 1)
+        if T(self.order) and (self.t or nan) > 0.55 then
           if not here or not p.control then
             n.model:set("point", false)
             self:go("bring")
@@ -469,7 +469,7 @@ local random = R.random
           n:say(pick(nil, { "นี่ลูก ร้อน ๆ เลย กินให้หรอยนะ", "ได้แล้วลูก ระวังร้อนนะ", "กินให้หมดจานนะลูก อย่าไปซ่าให้ครูไล่" }), 3)
           G.hud:subtitle(n.name, n.speech.text, 3)
         end
-        if self.t > 2.1 then
+        if (self.t or nan) > 2.1 then
           n.model:set("point", false)
           self:go("back")
         end
@@ -479,14 +479,14 @@ local random = R.random
         self:go("give")
         return 0
       end
-      self.lostT = if d_ > 25 and flat(nil, to, self.aim) > 30 then (if (self.lostT or 0) ~= 0 then self.lostT else 0) + dt else 0
-      if (self.lostT or nan) > 1.5 and T(self.free) and flat(nil, n.pos, v.pos) < d_ then
+      self.lostT = if (d_ or nan) > 25 and flat(nil, to, self.aim) > 30 then add(if T(self.lostT) then self.lostT else 0, dt) else 0
+      if (self.lostT or nan) > 1.5 and T(self.free) and flat(nil, n.pos, v.pos) < (d_ or nan) then
         self.lostT = 0
         n:say("อ้าว ไปไหนแล้วลูก!", 2.5)
         self:go("out")
         return 0
       end
-      return if (q and q ~= 0) then R_:go(n, self.door, if d_ > 12 then 3.4 else 2.3, dt, { hold = 0.1, near = 0.4 }) else R_:go(n, to, if d_ > 12 then 3.4 else 2.3, dt, { hold = 1.2, near = 1.1 })
+      return if T(q) then R_:go(n, self.door, if (d_ or nan) > 12 then 3.4 else 2.3, dt, { hold = 0.1, near = 0.4 }) else R_:go(n, to, if (d_ or nan) > 12 then 3.4 else 2.3, dt, { hold = 1.2, near = 1.1 })
     end
     if not T(self.goal) or flat(nil, v.pos, self.goal.v) > 0.6 then
       local b = G.vehicles:beside(v, v:sideOf(n.pos.x, n.pos.z))
@@ -495,11 +495,11 @@ local random = R.random
     end
     local g = self.goal
     local d = flat(nil, g, n.pos)
-    if d < 0.35 or (self.t > 25 and d < 3) then
+    if (d or nan) < 0.35 or ((self.t or nan) > 25 and (d or nan) < 3) then
       self:mount(g.side)
       return 0
     end
-    return R_:go(n, g, if d > 14 then 3.2 else 1.9, dt, { hold = 0.05, near = 0.4 })
+    return R_:go(n, g, if (d or nan) > 14 then 3.2 else 1.9, dt, { hold = 0.05, near = 0.4 })
   end
   Delivery.get_free = function(self)
     local v = self.v
@@ -593,7 +593,7 @@ local random = R.random
       if not ready and n.present and not self:far(n.pos, 60) then
         self.t = math.min(self.t, COOK - 1)
       end
-      if self.t < COOK or not BIKES.grid then
+      if (self.t or nan) < COOK or not BIKES.grid then
         return
       end
       if not T(self.free) then
@@ -627,19 +627,19 @@ local random = R.random
       end
       local p = self:who()
       if self.at == "home" then
-        if self.t > 2 and self:far(v.pos, 80) then
+        if (self.t or nan) > 2 and self:far(v.pos, 80) then
           self:settle()
         end
         return
       end
-      self.lookT = (if (self.lookT or 0) ~= 0 then self.lookT else 0) - dt
+      self.lookT = (if (self.lookT or 0) ~= 0 then self.lookT else 0) - (dt or nan)
       if (self.lookT or nan) <= 0 and not v.getOn and flat(nil, p, self.aim) > 7 then
         self.lookT = 1.6
         if not self:drive(self:spot()) then
           self:giveUp()
         end
       end
-      if self.t > 150 then
+      if (self.t or nan) > 150 then
         self:giveUp()
       end
     elseif self.at == "off" then
@@ -656,7 +656,7 @@ local random = R.random
         self:go("bring")
       end
     elseif self.at == "in" then
-      if not v.getOn and self.t < 0.9 then
+      if not v.getOn and (self.t or nan) < 0.9 then
         v.pos.x = damp(nil, v.pos.x, v.home[1], 5, dt)
         v.pos.z = damp(nil, v.pos.z, v.home[3], 5, dt)
         v.heading = dampAngle(nil, v.heading, v.home[4], 5, dt)
@@ -698,10 +698,10 @@ local random = R.random
         end
       elseif self.at == "back" and self:far(n.pos, 85) then
         self:settle()
-      elseif (self.at == "back" or self.at == "out") and self.t > 70 then
+      elseif (self.at == "back" or self.at == "out") and (self.t or nan) > 70 then
         self:drop(true, "ป้าจิ๊บไปเอารถไม่ได้")
         self:release()
-      elseif T(self.load) and self.t > 110 then
+      elseif T(self.load) and (self.t or nan) > 110 then
         self:drop(true, "ป้าจิ๊บหาไม่เจอ เลยกลับร้านไปแล้ว")
         self:go("back")
       end
@@ -767,7 +767,7 @@ local random = R.random
     food = function(_)
       return rows(nil, R.join_(true, R.map(ROAD_SHOP, function(_, it)
         return { "<b>" .. S(it[1]) .. "</b> " .. S(fmtMoney(nil, it[2])) .. "<br><small>❤️ เลือด +" .. S(round(it[3])) .. "</small>", function(_)
-          if G.state.money < (it[2] or nan) then
+          if (G.state.money or nan) < (it[2] or nan) then
             say(nil, "เงินไม่พอลูก จานนี้ " .. S(it[2]) .. " บาท")
             return
           end
@@ -779,7 +779,7 @@ local random = R.random
           self:buy(it)
           say(nil, pick(nil, { S(it[1]) .. " หนึ่งที่ ได้เลยลูก เดี๋ยวป้าขี่รถไปส่ง!", "รับทราบจ้า " .. S(it[1]) .. " ร้อน ๆ รอแป๊บนะลูก" }))
           rows(nil, { track, bye })
-        end, G.state.money < (it[2] or nan) }
+        end, (G.state.money or nan) < (it[2] or nan) }
       end), false, bye))
     end
     track = { "🛵 <b>ถึงไหนแล้ว?</b>", function(_) return say(nil, self:whereabouts()) end }
@@ -818,5 +818,6 @@ local random = R.random
     end
     return "ป้าถือข้าวเดินไปหาอยู่ อยู่" .. S(G.friends:placeName(self.n.pos.x, self.n.pos.y, self.n.pos.z)) .. "แล้ว"
   end
+  R.getters(Delivery, { "place", "free" })
   E.Delivery = Delivery
 end

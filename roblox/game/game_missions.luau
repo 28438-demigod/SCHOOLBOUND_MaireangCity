@@ -57,9 +57,9 @@ local random = R.random
     R.await(c:go(lx, 0.03, lz, { r = 1.8 }))
     c:control(false)
     p:spawn(lx, 0.03, lz, -math.pi / 2)
-    local late = G.clock.minute >= 500
+    local late = (G.clock.minute or nan) >= 500
     if not late then
-      if G.clock.minute < 465 then
+      if (G.clock.minute or nan) < 465 then
         G.clock:advance(465 - G.clock.minute)
       end
       R.await(c:wait(0.3))
@@ -81,7 +81,7 @@ local random = R.random
       R.await(c:talk({ { "ผอ.แอ๊ด", "สวัสดีนักเรียนทุกคน" }, { "ผอ.แอ๊ด", "วันนี้เรามีเพื่อนใหม่ย้ายมาอยู่ ม.4/1 ชื่อ " .. S(name) .. " ฝากทุกคนช่วยกันดูแลด้วยนะ" }, { "ผอ.แอ๊ด", "ขอให้ยึดคติพจน์ของเรา \"รักสถาบัน ยึดมั่นคุณธรรม นำวิชาการ ประสานชุมชน\"" }, { "ครูออย", "และจำไว้! ห้ามโดดเรียน ห้ามขับรถเร็วในโรงเรียน ห้ามทะเลาะวิวาท ครูเห็นมีโทษทุกราย!" } }))
       G.hud:fade(true)
       R.await(c:wait(0.8))
-      if G.clock.minute < 500 then
+      if (G.clock.minute or nan) < 500 then
         G.clock:advance(500 - G.clock.minute)
       end
       c:uncut()
@@ -453,7 +453,7 @@ local random = R.random
     c:obj("ขึ้น<b>จักรยาน</b>ข้าง ๆ (กด <b>F</b>)")
     c:target(bike.pos.x, 0, bike.pos.z)
     c:excuse("borrow")
-    R.await(c["until"](c, function(_) return if (G.player.vehicle or 0) ~= 0 then G.player.vehicle.kind == "bicycle" else G.player.vehicle end))
+    R.await(c["until"](c, function(_) return if T(G.player.vehicle) then G.player.vehicle.kind == "bicycle" else G.player.vehicle end))
     local nav = G.world.nav
     local ring = {}
     do
@@ -501,7 +501,7 @@ local random = R.random
         c:obj("ปั่นผ่านจุดเช็คพอยต์ <b>" .. S(i + 1) .. "/" .. S(#order) .. "</b> · รอบ " .. S(if i < #ring then 1 else 2) .. "/2")
         R.await(c:go(x, 0, z, { r = 4, dy = 3 }))
         G.audio:checkpoint()
-        if not ((G.player.vehicle or 0) ~= 0) then
+        if not T(G.player.vehicle) then
           c:fail("ลงจากจักรยาน")
         end
       end
@@ -540,7 +540,7 @@ local random = R.random
     coach.patrolI = 0
     G.npcs:requestPath(coach)
     R.dyn(c, "every", function(_)
-      if (G.player.vehicle or 0) ~= 0 then
+      if T(G.player.vehicle) then
         c.m:fail("ต้องวิ่งเอง ห้ามใช้รถ")
       end
     end)
@@ -629,7 +629,7 @@ local random = R.random
     whenText = "06:00–14:30 (วันเรียน)",
     story = true,
     pos = { 72.8, 0, 62 },
-    when = function(_, c) return isSchoolDay(nil, c) and c.minute >= 360 and c.minute < 870 end,
+    when = function(_, c) return isSchoolDay(nil, c) and (c.minute or nan) >= 360 and (c.minute or nan) < 870 end,
     run = tutorial
   }, {
     id = "lunch",
@@ -639,10 +639,10 @@ local random = R.random
     where = "หน้าโรงอาหาร",
     whenText = "พักเที่ยง 11:50–12:50 (วันเรียน)",
     pos = { CP.canteen.x + 9.4, -2.1, CP.canteen.z },
-    when = function(_, c) return isSchoolDay(nil, c) and c.minute >= 705 and c.minute < 765 end,
+    when = function(_, c) return isSchoolDay(nil, c) and (c.minute or nan) >= 705 and (c.minute or nan) < 765 end,
     reward = 40,
     run = lunchMission
-  }, {
+  }, R.nul({
     id = "notebook",
     title = "สมุดการบ้านหาย",
     icon = "📒",
@@ -654,7 +654,7 @@ local random = R.random
     when = function(_, c) return isSchoolDay(nil, c) and phaseIn(nil, c, "morning", "break", "lunch", "after") end,
     reward = 50,
     run = notebookMission
-  }, {
+  }, "pos"), {
     id = "recycle",
     title = "3R รักษ์โลก",
     icon = "♻",
@@ -662,10 +662,10 @@ local random = R.random
     where = "ธนาคารขยะ 3R",
     whenText = "07:00–18:00",
     pos = { CP.recycle[1], 0.12, CP.recycle[2] - 3 },
-    when = function(_, c) return c.minute >= 420 and c.minute < 1080 end,
+    when = function(_, c) return (c.minute or nan) >= 420 and (c.minute or nan) < 1080 end,
     reward = 60,
     run = recycleMission
-  }, {
+  }, R.nul({
     id = "snack",
     title = "ภารกิจลับ: ขนมร้านป้าจิ๊บ",
     icon = "🤫",
@@ -674,10 +674,10 @@ local random = R.random
     whenText = "ระหว่างคาบเรียน 2–6",
     pos = nil,
     room = "m41",
-    when = function(_, c) return isSchoolDay(nil, c) and phaseIn(nil, c, "p2", "p3", "p4", "p5", "p6") and c.minute < c:phase()["end"] - 12 end,
+    when = function(_, c) return isSchoolDay(nil, c) and phaseIn(nil, c, "p2", "p3", "p4", "p5", "p6") and (c.minute or nan) < c:phase()["end"] - 12 end,
     reward = 80,
     run = snackMission
-  }, {
+  }, "pos"), R.nul({
     id = "penalty",
     title = "ดวลจุดโทษกับครูด้วง",
     icon = "⚽",
@@ -685,10 +685,10 @@ local random = R.random
     where = "สนามฟุตบอล",
     whenText = "หลังเลิกเรียน / วันหยุด",
     pos = nil,
-    when = function(_, c) return (if isSchoolDay(nil, c) then c.minute >= 920 else c.minute >= 480) and c.minute < 1090 end,
+    when = function(_, c) return (if isSchoolDay(nil, c) then (c.minute or nan) >= 920 else (c.minute or nan) >= 480) and (c.minute or nan) < 1090 end,
     reward = 70,
     run = penaltyMission
-  }, {
+  }, "pos"), {
     id = "hoops",
     title = "ชู้ตบาสท้าเพื่อน",
     icon = "🏀",
@@ -696,7 +696,7 @@ local random = R.random
     where = "แป้นบาส ลานคอนกรีต",
     whenText = "พัก / พักเที่ยง / หลังเลิกเรียน",
     pos = { CP.hoopCourt.x - 6.5, 0.05, CP.hoopCourt.z + 1 },
-    when = function(_, c) return not c:isSchoolTime() and c.minute > 420 and c.minute < 1100 end,
+    when = function(_, c) return not c:isSchoolTime() and (c.minute or nan) > 420 and (c.minute or nan) < 1100 end,
     reward = 100,
     run = hoopsMission
   }, {
@@ -707,10 +707,10 @@ local random = R.random
     where = "ลู่วิ่งข้างสนาม",
     whenText = "หลังเลิกเรียน / วันหยุด",
     pos = { 40, 0.05, 27 },
-    when = function(_, c) return (if isSchoolDay(nil, c) then c.minute >= 920 else c.minute >= 480) and c.minute < 1100 end,
+    when = function(_, c) return (if isSchoolDay(nil, c) then (c.minute or nan) >= 920 else (c.minute or nan) >= 480) and (c.minute or nan) < 1100 end,
     reward = 80,
     run = raceMission
-  }, {
+  }, R.nul({
     id = "letter",
     title = "จดหมายด่วนถึงลุงยาม",
     icon = "✉",
@@ -720,10 +720,10 @@ local random = R.random
     pos = nil,
     room = "office",
     atDoor = true,
-    when = function(_, c) return isSchoolDay(nil, c) and c.minute >= 480 and c.minute < 960 end,
+    when = function(_, c) return isSchoolDay(nil, c) and (c.minute or nan) >= 480 and (c.minute or nan) < 960 end,
     reward = 40,
     run = letterMission
-  } }
+  }, "pos") }
   E.DEFS = DEFS
   local TRAIN = R.ord({ id = "train", title = "ซ้อมวิ่งกับไข่โอ้ต", training = true, pos = { 31, 0, 31.2 }, from = 330, to = 1200, reward = 0, run = trainRun }, "id|title|training|pos|from|to|reward|run")
   local MAX_FITNESS = 8
@@ -807,7 +807,7 @@ local random = R.random
   end
   Missions.canTrain = function(self)
     local n = G.npcs:get("eggoat")
-    return not self.active and not (G.conduct.stars ~= 0) and not ((G.conduct.busy or 0) ~= 0) and n.present and n.state == "idle" and n.goalKey == "warmup"
+    return not self.active and not ((G.conduct.stars or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0) and n.present and n.state == "idle" and n.goalKey == "warmup"
   end
   Missions.askTrain = function(self)
     self.trainAsked = true
@@ -826,9 +826,9 @@ local random = R.random
       end
       s.mesh.children[1].material.opacity = 0.3 + math.sin(G.time * 3) * 0.08
       table.insert(blips, { x = s.def.pos[1], y = s.def.pos[2], z = s.def.pos[3], color = if self:isDone(s.def.id) then "#bfa640" else "#ffd21f", icon = s.def.icon })
-      local pp = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+      local pp = if T(p.vehicle) then p.vehicle.pos else p.pos
       if (self.cooldown or nan) <= 0 and hypot(pp.x - s.def.pos[1], pp.z - s.def.pos[3]) < 1 and math.abs(pp.y - s.def.pos[2]) < 1.2 and not ((G.conduct.busy or 0) ~= 0) and G.conduct.stars == 0 and not T(p.seat) then
-        if (p.vehicle or 0) ~= 0 and s.def.id ~= "race" then
+        if T(p.vehicle) and s.def.id ~= "race" then
           continue
         end
         self:start(s.def)
@@ -836,7 +836,7 @@ local random = R.random
     end
     local can = self:canTrain()
     local away = hypot(p.pos.x - TRAIN.pos[1], p.pos.z - TRAIN.pos[3])
-    local open = not self.active and G.clock.minute >= (TRAIN.from or nan) and G.clock.minute < (TRAIN.to or nan)
+    local open = not self.active and (G.clock.minute or nan) >= (TRAIN.from or nan) and (G.clock.minute or nan) < (TRAIN.to or nan)
     self.trainRing.visible = open
     if open then
       pulse(nil, self.trainRing)
@@ -846,12 +846,12 @@ local random = R.random
     end
     if open then
       table.insert(blips, { x = TRAIN.pos[1], y = TRAIN.pos[2], z = TRAIN.pos[3], color = "#ff4a4a", icon = "🏃" })
-      if not self.trainAsked and (self.cooldown or nan) <= 0 and away < 1.35 and math.abs(p.pos.y - TRAIN.pos[2]) < 1.2 and p.control and not ((p.vehicle or 0) ~= 0) and not T(p.seat) and not T(G.ui.modal) then
+      if not self.trainAsked and (self.cooldown or nan) <= 0 and away < 1.35 and math.abs(p.pos.y - TRAIN.pos[2]) < 1.2 and p.control and not T(p.vehicle) and not T(p.seat) and not T(G.ui.modal) then
         if can then
           self:askTrain()
         else
           self.trainAsked = true
-          if G.conduct.stars ~= 0 or (G.conduct.busy or 0) ~= 0 then
+          if (G.conduct.stars or 0) ~= 0 or (G.conduct.busy or 0) ~= 0 then
             G.hud:subtitle("ไข่โอ้ต", "ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ")
           else
             G.hud:subtitle("", "รอไข่โอ้ตกลับมาที่ลู่วิ่งก่อนนะ")
@@ -948,13 +948,13 @@ local random = R.random
     if T(ok) then
       local res = if T(r) then r else {}
       local money = res.money or a.def.reward or 0
-      if money ~= 0 then
+      if (money and money ~= 0) then
         G.state.money += money
       end
       if not a.def.training and not R.includes(G.state.missions.done, a.def.id) then
         R.dyn(G.state.missions.done, "push", a.def.id)
       end
-      G.hud:banner(if a.def.training then "ซ้อมเสร็จ!" else "ภารกิจสำเร็จ!", S(if T(res.msg) then res.msg else a.def.title) .. (if money ~= 0 then "  +" .. S(fmtMoney(nil, money)) else ""), { time = 4 })
+      G.hud:banner(if a.def.training then "ซ้อมเสร็จ!" else "ภารกิจสำเร็จ!", S(if T(res.msg) then res.msg else a.def.title) .. (if (money and money ~= 0) then "  +" .. S(fmtMoney(nil, money)) else ""), { time = 4 })
       G.audio:success()
       G.ui:doSave()
     else
@@ -1048,7 +1048,7 @@ local random = R.random
     R.dyn(self.m.every, "push", fn)
     return function(_)
       local i = R.indexOf(self.m.every, fn)
-      if i >= 0 then
+      if (i or nan) >= 0 then
         R.splice(self.m.every, i, 1)
       end
     end
@@ -1089,7 +1089,7 @@ local random = R.random
   Ctx.removeMarker = function(self, mk)
     self.m.scene:remove(mk)
     local i = R.indexOf(self.markers, mk)
-    if i >= 0 then
+    if (i or nan) >= 0 then
       R.splice(self.markers, i, 1)
     end
   end
@@ -1120,14 +1120,14 @@ local random = R.random
     self:target(x, y, z)
     R.await(self:waitFor(function(_)
       local p = G.player
-      local pp = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+      local pp = if T(p.vehicle) then p.vehicle.pos else p.pos
       local tx = if T(follow) then follow.pos.x else x
       local tz = if T(follow) then follow.pos.z else z
       local ty = if T(follow) then follow.pos.y else y
       if T(follow) then
         self:target(tx, ty, tz)
       end
-      return hypot(pp.x - tx, pp.z - tz) < r and math.abs(pp.y - ty) < (dy or nan)
+      return hypot(pp.x - tx, pp.z - R.num(tz)) < r and math.abs(pp.y - ty) < (dy or nan)
     end))
     if mk then
       self:removeMarker(mk)
@@ -1144,10 +1144,8 @@ local random = R.random
     local t = 0
     return self:waitFor(function(_)
       t += G.dtGame
-      local _t16 = G.skipDialog or G.input:menuPressed("skip")
-      local _t17 = if T(_t16) then _t16 else G.input:menuPressed("confirm")
-      local skip = if T(_t17) then _t17 else t > 0.4 and G.input:menuPressed("interact")
-      if T(skip) then
+      local skip = G.skipDialog or G.input:menuPressed("skip") or G.input:menuPressed("confirm") or (t > 0.4 and G.input:menuPressed("interact"))
+      if skip then
         G.skipDialog = false
         G.input:consume("interact")
         G.input:consume("confirm")
@@ -1157,8 +1155,8 @@ local random = R.random
     end)
   end
   Ctx.talk = R.async(function(self, lines)
-    for _, _t18 in lines do
-      local who, text, sec = _t18[1], _t18[2], _t18[3]
+    for _, _t16 in lines do
+      local who, text, sec = _t16[1], _t16[2], _t16[3]
       R.await(self:say(who, text, if T(sec) then sec else math.max(2.6, len(text) * 0.065)))
     end
   end)
@@ -1175,15 +1173,15 @@ local random = R.random
     G.hud.root.classList:remove("cine")
   end
   Ctx.npc = function(self, id) return G.npcs:get(id) end
-  Ctx.bring = function(self, id, x, y, z, h, _p19)
+  Ctx.bring = function(self, id, x, y, z, h, _p17)
     if h == nil then
       h = nil
     end
-    local _t20 = _p19
-    if _t20 == nil then
-      _t20 = {}
+    local _t18 = _p17
+    if _t18 == nil then
+      _t18 = {}
     end
-    local teleport = _t20.teleport
+    local teleport = _t18.teleport
     if teleport == nil then
       teleport = false
     end
@@ -1216,9 +1214,9 @@ local random = R.random
     local p = G.player
     n.targetHeading = math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z)
     local yaw = math.atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z)
-    local _t21 = yaw
-    p.heading = _t21
-    p.yaw = _t21
+    local _t19 = yaw
+    p.heading = _t19
+    p.yaw = _t19
     p.pitch = -0.05
   end
   Ctx.quiz = function(self, subject, count)

@@ -19,7 +19,7 @@ local random = R.random
   local pointInPoly = M["entities/player"].pointInPoly
   local function pick(_, a) return a[math.floor(random() * len(a)) + 1] end
   local function ss(_, a, b, x)
-    local t = clamp(nil, (x - a) / (b - a), 0, 1)
+    local t = clamp(nil, ((x or nan) - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
   end
   local LEN = 0.8
@@ -284,7 +284,7 @@ local random = R.random
     if _t6 <= 0 then
       h.say = 0.5
       for _, n in self.mgr.list do
-        if not n.present or not R.includes(FREE, n.state) or (n.talkT or nan) > 0 or t < (n.reekT or 0) or T(n.def.smell) then
+        if not n.present or not R.includes(FREE, n.state) or (n.talkT or nan) > 0 or (t or nan) < (n.reekT or 0) or T(n.def.smell) then
           continue
         end
         local dx = n.pos.x - h.x
@@ -314,7 +314,7 @@ local random = R.random
         return
       end
     end
-    if (p.vehicle or 0) ~= 0 then
+    if T(p.vehicle) then
       G.vehicles:exit(p, true)
     end
     p.climb = nil
@@ -330,10 +330,10 @@ local random = R.random
     end
     local d = n.pos:distanceTo(p.pos)
     local v = p.vehicle
-    if d > 30 then
+    if (d or nan) > 30 then
       return
     end
-    if n.state == "idle" and not self.met and d < 9 and not (v and v ~= 0) then
+    if n.state == "idle" and not self.met and (d or nan) < 9 and not T(v) then
       self.met = true
       n:say("หยุดก่อน โรงเรียนยังไม่เปิดนะ", 3)
       return
@@ -344,8 +344,8 @@ local random = R.random
     local s = math.sin(W_.rot)
     local u = dx * c - dz * s
     local w = dx * s + dz * c
-    local why = if (v and v ~= 0) then if math.abs(if v.speed ~= 0 then v.speed else 0) > 15 and d < 22 then SLOW else nil else if (math.abs(u) < 3.6 and w > -0.95) or (d < 22 and p.climb) then SHUT else nil
-    if not why or G.time < (self.blowT or 0) then
+    local why = if T(v) then if math.abs(if (v.speed or 0) ~= 0 then v.speed else 0) > 15 and (d or nan) < 22 then SLOW else nil else if (math.abs(u) < 3.6 and w > -0.95) or ((d or nan) < 22 and p.climb) then SHUT else nil
+    if not why or (G.time or nan) < (self.blowT or 0) then
       return
     end
     self.blowT = G.time + 7
@@ -364,7 +364,7 @@ local random = R.random
     local p = self.box.position
     local x = p.x + math.sin(h) * s * GAP / 2
     local z = p.z + math.cos(h) * s * GAP / 2
-    return { key = "totank", type = "spot", x = x, y = p.y, z = z, h = h + (if s > 0 then math.pi else 0), pose = nil }
+    return R.nul({ key = "totank", type = "spot", x = x, y = p.y, z = z, h = h + (if s > 0 then math.pi else 0), pose = nil }, "pose")
   end
   Skits.reset = function(self)
     self.up = not (T(self.a) and R.some(({ self.a, self.b }), function(_, n) return if (n.out or 0) ~= 0 then n.outDay == G.clock.day else n.out end))
@@ -497,7 +497,7 @@ local random = R.random
         end
       end
       q.visible = true
-      self.k = math.min(1, self.k + dt / 0.5)
+      self.k = math.min(1, self.k + R.num(dt) / 0.5)
       local A = a.model.reach
       local B = b.model.reach
       local ya = a.pos.y + A[2]
@@ -523,7 +523,7 @@ local random = R.random
         local _t12 = n.present and not ((n.out or 0) ~= 0) and not n.scripted and n.state == "idle" and n.goalKey == "totank" and n.goal
         return if T(_t12) then hypot(n.pos.x - n.goal.x, n.pos.z - n.goal.z) < 0.3 else _t12
       end
-      self.still = if T(at(nil, a)) and T(at(nil, b)) then (if (self.still or 0) ~= 0 then self.still else 0) + dt else 0
+      self.still = if T(at(nil, a)) and T(at(nil, b)) then (if (self.still or 0) ~= 0 then self.still else 0) + R.num(dt) else 0
       if (self.still or nan) > 0.9 then
         self.up = true
         self.k = 0
@@ -557,7 +557,7 @@ local random = R.random
       n.trip.t = 99
     end
   end
-  Skits.thanks = function(self, n) return pick(nil, FALLS[n.id + 1][4]) end
+  Skits.thanks = function(self, n) return pick(nil, FALLS[ix(n.id)][4]) end
   Skits.tripStep = function(self, n, dt)
     local D = n.trip
     local q = D.q
@@ -567,7 +567,7 @@ local random = R.random
     local dx, dz = q.dir[1], q.dir[2]
     local half = (if T(dx) then q.x1 - q.x0 else q.z1 - q.z0) / 2
     local near = n.pos:distanceTo(G.player.pos) < 22
-    local _t13 = FALLS[n.id + 1]
+    local _t13 = FALLS[ix(n.id)]
     local fall, down, out = _t13[1], _t13[2], _t13[3]
     local px = n.pos.x - cx
     local pz = n.pos.z - cz
@@ -586,7 +586,7 @@ local random = R.random
         return 0
       end
       n.heading = math.atan2(dx, dz)
-      go(nil, u + 1.25 * dt, damp(nil, v, 0, 6, dt))
+      go(nil, u + 1.25 * (dt or nan), damp(nil, v, 0, 6, dt))
       n.pos.y = q.y
       if u > 0.1 - half then
         D.s = 1
@@ -598,9 +598,9 @@ local random = R.random
       return 1.25
     end
     if D.s == 1 then
-      go(nil, math.min(0, u + 1.3 * dt), v)
-      D.v -= 13 * dt
-      n.pos.y += D.v * dt
+      go(nil, math.min(0, u + 1.3 * (dt or nan)), v)
+      D.v -= 13 * (dt or nan)
+      n.pos.y += D.v * (dt or nan)
       if n.pos.y <= (q.floor or nan) then
         n.pos.y = q.floor
         D.s = 2
@@ -619,10 +619,10 @@ local random = R.random
       go(nil, damp(nil, u, 0, 8, dt))
       n.pos.y = q.floor
       if n.heed and not D.helped then
-        D.t = math.min(D.t, D.stay - 1)
+        D.t = math.min(D.t, R.num(D.stay) - 1)
         return 0
       end
-      if D.t > 2.7 and not ((D.said or 0) ~= 0) then
+      if (D.t or nan) > 2.7 and not ((D.said or 0) ~= 0) then
         D.said = 1
         n:say(pick(nil, down), 3)
         if near then
@@ -630,7 +630,7 @@ local random = R.random
           W.setTimeout(nil, function(_) return m:set("wave", false) end, 1500)
         end
       end
-      if D.t > (D.stay or nan) then
+      if (D.t or nan) > (D.stay or nan) then
         D.s = 3
         D.t = 0
         D.u = u
@@ -657,7 +657,7 @@ local random = R.random
       end
       return 0
     end
-    if D.t < 1.4 or n.heed then
+    if (D.t or nan) < 1.4 or n.heed then
       return 0
     end
     n.trip = nil
@@ -669,7 +669,7 @@ local random = R.random
     local p = G.player.pos
     local m = n.model
     local calm = (n.talkT or nan) > 0 or (not R.includes(FREE, n.state) and n.state ~= "drain")
-    local _t14 = (n.lookT or 0) - dt
+    local _t14 = (n.lookT or 0) - (dt or nan)
     n.lookT = _t14
     if _t14 <= 0 then
       n.lookT = 0.35 + random() * 1.1
@@ -677,7 +677,7 @@ local random = R.random
       n.lookTo = if a < 0.2 then 0 else (if a < 0.6 then 1 else -1) * (0.6 + random() * 0.75)
     end
     m.lookYaw = damp(nil, if (m.lookYaw or 0) ~= 0 then m.lookYaw else 0, if calm then 0 else n.lookTo, 11, dt)
-    if n.present and not calm and not n.heed and not n.trip and G.time > (n.scareT or 0) and n.pos:distanceTo(p) < 4.2 and not ((G.player.vehicle or 0) ~= 0) then
+    if n.present and not calm and not n.heed and not n.trip and (G.time or nan) > (n.scareT or 0) and n.pos:distanceTo(p) < 4.2 and not T(G.player.vehicle) then
       n.scareT = G.time + 16
       n.lookTo = 0
       m.landDip = 0.8
@@ -701,7 +701,7 @@ local random = R.random
     self:watch(dt)
     local p = G.player
     local q = R.find(R.O_values(G.world.spots.drains), function(_, d) return p.pos.x > d.x0 - 0.1 and p.pos.x < d.x1 + 0.1 and p.pos.z > d.z0 - 0.1 and p.pos.z < d.z1 + 0.1 end)
-    if T(q) and not ((p.vehicle or 0) ~= 0) and p.onGround and p.pos.y < q.y - 0.5 and p.pos.x > q.x0 - 0.1 and p.pos.x < q.x1 + 0.1 and p.pos.z > q.z0 - 0.1 and p.pos.z < q.z1 + 0.1 then
+    if T(q) and not T(p.vehicle) and p.onGround and p.pos.y < q.y - 0.5 and p.pos.x > q.x0 - 0.1 and p.pos.x < q.x1 + 0.1 and p.pos.z > q.z0 - 0.1 and p.pos.z < q.z1 + 0.1 then
       if not self.fell then
         self.fell = true
         G.audio:thud()

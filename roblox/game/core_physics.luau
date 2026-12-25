@@ -24,14 +24,14 @@ local random = R.random
   end
   Physics.key = function(self, ix_, iz) return ix_ * 100003 + iz end
   Physics.add = function(self, b)
-    local c = math.cos(if b.rot ~= 0 then b.rot else 0)
-    local s = math.sin(if b.rot ~= 0 then b.rot else 0)
+    local c = math.cos(if (b.rot or 0) ~= 0 then b.rot else 0)
+    local s = math.sin(if (b.rot or 0) ~= 0 then b.rot else 0)
     local col = {
       x = b.x,
       z = b.z,
       hx = b.hx,
       hz = b.hz,
-      rot = if b.rot ~= 0 then b.rot else 0,
+      rot = if (b.rot or 0) ~= 0 then b.rot else 0,
       c = c,
       s = s,
       minY = b.minY,
@@ -104,8 +104,8 @@ local random = R.random
     return out
   end
   Physics.toLocal = function(self, c, x, z)
-    local dx = x - c.x
-    local dz = z - c.z
+    local dx = (x or nan) - c.x
+    local dz = (z or nan) - c.z
     return dx * c.c - dz * c.s, dx * c.s + dz * c.c
   end
   Physics.contains = function(self, c, x, z, margin)
@@ -123,7 +123,7 @@ local random = R.random
       pits = true
     end
     local g = if T(G.terrain) then G.terrain:h(x, z) else 0
-    if pits ~= 0 then
+    if (pits and pits ~= 0) then
       for _, q in self.pits do
         if x > (q.x0 or nan) and x < (q.x1 or nan) and z > (q.z0 or nan) and z < (q.z1 or nan) then
           g = math.min(g, q.floor)
@@ -132,7 +132,7 @@ local random = R.random
     end
     local list = self:query(x - 0.5, z - 0.5, x + 0.5, z + 0.5)
     for _, c in list do
-      if not c.walkable or c.maxY > maxY or c.maxY <= (g or nan) then
+      if not c.walkable or (c.maxY or nan) > maxY or (c.maxY or nan) <= (g or nan) then
         continue
       end
       if self:contains(c, x, z, margin) then
@@ -141,7 +141,7 @@ local random = R.random
     end
     return g
   end
-  Physics.footing = function(self, x, y, z) return self:groundAt(x, z, (if y ~= 0 then y else 0) + 0.6) end
+  Physics.footing = function(self, x, y, z) return self:groundAt(x, z, (if (y or 0) ~= 0 then y else 0) + 0.6) end
   Physics.obstacleTop = function(self, x, z, lowY, r)
     if r == nil then
       r = 0.06
@@ -149,7 +149,7 @@ local random = R.random
     local top = -math.huge
     local list = self:query(x - r - 0.2, z - r - 0.2, x + r + 0.2, z + r + 0.2)
     for _, c in list do
-      if not c.solid or c.minY > lowY or c.maxY <= top then
+      if not c.solid or (c.minY or nan) > lowY or (c.maxY or nan) <= top then
         continue
       end
       if self:contains(c, x, z, r) then
@@ -161,7 +161,7 @@ local random = R.random
   Physics.free = function(self, x, y, z, r, h)
     local list = self:query(x - r - 0.2, z - r - 0.2, x + r + 0.2, z + r + 0.2)
     for _, c in list do
-      if not c.solid or c.maxY <= y + 0.03 or c.minY >= y + h then
+      if not c.solid or (c.maxY or nan) <= y + 0.03 or (c.minY or nan) >= y + h then
         continue
       end
       if self:contains(c, x, z, r) then
@@ -174,7 +174,7 @@ local random = R.random
     local cy = math.huge
     local list = self:query(x - 0.3, z - 0.3, x + 0.3, z + 0.3)
     for _, c in list do
-      if not c.solid or c.minY < fromY or c.minY >= cy then
+      if not c.solid or (c.minY or nan) < fromY or (c.minY or nan) >= cy then
         continue
       end
       if self:contains(c, x, z, -0.05) then
@@ -192,9 +192,9 @@ local random = R.random
     do
       for it = 0, math.ceil(iterations) - 1 do
         local moved = false
-        local list = self:query(pos.x - r - 0.1, pos.z - r - 0.1, pos.x + r + 0.1, pos.z + r + 0.1)
+        local list = self:query(pos.x - (r or nan) - 0.1, pos.z - (r or nan) - 0.1, pos.x + (r or nan) + 0.1, pos.z + (r or nan) + 0.1)
         for _, c in list do
-          if not c.solid or c.maxY <= lowY or c.minY >= highY then
+          if not c.solid or (c.maxY or nan) <= lowY or (c.minY or nan) >= highY then
             continue
           end
           local lx, lz = self:toLocal(c, pos.x, pos.z)
@@ -203,19 +203,19 @@ local random = R.random
           local dx = lx - qx
           local dz = lz - qz
           local d2 = dx * dx + dz * dz
-          if d2 >= r * r then
+          if d2 >= (r or nan) * (r or nan) then
             continue
           end
           local px
           local pz
           if d2 > 1e-8 then
             local d = math.sqrt(d2)
-            local push = r - d
+            local push = (r or nan) - d
             px = dx / d * push
             pz = dz / d * push
           else
-            local ox = c.hx - math.abs(lx) + r
-            local oz = c.hz - math.abs(lz) + r
+            local ox = c.hx - math.abs(lx) + (r or nan)
+            local oz = c.hz - math.abs(lz) + (r or nan)
             if ox < oz then
               px = math.sign(if T(lx) then lx else 1) * ox
               pz = 0
@@ -224,12 +224,12 @@ local random = R.random
               pz = math.sign(if T(lz) then lz else 1) * oz
             end
           end
-          local wx = px * c.c + pz * c.s
-          local wz = -px * c.s + pz * c.c
+          local wx = (px or nan) * c.c + (pz or nan) * c.s
+          local wz = -px * c.s + (pz or nan) * c.c
           pos.x += wx
           pos.z += wz
           local _t1 = hypot(wx, wz)
-          local n = if _t1 ~= 0 then _t1 else 1
+          local n = if (_t1 or 0) ~= 0 then _t1 else 1
           self.lastNormal = { x = wx / n, z = wz / n, collider = c }
           contacts += 1
           moved = true

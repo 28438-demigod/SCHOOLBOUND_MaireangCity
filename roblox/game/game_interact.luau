@@ -28,7 +28,7 @@ local random = R.random
   end
   Interactions.remove = function(self, item)
     local i = R.indexOf(self.items, item)
-    if i >= 0 then
+    if (i or nan) >= 0 then
       R.splice(self.items, i, 1)
     end
   end
@@ -36,7 +36,7 @@ local random = R.random
   Interactions.update = function(self, dt)
     self.cooldown -= dt
     local p = G.player
-    if not p or (p.vehicle or 0) ~= 0 or not p.control or T(G.ui.modal) or (T(G.bout) and G.bout.on) then
+    if not p or T(p.vehicle) or not p.control or T(G.ui.modal) or (T(G.bout) and G.bout.on) then
       self.current = nil
       return
     end
@@ -79,7 +79,7 @@ local random = R.random
       end
     end
     self.current = best
-    if T(best) and (self.cooldown or nan) <= 0 and T(G.input:pressed("interact")) then
+    if T(best) and (self.cooldown or nan) <= 0 and G.input:pressed("interact") then
       G.input:consume("interact")
       self.cooldown = 0.3
       best:run()

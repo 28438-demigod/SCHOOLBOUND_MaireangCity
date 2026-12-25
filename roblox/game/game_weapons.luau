@@ -32,7 +32,7 @@ local random = R.random
       m.visible = false
       m.frustumCulled = false
       scene:add(m)
-      return { m = m, on = false, pos = m.position, vel = THREE.Vector3.new(), t = 0, by = nil, to = nil, dmg = 0 }
+      return R.nul({ m = m, on = false, pos = m.position, vel = THREE.Vector3.new(), t = 0, by = nil, to = nil, dmg = 0 }, "by|to")
     end)
     local function add_(_, o) return THREE.MeshBasicMaterial.new(R.merge({ transparent = true, depthWrite = false, blending = THREE.AdditiveBlending, fog = false }, o)) end
     local tg = THREE.BoxGeometry.new(0.022, 0.022, 1.5)
@@ -50,7 +50,7 @@ local random = R.random
       local m = THREE.Mesh.new(tg, tm)
       m.visible = false
       scene:add(m)
-      return { m = m, on = false, pos = m.position, dir = THREE.Vector3.new(), t = 0, hit = false, dmg = 0, by = nil, near = false }
+      return R.nul({ m = m, on = false, pos = m.position, dir = THREE.Vector3.new(), t = 0, hit = false, dmg = 0, by = nil, near = false }, "by")
     end)
     self.flashes = pool(nil, 6, pg, function(_) return add_(nil, { map = glowTex(nil), color = "#ffcf6a" }) end)
     self.puffs = pool(nil, 10, pg, function(_) return THREE.MeshBasicMaterial.new({ map = glowTex(nil), color = "#b9ad97", transparent = true, depthWrite = false, opacity = 0.6 }) end)
@@ -59,7 +59,7 @@ local random = R.random
   Arms.inHand = function(self)
     local p = G.player
     local k = G.state.arm
-    return if k ~= "fist" and R.includes(G.state.weapons, k) and not ((p.vehicle or 0) ~= 0) and not T(p.seat) and not ((p.down or 0) ~= 0) and not p.climb and not p.dismount and not (T(G.bout) and G.bout.on) and not G.cutCam then k else "fist"
+    return if k ~= "fist" and R.includes(G.state.weapons, k) and not T(p.vehicle) and not T(p.seat) and not ((p.down or 0) ~= 0) and not p.climb and not p.dismount and not (T(G.bout) and G.bout.on) and not G.cutCam then k else "fist"
   end
   Arms.use = function(self, k)
     G.state.arm = k
@@ -111,10 +111,10 @@ local random = R.random
     s.pos:set(from[1], from[2], from[3])
     d3:set(to[1] - from[1], to[2] - from[2], to[3] - from[3])
     local _t3 = d3:length()
-    local d = if _t3 ~= 0 then _t3 else 1
+    local d = if (_t3 or 0) ~= 0 then _t3 else 1
     d3.y += FALL * 0.5 * (d / speed) ^ 2
     R.normalize(d3)
-    if spread ~= 0 then
+    if (spread and spread ~= 0) then
       d3.x += (random() - 0.5) * 2 * spread
       d3.y += (random() - 0.5) * spread
       d3.z += (random() - 0.5) * 2 * spread
@@ -155,7 +155,7 @@ local random = R.random
     if (target and target ~= 0) then
       local _t6 = hypot(target.pos.x - cam.position.x, target.pos.z - cam.position.z)
       local _t5 = hypot(cast.x, cast.z)
-      local d = _t6 / (if _t5 ~= 0 then _t5 else 1)
+      local d = _t6 / (if (_t5 or 0) ~= 0 then _t5 else 1)
       head = big and cam.position.y + cast.y * d > self:headY(target)
       to = if head then { self:skull(target) } else { self:chest(target) }
     elseif ride then
@@ -202,7 +202,7 @@ local random = R.random
     local best = nil
     local ba = cone
     for _, v in G.vehicles.list do
-      if not T(v.ai) or not T(v.rider) or v.spec.car or not T(v.riderModel.mesh.visible) then
+      if not T(v.ai) or not T(v.rider) or T(v.spec.car) or not T(v.riderModel.mesh.visible) then
         continue
       end
       local dx = v.pos.x - o.x
@@ -223,22 +223,22 @@ local random = R.random
   Arms.gun = function(self, by, from, spec, d)
     local p = G.player
     local v = p.vehicle
-    local at = if (v and v ~= 0) then v.pos else p.pos
+    local at = if T(v) then v.pos else p.pos
     local r = R.find(self.rounds, function(_, q) return not q.on end) or self.rounds[1]
     local t = d / 95
-    local _t7 = if (v and v ~= 0) then { v:forward() } else { 0, 0 }
+    local _t7 = if T(v) then { v:forward() } else { 0, 0 }
     local fx, fz = _t7[1], _t7[2]
-    local vx = if (v and v ~= 0) then fx * v.speed else p.vel.x
-    local vz = if (v and v ~= 0) then fz * v.speed else p.vel.z
+    local vx = if T(v) then fx * v.speed else p.vel.x
+    local vz = if T(v) then fz * v.speed else p.vel.z
     local run = clamp(nil, hypot(vx, vz) / 5.5, 0, 1)
-    r.hit = random() < spec.hit * (1 - 0.6 * run) * (1 - 0.65 * clamp(nil, (d - 7) / 32, 0, 1)) * (if p.crouching then 0.75 else 1)
-    local to = { at.x + vx * t, at.y + (if (v and v ~= 0) then 1 else if p.crouching then 0.7 else 1.15) + (random() - 0.5) * 0.3, at.z + vz * t }
+    r.hit = random() < R.num(spec.hit) * (1 - 0.6 * run) * (1 - 0.65 * clamp(nil, (d - 7) / 32, 0, 1)) * (if p.crouching then 0.75 else 1)
+    local to = { at.x + vx * t, at.y + (if T(v) then 1 else if p.crouching then 0.7 else 1.15) + (random() - 0.5) * 0.3, at.z + vz * t }
     if not ((r.hit or 0) ~= 0) then
       local s = (if random() < 0.5 then -1 else 1) * (0.55 + random() * 1.1)
       local dx = to[1] - from[1]
       local dz = to[3] - from[3]
       local _t8 = hypot(dx, dz)
-      local l = if _t8 ~= 0 then _t8 else 1
+      local l = if (_t8 or 0) ~= 0 then _t8 else 1
       to[1] += dz / l * s
       to[3] -= dx / l * s
       to[2] += (random() - 0.35) * 0.9
@@ -296,7 +296,7 @@ local random = R.random
         continue
       end
       r.t += dt
-      local step = 95 * dt
+      local step = 95 * (dt or nan)
       local u = r.dir
       local wall = G.physics:raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step)
       local car = self:atCar(r, wall)
@@ -313,12 +313,12 @@ local random = R.random
         end
       end
       r.pos:addScaledVector(u, len_)
-      if len_ < step - 0.001 or r.pos.y < (G.terrain:h(r.pos.x, r.pos.z) or nan) or r.t > 0.9 then
+      if len_ < step - 0.001 or r.pos.y < (G.terrain:h(r.pos.x, r.pos.z) or nan) or (r.t or nan) > 0.9 then
         r.m.visible = false
         r.on = false
-        if r.t <= 0.9 then
+        if (r.t or nan) <= 0.9 then
           self:puff(r.pos.x - u.x * 0.1, r.pos.y - u.y * 0.1, r.pos.z - u.z * 0.1)
-          G.audio:chip(r.pos, car < wall)
+          G.audio:chip(r.pos, (car or nan) < (wall or nan))
         end
       end
     end
@@ -326,10 +326,10 @@ local random = R.random
   Arms.atCar = function(self, r, len_)
     local u = r.dir
     local _t11 = u.x * u.x + u.z * u.z
-    local l2 = if _t11 ~= 0 then _t11 else 0.000001
+    local l2 = if (_t11 or 0) ~= 0 then _t11 else 0.000001
     local best = math.huge
     for _, v in G.vehicles.list do
-      if not v.spec.car or v == G.player.vehicle or math.abs(v.pos.x - r.pos.x) > 12 or math.abs(v.pos.z - r.pos.z) > 12 then
+      if not T(v.spec.car) or v == G.player.vehicle or math.abs(v.pos.x - r.pos.x) > 12 or math.abs(v.pos.z - r.pos.z) > 12 then
         continue
       end
       for _, _t12 in { G.vehicles:circles(v) } do
@@ -361,14 +361,14 @@ local random = R.random
         local x, y, z = _t13[1], _t13[2], _t13[3]
         local v = s.vel:length()
         R.normalize(d3:set(x - s.pos.x, y - s.pos.y, z - s.pos.z)):multiplyScalar(v)
-        s.vel:lerp(d3, 1 - math.exp(-12 * dt)):setLength(v)
+        s.vel:lerp(d3, 1 - math.exp(-12 * (dt or nan))):setLength(v)
       else
-        s.vel.y -= FALL * dt
+        s.vel.y -= FALL * (dt or nan)
       end
-      local step = s.vel:length() * dt
-      local ux = s.vel.x * dt / step
-      local uy = s.vel.y * dt / step
-      local uz = s.vel.z * dt / step
+      local step = s.vel:length() * (dt or nan)
+      local ux = s.vel.x * (dt or nan) / step
+      local uy = s.vel.y * (dt or nan) / step
+      local uz = s.vel.z * (dt or nan) / step
       local wall = G.physics:raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step)
       local hit = if (s.by or 0) ~= 0 then self:atPlayer(s, ux, uy, uz, wall) else self:atPeople(s, ux, uy, uz, wall)
       if hit then
@@ -378,8 +378,8 @@ local random = R.random
       s.pos.x += ux * wall
       s.pos.y += uy * wall
       s.pos.z += uz * wall
-      if wall < step - 0.0001 or s.pos.y < (G.terrain:h(s.pos.x, s.pos.z) or nan) or s.t > 3 then
-        if s.t < 3 then
+      if (wall or nan) < step - 0.0001 or s.pos.y < (G.terrain:h(s.pos.x, s.pos.z) or nan) or (s.t or nan) > 3 then
+        if (s.t or nan) < 3 then
           G.audio:chip(s.pos)
         end
         self:stop(s)
@@ -394,7 +394,7 @@ local random = R.random
   end
   Arms.along = function(self, s, ux, uy, uz, len_, x, y0, y1, z, r)
     local _t14 = ux * ux + uz * uz
-    local l2 = if _t14 ~= 0 then _t14 else 0.000001
+    local l2 = if (_t14 or 0) ~= 0 then _t14 else 0.000001
     local t = clamp(nil, ((x - s.pos.x) * ux + (z - s.pos.z) * uz) / l2, 0, len_)
     if hypot(s.pos.x + ux * t - x, s.pos.z + uz * t - z) > r then
       return -1
@@ -405,11 +405,11 @@ local random = R.random
   Arms.atPlayer = function(self, s, ux, uy, uz, len_)
     local p = G.player
     local shot = not not ((s.dir or 0) ~= 0)
-    if shot and (p.vehicle or 0) ~= 0 and not ((p.down or 0) ~= 0) and p.health > 0 and self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + 1.9, p.pos.z, 0.8) >= 0 then
-      p:damage(s.dmg * (if p.vehicle.spec.car then 0.35 else 1), "โดนยิง", s.by)
+    if shot and T(p.vehicle) and not ((p.down or 0) ~= 0) and (p.health or nan) > 0 and self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + 1.9, p.pos.z, 0.8) >= 0 then
+      p:damage(s.dmg * (if T(p.vehicle.spec.car) then 0.35 else 1), "โดนยิง", s.by)
       return true
     end
-    if (p.vehicle or 0) ~= 0 or (p.down or 0) ~= 0 or p.health <= 0 or self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + p:get_bodyTop() + 0.03, p.pos.z, 0.32) < 0 then
+    if T(p.vehicle) or (p.down or 0) ~= 0 or (p.health or nan) <= 0 or self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + p:get_bodyTop() + 0.03, p.pos.z, 0.32) < 0 then
       return false
     end
     if not (T(G.bout) and G.bout.on) then
@@ -429,13 +429,13 @@ local random = R.random
     local best = nil
     local bt = math.huge
     local _t15 = hypot(ux, uz)
-    local l = if _t15 ~= 0 then _t15 else 1
+    local l = if (_t15 or 0) ~= 0 then _t15 else 1
     for _, n in G.npcs.list do
       if not n.present or n.state == "fall" or math.abs(n.pos.x - s.pos.x) > 3 or math.abs(n.pos.z - s.pos.z) > 3 then
         continue
       end
       local t = self:along(s, ux, uy, uz, len_, n.pos.x, n.pos.y, n.pos.y + (if n.state == "sit" then 1.3 else n.model.H + 0.03), n.pos.z, 0.3)
-      if t >= 0 and t < bt then
+      if (t or nan) >= 0 and (t or nan) < bt then
         bt = t
         best = n
       end
@@ -484,14 +484,14 @@ local random = R.random
       if right == nil then
         right = nil
       end
-      return {
+      return R.nul({
         label = label,
         price = if (right and right ~= "") then nil else price,
         right = right,
         desc = desc,
-        disabled = no or st.money < (price or nan),
+        disabled = no or (st.money or nan) < (price or nan),
         onSelect = buy(nil, k, price, run, line)
-      }
+      }, "price")
     end
     G.ui:menu({
       title = "พีคุง & ไข่ด้วง คลองไชย",
@@ -504,10 +504,10 @@ local random = R.random
       R.dyn(st.weapons, "push", "sling")
       st.arm = "sling"
       st.ammo += 5
-    end, "ง้างให้สุดแล้วค่อยปล่อยนะ", own(nil, "sling"), if own(nil, "sling") then "มีแล้ว" else nil), item(nil, "ammo", "🟤 กระสุนหนังสติ๊ก " .. S(AMMO.pack) .. " ลูก", AMMO.price, if own(nil, "sling") then "มีอยู่ " .. S(st.ammo) .. " ลูก" else "ต้องมีหนังสติ๊กก่อนถึงจะยิงได้", function(_) st.ammo = math.min(AMMO.max, st.ammo + AMMO.pack) end, "ดินเผาอย่างดี ลูกกลมทุกลูก", (st.ammo or nan) >= AMMO.max), item(nil, "popgun", S(W_.popgun.icon) .. " ฉับโผงยักษ์", W_.popgun.price, "ของเด็ดประจำร้าน สองนัดจอด เข้าหัวแรง ×2 · " .. (if G.touch then "กดปุ่มยิงได้เลย" else "คลิกซ้ายยิงได้เลย"), function(_)
+    end, "ง้างให้สุดแล้วค่อยปล่อยนะ", own(nil, "sling"), if own(nil, "sling") then "มีแล้ว" else nil), item(nil, "ammo", "🟤 กระสุนหนังสติ๊ก " .. S(AMMO.pack) .. " ลูก", AMMO.price, if own(nil, "sling") then "มีอยู่ " .. S(st.ammo) .. " ลูก" else "ต้องมีหนังสติ๊กก่อนถึงจะยิงได้", function(_) st.ammo = math.min(AMMO.max, st.ammo + R.num(AMMO.pack)) end, "ดินเผาอย่างดี ลูกกลมทุกลูก", (st.ammo or nan) >= (AMMO.max or nan)), item(nil, "popgun", S(W_.popgun.icon) .. " ฉับโผงยักษ์", W_.popgun.price, "ของเด็ดประจำร้าน สองนัดจอด เข้าหัวแรง ×2 · " .. (if G.touch then "กดปุ่มยิงได้เลย" else "คลิกซ้ายยิงได้เลย"), function(_)
       R.dyn(st.weapons, "push", "popgun")
       st.arm = "popgun"
-    end, "ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ", own(nil, "popgun"), if own(nil, "popgun") then "มีแล้ว" else nil), (item(nil, "shell", "🟢 ลูกฉับโผง 1 นัด", W_.popgun.shell, if own(nil, "popgun") then "มีอยู่ " .. S(st.shells) .. " นัด" else "ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้", function(_) st.shells = math.min(W_.popgun.max, st.shells + 1) end, "นัดละห้าสิบ ไม่มีลดนะ", (st.shells or nan) >= W_.popgun.max)) }
+    end, "ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ", own(nil, "popgun"), if own(nil, "popgun") then "มีแล้ว" else nil), (item(nil, "shell", "🟢 ลูกฉับโผง 1 นัด", W_.popgun.shell, if own(nil, "popgun") then "มีอยู่ " .. S(st.shells) .. " นัด" else "ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้", function(_) st.shells = math.min(W_.popgun.max, st.shells + 1) end, "นัดละห้าสิบ ไม่มีลดนะ", (st.shells or nan) >= (W_.popgun.max or nan))) }
     })
   end
   E.Arms = Arms

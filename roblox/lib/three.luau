@@ -137,17 +137,26 @@ local UPWARD = { count = 1, getX = function() return 0 end, getY = function() re
 local ONE = { count = 1, getX = function() return 0 end, getY = function() return 0 end, getZ = function() return 0 end }
 
 local Geo = R.class("BufferGeometry") E.BufferGeometry = Geo
+local prim
 local function geo(prims) return setmetatable({ prims = prims, attributes = { position = ONE, normal = UPWARD } }, Geo) end
 Geo.new = function() return geo({}) end
 E.geo = geo
-local function prim(k, sx, sy, sz, c, col) return { k = k, sx = sx, sy = sy, sz = sz, c = c or CFrame.new(), col = col } end
+prim = function(k, sx, sy, sz, c, col) return { k = k, sx = sx, sy = sy, sz = sz, c = c or CFrame.new(), col = col } end
 E.prim = prim
 function Geo:toNonIndexed() return self end
 function Geo:deleteAttribute() return self end
 function Geo:clone() local p = {} for i, q in self.prims do p[i] = table.clone(q) end return geo(p) end
 function Geo:dispose() self.dead = true end
-function Geo:computeVertexNormals() end
-function Geo:computeBoundingSphere() end
+function Geo:computeVertexNormals() -- (a loose sheet of triangles: one thin round plate as large as it is)
+  local a = self.raw and self.raw.array if not a or #self.prims > 0 or #a < 9 then return end
+  local lo, hi = { a[1], a[2], a[3] }, { a[1], a[2], a[3] } for i = 1, #a do local k = (i - 1) % 3 + 1 lo[k] = min(lo[k], a[i]) hi[k] = max(hi[k], a[i]) end
+  self.prims = { prim("ball", max(hi[1] - lo[1], 0.004), max(hi[2] - lo[2], 0.004), max(hi[3] - lo[3], 0.004), CFrame.new((lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, (lo[3] + hi[3]) / 2)) }
+end
+function Geo:computeBoundingSphere()
+  local n, x, y, z, r = #self.prims, 0, 0, 0, 0 for _, p in self.prims do local q = p.c.Position x += q.X / n y += q.Y / n z += q.Z / n end
+  for _, p in self.prims do local q = p.c.Position r = max(r, sqrt((q.X - x) ^ 2 + (q.Y - y) ^ 2 + (q.Z - z) ^ 2) + max(p.sx, p.sy, p.sz) / 2) end
+  self.boundingSphere = { center = V.new(x, y, z), radius = r }
+end
 function Geo:computeBoundingBox() end
 function Geo:setIndex(i) self.idx = i return self end
 function Geo:setAttribute(name, a)

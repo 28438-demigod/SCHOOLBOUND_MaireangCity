@@ -122,10 +122,10 @@ local random = R.random
     if T(self:away(n)) then
       return "อยู่บ้านแล้วอะ พรุ่งนี้ค่อยว่ากัน"
     end
-    if G.conduct.stars ~= 0 then
+    if (G.conduct.stars or 0) ~= 0 then
       return "ครูไล่ตามอยู่ไม่ใช่หรือ หนีให้รอดก่อนเถอะ"
     end
-    if (p.vehicle or 0) ~= 0 or p.mount or p.climb or not p.control then
+    if T(p.vehicle) or p.mount or p.climb or not p.control then
       return "จอดรถให้ดีก่อน แล้วค่อยโทรมาท้า"
     end
     if n.scripted then
@@ -134,7 +134,7 @@ local random = R.random
     return nil
   end
   Friends.update = function(self)
-    if T(self.track) and (G.time > (self.track["until"] or nan) or not self.track.n.present) then
+    if T(self.track) and ((G.time or nan) > (self.track["until"] or nan) or not self.track.n.present) then
       self.track = nil
     end
   end
@@ -352,5 +352,6 @@ local random = R.random
       map.style.display = "none"
     end, 1300)
   end
+  R.getters(Friends, { "full", "list" })
   E.Friends = Friends
 end

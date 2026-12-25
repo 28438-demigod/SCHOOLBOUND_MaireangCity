@@ -46,7 +46,7 @@ local random = R.random
         if (x >= (a[1] or nan) and x <= (b[1] or nan)) or (x <= (a[1] or nan) and x >= (b[1] or nan)) then
           local _t2 = x - a[1]
           local _t1 = b[1] - a[1]
-          local t = _t2 / (if _t1 ~= 0 then _t1 else 1)
+          local t = _t2 / (if (_t1 or 0) ~= 0 then _t1 else 1)
           return a[2] + (b[2] - a[2]) * t
         end
       end
@@ -75,7 +75,7 @@ local random = R.random
         local px = a[1] + dx * t
         local pz = a[2] + dz * t
         local d = hypot(x - px, z - pz)
-        if d < best.dist then
+        if d < (best.dist or nan) then
           best = { x = px, z = pz, dist = d, tx = dx / L, tz = dz / L, s = acc + L * t }
         end
         acc += L
@@ -114,7 +114,7 @@ local random = R.random
     return { x = b[1], z = b[2], tx = (b[1] - a[1]) / L, tz = (b[2] - a[2]) / L }
   end
   E.roadAt = roadAt
-  local P = R.ord({
+  local P = R.ord(R.nul({
     plaza = { 0, -10 },
     flagpole = { -30, -12 },
     gateOut = { 66.5, 84 },
@@ -145,6 +145,6 @@ local random = R.random
     recycle = { 63.4, 19.6 },
     roadShop = nil,
     home = { 66.5, 90 }
-  }, "plaza|flagpole|gateOut|gateIn|track|mainBld|admin|dome|srt|oldWc|backWc|phra|petanque|petSalas|workshop|canteen|garage|sala|redSalas|court|hoopCourt|volley|dump|deputy|phra2|salas|smallSalas|recycle|roadShop|home")
+  }, "roadShop"), "plaza|flagpole|gateOut|gateIn|track|mainBld|admin|dome|srt|oldWc|backWc|phra|petanque|petSalas|workshop|canteen|garage|sala|redSalas|court|hoopCourt|volley|dump|deputy|phra2|salas|smallSalas|recycle|roadShop|home")
   E.P = P
 end

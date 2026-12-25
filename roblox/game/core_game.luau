@@ -8,7 +8,7 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
-  local G = R.ord({
+  local G = R.ord(R.nul({
     scene = nil,
     camera = nil,
     renderer = nil,
@@ -48,6 +48,6 @@ local random = R.random
       end
     end
   end
-  }, "scene|camera|renderer|physics|input|audio|world|sky|player|npcs|vehicles|clock|conduct|missions|state|hud|ui|time|paused|running|touch|quality|events|on|emit")
+  }, "scene|camera|renderer|physics|input|audio|world|sky|player|npcs|vehicles|clock|conduct|missions|state|hud|ui"), "scene|camera|renderer|physics|input|audio|world|sky|player|npcs|vehicles|clock|conduct|missions|state|hud|ui|time|paused|running|touch|quality|events|on|emit")
   E.G = G
 end

@@ -82,7 +82,7 @@ local random = R.random
       self.scene:remove(self.model.mesh)
       self.model:dispose()
     end
-    self.model = Humanoid.new(R.merge(playerLookOpts(nil, look), { glove = if T(self.gloves) then self.gloves else nil }))
+    self.model = Humanoid.new(R.merge(playerLookOpts(nil, look), R.nul({ glove = if T(self.gloves) then self.gloves else nil }, "glove")))
     self.model.mesh.castShadow = true
     self.scene:add(self.model.mesh)
   end
@@ -160,9 +160,9 @@ local random = R.random
     end
   end
   Player.catchBreath = function(self, dt)
-    self.staminaRegenDelay = (if (self.staminaRegenDelay or 0) ~= 0 then self.staminaRegenDelay else 0) - dt
+    self.staminaRegenDelay = (if (self.staminaRegenDelay or 0) ~= 0 then self.staminaRegenDelay else 0) - (dt or nan)
     if (self.staminaRegenDelay or nan) <= 0 then
-      self.stamina = math.min(100, self.stamina + dt * 20)
+      self.stamina = math.min(100, self.stamina + (dt or nan) * 20)
     end
   end
   Player.damage = function(self, n, why, by)
@@ -172,18 +172,18 @@ local random = R.random
     if by == nil then
       by = nil
     end
-    if (n or nan) <= 0 or self.health <= 0 or (T(G.bout) and G.bout.on) then
+    if (n or nan) <= 0 or (self.health or nan) <= 0 or (T(G.bout) and G.bout.on) then
       return
     end
-    self.health = math.max(0, self.health - n)
-    self.shake = math.min(1, self.shake + n / 40)
-    G.audio:hit(self.health <= 0)
+    self.health = math.max(0, self.health - (n or nan))
+    self.shake = math.min(1, self.shake + (n or nan) / 40)
+    G.audio:hit((self.health or nan) <= 0)
     if G.hud then
       G.hud:flashDamage()
     end
-    if self.health <= 0 and G.conduct ~= 0 then
+    if (self.health or nan) <= 0 and (G.conduct or 0) ~= 0 then
       local cop = if (by or 0) ~= 0 then by else G.conduct:arrester()
-      if (cop and cop ~= 0) and G.conduct.stars > 0 then
+      if (cop and cop ~= 0) and (G.conduct.stars or nan) > 0 then
         G.conduct:caught(cop)
       else
         G.conduct:faint(why)
@@ -195,13 +195,13 @@ local random = R.random
     local phone = G.ui.modal == "phone"
     local canLook = (not T(G.ui.modal) or phone) and not G.cutCam
     if canLook then
-      if (self.vehicle or 0) ~= 0 then
+      if T(self.vehicle) then
         local o = self.lookOffset - inp.look.x
         self.lookOffset = if self.mode == "fp" then clamp(nil, o, -2.2, 2.2) else math.atan2(math.sin(o), math.cos(o))
-        if inp.look.x ~= 0 or inp.look.y ~= 0 then
+        if (inp.look.x or 0) ~= 0 or (inp.look.y or 0) ~= 0 then
           self.recentering = false
         end
-        if T(inp:pressed("recenter")) then
+        if inp:pressed("recenter") then
           self.recentering = true
         end
       else
@@ -209,10 +209,10 @@ local random = R.random
       end
       self.pitch = clamp(nil, self.pitch - inp.look.y, -1.45, 1.45)
     end
-    if T(inp:pressed("camera")) and not T(G.ui.modal) then
+    if inp:pressed("camera") and not T(G.ui.modal) then
       self.mode = if self.mode == "fp" then "tp" else "fp"
       self.forceShowHead = false
-      if (self.vehicle or 0) ~= 0 then
+      if T(self.vehicle) then
         self:faceAhead()
       end
       G.hud:setVisible(true)
@@ -220,17 +220,17 @@ local random = R.random
         G.hud:notify(if self.mode == "fp" then "มุมมองบุคคลที่ 1" else "มุมมองบุคคลที่ 3")
       end
     end
-    if T(inp.wheelDelta) and self.mode == "tp" then
+    if (inp.wheelDelta or 0) ~= 0 and self.mode == "tp" then
       self.tpDist = clamp(nil, self.tpDist + inp.wheelDelta * 0.4, 1.6, 7)
     end
-    if self.health > 0 and self.health < 70 then
-      self.health = math.min(70, self.health + dt * 0.6)
+    if (self.health or nan) > 0 and (self.health or nan) < 70 then
+      self.health = math.min(70, self.health + (dt or nan) * 0.6)
     end
-    if (self.vehicle or 0) ~= 0 or T(self.seat) then
+    if T(self.vehicle) or T(self.seat) then
       self.sprinting = false
       self:catchBreath(dt)
     end
-    if (self.vehicle or 0) ~= 0 then
+    if T(self.vehicle) then
       self.model:set("ride", not self.mount)
       self.model:set("sit", false)
       self.model:set("air", false)
@@ -246,7 +246,7 @@ local random = R.random
     self.model:set("phone", phone and not T(self.seat) and not ((self.down or 0) ~= 0))
     if T(self.seat) then
       local wantsUp = self.control and (hypot(inp.move.x, inp.move.y) > 0.5 or inp:pressed("jump"))
-      if T(wantsUp) and not self.seatLocked then
+      if wantsUp and not self.seatLocked then
         self:stand()
       else
         self.pos:set(self.seat.x, self.seat.y, self.seat.z)
@@ -279,36 +279,30 @@ local random = R.random
       my = self.autoWalk.y
     end
     local mag = math.min(1, hypot(mx, my))
-    if ctrl and T(inp:pressed("crouch")) then
+    if ctrl and inp:pressed("crouch") then
       self.crouching = not self.crouching
     end
-    local _t6 = ctrl
-    if _t6 then
-      local _t5 = inp:held("sprint")
-      _t6 = if T(_t5) then _t5 else G.touchSprint
-    end
-    local _t7 = if T(_t6) then mag > 0.3 else _t6
-    local wantSprint = if T(_t7) then not self.crouching else _t7
-    if self.stamina <= 0 then
+    local wantSprint = ctrl and (inp:held("sprint") or G.touchSprint) and mag > 0.3 and not self.crouching
+    if (self.stamina or nan) <= 0 then
       self.staminaLock = 1.5
     end
     self.staminaLock -= dt
-    local _t8 = if T(wantSprint) then (self.staminaLock or nan) <= 0 else wantSprint
-    self.sprinting = if T(_t8) then self.stamina > (if self.winded then 30 else 0) else _t8
-    if self.stamina <= 0 then
+    local _t5 = if T(wantSprint) then (self.staminaLock or nan) <= 0 else wantSprint
+    self.sprinting = if T(_t5) then (self.stamina or nan) > (if self.winded then 30 else 0) else _t5
+    if (self.stamina or nan) <= 0 then
       self.winded = true
-    elseif T(self.sprinting) or self.stamina > 30 then
+    elseif T(self.sprinting) or (self.stamina or nan) > 30 then
       self.winded = false
     end
     if T(self.sprinting) then
-      self.stamina = math.max(0, self.stamina - dt * 5 / (1 + 0.2 * (if (G.state.fitness or 0) ~= 0 then G.state.fitness else 0)))
+      self.stamina = math.max(0, self.stamina - (dt or nan) * 5 / (1 + 0.2 * (if (G.state.fitness or 0) ~= 0 then G.state.fitness else 0)))
       self.staminaRegenDelay = 1
       G.state.stats.sprint += dt
     else
       self:catchBreath(dt)
     end
     local speed = if self.crouching then 1.5 else if T(self.sprinting) then runSpeed(nil, if (G.state.fitness or 0) ~= 0 then G.state.fitness else 0) else if mag < 0.55 and inp.lastDevice ~= "kbm" then 1.7 else 2.6
-    if T(G.input:held("walk")) then
+    if G.input:held("walk") then
       speed = 1.6
     end
     if self.atk and (self.atk.busy or nan) > 0 then
@@ -348,8 +342,8 @@ local random = R.random
     end
     local dirX = if wl > 0.2 then wx / wl else math.sin(self.heading)
     local dirZ = if wl > 0.2 then wz / wl else math.cos(self.heading)
-    self.jumpCool = math.max(0, (if (self.jumpCool or 0) ~= 0 then self.jumpCool else 0) - dt)
-    if ctrl and T(inp:pressed("jump")) and not self.crouching then
+    self.jumpCool = math.max(0, (if (self.jumpCool or 0) ~= 0 then self.jumpCool else 0) - (dt or nan))
+    if ctrl and inp:pressed("jump") and not self.crouching then
       if self.onGround and (self.jumpCool or nan) <= 0 then
         if not self:tryClimb(true, dirX, dirZ) then
           self.vel.y = 5.3
@@ -371,17 +365,17 @@ local random = R.random
         return
       end
     end
-    if ctrl and T(inp:pressed("jump")) and self.crouching then
+    if ctrl and inp:pressed("jump") and self.crouching then
       self.crouching = false
     end
-    self.vel.y -= 20 * dt
+    self.vel.y -= 20 * (dt or nan)
     if self.vel.y < -40 then
       self.vel.y = -40
     end
     local px0 = self.pos.x
     local pz0 = self.pos.z
-    self.pos.x += self.vel.x * dt
-    self.pos.z += self.vel.z * dt
+    self.pos.x += self.vel.x * (dt or nan)
+    self.pos.z += self.vel.z * (dt or nan)
     local stepH = if self.onGround then 0.45 else 0.25
     local P = G.physics
     local hitWall = if P:resolveCircle(self.pos, self.radius, self.pos.y + stepH, self.pos.y + self:get_bodyTop()) > 0 then P.lastNormal else nil
@@ -396,10 +390,10 @@ local random = R.random
       G.vehicles:pushCircle(self.pos, self.radius, self.pos.y)
     end
     local ground = P:groundAt(self.pos.x, self.pos.z, self.pos.y + stepH)
-    local ny = self.pos.y + self.vel.y * dt
+    local ny = self.pos.y + self.vel.y * (dt or nan)
     if self.vel.y > 0 then
       local ceil = P:ceilingAt(self.pos.x, self.pos.z, self.pos.y + 0.5)
-      if ny + self:get_bodyTop() > ceil then
+      if ny + self:get_bodyTop() > (ceil or nan) then
         self.vel.y = 0
       end
     end
@@ -435,13 +429,13 @@ local random = R.random
         self.stepAcc = 0
         G.audio:step(surfaceAt(nil, self.pos.x, self.pos.y, self.pos.z), if self.crouching then 0.4 else if T(self.sprinting) then 1.2 else 0.8, (G.sky.rain or nan) > 0.25 and not T(G.sky:covered(self.pos.x, self.pos.y + 1.9, self.pos.z)))
       end
-      self.bobPhase += dt * hs * 2.1
+      self.bobPhase += (dt or nan) * hs * 2.1
     end
     self.bob = damp(nil, self.bob, if self.onGround then clamp(nil, hs / 4, 0, 1.4) else 0, 8, dt)
-    self.airT = if self.onGround then 0 else (if (self.airT or 0) ~= 0 then self.airT else 0) + dt
+    self.airT = if self.onGround then 0 else (if (self.airT or 0) ~= 0 then self.airT else 0) + (dt or nan)
     self.model:set("air", not self.onGround and (self.airT or nan) > 0.1)
     self.model.airV = self.vel.y / 5
-    if ctrl and T(inp:pressed("action")) then
+    if ctrl and inp:pressed("action") then
       inp:consume("action")
       if not (T(G.sports) and G.sports:tryKick(self)) then
         local k = G.arms:inHand()
@@ -454,13 +448,13 @@ local random = R.random
         end
       end
     end
-    if ctrl and T(inp:pressed("weapon")) and not ((self.aim or 0) ~= 0 and self.aim.on) and not (self.atk and (self.atk.busy or nan) > 0) then
+    if ctrl and inp:pressed("weapon") and not ((self.aim or 0) ~= 0 and self.aim.on) and not (self.atk and (self.atk.busy or nan) > 0) then
       inp:consume("weapon")
       G.wheel:open()
     end
     self:updateAim(dt, ctrl)
     self:updateAttack(dt)
-    if ctrl and T(inp:pressed("vehicle")) then
+    if ctrl and inp:pressed("vehicle") then
       inp:consume("vehicle")
       if G.vehicles then
         G.vehicles:tryEnter(self)
@@ -492,24 +486,24 @@ local random = R.random
   end
   Player.tryClimb = function(self, fromGround, dx, dz)
     local P = G.physics
-    if (self.vehicle or 0) ~= 0 or T(self.seat) or self.climb or not P or (T(G.bout) and G.bout.on) then
+    if T(self.vehicle) or T(self.seat) or self.climb or not P or (T(G.bout) and G.bout.on) then
       return false
     end
     local r = self.radius
     local feet = self.pos.y
     local x0 = self.pos.x
     local z0 = self.pos.z
-    if not fromGround and self.jumpFromY == nil and R.some(P.pits, function(_, q) return x0 > (q.x0 or nan) and x0 < (q.x1 or nan) and z0 > (q.z0 or nan) and z0 < (q.z1 or nan) end) then
+    if not fromGround and self.jumpFromY == nil and R.some(P.pits, function(_, q) return (x0 or nan) > (q.x0 or nan) and (x0 or nan) < (q.x1 or nan) and (z0 or nan) > (q.z0 or nan) and (z0 or nan) < (q.z1 or nan) end) then
       return false
     end
     local maxTop = if fromGround then feet + 2.05 else math.min((self.jumpFromY or feet) + 2.05, feet + 1.25)
     local edge = -1
     local top = -math.huge
     do
-      local d = r + 0.04
-      while d <= r + (if fromGround then 0.6 else 0.45) do
+      local d = (r or nan) + 0.04
+      while d <= (r or nan) + (if fromGround then 0.6 else 0.45) do
         local t = P:obstacleTop(x0 + dx * d, z0 + dz * d, feet + 0.9)
-        if t > feet + 0.3 then
+        if (t or nan) > feet + 0.3 then
           edge = d
           top = t
           break
@@ -542,21 +536,21 @@ local random = R.random
     local crouch = false
     if canStand then
       kind = "climb"
-      local d = edge + r + 0.12
+      local d = edge + (r or nan) + 0.12
       lx = x0 + dx * d
       lz = z0 + dz * d
       ly = P:groundAt(lx, lz, top + 0.1)
-      if (ly or nan) < top - 0.1 or not ((P:free(lx, ly, lz, r * 0.9, 1.15) or 0) ~= 0) then
+      if (ly or nan) < top - 0.1 or not ((P:free(lx, ly, lz, (r or nan) * 0.9, 1.15) or 0) ~= 0) then
         return false
       end
-      crouch = not ((P:free(lx, ly, lz, r * 0.9, 1.75) or 0) ~= 0)
+      crouch = not ((P:free(lx, ly, lz, (r or nan) * 0.9, 1.75) or 0) ~= 0)
     elseif far > 0 and far - edge <= 1 then
       kind = "vault"
-      local d = far + r + 0.06
+      local d = far + (r or nan) + 0.06
       lx = x0 + dx * d
       lz = z0 + dz * d
       ly = P:groundAt(lx, lz, top + 0.05)
-      if not ((P:free(lx, math.max(ly, top - 1.2), lz, r * 0.9, 1.6) or 0) ~= 0) then
+      if not ((P:free(lx, math.max(ly, top - 1.2), lz, (r or nan) * 0.9, 1.6) or 0) ~= 0) then
         return false
       end
     else
@@ -577,7 +571,7 @@ local random = R.random
       top = top,
       dx = dx,
       dz = dz,
-      edge = math.max(0, edge - r - 0.02)
+      edge = math.max(0, edge - (r or nan) - 0.02)
     }
     self.heading = math.atan2(dx, dz)
     self.vel:set(0, 0, 0)
@@ -617,7 +611,7 @@ local random = R.random
       self.climb = nil
       self.model.climbT = nil
       self.camFx = nil
-      if (c.ey or nan) < y - 0.05 then
+      if (c.ey or nan) < (y or nan) - 0.05 then
         self.onGround = false
         self.vel:set(c.dx * 1.5, 0, c.dz * 1.5)
         self.airT = 0.2
@@ -637,13 +631,13 @@ local random = R.random
     end
   end
   Player.draw = function(self)
-    local _t10 = self.aim
-    if not T(_t10) then
-      local _t9 = { on = false, t = 0, cool = 0 }
-      self.aim = _t9
-      _t10 = _t9
+    local _t7 = self.aim
+    if not T(_t7) then
+      local _t6 = { on = false, t = 0, cool = 0 }
+      self.aim = _t6
+      _t7 = _t6
     end
-    local A = _t10
+    local A = _t7
     if A.on or (A.cool or nan) > 0 then
       return
     end
@@ -659,13 +653,13 @@ local random = R.random
     G.audio:stretch()
   end
   Player.pop = function(self)
-    local _t12 = self.aim
-    if not T(_t12) then
-      local _t11 = { on = false, t = 0, cool = 0 }
-      self.aim = _t11
-      _t12 = _t11
+    local _t9 = self.aim
+    if not T(_t9) then
+      local _t8 = { on = false, t = 0, cool = 0 }
+      self.aim = _t8
+      _t9 = _t8
     end
-    local A = _t12
+    local A = _t9
     if (A.cool or nan) > 0 then
       return
     end
@@ -691,41 +685,41 @@ local random = R.random
     end
     A.cool -= dt
     if (A.pop or nan) > 0 then
-      A.pop = if ctrl and G.arms:inHand() == "popgun" then A.pop - dt else 0
+      A.pop = if ctrl and G.arms:inHand() == "popgun" then A.pop - (dt or nan) else 0
     end
-    if ctrl and (A.cool or nan) <= 0 and (G.state.shells or 0) ~= 0 and T(G.input:held("action")) and G.arms:inHand() == "popgun" then
+    if ctrl and (A.cool or nan) <= 0 and (G.state.shells or 0) ~= 0 and G.input:held("action") and G.arms:inHand() == "popgun" then
       R.dyn(self, "pop")
     end
-    if not A.on and (A.cool or nan) <= 0 and ctrl and (G.state.ammo or 0) ~= 0 and T(G.input:held("action")) and G.arms:inHand() == "sling" and not (self.atk and (self.atk.busy or nan) > 0) then
+    if not A.on and (A.cool or nan) <= 0 and ctrl and (G.state.ammo or 0) ~= 0 and G.input:held("action") and G.arms:inHand() == "sling" and not (self.atk and (self.atk.busy or nan) > 0) then
       self:draw()
     end
     if A.on then
       A.t += dt
       if not ctrl or G.arms:inHand() ~= "sling" then
         A.on = false
-      elseif not T(G.input:held("action")) and A.t > 0.34 then
+      elseif not G.input:held("action") and (A.t or nan) > 0.34 then
         A.on = false
         A.cool = 0.3
-        G.arms:shoot(A.t / DRAW)
+        G.arms:shoot(A.t / (DRAW or nan))
       end
-      if A.on and not A.full and A.t >= (DRAW or nan) then
+      if A.on and not A.full and (A.t or nan) >= (DRAW or nan) then
         A.full = true
         G.audio:tone(980, 0.05, { vol = 0.09, type = "triangle" })
       end
     end
     A.k = damp(nil, if (A.k or 0) ~= 0 then A.k else 0, if A.on then 1 else if (A.pop or nan) > 0 then 0.6 else 0, 10, dt)
     m:set("aim", A.on or (A.pop or nan) > 0)
-    m.draw = if A.on then clamp(nil, (A.t - 0.08) / (DRAW - 0.08), 0, 1) else 0
+    m.draw = if A.on then clamp(nil, (A.t - 0.08) / ((DRAW or nan) - 0.08), 0, 1) else 0
     m.aimUp = clamp(nil, self.pitch, -0.9, 0.9)
     G.hud.cross.classList:toggle("draw", A.on)
     G.hud.cross.classList:toggle("full", A.on and not not A.full)
     if A.on then
-      G.hud.cross.style:setProperty("--pull", R.toFixed(clamp(nil, A.t / DRAW, 0, 1), 2))
+      G.hud.cross.style:setProperty("--pull", R.toFixed(clamp(nil, A.t / (DRAW or nan), 0, 1), 2))
     end
   end
   Player.attack = function(self)
     local a = self.atk
-    if not T(a) or (self.vehicle or 0) ~= 0 or T(self.seat) then
+    if not T(a) or T(self.vehicle) or T(self.seat) then
       return
     end
     if (a.busy or nan) > 0.1 then
@@ -746,7 +740,7 @@ local random = R.random
     self.model.punch = { kind = if kind == "stick" then "swipe" else kind, side = side, t = 0, dur = dur }
     a.busy = dur
     a.t = 0
-    a.hitAt = dur * (if kind == "stomp" then 0.54 else if kind == "stick" then 0.5 else if kind == "kick" then 0.38 else 0.3)
+    a.hitAt = (dur or nan) * (if kind == "stomp" then 0.54 else if kind == "stick" then 0.5 else if kind == "kick" then 0.38 else 0.3)
     a.kind = kind
     a.hitDone = false
     a.step = math.fmod(a.step + 1, 3)
@@ -757,22 +751,22 @@ local random = R.random
     G.audio:swing(1, kind == "stick")
   end
   Player.updateAttack = function(self, dt)
-    local _t14 = self.atk
-    if not _t14 then
-      local _t13 = { busy = 0, step = 0, last = -9, queued = false, guardT = 0 }
-      self.atk = _t13
-      _t14 = _t13
+    local _t11 = self.atk
+    if not _t11 then
+      local _t10 = { busy = 0, step = 0, last = -9, queued = false, guardT = 0 }
+      self.atk = _t10
+      _t11 = _t10
     end
-    local a = _t14
+    local a = _t11
     a.guardT -= dt
-    local _t21 = self.model
-    local _t15 = (a.guardT or nan) > 0 or (if T(G.bout) then G.bout.on else G.bout)
-    local _t16 = if T(_t15) then not ((self.down or 0) ~= 0) else _t15
-    local _t17 = if T(_t16) then G.arms:inHand() == "fist" else _t16
-    local _t18 = if T(_t17) then self.mode ~= "fp" else _t17
-    local _t19 = if T(_t18) then not ((self.vehicle or 0) ~= 0) else _t18
-    local _t20 = if T(_t19) then not T(self.seat) else _t19
-    _t21:set("guard", if T(_t20) then not self.climb else _t20)
+    local _t18 = self.model
+    local _t12 = (a.guardT or nan) > 0 or (if T(G.bout) then G.bout.on else G.bout)
+    local _t13 = if T(_t12) then not ((self.down or 0) ~= 0) else _t12
+    local _t14 = if T(_t13) then G.arms:inHand() == "fist" else _t13
+    local _t15 = if T(_t14) then self.mode ~= "fp" else _t14
+    local _t16 = if T(_t15) then not T(self.vehicle) else _t15
+    local _t17 = if T(_t16) then not T(self.seat) else _t16
+    _t18:set("guard", if T(_t17) then not self.climb else _t17)
     if self.mode == "fp" and G.bout.on and not ((self.down or 0) ~= 0) then
       self.model.target.guard = 0.62
     end
@@ -781,7 +775,7 @@ local random = R.random
     end
     a.busy -= dt
     a.t += dt
-    if not a.hitDone and a.t >= (a.hitAt or nan) then
+    if not a.hitDone and (a.t or nan) >= (a.hitAt or nan) then
       a.hitDone = true
       if G.npcs and (G.npcs:meleeHit(self, a.kind) or 0) ~= 0 then
         self.shake = math.min(1, self.shake + 0.15)
@@ -810,10 +804,8 @@ local random = R.random
     m.bones.armL.scale:setScalar(if T(hideArms) then 0.001 else 1)
     m.bones.armR.scale:setScalar(if T(hideArms) then 0.001 else 1)
   end
-  Player.get_ridePitch = function(self) return if self.mode == "fp" and (self.vehicle or 0) ~= 0 and self.vehicle.spec.car then -0.17 else -0.2 end
-  Player.get_lookedAway = function(self)
-    return not not ((self.vehicle or 0) ~= 0) and not self.recentering and (math.abs(self.lookOffset) > 0.12 or math.abs(self.pitch - self:get_ridePitch()) > 0.3)
-  end
+  Player.get_ridePitch = function(self) return if self.mode == "fp" and T(self.vehicle) and T(self.vehicle.spec.car) then -0.17 else -0.2 end
+  Player.get_lookedAway = function(self) return not not T(self.vehicle) and not self.recentering and (math.abs(self.lookOffset) > 0.12 or math.abs(self.pitch - self:get_ridePitch()) > 0.3) end
   Player.faceAhead = function(self)
     self.lookOffset = 0
     self.pitch = self:get_ridePitch()
@@ -835,9 +827,9 @@ local random = R.random
     local v = self.vehicle
     local mo = self.mount
     local off = self.dismount
-    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (v and v ~= 0) then 1 else 0
+    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if T(v) then 1 else 0
     local yaw = self.yaw
-    if (v and v ~= 0) then
+    if T(v) then
       if self.recentering then
         self.lookOffset = damp(nil, self.lookOffset, 0, 12, dt)
         self.pitch = damp(nil, self.pitch, self:get_ridePitch(), 12, dt)
@@ -857,17 +849,17 @@ local random = R.random
       yaw = (if self.mode == "fp" then v.heading else self.camH) + self.lookOffset
       self.yaw = yaw
     end
-    self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if (v and v ~= 0) then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
-    local on = if (v or 0) ~= 0 then v else off and off.v
+    self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if T(v) then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
+    local on = if T(v) then v else off and off.v
     cam.rotation.order = "YXZ"
     if self.mode == "fp" then
       local ex
       local ey
       local ez
-      if (v and v ~= 0) or off then
+      if T(v) or off then
         local m = self.model
-        local h = if (v and v ~= 0) then v.heading else self.heading
-        local k = if (v and v ~= 0) then 0.1 else 0.13
+        local h = if T(v) then v.heading else self.heading
+        local k = if T(v) then 0.1 else 0.13
         m.mesh:updateMatrixWorld(true)
         m.bones.head:getWorldPosition(tmpV)
         local fx_ = math.sin(h)
@@ -889,7 +881,7 @@ local random = R.random
             ez -= fz * 0.2 * q
           end
           if on.tum or on.tip or on.ease then
-            ey = math.max(ey, G.physics:groundAt(ex, ez, ey + 0.6) + 0.2)
+            ey = math.max(ey, G.physics:groundAt(ex, ez, (ey or nan) + 0.6) + 0.2)
           end
         end
       else
@@ -899,10 +891,10 @@ local random = R.random
         ex = self.pos.x + fx_ * 0.13
         ez = self.pos.z + fz * 0.13
         self.landCam = math.max(0, (if (self.landCam or 0) ~= 0 then self.landCam else 0) - dt * 4)
-        ey = self.pos.y + self:get_eyeHeight() + math.abs(math.sin(self.bobPhase)) * 0.04 * b - 0.02 * b - 0.12 * math.sin(math.min(1, self.landCam) * math.pi * 0.5)
-        ex += math.cos(self.heading) * math.sin(self.bobPhase) * 0.02 * b
+        ey = self.pos.y + self:get_eyeHeight() + math.abs(math.sin(self.bobPhase)) * 0.04 * (b or nan) - 0.02 * (b or nan) - 0.12 * math.sin(math.min(1, self.landCam) * math.pi * 0.5)
+        ex += math.cos(self.heading) * math.sin(self.bobPhase) * 0.02 * (b or nan)
       end
-      cam.position:set(ex + (random() - 0.5) * sh, ey + (random() - 0.5) * sh, ez)
+      cam.position:set((ex or nan) + (random() - 0.5) * sh, (ey or nan) + (random() - 0.5) * sh, ez)
       local fx = self.camFx
       local pc = self.punchCam
       local pp = 0
@@ -926,7 +918,7 @@ local random = R.random
       local at = if T(on) then on.pos else foot
       local tx = lerp(nil, foot.x, at.x, ek)
       local tz = lerp(nil, foot.z, at.z, ek)
-      local ty = lerp(nil, foot.y + (if T(self.seat) then 1.1 else if self.crouching then 1.1 else 1.55), at.y + (if T(on) and on.spec.car then math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) else 1.6), ek)
+      local ty = lerp(nil, foot.y + (if T(self.seat) then 1.1 else if self.crouching then 1.1 else 1.55), at.y + (if T(on) and T(on.spec.car) then math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) else 1.6), ek)
       local close = if (self.aim or 0) ~= 0 and (self.aim.k or nan) > 0.01 then 1 - 0.45 * self.aim.k else 1
       local dist = if T(on) then lerp(nil, self.tpDist, math.max(self.tpDist, on.camDist), ek) else self.tpDist * close
       local pitch = clamp(nil, self.pitch + self.hillCam, -1.2, 0.9)
@@ -986,9 +978,9 @@ local random = R.random
         if ((zi or nan) > z) ~= ((zj or nan) > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi then
           inside = not inside
         end
-        local _t22 = i
-        i = _t22 + 1
-        j = _t22
+        local _t19 = i
+        i = _t19 + 1
+        j = _t19
       end
     end
     return inside

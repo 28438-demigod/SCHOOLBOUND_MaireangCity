@@ -44,10 +44,13 @@ export class Program {
   }
   note(node, mod, text) { this.report.push(`${mod.name}:${node.loc.start.line} ${text}`); }
 
-  add(name, code, { ext = false, keep = null } = {}) {
+  add(name, code, { ext = false, keep = null, drop = null, hand = null } = {}) {
     const ast = acorn.parse(code, { ecmaVersion: 2023, sourceType: 'module', locations: true });
     const m = { name, code, ast, exports: new Map(), imports: [], ext };
     if (keep) shake(ast, keep);
+    if (drop) for (const q of ast.body) { const c = q.declaration || q; if (c.type === 'ClassDeclaration') c.body.body = c.body.body.filter((d) => !drop.includes(d.key.name)); } // (written by hand)
+    if (hand) ast.body = ast.body.flatMap((s) => { const d = s.type === 'ExportNamedDeclaration' && s.declaration ? s.declaration : s, n = d.type === 'FunctionDeclaration' && d.id.name; if (!hand[n]) return [s]; const id = (q) => ({ type: 'Identifier', name: n, start: s.start, end: s.end, loc: s.loc }); return [{ type: 'ImportDeclaration', source: { type: 'Literal', value: hand[n] }, specifiers: [{ type: 'ImportSpecifier', imported: id(), local: id() }], start: s.start, end: s.end, loc: s.loc }, ...(d === s ? [] : [{ type: 'ExportNamedDeclaration', declaration: null, source: null, specifiers: [{ type: 'ExportSpecifier', local: id(), exported: id(), start: s.start, end: s.end, loc: s.loc }], start: s.start, end: s.end, loc: s.loc }])]; });
+    if (hand) ast.body = [...ast.body.filter((s) => s.type === 'ImportDeclaration'), ...ast.body.filter((s) => s.type !== 'ImportDeclaration')];
     this.mods.set(name, m); resolve(m, this);
     return m;
   }
@@ -72,6 +75,8 @@ export class Program {
   setRet(key, t) { const o = this.ret.get(key), n = uni(o || [0], t); if (!o || !same(o, n)) { this.ret.set(key, n); this.changed = true; } }
   fnRet(fn) { return fn.async ? [O] : fn.generator ? [O] : fn.rt || [0]; }
 
+  // types of one more module, once the others are done (the checks in the scratchpad use it)
+  inferMore(m) { for (let round = 0; round < 12; round++) { this.changed = false; this.memo = new Map(); for (const n of m.nodes) this.flow(n, m); if (!this.changed) break; } this.memo = new Map(); }
   infer() {
     // functions by method name, and which names are used as values
     for (const m of this.mods.values()) for (const f of m.fns) {
@@ -217,8 +222,9 @@ export class Program {
   // ---------------------------------------------------------- tuples --
   tuples() {
     const cand = new Map(); // method name or function node -> size
+    const own = new Set(); for (const m of this.mods.values()) for (const s of m.ast.body) { const d = s.declaration || s; if (d.type === 'ClassDeclaration') d.body.body.forEach((q) => own.add(q.value)); } // (those in a plain table may be called by a name that is only known later)
     const size = (f) => { if (f.async || f.generator) return 0; const rs = f.expression ? [f.body] : f.returns; if (!rs || !rs.length || (!f.expression && canFall(f.body))) return 0; const n = rs[0] && rs[0].type === 'ArrayExpression' ? rs[0].elements.length : 0; if (n < 2 || n > 6) return 0; return rs.every((r) => r && r.type === 'ArrayExpression' && r.elements.length === n && r.elements.every((e) => e && e.type !== 'SpreadElement')) ? n : 0; };
-    for (const [nm, fs] of this.meth) { if (this.opts.shimMethods && this.opts.shimMethods.includes(nm)) continue; const s = size(fs[0]); if (s && fs.every((f) => size(f) === s) && !this.escaped.has(nm)) cand.set(nm, s); }
+    for (const [nm, fs] of this.meth) { if (nm.startsWith('get_') || (this.opts.shimMethods && this.opts.shimMethods.includes(nm))) continue; const s = size(fs[0]); if (s && fs.every((f) => own.has(f)) && fs.every((f) => size(f) === s) && !this.escaped.has(nm)) cand.set(nm, s); }
     this.tupleM = cand; this.tupleF = new Set();
     for (const [nm] of cand) for (const f of this.meth.get(nm)) f.tuple = cand.get(nm);
     for (const m of this.mods.values()) for (const b of m.binds) { if (b.fn && !b.escapes && !b.fn.asMethod && size(b.fn) && !b.exportedEscape) { b.fn.tuple = size(b.fn); } }
@@ -246,6 +252,8 @@ function shake(ast, keep) {
   for (let grew = true; grew;) { grew = false; for (const it of items) if (!done.has(it) && it.names.some((q) => want.has(q))) { done.add(it); grew = true; const u = new Set(); uses(it.d, u); u.forEach((q) => want.add(q)); } }
   ast.body = items.filter((it) => done.has(it) || it.s.type === 'ImportDeclaration' && it.s.specifiers.some((q) => want.has(q.local.name))).map((it) => it.s);
   for (const s of ast.body) if (s.type === 'ImportDeclaration') s.specifiers = s.specifiers.filter((q) => want.has(q.local.name));
+  // (what is asked for by name is given out, even where the web keeps it to itself)
+  ast.body = ast.body.map((s) => (['VariableDeclaration', 'FunctionDeclaration'].includes(s.type) && items.find((it) => it.s === s).names.some((q) => keep.includes(q)) ? { type: 'ExportNamedDeclaration', declaration: s, specifiers: [], source: null, start: s.start, end: s.end, loc: s.loc } : s));
 }
 
 // ------------------------------------------------------------- scopes --
@@ -638,6 +646,7 @@ export class Gen {
       this.out.push('  '.repeat(this.ind) + `${name}.constructor = ` + lines[0], ...lines.slice(1));
     }
     for (const q of n.body.body) if (q.type === 'MethodDefinition' && q.kind !== 'constructor') { const k = (q.kind === 'get' ? 'get_' : q.kind === 'set' ? 'set_' : '') + q.key.name, code = this.func(q.value); this.line(`${isName(k) ? `${name}.${k}` : `${name}[${luaStr(k)}]`} = ${code}`); }
+    const gets = n.body.body.filter((q) => q.kind === 'get' && !this.p.plainGet.has(q.key.name)).map((q) => luaStr(q.key.name)); if (gets.length) this.line(`R.getters(${name}, { ${gets.join(', ')} })`);
     for (const q of n.body.body) if (q.type === 'PropertyDefinition' && q.static) this.line(`${name}.${q.key.name} = ${this.hoisting(() => this.ex(q.value))}`);
     this.exp(b);
   }
@@ -703,7 +712,7 @@ export class Gen {
       return this.done(`R.join_(${c.join(', ')})`, P_TOP);
     }
     if (n.elements.some((e, i) => !e || (i < n.elements.length - 1 && (this.t(e) & U)))) this.note(n, `array with a hole? ${this.src(n).slice(0, 90)}`);
-    const c = this.exList(n.elements), last = n.elements[n.elements.length - 1];
+    const c = this.exList(n.elements).map((q, i) => (n.elements[i].type === 'Literal' && n.elements[i].value === null ? 'false' : q)), last = n.elements[n.elements.length - 1]; // (no holes)
     if (last.type === 'CallExpression' || last.type === 'ChainExpression') c[c.length - 1] = `(${c[c.length - 1]})`; // (one value only)
     return this.done(`{ ${c.join(', ')} }`, P_TOP);
   }
@@ -718,13 +727,19 @@ export class Gen {
     let code;
     if (n.properties.some((p) => p.type === 'SpreadElement')) {
       const groups = []; for (const p of n.properties) { if (p.type === 'SpreadElement') groups.push(p); else if (Array.isArray(groups[groups.length - 1])) groups[groups.length - 1].push(p); else groups.push([p]); }
-      const cs = []; const caps = groups.map((g) => this.capture(() => (Array.isArray(g) ? this.wrapObj(plain(g)) : this.ex(g.argument))));
+      const cs = []; const caps = groups.map((g, i) => this.capture(() => (Array.isArray(g) ? this.nul(this.wrapObj(plain(g)), g, i > 0) : this.ex(g.argument))));
       let last = -1; caps.forEach((r, i) => { if (r.pre.length) last = i; }); caps.forEach((r, i) => { this.put(r.pre); cs.push(i < last && !steady(r.c) ? this.temp(r.c) : r.c); });
       code = `R.merge(${cs.map((c) => c || 'nil').join(', ')})`;
       if (groups[0] === n.properties[0] || Array.isArray(groups[0])) { /* a fresh table each time */ }
-    } else code = this.wrapObj(plain(n.properties));
+    } else code = this.nul(this.wrapObj(plain(n.properties)), n.properties, false);
     if (cx.top || this.keepOrder) { const list = names.filter((q) => q != null); if (list.length > 1 && list.length < 120 && !n.properties.some((p) => p.type === 'SpreadElement')) code = `R.ord(${code}, ${luaStr(list.join('\u0001')).replace(/\u0001/g, '|')})`; }
     return this.done(code, P_TOP);
+  }
+  // a Lua table cannot hold "nothing" under a name, but laid over another one it must take that away
+  nul(code, list, over) {
+    const none = (v) => (v.type === 'Literal' && v.value === null) || (v.type === 'Identifier' && v.name === 'undefined') || (v.type === 'ConditionalExpression' && (none(v.consequent) || none(v.alternate)));
+    const l = list.filter((p) => p.kind === 'init' && !p.computed && !p.method && (none(p.value) || (over && p.value.type !== 'Literal' && (this.t(p.value) & (U | X))))).map((p) => p.key.name ?? String(p.key.value));
+    return l.length ? `R.nul(${code}, ${luaStr(l.join('\u0001')).replace(/\u0001/g, '|')})` : code;
   }
   wrapObj(c) { const one = `{ ${c.join(', ')} }`; if (one.length < 180 && !one.includes('\n')) return one; const p = '  '.repeat(this.ind + 1); return `{\n${c.map((q) => p + q).join(',\n')}\n${'  '.repeat(this.ind)}}`; }
   unary(n) {
@@ -739,7 +754,7 @@ export class Gen {
     throw new Error('unary ' + o);
   }
   // an operand that may be missing: JavaScript then says no to every comparison
-  cmp(n) { const t = this.p.t(n)[0], c = this.pr(n, P_CMP + 1); if ((t & (U | X)) === 0 && t) return c; if (n.type === 'MemberExpression' && !n.computed && (this.p.sure.has(n.property.name) || n.property.name === 'length')) return c; if (n.type === 'Literal') return c; return `(${c} or nan)`; }
+  cmp(n) { const t = this.p.t(n)[0], c = this.pr(n, P_CMP + 1); if (n.type === 'MemberExpression' && !n.computed) return /^(x|y|z|length)$/.test(n.property.name) ? c : `(${c} or nan)`; if (n.type === 'MemberExpression' || (n.type === 'Identifier' && n.b && ['MemberExpression', 'CallExpression'].includes((this.initOf(n.b) || {}).type) && !/^Math\b/.test(this.src(this.initOf(n.b))))) return `(${c} or nan)`; if ((t & (U | X)) === 0 && t) return c; if (n.type === 'Literal') return c; return `(${c} or nan)`; }
   binary(n) {
     const o = n.operator, l = n.left, r = n.right;
     if (o === '===' || o === '!==' || o === '==' || o === '!=') {
@@ -770,10 +785,12 @@ export class Gen {
   nonNeg(n) { if (n.type === 'Literal') return n.value >= 0; if (n.type === 'Identifier') return /^(i|j|n|k|len|count|q|to|from|cur)$/.test(n.name) && this.t(n) === N && this.p.opts.wholeNames !== false && n.b && !this.maybeNeg(n.b); if (n.type === 'MemberExpression' && !n.computed) return ['length', 'w', 'day', 'minute', 'id'].includes(n.property.name); if (n.type === 'BinaryExpression' && ['+', '*', '/', '%', '|', '>>'].includes(n.operator)) return this.nonNeg(n.left) && this.nonNeg(n.right); if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'Math') { const m = n.callee.property.name; return m === 'abs' || m === 'random' || ((m === 'floor' || m === 'round') && this.nonNeg(n.arguments[0])); } return false; }
   maybeNeg(b) { const d = this.initOf(b); return !(d && (d.type !== 'UnaryExpression') && (d.type === 'Literal' || this.nonNeg(d)) && !/^(i|j)$/.test('')); }
   arith(l, r, op, p) {
-    const [a, b] = this.exList([l, r], (q) => { const c = this.ex(q); return { c, p: this.prec, toString() { return c; } }; }).map((v) => (typeof v === 'string' ? { c: v, p: P_TOP } : v));
+    const [a, b] = this.exList([l, r], (q) => { const t = this.p.t(q)[0]; let c = this.ex(q); if (t & B) { c = `R.num(${c})`; this.prec = P_TOP; } else if (t & U && !(t & (S | X)) && q.type === 'Identifier') { c = `(${c} or nan)`; this.prec = P_TOP; } return { c, p: this.prec, toString() { return c; } }; }).map((v) => (typeof v === 'string' ? { c: v, p: P_TOP } : v));
     const L = a.p < p ? `(${a.c})` : a.c, R = b.p < p + 0.5 || (op !== '*' && b.p <= p) || (op === '*' && b.p <= p && b.p !== P_MUL) || /^-/.test(b.c) ? `(${b.c})` : b.c;
     return this.done(`${L} ${op} ${R}`, p);
   }
+  // a number, but perhaps not there: out of a table, or handed on from one
+  maybeNone(n) { if (n.type === 'MemberExpression') return n.computed || n.property.name !== 'length'; return !['BinaryExpression', 'UnaryExpression', 'Literal', 'UpdateExpression'].includes(n.type); }
   // a test: how JavaScript would take it
   cond(n) {
     if (n.type === 'LogicalExpression' && n.operator !== '??') {
@@ -786,7 +803,7 @@ export class Gen {
     if (n.type === 'Literal') return this.done(n.value ? 'true' : 'false', P_TOP);
     const t = this.p.t(n)[0] || X, c = this.ex(n), p = this.prec;
     if (!(t & ~PLAIN)) return c;
-    if (t === N) return this.done(`${p < P_ADD ? `(${c})` : c} ~= 0`, P_CMP);
+    if (t === N && !this.maybeNone(n)) return this.done(`${p < P_ADD ? `(${c})` : c} ~= 0`, P_CMP);
     if (t === S) return this.done(`${p < P_CAT ? `(${c})` : c} ~= ""`, P_CMP);
     if (/^[A-Za-z_]\w*$/.test(c)) {
       if (!(t & X) && !(t & S)) return this.done(`(${c} and ${c} ~= 0)`, P_TOP);
@@ -812,7 +829,7 @@ export class Gen {
     const test = this.truthy(v, t);
     return this.done(o === '&&' ? `if ${test} then ${b.c} else ${v}` : `if ${test} then ${v} else ${b.c}`, 0);
   }
-  truthy(v, t) { if (!(t & ~PLAIN)) return v; if (t === N) return `${v} ~= 0`; if (t === S) return `${v} ~= ""`; if (!(t & (S | X))) return `(${v} or 0) ~= 0`; return `T(${v})`; }
+  truthy(v, t) { if (!(t & ~PLAIN)) return v; if (t === N) return `(${v} or 0) ~= 0`; if (t === S) return `${v} ~= ""`; if (!(t & (S | X))) return `(${v} or 0) ~= 0`; return `T(${v})`; }
   ternary(n) {
     const c = this.cond(n.test), a = this.capture(() => this.ex(n.consequent)), b = this.capture(() => this.ex(n.alternate));
     if (a.pre.length || b.pre.length) {
@@ -952,6 +969,7 @@ export class Gen {
       if (o.type === 'Super') return `${this.ex(n.inClass.superClass)}.${c.property.name}(self${this.args(a)})`;
       if (o.type === 'Identifier' && !o.b) { const s = this.builtin(o.name, c.property.name, a, n); if (s) return s; }
       if (c.computed) { const k = this.p.t(c.property)[0]; const list = this.exList([o, c.property], (q) => (q === o ? this.base(q) : this.index(q))); const v = /^[A-Za-z_][\w.]*$/.test(list[0]) ? list[0] : this.temp(list[0]); void k; return `${v}[${list[1]}](${v}${this.args(a)})`; }
+      if (c.property.name === 'filter' && o.type === 'ArrayExpression' && a[0].type === 'Identifier' && a[0].name === 'Boolean' && !o.elements.some((e) => e.type === 'SpreadElement')) return `R.yes(${this.exList(o.elements).join(', ')})`; // (holes in it)
       let oc = this.base(o); const ac = this.capture(() => this.args(a));
       if (ac.pre.length && !steady(oc)) oc = this.temp(oc); // (if the arguments need lines of their own, the object is worked out first)
       this.put(ac.pre);
@@ -968,6 +986,7 @@ export class Gen {
       }
       return `R.dyn(${o}, ${luaStr(m)}${args})`; // (arrays and things of the game's own both have one of these)
     }
+    if (m === 'set' && t === A) return `R.put(${o}${args})`; // (numbers copied into a row of numbers)
     if (m === 'call') return `${o}(${args ? args.slice(2) : 'nil'})`;
     if (m === 'bind') return `R.bind(${o}${args})`;
     if (!isName(m)) { const v = word ? o : this.temp(o); return `${v}[${luaStr(m)}](${v}${args})`; }

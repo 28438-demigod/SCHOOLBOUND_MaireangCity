@@ -45,13 +45,13 @@ local random = R.random
       r = {}
     end
     local g = THREE.BoxGeometry.new(w, h, d)
-    if r.z ~= 0 then
+    if (r.z or 0) ~= 0 then
       g:rotateZ(r.z)
     end
-    if r.x ~= 0 then
+    if (r.x or 0) ~= 0 then
       g:rotateX(r.x)
     end
-    if r.y ~= 0 then
+    if (r.y or 0) ~= 0 then
       g:rotateY(r.y)
     end
     g:translate(x, y, z)
@@ -136,7 +136,7 @@ local random = R.random
     R.push(p, box(nil, "#8a5a2c", 0, 0, 0.012, 0.03, 0.04, 0.06), box(nil, "#7c5228", 0, -0.3, 0, 0.03, 0.05, 0.03))
     return p
   end,
-    baton = function(_) return rod(nil, "#141518", -0.09, 0.44, 0.0165, 0.0155), rod(nil, "#2a2c31", -0.1, 0.05, 0.019), rod(nil, "#3a3d44", 0.05, 0.058, 0.026) end,
+    baton = function(_) return { rod(nil, "#141518", -0.09, 0.44, 0.0165, 0.0155), rod(nil, "#2a2c31", -0.1, 0.05, 0.019), (rod(nil, "#3a3d44", 0.05, 0.058, 0.026)) } end,
     pen = function(_)
     local function y(_, c, y0, y1, r0, r1)
       if r1 == nil then
@@ -152,7 +152,7 @@ local random = R.random
     return R.join_(false, box(nil, "#7a5230", -0.012, -0.12, 0.02, 0.008, 0.3, 0.215), false, box(nil, "#f6f6f1", -0.018, -0.13, 0.02, 0.004, 0.26, 0.19), false, box(nil, "#c9ced6", -0.02, 0.012, 0.02, 0.012, 0.022, 0.08), true, R.map(({ 0, 1, 2, 3, 4, 5 }), function(_, i) return box(nil, "#8a93a6", -0.0205, -0.04 - i * 0.034, 0.02, 0.001, 0.005, 0.15) end))
   end,
     umbrella = function(_)
-    return rod(nil, "#15161b", 0.02, 0.6, 0.026, 0.012), rod(nil, "#d8dce2", 0.6, 0.68, 0.006, 0.003), rod(nil, "#d8dce2", 0.015, 0.03, 0.028), rod(nil, "#2b1a12", -0.1, 0.02, 0.011), box(nil, "#2b1a12", 0, 0.018, -0.105, 0.02, 0.05, 0.02)
+    return { rod(nil, "#15161b", 0.02, 0.6, 0.026, 0.012), rod(nil, "#d8dce2", 0.6, 0.68, 0.006, 0.003), rod(nil, "#d8dce2", 0.015, 0.03, 0.028), rod(nil, "#2b1a12", -0.1, 0.02, 0.011), (box(nil, "#2b1a12", 0, 0.018, -0.105, 0.02, 0.05, 0.02)) }
   end,
     rifle = function(_)
     return { box(nil, "#23251f", 0, -0.02, 0.062, 0.042, 0.3, 0.062), box(nil, "#1b1c1f", 0, -0.17, 0.055, 0.05, 0.02, 0.066), box(nil, "#4a4f38", 0, -0.29, 0.06, 0.05, 0.24, 0.054), box(nil, "#17181a", 0, -0.5, 0.066, 0.017, 0.22, 0.017), box(nil, "#17181a", 0, -0.61, 0.066, 0.026, 0.05, 0.026), box(nil, "#17181a", 0, -0.44, 0.092, 0.012, 0.014, 0.05), box(nil, "#17181a", 0, 0, 0.012, 0.034, 0.042, 0.075), box(nil, "#17181a", 0, -0.115, -0.005, 0.026, 0.056, 0.13, { x = 0.18 }), box(nil, "#23251f", 0, 0.02, 0.112, 0.02, 0.17, 0.02), box(nil, "#4a4f38", 0, 0.21, 0.05, 0.036, 0.2, 0.05), (box(nil, "#4a4f38", 0, 0.31, 0.028, 0.038, 0.035, 0.11)) }
@@ -161,14 +161,14 @@ local random = R.random
     return { box(nil, "#1a1b1e", 0, -0.03, 0.058, 0.044, 0.27, 0.06), box(nil, "#26282d", 0, -0.2, 0.056, 0.046, 0.1, 0.05), box(nil, "#111214", 0, -0.31, 0.06, 0.034, 0.14, 0.034), box(nil, "#111214", 0, 0, 0.01, 0.034, 0.042, 0.072), box(nil, "#111214", 0, -0.13, -0.022, 0.026, 0.04, 0.14), box(nil, "#2f3238", 0, -0.03, 0.105, 0.036, 0.075, 0.034), box(nil, "#c8282f", 0, -0.069, 0.106, 0.02, 0.004, 0.02), box(nil, "#1a1b1e", 0, 0.19, 0.062, 0.018, 0.2, 0.02), (box(nil, "#1a1b1e", 0, 0.28, 0.035, 0.03, 0.025, 0.09)) }
   end,
     goldgun = function(_)
-    return box(nil, "#e0b43a", 0, -0.07, 0.036, 0.028, 0.23, 0.036), box(nil, "#f2d06a", 0, -0.07, 0.056, 0.02, 0.22, 0.007), box(nil, "#1a1412", 0, 0.008, -0.004, 0.026, 0.044, 0.072), box(nil, "#b98d22", 0, -0.055, 0.004, 0.012, 0.05, 0.012), box(nil, "#17130d", 0, -0.187, 0.04, 0.012, 0.004, 0.012)
+    return { box(nil, "#e0b43a", 0, -0.07, 0.036, 0.028, 0.23, 0.036), box(nil, "#f2d06a", 0, -0.07, 0.056, 0.02, 0.22, 0.007), box(nil, "#1a1412", 0, 0.008, -0.004, 0.026, 0.044, 0.072), box(nil, "#b98d22", 0, -0.055, 0.004, 0.012, 0.05, 0.012), (box(nil, "#17130d", 0, -0.187, 0.04, 0.012, 0.004, 0.012)) }
   end,
     cane = function(_)
-    return rod(nil, "#1a1412", -0.02, 0.78, 0.013, 0.011), rod(nil, "#e0b84a", 0.02, 0.05, 0.016), rod(nil, "#e0b84a", 0.76, 0.79, 0.014), (function(_)
+    return { rod(nil, "#1a1412", -0.02, 0.78, 0.013, 0.011), rod(nil, "#e0b84a", 0.02, 0.05, 0.016), rod(nil, "#e0b84a", 0.76, 0.79, 0.014), ((function(_)
       local g = THREE.SphereGeometry.new(0.03, 12, 9)
       g:translate(0, 0, -0.035)
       return paint(nil, g, "#e0b84a")
-    end)(nil)
+    end)(nil)) }
   end
   }, "stick|sling|popgun|baton|pen|board|umbrella|rifle|smg|goldgun|cane")
   local function turn(_, g, z, x, y, dz)
@@ -230,7 +230,7 @@ local random = R.random
     bass = function(_) return plugged(nil, "#a8202c", "#17181b", 0.13, 4) end,
     electric = function(_) return plugged(nil, "#2a62b8", "#f1efe8", 0, 6) end,
     tea = function(_)
-    return rod(nil, "#e08a3c", -0.045, 0.058, 0.026, 0.034, 0, 0, 14), rod(nil, "#f3e3d0", 0.058, 0.068, 0.0345, 0.035, 0, 0, 14), rod(nil, "#ffffff", 0.068, 0.071, 0.037, 0.037, 0, 0, 14), rod(nil, "#d8262e", 0.06, 0.15, 0.0035, 0.0035, 0.012, 0.004, 6)
+    return { rod(nil, "#e08a3c", -0.045, 0.058, 0.026, 0.034, 0, 0, 14), rod(nil, "#f3e3d0", 0.058, 0.068, 0.0345, 0.035, 0, 0, 14), rod(nil, "#ffffff", 0.068, 0.071, 0.037, 0.037, 0, 0, 14), (rod(nil, "#d8262e", 0.06, 0.15, 0.0035, 0.0035, 0.012, 0.004, 6)) }
   end,
     pinkbag = function(_)
     local y = -0.03
@@ -285,7 +285,7 @@ local random = R.random
       g:translate(x, y, z)
       return paint(nil, g, color)
     end
-    return soft(nil, "#27406b", 0, 0, 0, 0.29, 0.4, 0.14, 0.05), soft(nil, "#30507f", 0, -0.08, 0.066, 0.23, 0.19, 0.05, 0.022), box(nil, "#1b2c4a", 0, 0.02, 0.09, 0.19, 0.006, 0.004), box(nil, "#d9b04a", 0.086, 0.01, 0.092, 0.008, 0.028, 0.004), soft(nil, "#1b2c4a", 0, 0.205, -0.02, 0.09, 0.035, 0.014, 0.006), box(nil, "#1b2c4a", 0, 0.176, 0.034, 0.16, 0.005, 0.004)
+    return { soft(nil, "#27406b", 0, 0, 0, 0.29, 0.4, 0.14, 0.05), soft(nil, "#30507f", 0, -0.08, 0.066, 0.23, 0.19, 0.05, 0.022), box(nil, "#1b2c4a", 0, 0.02, 0.09, 0.19, 0.006, 0.004), box(nil, "#d9b04a", 0.086, 0.01, 0.092, 0.008, 0.028, 0.004), soft(nil, "#1b2c4a", 0, 0.205, -0.02, 0.09, 0.035, 0.014, 0.006), (box(nil, "#1b2c4a", 0, 0.176, 0.034, 0.16, 0.005, 0.004)) }
   end,
     lunch = function(_)
     local function soft(_, color, x, y_, z, w, h, d, r)
@@ -303,7 +303,7 @@ local random = R.random
     end
     return p
   end,
-    sticks = function(_) return rod(nil, "#d9b27a", -0.1, 0.28, 0.0065, 0.005, -0.008), rod(nil, "#d9b27a", -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006) end,
+    sticks = function(_) return { rod(nil, "#d9b27a", -0.1, 0.28, 0.0065, 0.005, -0.008), (rod(nil, "#d9b27a", -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)) } end,
     guitar = function(_)
     local p = {}
     for _, _t4 in { { 0.17, -0.2, 1.08 }, { 0.128, 0.02, 1.04 }, { 0.13, -0.09, 0.98 } } do

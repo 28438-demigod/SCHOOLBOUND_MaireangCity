@@ -40,7 +40,7 @@ local random = R.random
   end
   Talk.offer = function(self, n)
     local pal = isPal(nil, n)
-    if (not pal and not isTeacher(nil, n)) or G.conduct.stars ~= 0 or (n.scripted and n ~= G.npcs.follower) then
+    if (not pal and not isTeacher(nil, n)) or (G.conduct.stars or 0) ~= 0 or (n.scripted and n ~= G.npcs.follower) then
       return
     end
     self:drop()
@@ -124,7 +124,7 @@ local random = R.random
     end
     local n = self.n
     local p = G.player
-    return not not T(n) and n.present and not ((p.vehicle or 0) ~= 0) and p.control and not T(G.ui.modal) and not (G.conduct.stars ~= 0) and n.state ~= "fall" and n.state ~= "chase" and hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < far and math.abs(n.pos.y - p.pos.y) < 1.8
+    return not not T(n) and n.present and not T(p.vehicle) and p.control and not T(G.ui.modal) and not ((G.conduct.stars or 0) ~= 0) and n.state ~= "fall" and n.state ~= "chase" and hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < far and math.abs(n.pos.y - p.pos.y) < 1.8
   end
   Talk.me = function(self, text, sec)
     if sec == nil then
@@ -156,7 +156,7 @@ local random = R.random
     end)
   end
   Talk.teasePal = function(self, n)
-    local _t2 = PALS_OWN[n.id + 1]
+    local _t2 = PALS_OWN[ix(n.id)]
     local _t4 = if T(_t2) then _t2 else {}
     local _t3 = PALS_OWN[n.def.gang]
     local own = R.join_(true, _t4, true, if T(_t3) then _t3 else {})
@@ -195,7 +195,7 @@ local random = R.random
     end
     n.fun = if mad then nil else G.clock.day
     self["then"](self, 2.8, function(_)
-      self:they(if mad then pick(nil, PALS_FED_UP) else if n.teases == touchy - 1 then pick(nil, PALS_LAST) else theirs, 3.2)
+      self:they(if mad then pick(nil, PALS_FED_UP) else if n.teases == (touchy or nan) - 1 then pick(nil, PALS_LAST) else theirs, 3.2)
       if not mad then
         self["then"](self, 1.8, function(_) return self:offer(n) end)
         return
@@ -275,7 +275,7 @@ local random = R.random
     end)
   end
   Talk.tease = function(self, n)
-    local _t6 = BANTER[n.id + 1]
+    local _t6 = BANTER[ix(n.id)]
     local own = if T(_t6) then _t6 else {}
     local _t7 = self.told:get(n.id)
     local told = if T(_t7) then _t7 else {}
@@ -312,7 +312,7 @@ local random = R.random
     end
     if self.next then
       self.next.t -= dt
-      if self.next.t <= 0 then
+      if (self.next.t or nan) <= 0 then
         local _t8 = self.next
         local run = _t8.run
         self.next = nil
@@ -327,12 +327,12 @@ local random = R.random
     self.n.talkT = math.max(self.n.talkT, 0.3)
     self.bar.style.transform = "scaleX(" .. S(math.max(0, self.t / TIME)) .. ")"
     for _, i in { 0, 1, 2, 3 } do
-      if T(G.input:pressed("opt" .. S(i + 1))) then
+      if G.input:pressed("opt" .. S(i + 1)) then
         self:choose(i)
         return
       end
     end
-    if self.t <= 0 then
+    if (self.t or nan) <= 0 then
       self:drop()
     end
   end

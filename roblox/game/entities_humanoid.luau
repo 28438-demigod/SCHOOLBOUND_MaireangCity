@@ -20,10 +20,11 @@ local random = R.random
   local bodyMaterial = M["entities/body"].bodyMaterial
   local buildBody = M["entities/body"].buildBody
   local shoulderX = M["entities/body"].shoulderX
-  local bendWrist, CARRY, SIT, ss
+  local bendWrist = M["lib/shapes"].bendWrist
+  local CARRY, SIT, ss
   E.SKIN = SKIN
   local PE_SHIRT = R.ord({ shirt = "#86b8e8", shirtStyle = "polo", collar = "#f2ea2a", crest = true }, "shirt|shirtStyle|collar|crest")
-  local BARE = R.ord({
+  local BARE = R.ord(R.nul({
     hoodie = nil,
     cardi = nil,
     collar = nil,
@@ -39,7 +40,7 @@ local random = R.random
     shoes = "#1a1a1a",
     pantsStyle = "long",
     emb = "#1d2a6b"
-  }, "hoodie|cardi|collar|crest|tie|scarf|beret|skirt|belt|sockTop|slim|socks|shoes|pantsStyle|emb")
+  }, "hoodie|cardi|collar|tie|scarf|beret|skirt|belt|sockTop"), "hoodie|cardi|collar|crest|tie|scarf|beret|skirt|belt|sockTop|slim|socks|shoes|pantsStyle|emb")
   local WHITE = R.merge(BARE, { shirt = "#f4f5f2", shirtStyle = "short" })
   local PE = R.merge(BARE, PE_SHIRT, { pants = "#1f2f6b", shoes = "#f4f4f4", emb = "#1338a8" })
   local SCARF = "#e9bf2c"
@@ -64,7 +65,7 @@ local random = R.random
   }
   }, "uniform|pe|scout")
   E.WEAR = WEAR
-  WEAR.run = { boy = R.merge(BARE, { shirt = "#ff86b3", shirtStyle = "tee", pants = "#15182a", pantsStyle = "shorts", belt = nil, shoes = "#f0f0f0", emb = "#ffffff" }) }
+  WEAR.run = { boy = R.merge(BARE, R.nul({ shirt = "#ff86b3", shirtStyle = "tee", pants = "#15182a", pantsStyle = "shorts", belt = nil, shoes = "#f0f0f0", emb = "#ffffff" }, "belt")) }
   WEAR.run.girl = WEAR.run.boy
   local HANDLE = { "bag", "boom", "pinkbag", "lunch" }
   local function dressed(_, look, kind) return R.merge(look, WEAR[kind][if look.female then "girl" else "boy"]) end
@@ -125,7 +126,7 @@ local random = R.random
     black = THREE.MeshStandardMaterial.new({ color = 1381914, roughness = 0.45 }),
     screen = THREE.MeshBasicMaterial.new({ color = 5214168 })
   }, "phone|clippers|black|screen")
-  local DEFAULTS = R.ord({
+  local DEFAULTS = R.ord(R.nul({
     height = 1.68,
     female = false,
     skin = SKIN.tan,
@@ -151,7 +152,7 @@ local random = R.random
     long = false,
     print = nil,
     adult = false
-  }, "height|female|skin|hair|hairStyle|shirt|shirtStyle|pants|pantsStyle|skirt|shoes|socks|emb|build|glasses|tie|belt|cap|apron|hunch|slim|belly|long|print|adult")
+  }, "tie|cap|apron|print"), "height|female|skin|hair|hairStyle|shirt|shirtStyle|pants|pantsStyle|skirt|shoes|socks|emb|build|glasses|tie|belt|cap|apron|hunch|slim|belly|long|print|adult")
   local Humanoid = R.class("Humanoid")
   Humanoid.constructor = function(self, o, far)
     if o == nil then
@@ -209,7 +210,7 @@ local random = R.random
         bones[ix(PARENT[n])]:add(bones[n])
       end
     end
-    self.geo = { nil, nil }
+    self.geo = { false, false }
     self.lod = if far then 1 else 0
     self.rest = { -0.55, -0.9 }
     local mesh = THREE.SkinnedMesh.new(self:surface(self.lod), bodyMaterial(nil))
@@ -276,7 +277,7 @@ local random = R.random
         g:dispose()
       end
     end
-    self.geo = { nil, nil }
+    self.geo = { false, false }
     self.lod = 1
     self.mesh.geometry = self:surface(1)
   end
@@ -349,28 +350,28 @@ local random = R.random
     local H = self.H
     local k = if self.o.gear == "drum" then 0 else strum
     local J = self.J
-    local function y(_, v) return v * H - J.waist end
+    local function y(_, v) return v * (H or nan) - J.waist end
     local deep = (if (self.o.belly or 0) ~= 0 then self.o.belly else 0) * 0.02 + (self.o.build - 1) * 0.05
     if self.o.gear == "pack" or self.o.gear == "satchel" then
       g.visible = (self.blend.fall or nan) < 0.3
-      g.position:set(0, y(nil, 0.705), -(0.062 * math.pow(self.o.build, 0.8) + 0.004) * H - 0.062)
+      g.position:set(0, y(nil, 0.705), -(0.062 * math.pow(self.o.build, 0.8) + 0.004) * (H or nan) - 0.062)
       g.rotation:set(0.03, math.pi, 0)
     elseif R.includes(({ "guitar", "bass", "electric" }), self.o.gear) then
       g.visible = (sit < 0.5 or (k or nan) > 0.5) and (self.blend.fall or nan) < 0.3
       if (k or nan) > 0.5 then
-        g.position:set(-0.05 * H, y(nil, 0.635), (0.105 + deep) * H)
+        g.position:set(-0.05 * (H or nan), y(nil, 0.635), (0.105 + deep) * (H or nan))
         g.rotation:set(-0.12, 0, -1.22)
       else
-        g.position:set(-0.01 * H, y(nil, 0.66), -(0.1 + deep * 0.6) * H)
+        g.position:set(-0.01 * (H or nan), y(nil, 0.66), -(0.1 + deep * 0.6) * (H or nan))
         g.rotation:set(0, math.pi, 0.34)
       end
     elseif self.o.gear == "drum" then
       g.visible = (drum or nan) > 0.5 and sit < 0.5
-      g.position:set(0, y(nil, 0.585), (0.175 + deep) * H)
+      g.position:set(0, y(nil, 0.585), (0.175 + deep) * (H or nan))
       g.rotation:set(0.14, 0, 0)
     else
       g.visible = sit < 0.5
-      g.position:set(0.112 * H, y(nil, 0.56), 0.02 * H)
+      g.position:set(0.112 * (H or nan), y(nil, 0.56), 0.02 * (H or nan))
       g.rotation:set(0, math.pi / 2, 0)
     end
   end
@@ -378,7 +379,7 @@ local random = R.random
     local J = self.J
     local U = J.shoulder - J.elbow
     local F = J.elbow - J.wrist + 0.035 * self.H
-    return -U * math.sin(CARRY[1]) - F * math.sin(CARRY[1] + CARRY[2]), J.shoulder - U * math.cos(CARRY[1]) - F * math.cos(CARRY[1] + CARRY[2])
+    return { -U * math.sin(CARRY[1]) - F * math.sin(CARRY[1] + CARRY[2]), J.shoulder - U * math.cos(CARRY[1]) - F * math.cos(CARRY[1] + CARRY[2]) }
   end
   Humanoid.dispose = function(self)
     for _, g in self.geo do
@@ -409,18 +410,18 @@ local random = R.random
     end
     local mo = self.mount
     if T(mo) then
-      local _t6 = ss(nil, if mo.car then 0.36 else 0.34, 0.9, mo.u)
+      local _t6 = ss(nil, if T(mo.car) then 0.36 else 0.34, 0.9, mo.u)
       self.target.ride = _t6
       self.blend.ride = _t6
     end
     self.speed = damp(nil, self.speed, speed, 10, dt)
     local sp = self.speed
     local moving = clamp(nil, sp / 1.2, 0, 1)
-    self.phase += self.back * dt * (if sp > 4 then 4 + (sp - 4) * 0.25 else sp) * 4.4 / (H / 1.7)
+    self.phase += R.num(self.back) * (dt or nan) * (if (sp or nan) > 4 then 4 + (sp - 4) * 0.25 else sp) * 4.4 / ((H or nan) / 1.7)
     local ph = self.phase
     local run = clamp(nil, (sp - 2.5) / 2.3, 0, 1)
     local air = self.blend.air
-    local amp = (0.38 + run * 0.4) * moving * (1 - air)
+    local amp = (0.38 + run * 0.4) * moving * (1 - R.num(air))
     local sit = self.blend.sit
     local ride = self.blend.ride
     local fall = self.blend.fall
@@ -430,28 +431,28 @@ local random = R.random
     local c = math.cos(ph)
     local legL = s * amp * still
     local legR = -s * amp * still
-    local kneeL = math.max(0, math.sin(ph - 1.2)) * amp * 1.6 * still
-    local kneeR = math.max(0, math.sin(ph + math.pi - 1.2)) * amp * 1.6 * still
-    if run > 0.01 then
-      local k = run * moving * still * (1 - air)
-      local function heel(_, a) return 0.35 + 1.25 * math.pow(math.max(0, math.sin(a - 1.35)), 1.2) end
+    local kneeL = math.max(0, math.sin((ph or nan) - 1.2)) * amp * 1.6 * still
+    local kneeR = math.max(0, math.sin((ph or nan) + math.pi - 1.2)) * amp * 1.6 * still
+    if (run or nan) > 0.01 then
+      local k = run * moving * still * (1 - R.num(air))
+      local function heel(_, a) return 0.35 + 1.25 * math.pow(math.max(0, math.sin((a or nan) - 1.35)), 1.2) end
       kneeL = lerp(nil, kneeL, heel(nil, ph), k)
-      kneeR = lerp(nil, kneeR, heel(nil, ph + math.pi), k)
+      kneeR = lerp(nil, kneeR, heel(nil, (ph or nan) + math.pi), k)
       legL = lerp(nil, legL, s * 0.68 - 0.22, k)
       legR = lerp(nil, legR, -s * 0.68 - 0.22, k)
     end
-    local thL = legL - sit * SIT - ride * 1.15 - crouch * 1.1
-    local thR = legR - sit * SIT - ride * 1.15 - crouch * 1.1
-    local shL = kneeL + sit * SIT + ride * 1.25 + crouch * 2
-    local shR = kneeR + sit * SIT + ride * 1.25 + crouch * 2
+    local thL = legL - (sit or nan) * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
+    local thR = legR - (sit or nan) * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
+    local shL = kneeL + (sit or nan) * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
+    local shR = kneeR + (sit or nan) * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
     local bob = math.abs(c) * 0.025 * moving * still * (1 + run)
-    local sitDrop = sit * (J.hip - J.knee - 0.045) + crouch * 0.32 * (H / 1.7)
+    local sitDrop = (sit or nan) * (J.hip - J.knee - 0.045) + R.num(crouch) * 0.32 * ((H or nan) / 1.7)
     local hipY = J.hip + bob - sitDrop
     local breathe = math.sin(self.t * 1.8) * 0.012
-    local spX = run * 0.22 * still + breathe + ride * 0.25 + self.blend.phone * 0.12 + crouch * 0.3
+    local spX = run * 0.22 * still + breathe + (ride or nan) * 0.25 + R.num(self.blend.phone) * 0.12 + R.num(crouch) * 0.3
     local spY = s * 0.07 * moving * still
-    local headX = -run * 0.12 - self.blend.phone * 0.4
-    local armAmp = (0.35 + run * 0.6) * moving * still * (1 - air)
+    local headX = -run * 0.12 - R.num(self.blend.phone) * 0.4
+    local armAmp = (0.35 + run * 0.6) * moving * still * (1 - R.num(air))
     local aL = -s * armAmp
     local aR = s * armAmp
     local fL = -0.15 - run * 1.1 * moving
@@ -475,7 +476,7 @@ local random = R.random
     local phone = self.blend.phone
     local point = self.blend.point
     aR = lerp(nil, aR, 0, wave)
-    zR = lerp(nil, zR, -2.6 + math.sin(self.t * 9) * 0.25 * wave, wave)
+    zR = lerp(nil, zR, -2.6 + math.sin(self.t * 9) * 0.25 * (wave or nan), wave)
     fR = lerp(nil, fR, -0.3, wave)
     aR = lerp(nil, aR, -0.9, eat)
     fR = lerp(nil, fR, -1.9 + math.sin(self.t * 6) * 0.25, eat)
@@ -499,8 +500,8 @@ local random = R.random
       fR = lerp(nil, fR, -1.5 + math.sin(self.t * 13) * 0.02, game_)
       zL = lerp(nil, zL, -0.12, game_)
       zR = lerp(nil, zR, 0.12, game_)
-      inL = -0.36 * game_
-      inR = 0.36 * game_
+      inL = -0.36 * (game_ or nan)
+      inR = 0.36 * (game_ or nan)
       headX = lerp(nil, headX, 0.42, game_)
       spX = lerp(nil, spX, 0.14, game_)
     end
@@ -572,7 +573,7 @@ local random = R.random
       headX = lerp(nil, headX, 0.22, drum)
     end
     if bag then
-      local k = still * (1 - air) * (1 - point)
+      local k = still * (1 - R.num(air)) * (1 - (point or nan))
       aR = lerp(nil, aR, aR * 0.3, k)
       fR = lerp(nil, fR, -0.05, k)
       zR = lerp(nil, zR, -0.19, k)
@@ -604,9 +605,9 @@ local random = R.random
     end
     if (self.landDip or nan) > 0.001 then
       local ld = self.landDip
-      self.landDip = math.max(0, ld - dt * 3.2)
+      self.landDip = math.max(0, (ld or nan) - (dt or nan) * 3.2)
       local k = math.sin(math.min(1, ld) * math.pi * 0.5) * (if (self.landAmt or 0) ~= 0 then self.landAmt else 0.5)
-      hipY -= 0.17 * (H / 1.7) * k
+      hipY -= 0.17 * ((H or nan) / 1.7) * k
       thL -= 0.75 * k
       thR -= 0.75 * k
       shL += 1.45 * k
@@ -644,7 +645,7 @@ local random = R.random
     if T(mo) then
       local w = math.sin(math.pi * ss(nil, 0.14, 0.86, mo.u))
       local a = ss(nil, 0, 0.3, mo.u) * (1 - ss(nil, 0.85, 1, mo.u))
-      if mo.car then
+      if T(mo.car) then
         spX += 0.55 * w
         headX -= 0.1 * w
         if (mo.side or nan) > 0 then
@@ -685,11 +686,11 @@ local random = R.random
       zR = lerp(nil, zR, 0.28, guard)
       spX = lerp(nil, spX, 0.12, guard)
     end
-    local armed = self.blend.armed * (1 - guard)
+    local armed = self.blend.armed * (1 - (guard or nan))
     local aim = self.blend.aim
     local gun = GUNS[ix(self.arm)]
     if (self.recoil or nan) > 0 then
-      self.recoil = math.max(0, self.recoil - dt * 9)
+      self.recoil = math.max(0, self.recoil - (dt or nan) * 9)
     end
     if armed > 0.01 then
       if self.inView and self.arm == "popgun" then
@@ -756,10 +757,10 @@ local random = R.random
         spY = lerp(nil, spY, 0.12, aim)
         headX = lerp(nil, headX, -up * 0.6, aim)
       end
-      thL = lerp(nil, thL, -0.22, aim * (1 - moving))
-      shL = lerp(nil, shL, 0.24, aim * (1 - moving))
-      thR = lerp(nil, thR, 0.2, aim * (1 - moving))
-      shR = lerp(nil, shR, 0.12, aim * (1 - moving))
+      thL = lerp(nil, thL, -0.22, (aim or nan) * (1 - moving))
+      shL = lerp(nil, shL, 0.24, (aim or nan) * (1 - moving))
+      thR = lerp(nil, thR, 0.2, (aim or nan) * (1 - moving))
+      shR = lerp(nil, shR, 0.12, (aim or nan) * (1 - moving))
     elseif (aim or nan) > 0.01 then
       aL = lerp(nil, aL, -1.5 - (if (self.aimUp or 0) ~= 0 then self.aimUp else 0), aim)
       fL = lerp(nil, fL, -0.06, aim)
@@ -772,7 +773,7 @@ local random = R.random
       headX = lerp(nil, headX, 0, aim)
     end
     local pu = self.punch
-    if pu then
+    if (pu and pu ~= 0) then
       pu.t += dt
       local u = pu.t / pu.dur
       if u >= 1 then
@@ -870,34 +871,34 @@ local random = R.random
       zL = lerp(nil, zL, 0.55, h)
       zR = lerp(nil, zR, -0.55, h)
     end
-    b.thighL.rotation:set(thL, 0, ride * 0.18 + swL)
+    b.thighL.rotation:set(thL, 0, (ride or nan) * 0.18 + swL)
     b.thighR.rotation:set(thR, 0, -ride * 0.18 + swR)
     b.shinL.rotation:set(shL, 0, 0)
     b.shinR.rotation:set(shR, 0, 0)
-    local step = moving * still * (1 - air)
+    local step = moving * still * (1 - R.num(air))
     local function toe(_, th, kn)
-      return clamp(nil, -(th + kn), -0.75, 0.75) * (1 - fall) * (1 - air * 0.6) + step * (0.55 * ss(nil, 0.08, 0.5, th) - 0.3 * ss(nil, 0.15, 0.5, -th) * (1 - ss(nil, 0.2, 0.7, kn))) + air * 0.35 + fall * 0.45
+      return clamp(nil, -(th + kn), -0.75, 0.75) * (1 - (fall or nan)) * (1 - R.num(air) * 0.6) + step * (0.55 * ss(nil, 0.08, 0.5, th) - 0.3 * ss(nil, 0.15, 0.5, -th) * (1 - ss(nil, 0.2, 0.7, kn))) + R.num(air) * 0.35 + (fall or nan) * 0.45
     end
-    b.footL.rotation:set(toe(nil, thL, shL), fall * 0.3, 0)
+    b.footL.rotation:set(toe(nil, thL, shL), (fall or nan) * 0.3, 0)
     b.footR.rotation:set(toe(nil, thR, shR), -fall * 0.3, 0)
     if step > 0.01 then
       local function reach(_, th, kn) return (J.hip - J.knee) * math.cos(th) + (J.knee - J.ankle) * math.cos(th + kn) end
-      hipY = lerp(nil, hipY, math.max(reach(nil, thL, shL), reach(nil, thR, shR), J.hip - J.ankle - (0.03 + 0.012 * run) * H) + J.ankle + run * math.abs(c) * 0.015 * H, step * (1 - crouch) * (if (self.landDip or nan) > 0.001 or self.climbT ~= nil or self.punch then 0.4 else 1))
+      hipY = lerp(nil, hipY, math.max(reach(nil, thL, shL), reach(nil, thR, shR), J.hip - J.ankle - (0.03 + 0.012 * run) * (H or nan)) + J.ankle + run * math.abs(c) * 0.015 * (H or nan), step * (1 - R.num(crouch)) * (if (self.landDip or nan) > 0.001 or self.climbT ~= nil or (self.punch or 0) ~= 0 then 0.4 else 1))
     end
     local footX = 0
     local footZ = 0
     local tilt = 0
     if self.o.limp then
-      local k = (1 - fall) * (1 - math.max(sit, ride))
+      local k = (1 - (fall or nan)) * (1 - math.max(sit, ride))
       local w = step * k
-      local busy = math.max(guard, phone, wave, eat, game_, aim, air, crouch, if pu then 1 else 0)
+      local busy = math.max(guard, phone, wave, eat, game_, aim, air, crouch, if (pu and pu ~= 0) then 1 else 0)
       thR = lerp(nil, thR, thR * 0.55 - 0.36, k)
       shR = lerp(nil, shR, shR * 0.45 + 0.7, k)
-      footX = 0.5 * (1 - fall * 0.5)
+      footX = 0.5 * (1 - (fall or nan) * 0.5)
       footZ = 0.32
       tilt = w * (0.055 + 0.075 * math.max(0, -c))
       spX += 0.05 * k
-      hipY -= 0.006 * H * w * (1 + c)
+      hipY -= 0.006 * (H or nan) * w * (1 + c)
       aR = lerp(nil, aR, 0.12 - s * 0.1 * w, k * (1 - busy))
       fR = lerp(nil, fR, -1.35, k * (1 - busy))
       zR = lerp(nil, zR, -0.2, k * (1 - busy))
@@ -907,17 +908,17 @@ local random = R.random
       b.footR.rotation:set(clamp(nil, -(thR + shR), -0.75, 0.75) * k + footX, -fall * 0.3 + footZ, footZ * 0.6)
     end
     if (self.o.sway or 0) ~= 0 then
-      local k = (1 - fall) * (1 - moving)
+      local k = (1 - (fall or nan)) * (1 - moving)
       local q = self.t * 0.8
       tilt += 0.045 * math.sin(q) * k
       spX += 0.05 * math.sin(q * 0.7 + 1) * k
       headX += 0.1 * math.max(0, math.sin(q * 0.5)) * k
     end
     if (self.o.down or 0) ~= 0 then
-      headX += self.o.down * (1 - fall) * (1 - (if (self.lookUp or 0) ~= 0 then self.lookUp else 0)) * (1 - guard * 0.7)
+      headX += R.num(self.o.down) * (1 - (fall or nan)) * (1 - (if (self.lookUp or 0) ~= 0 then self.lookUp else 0)) * (1 - (guard or nan) * 0.7)
     end
     if (self.o.hunch or 0) ~= 0 then
-      local k = self.o.hunch * (1 - fall) * (1 - ride)
+      local k = self.o.hunch * (1 - (fall or nan)) * (1 - (ride or nan))
       spX += k
       headX -= k * 0.62
       aL -= k * 0.85
@@ -927,8 +928,8 @@ local random = R.random
     if self.o.robot or (self.o.upright or 0) ~= 0 then
       local rb = self.o.robot
       local up = 1 - math.max(fall, ride, crouch)
-      local k = up * (1 - run) * (1 - air) * (1 - sit)
-      local free = k * (1 - math.max(guard, phone, wave, eat, game_, aim, if pu then 1 else 0))
+      local k = up * (1 - run) * (1 - R.num(air)) * (1 - (sit or nan))
+      local free = k * (1 - math.max(guard, phone, wave, eat, game_, aim, if (pu and pu ~= 0) then 1 else 0))
       local q = clamp(nil, (if T(rb) then 2.4 else 1) * s, -1, 1) * moving
       twist = if T(rb) then 0.15 else 0.45
       spY = lerp(nil, spY, 0, 0.8 * up)
@@ -938,15 +939,15 @@ local random = R.random
         local function lift(_, a) return 0.3 * math.max(0, math.sin(a)) * moving end
         thL = lerp(nil, thL, q * 0.24, k)
         thR = lerp(nil, thR, -q * 0.24, k)
-        shL = lerp(nil, shL, lift(nil, ph - 1.2), k)
-        shR = lerp(nil, shR, lift(nil, ph + math.pi - 1.2), k)
+        shL = lerp(nil, shL, lift(nil, (ph or nan) - 1.2), k)
+        shR = lerp(nil, shR, lift(nil, (ph or nan) + math.pi - 1.2), k)
         b.thighL.rotation.x = thL
         b.thighR.rotation.x = thR
         b.shinL.rotation.x = shL
         b.shinR.rotation.x = shR
         b.footL.rotation.x = lerp(nil, b.footL.rotation.x, -(thL + shL), k)
         b.footR.rotation.x = lerp(nil, b.footR.rotation.x, -(thR + shR), k)
-        hipY = lerp(nil, hipY, J.hip - 0.004 * H * math.abs(q) * moving, k)
+        hipY = lerp(nil, hipY, J.hip - 0.004 * (H or nan) * math.abs(q) * moving, k)
         tilt += 0.035 * clamp(nil, 2 * c, -1, 1) * moving * k
         aL = lerp(nil, aL, -q * 0.4, free)
         aR = lerp(nil, aR, q * 0.4, free)
@@ -962,7 +963,7 @@ local random = R.random
       end
     end
     b.hips.rotation:set(0, -s * (0.09 + run * 0.08) * step * twist, c * 0.035 * step * twist)
-    b.hips.position.x = c * 0.008 * H * step
+    b.hips.position.x = c * 0.008 * (H or nan) * step
     b.hips.position.y = hipY
     b.spine.rotation:set(spX, spY + s * (0.14 + run * 0.1) * step * twist, -c * 0.045 * step * twist + tilt)
     b.head.rotation:set(headX, if (self.lookYaw or 0) ~= 0 then self.lookYaw else 0, 0)
@@ -972,61 +973,28 @@ local random = R.random
     b.foreR.rotation:set(fR, 0, inR)
     self:hold(if (game_ or nan) > 0.5 or (phone or nan) > 0.5 then "phone" else if (cut or nan) > 0.5 then "clippers" else if (ride or nan) > 0.3 or (sit or nan) > 0.5 or (rope or nan) > 0.3 or (bag and ((fall or nan) > 0.3 or (self.blend.guard or nan) > 0.4 or (crouch or nan) > 0.5)) then nil else self.arm)
     if bag and self.held == self.arm then
-      self.prop.rotation.x = -(aR + fR) * point
+      self.prop.rotation.x = -(aR + fR) * (point or nan)
     end
     if self.held == "sling" then
-      self.prop.userData:pull(aim * 0.36 * (self.draw or 1))
+      self.prop.userData:pull((aim or nan) * 0.36 * (self.draw or 1))
     end
     if T(self.gear) then
       self:stow(strum, drum, math.max(sit, ride))
     end
-    local grip = math.max(guard, if pu and pu.kind ~= "stomp" then 1 else 0, ride, rope, carry, run * 0.8 * moving, if self.climbT ~= nil then 0.5 else 0)
+    local grip = math.max(guard, if (pu and pu ~= 0) and pu.kind ~= "stomp" then 1 else 0, ride, rope, carry, run * 0.8 * moving, if self.climbT ~= nil then 0.5 else 0)
     local lap = 1 - 0.5 * math.max(sit, ride, crouch)
     b.lapL.scale:set(lap, 1, lap)
     b.lapR.scale:set(lap, 1, lap)
-    b.fistL.rotation:set(0, 0, -2.3 * math.max(grip, game_ * 0.45, rope, if self.held == "sling" then 1 else if T(gun) then 0.7 * math.max(aim, armed) else 0))
-    b.fistR.rotation:set(0, 0, 2.3 * math.max(grip, if T(self.o.stick) or (T(self.held) and self.held ~= "phone") then 1 else 0, aim, self.blend.phone * 0.6, eat * 0.7, game_ * 0.45, cut * 0.6))
+    b.fistL.rotation:set(0, 0, -2.3 * math.max(grip, (game_ or nan) * 0.45, rope, if self.held == "sling" then 1 else if T(gun) then 0.7 * math.max(aim, armed) else 0))
+    b.fistR.rotation:set(0, 0, 2.3 * math.max(grip, if T(self.o.stick) or (T(self.held) and self.held ~= "phone") then 1 else 0, aim, R.num(self.blend.phone) * 0.6, (eat or nan) * 0.7, (game_ or nan) * 0.45, (cut or nan) * 0.6))
     if self.o.limp then
       b.fistR.rotation.z = 0.35
     end
     b.root.rotation:set(-fall * math.pi / 2, 0, 0)
-    b.root.position:set(0, fall * 0.15, -fall * 0.2)
+    b.root.position:set(0, (fall or nan) * 0.15, -fall * 0.2)
   end
+  R.getters(Humanoid, { "reach" })
   E.Humanoid = Humanoid
-  bendWrist = function(self, geo, J)
-    local p = geo.attributes.position
-    local n = geo.attributes.normal
-    local si = geo.attributes.skinIndex
-    local sw = geo.attributes.skinWeight
-    local A = R.indexOf(BONES, "foreR")
-    local F = R.indexOf(BONES, "fistR")
-    local top = J.wrist + 0.02 * (J.wrist / 0.495)
-    do
-      for i = 0, math.ceil(p.count) - 1 do
-        local w = 0
-        do
-          for k = 0, 3 do
-            local b = si:getComponent(i, k)
-            if b == A or b == F then
-              w += sw:getComponent(i, k)
-            end
-          end
-        end
-        if w < 0.5 or p:getY(i) > top then
-          continue
-        end
-        local a = 1.2 * ss(nil, 0, 1, (top - p:getY(i)) / (0.04 * (J.wrist / 0.495)))
-        local c = math.cos(a)
-        local s = math.sin(a)
-        local x = p:getX(i) + J.sx
-        local y = p:getY(i) - J.wrist
-        p:setXY(i, x * c - y * s - J.sx, x * s + y * c + J.wrist)
-        local nx = n:getX(i)
-        local ny = n:getY(i)
-        n:setXY(i, nx * c - ny * s, nx * s + ny * c)
-      end
-    end
-  end
   CARRY = { -0.26, -0.98 }
   SIT = 1.45
   ss = function(self, a, b, x)

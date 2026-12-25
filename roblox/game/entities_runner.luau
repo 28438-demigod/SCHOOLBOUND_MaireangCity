@@ -32,7 +32,7 @@ local random = R.random
     local i = #H
     table.insert(H, c)
     table.insert(F, f)
-    while i ~= 0 do
+    while (i and i ~= 0) do
       local p = bit32.arshift(i - 1, 1)
       if (F[p + 1] or nan) <= f then
         break
@@ -49,17 +49,17 @@ local random = R.random
     local c = R.pop(H)
     local f = R.pop(F)
     local n = #H
-    if not (n ~= 0) then
+    if not (n and n ~= 0) then
       return top
     end
     local i = 0
     do
       while true do
         local k = 2 * i + 1
-        if k >= n then
+        if k >= (n or nan) then
           break
         end
-        if k + 1 < n and (F[k + 2] or nan) < (F[k + 1] or nan) then
+        if k + 1 < (n or nan) and (F[k + 2] or nan) < (F[k + 1] or nan) then
           k += 1
         end
         if (F[k + 1] or nan) >= (f or nan) then
@@ -91,8 +91,8 @@ local random = R.random
   Runner.open = function(self, x, y, z)
     for _, c in iter(self.cars) do
       local dx = x - c.x
-      local dz = z - c.z
-      if math.abs(dx * c.c - dz * c.s) < c.hx and math.abs(dx * c.s + dz * c.c) < c.hz and math.abs(y - c.y) < 1.8 then
+      local dz = (z or nan) - c.z
+      if math.abs(dx * c.c - dz * c.s) < (c.hx or nan) and math.abs(dx * c.s + dz * c.c) < (c.hz or nan) and math.abs(y - c.y) < 1.8 then
         return false
       end
     end
@@ -130,7 +130,7 @@ local random = R.random
       cap = 2400
     end
     local P = G.physics
-    local nr = near / CELL
+    local nr = R.num(near) / CELL
     local E_ = {}
     for _, e in iter(ends) do
       local x = (e.x - a.x) / CELL
@@ -172,7 +172,7 @@ local random = R.random
         end
         done[ix(c)] = 1
         local i = math.fmod(c, N) - HALF
-        local j = trunc(c / N) - HALF
+        local j = trunc((c or nan) / N) - HALF
         local y = lev[ix(c)]
         for _, _t1 in E_ do
           local x, z, e = _t1[1], _t1[2], _t1[3]
@@ -240,7 +240,7 @@ local random = R.random
     do
       local c = best
       while (c or nan) >= 0 do
-        table.insert(pts, { x = a.x + (math.fmod(c, N) - HALF) * CELL, y = lev[ix(c)], z = a.z + (trunc(c / N) - HALF) * CELL })
+        table.insert(pts, { x = a.x + (math.fmod(c, N) - HALF) * CELL, y = lev[ix(c)], z = a.z + (trunc((c or nan) / N) - HALF) * CELL })
         c = from[ix(c)]
       end
     end
@@ -319,12 +319,12 @@ local random = R.random
     local part = R.fill(table.create(len(nav.nodes), 0), -1)
     local size = {}
     for _, n in nav.nodes do
-      if (part[n.id + 1] or nan) >= 0 then
+      if (part[ix(n.id)] or nan) >= 0 then
         continue
       end
       local k = #size
       local todo = { n.id }
-      part[n.id + 1] = k
+      part[ix(n.id)] = k
       table.insert(size, 0)
       while #todo ~= 0 do
         local i = R.pop(todo)
@@ -339,7 +339,7 @@ local random = R.random
     end
     local main = R.indexOf(size, R.max(R.unpack(size)))
     local cars = self.cars
-    self._net = R.filter(nav.nodes, function(_, n) return part[n.id + 1] == main end)
+    self._net = R.filter(nav.nodes, function(_, n) return part[ix(n.id)] == main end)
     self.cars = {}
     for _, n in self._net do
       n.shut = not ((self:open(n.x, G.physics:groundAt(n.x, n.z, n.y + 0.5, 0.05), n.z) or 0) ~= 0)
@@ -362,14 +362,14 @@ local random = R.random
         continue
       end
       local i = if #l < k then #l else k - 1
-      while i ~= 0 and (l[i].d or nan) > d do
+      while (i and i ~= 0) and (l[i].d or nan) > d do
         l[i + 1] = l[i]
         i -= 1
       end
       l[i + 1] = { d = d, n = n }
     end
     local ok = R.find(l, function(_, q) return self:clear(a, q.n) end)
-    return { node = (ok or l[1] or { n = nil }).n, ok = not not ok, all = R.map(l, function(_, q) return q.n end) }
+    return { node = (ok or l[1] or R.nul({ n = nil }, "n")).n, ok = not not ok, all = R.map(l, function(_, q) return q.n end) }
   end
   Runner.inSight = function(self, a)
     local best = nil
@@ -390,14 +390,14 @@ local random = R.random
     local P = G.physics
     local way = { pts = {}, i = 0, straight = false, t = 0.9 + random() * 0.4, bx = b.x, by = b.y, bz = b.z, on = false }
     local s = { x = a.x, y = a.y, z = a.z }
-    if P:resolveCircle(s, R_ + 0.02, a.y + KNEE, a.y + KNEE + TALL, 5) ~= 0 then
+    if (P:resolveCircle(s, R_ + 0.02, a.y + KNEE, a.y + KNEE + TALL, 5) or 0) ~= 0 then
       s.y = P:groundAt(s.x, s.z, a.y + 0.5, 0.05)
     end
     local part = if n.part and n.part.b == b and G.time - n.part.t < 0.5 then n.part.g else nil
     n.part = nil
     local no = self.none
     local wedged = (n.wedge or nan) > 1
-    if not part and d < 24 and dy < 2.4 and not wedged and G.time > (if (n.wayGrid or 0) ~= 0 then n.wayGrid else 0) and not (T(no) and G.time - no.t < 2.5 and hypot(no.ax - s.x, no.az - s.z) < 5 and hypot(no.bx - b.x, no.bz - b.z) < 2.5) then
+    if not T(part) and d < 24 and dy < 2.4 and not wedged and (G.time or nan) > (if (n.wayGrid or 0) ~= 0 then n.wayGrid else 0) and not (T(no) and G.time - no.t < 2.5 and hypot(no.ax - s.x, no.az - s.z) < 5 and hypot(no.bx - b.x, no.bz - b.z) < 2.5) then
       local g = self:grid(s, { b }, near)
       if g and g.found then
         way.pts = self:pull(g.pts)
@@ -459,7 +459,7 @@ local random = R.random
     local ids = if T(_t4) then nav:path(A.node.id, B.node.id) else _t4
     if not T(ids) then
       way.over = false
-      way.pts = if part then self:pull(part.pts) else {}
+      way.pts = if T(part) then self:pull(part.pts) else {}
       return way
     end
     local pts = R.dyn(ids, "map", function(_, i)
@@ -481,7 +481,7 @@ local random = R.random
       R.dyn(pts, "push", { x = b.x, y = b.y, z = b.z })
     end
     way.pts = pts
-    if not T(B.ok) and part and len(ids) < 3 then
+    if not T(B.ok) and T(part) and len(ids) < 3 then
       way.pts = self:pull(part.pts)
       way.over = false
     end
@@ -512,7 +512,7 @@ local random = R.random
     local dz = tgt.z - a.z
     local d = hypot(dx, dz)
     local w = n.way
-    n.wayT = (if (n.wayT or 0) ~= 0 then n.wayT else 0) - dt
+    n.wayT = (if (n.wayT or 0) ~= 0 then n.wayT else 0) - R.num(dt)
     if not T(w) or w.owner ~= tgt then
       w = nil
       n.way = nil
@@ -521,10 +521,10 @@ local random = R.random
     if (n.wayT or nan) <= 0 then
       n.wayT = 0.18 + random() * 0.1
       local aim = nil
-      if d < 45 and not ((n.wayJam or nan) > G.time) then
+      if d < 45 and not ((n.wayJam or nan) > (G.time or nan)) then
         self:around(a, tgt)
-        local k = if T(lead) and d > 2.5 and hypot(lead.x, lead.z) > 1 then clamp(nil, d / (speed + 2), 0, 0.9) * 0.75 else 0
-        if k ~= 0 and self:clear(a, { x = tgt.x + lead.x * k, y = nil, z = tgt.z + lead.z * k }) then
+        local k = if T(lead) and d > 2.5 and hypot(lead.x, lead.z) > 1 then clamp(nil, d / (R.num(speed) + 2), 0, 0.9) * 0.75 else 0
+        if (k and k ~= 0) and self:clear(a, R.nul({ x = tgt.x + lead.x * k, y = nil, z = tgt.z + lead.z * k }, "y")) then
           aim = { lead.x * k, lead.z * k }
         elseif self:clear(a, tgt) then
           aim = { 0, 0 }
@@ -548,13 +548,13 @@ local random = R.random
       local ux = dx + w.ox
       local uz = dz + w.oz
       local _t8 = hypot(ux, uz)
-      local l_ = if _t8 ~= 0 then _t8 else 1
-      return self:free(n, ux / l_, uz / l_, math.min(speed * dt, if T(hold) then d - hold else l_), speed, dt)
+      local l_ = if (_t8 or 0) ~= 0 then _t8 else 1
+      return self:free(n, ux / l_, uz / l_, math.min(R.num(speed) * R.num(dt), if T(hold) then d - hold else l_), speed, dt)
     end
     if T(w) and not (T(w.over) and not T(w.i)) then
       local m = hypot(tgt.x - w.bx, tgt.z - w.bz)
       w.t -= dt
-      if (w.t <= 0 and not (w.sure and m < 0.5 and w.t > -8 and w.pts[ix(w.i)])) or m > 1.6 + d * 0.12 or math.abs(tgt.y - w.by) > 1.5 then
+      if ((w.t or nan) <= 0 and not (w.sure and m < 0.5 and (w.t or nan) > -8 and w.pts[ix(w.i)])) or m > 1.6 + d * 0.12 or math.abs(tgt.y - w.by) > 1.5 then
         w.old = true
       end
     end
@@ -570,11 +570,11 @@ local random = R.random
       end
     end
     if not T(w) then
-      return self:free(n, dx / (if d ~= 0 then d else 1), dz / (if d ~= 0 then d else 1), math.min(speed * 0.5 * dt, d), speed * 0.5, dt, true)
+      return self:free(n, dx / (if (d or 0) ~= 0 then d else 1), dz / (if (d or 0) ~= 0 then d else 1), math.min(R.num(speed) * 0.5 * R.num(dt), d), R.num(speed) * 0.5, dt, true)
     end
     local q = w.pts[ix(w.i)]
     if not q then
-      if d < 3 and d > hold + 0.35 and math.abs(tgt.y - a.y) < 0.6 and not ((n.leapT or nan) > G.time) then
+      if d < 3 and d > hold + 0.35 and math.abs(tgt.y - a.y) < 0.6 and not ((n.leapT or nan) > (G.time or nan)) then
         n.leapT = G.time + 0.6 + random() * 0.5
         local to = self:beside(n, tgt)
         if to then
@@ -592,7 +592,7 @@ local random = R.random
     end
     if q.path and ((prev and prev.path and w.on) or (T(w.over) and not T(w.i))) then
       local left = self.npcs:stepToward(n, q.x, q.y, q.z, speed, dt)
-      if left < 0.3 then
+      if (left or nan) < 0.3 then
         n.segFrom = a:clone()
         w.i += 1
         w.on = true
@@ -613,7 +613,7 @@ local random = R.random
       end
       return speed
     end
-    return self:free(n, ex / l, ez / l, math.min(speed * dt, l), speed, dt)
+    return self:free(n, ex / l, ez / l, math.min(R.num(speed) * R.num(dt), l), speed, dt)
   end
   Runner.beside = function(self, n, b)
     local a = n.pos
@@ -651,7 +651,7 @@ local random = R.random
     end
     local l = n.leap
     local q = l.to
-    l.u = math.min(1, l.u + dt / l.sec)
+    l.u = math.min(1, l.u + R.num(dt) / l.sec)
     l.at = G.time
     n.pos:set(l.x + (q.x - l.x) * l.u, l.y + (q.y - l.y) * l.u + 2.4 * l.u * (1 - l.u), l.z + (q.z - l.z) * l.u)
     n.heading = dampAngle(nil, n.heading, math.atan2(q.x - l.x, q.z - l.z), 14, dt)
@@ -675,7 +675,7 @@ local random = R.random
   end
   Runner.skip = function(self, n, w)
     do
-      local k = math.min(len(w.pts) - 1, w.i + 4)
+      local k = math.min(len(w.pts) - 1, add(w.i, 4))
       while k > (w.i or nan) do
         if self:clear(n.pos, w.pts[k + 1]) then
           w.i = k
@@ -698,7 +698,7 @@ local random = R.random
     self.npcs:settle(n, n.pos.y, dt)
     n.heading = dampAngle(nil, n.heading, math.atan2(ux, uz), 12, dt)
     local got = hypot(n.pos.x - x0, n.pos.z - z0)
-    n.wayStuck = if not wait_ and st > speed * dt * 0.6 and got < st * 0.4 then (if (n.wayStuck or 0) ~= 0 then n.wayStuck else 0) + dt else 0
+    n.wayStuck = if not wait_ and st > R.num(speed) * R.num(dt) * 0.6 and got < st * 0.4 then add(if T(n.wayStuck) then n.wayStuck else 0, dt) else 0
     if (n.wayStuck or nan) > 0.25 then
       n.wayStuck = 0
       n.wayJam = G.time + 1.2
@@ -709,10 +709,10 @@ local random = R.random
       n.wedge = if T(j) and G.time - j.t < 2.5 and hypot(j.x - n.pos.x, j.z - n.pos.z) < 0.4 then (if (n.wedge or 0) ~= 0 then n.wedge else 0) + 1 else 0
       n.jamAt = { t = G.time, x = n.pos.x, z = n.pos.z }
     end
-    return if st > 0.0001 then st / dt else 0
+    return if st > 0.0001 then st / R.num(dt) else 0
   end
   Runner.away = function(self, n, p, dt)
-    n.awayT = (if (n.awayT or 0) ~= 0 then n.awayT else 0) - dt
+    n.awayT = (if (n.awayT or 0) ~= 0 then n.awayT else 0) - (dt or nan)
     if (n.awayT or nan) <= 0 or not n.awayTo then
       n.awayT = 0.35 + random() * 0.2
       self:around(n.pos, n.pos)
@@ -722,7 +722,7 @@ local random = R.random
       for _, k in { 0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1 } do
         local ux = math.sin(base + k)
         local uz = math.cos(base + k)
-        local r = math.min(5, self:reach(n.pos, { x = n.pos.x + ux * 5, y = nil, z = n.pos.z + uz * 5 }, 0.46))
+        local r = math.min(5, self:reach(n.pos, R.nul({ x = n.pos.x + ux * 5, y = nil, z = n.pos.z + uz * 5 }, "y"), 0.46))
         local s = r / 5 + math.cos(k) * 0.55 + (if T(old) then (ux * old[1] + uz * old[2]) * 0.2 else 0)
         if s > best then
           best = s

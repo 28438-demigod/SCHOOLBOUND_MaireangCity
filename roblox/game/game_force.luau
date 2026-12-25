@@ -181,7 +181,7 @@ local random = R.random
     local dy = y - self.pos.y
     local dz = z - self.pos.z
     local _t2 = R.hypot(dx, dy, dz)
-    local d = if _t2 ~= 0 then _t2 else 1
+    local d = if (_t2 or 0) ~= 0 then _t2 else 1
     local v = math.min(max, d * k)
     self.vel.x = damp(nil, self.vel.x, dx / d * v, 1.6, dt)
     self.vel.y = damp(nil, self.vel.y, dy / d * v, 2.2, dt)
@@ -196,21 +196,21 @@ local random = R.random
     local face = nil
     if self.state == "come" or self.state == "drop" then
       local d = self:goTo(self.at.x, self.at.hover, self.at.z, 26, dt)
-      if self.state == "come" and (d < 1.2 or self.t > 25) then
+      if self.state == "come" and ((d or nan) < 1.2 or (self.t or nan) > 25) then
         self.state = "drop"
         self.t = 0
       end
-      if self.state == "drop" or d < 14 then
+      if self.state == "drop" or (d or nan) < 14 then
         face = self.heading
       end
     elseif self.state == "orbit" then
-      self.turn = (self.turn or math.atan2(self.pos.x - centre_.x, self.pos.z - centre_.z)) + dt * 0.3
+      self.turn = (self.turn or math.atan2(self.pos.x - centre_.x, self.pos.z - centre_.z)) + (dt or nan) * 0.3
       local x = centre_.x + math.sin(self.turn) * 23
       local z = centre_.z + math.cos(self.turn) * 23
       local up = math.max(centre_.y + 17, roof(nil, self.pos.x, self.pos.z) + 9, roof(nil, x, z) + 9)
       self:goTo(x, up, z, 15, dt, 1.4)
     elseif self.state == "leave" then
-      if self:goTo(self.out[1] + centre_.x, centre_.y + 70, self.out[3] + centre_.z, 30, dt) < 20 or self.t > 14 then
+      if self:goTo(self.out[1] + centre_.x, centre_.y + 70, self.out[3] + centre_.z, 30, dt) < 20 or (self.t or nan) > 14 then
         self:gone()
         return
       end
@@ -226,8 +226,8 @@ local random = R.random
     self.bank = damp(nil, if (self.bank or 0) ~= 0 then self.bank else 0, clamp(nil, angleDiff(nil, h0, self.heading) / math.max(dt, 0.001) * (-0.45), -0.35, 0.35), 2, dt)
     self.nose = damp(nil, if (self.nose or 0) ~= 0 then self.nose else 0, clamp(nil, ahead * 0.012, -0.1, 0.24), 2, dt)
     self.group.rotation:set(self.nose, self.heading, self.bank + math.sin(G.time * 1.3) * 0.012, "YXZ")
-    self.rotor.rotation.y += dt * 31
-    self.tail.rotation.x += dt * 47
+    self.rotor.rotation.y += (dt or nan) * 31
+    self.tail.rotation.x += (dt or nan) * 47
     G.audio:heliSet(clamp(nil, 1 - self.pos:distanceTo(G.camera.position) / 130, 0, 1), G.audio:from(self.pos)[2])
     local night = eye and (G.sky.dayFactor or nan) < 0.55
     local _t3 = not not night
@@ -237,7 +237,7 @@ local random = R.random
       G.sky.search = nil
     end
     if night then
-      self.spot:lerp(eye, 1 - math.exp(-2.5 * dt))
+      self.spot:lerp(eye, 1 - math.exp(-2.5 * (dt or nan)))
       local g = G.physics:groundAt(self.spot.x, self.spot.z, self.spot.y + 1)
       local dx = self.spot.x - self.pos.x
       local dy = g - self.pos.y + 1
@@ -251,6 +251,7 @@ local random = R.random
       G.sky.search = { x = self.spot.x, y = g, z = self.spot.z }
     end
   end
+  R.getters(Heli, { "on" })
   local Force = R.class("Force")
   Force.constructor = function(self, scene)
     self.scene = scene
@@ -262,7 +263,7 @@ local random = R.random
   end
   Force.who = function(self)
     local p = G.player
-    return if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+    return if T(p.vehicle) then p.vehicle.pos else p.pos
   end
   Force.send = function(self, star)
     self.star = star
@@ -293,7 +294,7 @@ local random = R.random
         local a = random() * math.pi * 2
         self.heli.turn = nil
         self.heli:come(at, { p.x + math.sin(a) * 150, at.hover + 30, p.z + math.cos(a) * 150 })
-        R.forEach(R.sort(up, function(_, x, y) return x.def.rope - y.def.rope end), function(_, n, k) return self.crew:set(n.id, { rope = true, k = k }) end)
+        R.forEach(R.sort(up, function(_, x, y) return R.num(x.def.rope) - R.num(y.def.rope) end), function(_, n, k) return self.crew:set(n.id, { rope = true, k = k }) end)
       else
         R.forEach(up, function(_, n) return self.crew:set(n.id, { foot = true }) end)
       end
@@ -329,7 +330,7 @@ local random = R.random
     local goal = -1
     local best = math.huge
     for _, q in G.world.nav.nodes do
-      if not ((foot[q.id + 1] or nan) < 160) or (foot[q.id + 1] or nan) > best + 9 then
+      if not ((foot[ix(q.id)] or nan) < 160) or (foot[ix(q.id)] or nan) > best + 9 then
         continue
       end
       local c = cell(nil, q.x, q.z)
@@ -343,7 +344,7 @@ local random = R.random
               end
               local x, z = centre(nil, k)
               local d = hypot(x - p.x, z - p.z)
-              local e = math.abs(foot[q.id + 1] + hypot(x - q.x, z - q.z) - 9) + (if d < 7 then 30 else 0)
+              local e = math.abs(foot[ix(q.id)] + hypot(x - q.x, z - q.z) - 9) + (if d < 7 then 30 else 0)
               if e < best then
                 best = e
                 goal = k
@@ -368,7 +369,7 @@ local random = R.random
           local k = j * M_.w + clamp(nil, round((x - M_.x0) / M_.s), 0, M_.w - 1)
           local cx, cz = centre(nil, k)
           local d = roadNearest(nil, cx, cz).dist
-          if (R.index(g.ok, k) or 0) ~= 0 and d < bd then
+          if (R.index(g.ok, k) or 0) ~= 0 and (d or nan) < bd then
             bd = d
             b = k
           end
@@ -384,8 +385,8 @@ local random = R.random
       return hypot(x - p.x, z - p.z)
     end
     R.sort(ends, function(_, a, b)
-      local _t7 = (far(nil, a) < 70) - (far(nil, b) < 70)
-      return if _t7 ~= 0 then _t7 else dist[ix(a)] - dist[ix(b)]
+      local _t7 = R.num(far(nil, a) < 70) - R.num(far(nil, b) < 70)
+      return if (_t7 or 0) ~= 0 then _t7 else dist[ix(a)] - dist[ix(b)]
     end)
     local line = {}
     do
@@ -431,7 +432,7 @@ local random = R.random
     end
     local _t10 = way.pts[ix(k)]
     local x, z = _t10[1], _t10[2]
-    local n = way.pts[math.min(len(way.pts) - 1, k + 2) + 1]
+    local n = way.pts[math.min(len(way.pts) - 1, add(k, 2)) + 1]
     local h = math.atan2(n[1] - x, n[2] - z)
     if not T(v) then
       v = Vehicle.new(kind, if kind == "police" then "#f1f2f0" else "#66714a", x, z, h)
@@ -498,9 +499,9 @@ local random = R.random
     end
     local l = R.filter(nav.nodes, function(_, q_)
       local d = hypot(q_.x - p.x, q_.z - p.z)
-      return d > 9 and d < 60 and (foot[q_.id + 1] or nan) < 150 and math.abs(q_.y - T_:h(q_.x, q_.z)) < 0.4 and open(nil, q_)
+      return d > 9 and d < 60 and (foot[ix(q_.id)] or nan) < 150 and math.abs(q_.y - T_:h(q_.x, q_.z)) < 0.4 and open(nil, q_)
     end)
-    local q = R.sort(l, function(_, a, b) return math.abs(foot[a.id + 1] - 14) - math.abs(foot[b.id + 1] - 14) end)[1]
+    local q = R.sort(l, function(_, a, b) return math.abs(foot[ix(a.id)] - 14) - math.abs(foot[ix(b.id)] - 14) end)[1]
     if not q then
       return nil
     end
@@ -529,13 +530,13 @@ local random = R.random
     end
     if T(c.v) then
       local v = c.v
-      if T(v.route) and self.t < 40 then
+      if T(v.route) and (self.t or nan) < 40 then
         return false
       end
       if not ((v.out or 0) ~= 0) then
         v.out = G.time
       end
-      if G.time - v.out < 0.25 + c.k * 0.35 then
+      if G.time - R.num(v.out) < 0.25 + c.k * 0.35 then
         return false
       end
       c.foot = true
@@ -568,7 +569,7 @@ local random = R.random
       G.npcs:arriveForce(n)
       return true
     end
-    if h.state ~= "drop" or h.t < 0.8 + bit32.arshift(c.k, 1) * 1.7 + math.fmod(c.k, 2) * 0.35 then
+    if h.state ~= "drop" or (h.t or nan) < 0.8 + bit32.arshift(c.k, 1) * 1.7 + math.fmod(c.k, 2) * 0.35 then
       if h.state == "orbit" then
         c.foot = true
         G.npcs:arriveForce(n)
@@ -595,7 +596,7 @@ local random = R.random
   end
   Force.ropeStep = function(self, n, dt)
     local g = G.physics:groundAt(n.pos.x, n.pos.z, n.pos.y + 0.3)
-    n.pos.y -= math.min(6.5, 2 + (n.pos.y - g) * 2.2) * dt
+    n.pos.y -= math.min(6.5, 2 + (n.pos.y - g) * 2.2) * (dt or nan)
     if n.pos.y <= g + 0.05 then
       n.pos.y = g
       n.model:set("rope", false)
@@ -626,7 +627,7 @@ local random = R.random
     local p = self:who()
     local pd = hypot(p.x - v.pos.x, p.z - v.pos.z)
     local fx, fz = v:forward()
-    local want = math.min(if roadNearest(nil, v.pos.x, v.pos.z).dist < 5 then 15 else 11.5, math.sqrt(math.max(0, left) * 9)) * (1 - math.min(0.62, math.abs(ang) * 0.9))
+    local want = math.min(if (roadNearest(nil, v.pos.x, v.pos.z).dist or nan) < 5 then 15 else 11.5, math.sqrt(math.max(0, left) * 9)) * (1 - math.min(0.62, math.abs(ang) * 0.9))
     local function block(_, x, z, wide, gap)
       local dx = x - v.pos.x
       local dz = z - v.pos.z
@@ -646,15 +647,15 @@ local random = R.random
         want = math.min(want, 5)
       end
     end
-    v.speed = damp(nil, v.speed, want, if want < v.speed then 4 else 1.6, dt)
+    v.speed = damp(nil, v.speed, want, if want < (v.speed or nan) then 4 else 1.6, dt)
     v.steerAng = damp(nil, v.steerAng, if left < 4 then r.turn * 0.5 else clamp(nil, ang * 1.5, -S_.steer, S_.steer), 9, dt)
     local x0 = v.pos.x
     local z0 = v.pos.z
     G.vehicles:move(v, dt, false)
     G.npcs:hitAt(v.pos.x + fx * S_.len, v.pos.z + fz * S_.len, S_.r + 0.25, fx * v.speed, fz * v.speed, math.min(4.4, math.abs(v.speed)), true, 1, v.pos.y)
-    r.still = if hypot(v.pos.x - x0, v.pos.z - z0) < 1 * dt then r.still + dt else math.max(0, r.still - dt)
+    r.still = if hypot(v.pos.x - x0, v.pos.z - z0) < 1 * (dt or nan) then r.still + (dt or nan) else math.max(0, r.still - (dt or nan))
     local near = pd < 13 and math.abs(p.y - v.pos.y) < 3 and G.physics:lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z)
-    if left < 0.6 or (r.still or nan) > 1.6 or r.t > 32 or (near and r.t > 2) then
+    if left < 0.6 or (r.still or nan) > 1.6 or (r.t or nan) > 32 or (near and (r.t or nan) > 2) then
       self:halt(v)
       return
     end
@@ -704,7 +705,7 @@ local random = R.random
   Force.update = function(self, dt)
     local stars = G.conduct.stars
     local h = self.heli
-    if stars > 2 then
+    if (stars or nan) > 2 then
       CARS:prepare()
     end
     if (self.star or 0) ~= 0 and stars ~= self.star and not (stars == 5 and self.star == 4) then
@@ -731,14 +732,14 @@ local random = R.random
         end
         local on = v.hot and self.star == 4
         local d = v.pos:distanceTo(P.pos)
-        if on and (T(v.route) or G.time - v.out < 8) then
+        if on and (T(v.route) or G.time - R.num(v.out) < 8) then
           near = math.min(near, d)
         end
         if v.beacons then
           R.forEach(v.beacons, function(_, b, i)
             local k = (on and math.fmod(math.floor(G.time * 7), 4) == i * 2) or (on and math.fmod(math.floor(G.time * 7), 4) == i * 2 + 1 and math.fmod(math.floor(G.time * 28), 2))
             b.m.material.color:copy(if (k and k ~= 0) then b.on else b.off)
-            b.glow.visible = not not (k and k ~= 0) and d < 120
+            b.glow.visible = not not (k and k ~= 0) and (d or nan) < 120
             if (k and k ~= 0) then
               b.glow.rotation.y = math.atan2(G.camera.position.x - v.pos.x, G.camera.position.z - v.pos.z) - v.heading
               b.glow.material.opacity = 0.35 + 0.55 * (1 - G.sky.dayFactor)
@@ -751,7 +752,7 @@ local random = R.random
         self.sirenT = 3.2
         G.audio:siren(clamp(nil, 1.15 - near / 130, 0.15, 1))
       end
-      self.tidyT = (if (self.tidyT or 0) ~= 0 then self.tidyT else 0) - dt
+      self.tidyT = (if (self.tidyT or 0) ~= 0 then self.tidyT else 0) - (dt or nan)
       if not ((self.star or 0) ~= 0) and (self.tidyT or nan) <= 0 then
         self.tidyT = 1
         self:dropCars(false)
@@ -764,16 +765,16 @@ local random = R.random
       local ends = R.filter(R.arr(R.values(self.crew), true), function(_, c_) return c_.rope end)
       local left = R.some(ends, function(_, c_) return not c_.foot end)
       h:rope(true, math.max(1, h.pos.y + 0.5 - h.at.y))
-      if (not left and not R.some(G.npcs.list, function(_, n) return n.state == "rope" end)) or h.t > 14 then
+      if (not left and not R.some(G.npcs.list, function(_, n) return n.state == "rope" end)) or (h.t or nan) > 14 then
         h.state = "orbit"
         h:rope(false)
       end
     end
-    self.lookT = (if (self.lookT or 0) ~= 0 then self.lookT else 0) - dt
+    self.lookT = (if (self.lookT or 0) ~= 0 then self.lookT else 0) - (dt or nan)
     if (self.lookT or nan) <= 0 then
       self.lookT = 0.25
       local d = h.pos:distanceTo(P.pos)
-      self.sees = h.state ~= "leave" and d < 48 and not T(G.sky:covered(p.x, p.y + 2, p.z)) and G.physics:lineOfSight(h.pos.x, h.pos.y - 1.4, h.pos.z, p.x, p.y + 1.2, p.z)
+      self.sees = h.state ~= "leave" and (d or nan) < 48 and not T(G.sky:covered(p.x, p.y + 2, p.z)) and G.physics:lineOfSight(h.pos.x, h.pos.y - 1.4, h.pos.z, p.x, p.y + 1.2, p.z)
     end
     local c = G.npcs.lastSeen or p
     h:update(dt, c, if h.state == "leave" then nil else if self.sees then p else c)
@@ -781,8 +782,8 @@ local random = R.random
       self.sees = false
       return
     end
-    if h.state == "orbit" and self.sees and P.control and P.health > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0) then
-      h.gunT = (h.gunT or 3) - dt
+    if h.state == "orbit" and self.sees and P.control and (P.health or nan) > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0) then
+      h.gunT = (h.gunT or 3) - (dt or nan)
       if (h.gunT or nan) <= 0 then
         h.left = (if (h.left or 0) ~= 0 then h.left else 5) - 1
         h.gunT = if (h.left or 0) ~= 0 then 0.1 else 2.8 + random() * 1.6

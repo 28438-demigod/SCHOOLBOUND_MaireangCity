@@ -117,7 +117,7 @@ local random = R.random
     self.trackRot = CP.track.rot
     G.interact:provider(function(_, px, py, pz)
       local b = self.basket
-      if T(b.held) or (G.player.vehicle or 0) ~= 0 then
+      if T(b.held) or T(G.player.vehicle) then
         return nil
       end
       if hypot(b.pos.x - px, b.pos.z - pz) < 1.6 and math.abs(b.pos.y - py) < 1.5 then
@@ -166,7 +166,7 @@ local random = R.random
   Sports.reaches = function(self, player)
     local b = self.volley
     local dy = b.pos.y - player.pos.y
-    return not ((player.vehicle or 0) ~= 0) and not T(player.seat) and hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.55 and dy > -0.4 and dy < 2.75
+    return not T(player.vehicle) and not T(player.seat) and hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.55 and dy > -0.4 and dy < 2.75
   end
   Sports.lob = function(self, b, yaw, far, up)
     local vy = math.sqrt(2 * 9.8 * up)
@@ -195,7 +195,7 @@ local random = R.random
     end
     local c = self.court
     local _t2 = math.sign(player.pos.z - c.z)
-    b.side = if _t2 ~= 0 then _t2 else 1
+    b.side = if (_t2 or 0) ~= 0 then _t2 else 1
     b.keep = if b.lastTouch == "player" and (b.air or 0) ~= 0 then (if (b.keep or 0) ~= 0 then b.keep else 1) + 1 else 1
     b.air = not low
     b.over = false
@@ -240,7 +240,7 @@ local random = R.random
     local dz = h[3] - sz
     local dist = hypot(dx, dz)
     local yaw = if player.mode == "fp" then player.yaw else player.heading
-    local facing = (math.sin(yaw) * dx + math.cos(yaw) * dz) / (if dist ~= 0 then dist else 1)
+    local facing = (math.sin(yaw) * dx + math.cos(yaw) * dz) / (if (dist or 0) ~= 0 then dist else 1)
     local skill = 0.06 + dist * 0.025 + (1 - math.max(0, facing)) * 0.6
     local function err(_) return (random() - 0.5) * 2 * skill end
     local tF = 0.7 + dist * 0.06
@@ -260,20 +260,20 @@ local random = R.random
         local yaw = if p.mode == "fp" then p.yaw else p.heading
         b.pos:set(p.pos.x + math.sin(yaw) * 0.45, p.pos.y + 1.05 + math.sin(G.time * 8) * 0.03, p.pos.z + math.cos(yaw) * 0.45)
         b.vel:set(0, 0, 0)
-        if (p.vehicle or 0) ~= 0 or hypot(b.pos.x - CP.hoopCourt.x, b.pos.z - CP.hoopCourt.z) > 40 then
+        if T(p.vehicle) or hypot(b.pos.x - CP.hoopCourt.x, b.pos.z - CP.hoopCourt.z) > 40 then
           b.held = false
         end
       else
         self:simulate(b, dt)
       end
       b.mesh.position:copy(b.pos)
-      b.mesh.rotation.x += b.vel.z * dt / b.r
-      b.mesh.rotation.z -= b.vel.x * dt / b.r
+      b.mesh.rotation.x += b.vel.z * (dt or nan) / b.r
+      b.mesh.rotation.z -= b.vel.x * (dt or nan) / b.r
     end
   end
   Sports.simulate = function(self, b, dt)
-    local steps = math.max(2, math.ceil(dt * 120))
-    local h = dt / steps
+    local steps = math.max(2, math.ceil((dt or nan) * 120))
+    local h = (dt or nan) / steps
     do
       for s = 0, math.ceil(steps) - 1 do
         local prevY = b.pos.y
@@ -297,7 +297,7 @@ local random = R.random
         end
         local before = { x = b.pos.x, z = b.pos.z }
         local n = G.physics:resolveCircle(b.pos, b.r, b.pos.y - b.r, b.pos.y + b.r, 1)
-        if n ~= 0 and G.physics.lastNormal then
+        if (n and n ~= 0) and G.physics.lastNormal then
           local nx = G.physics.lastNormal.x
           local nz = G.physics.lastNormal.z
           local vn = b.vel.x * nx + b.vel.z * nz
@@ -315,7 +315,7 @@ local random = R.random
         end
         if b.kind == "basket" then
           for _, h_ in iter(self.hoops) do
-            if prevY >= (h_[2] or nan) and b.pos.y < (h_[2] or nan) and hypot(b.pos.x - h_[1], b.pos.z - h_[3]) < 0.24 and b.vel.y < 0 then
+            if (prevY or nan) >= (h_[2] or nan) and b.pos.y < (h_[2] or nan) and hypot(b.pos.x - h_[1], b.pos.z - h_[3]) < 0.24 and b.vel.y < 0 then
               G:emit("hoop", if (b.shotFrom or 0) ~= 0 then b.shotFrom else 0)
               G.state.stats.hoops += 1
               G.audio:success()
@@ -337,7 +337,7 @@ local random = R.random
       end
     end
     local p = G.player
-    if not ((p.vehicle or 0) ~= 0) and b.pos.y < p.pos.y + 0.6 then
+    if not T(p.vehicle) and b.pos.y < p.pos.y + 0.6 then
       local dx = b.pos.x - p.pos.x
       local dz = b.pos.z - p.pos.z
       local d = hypot(dx, dz)
@@ -362,7 +362,7 @@ local random = R.random
           local ax = g[1] - b.pos.x
           local az = g[3] - b.pos.z
           local _t3 = hypot(ax, az)
-          local L = if _t3 ~= 0 then _t3 else 1
+          local L = if (_t3 or 0) ~= 0 then _t3 else 1
           local sp = 7 + random() * 6
           b.vel:set(ax / L * sp + (random() - 0.5) * 4, random() * 3, az / L * sp + (random() - 0.5) * 4)
           b.lastTouch = n
@@ -385,7 +385,7 @@ local random = R.random
           continue
         end
         local back = hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z)
-        local to = if back < 16 and not ((p.vehicle or 0) ~= 0) then { p.pos.x, p.pos.z } else { self.court.x, self.court.z - math.sign(n.pos.z - self.court.z) * 5 }
+        local to = if back < 16 and not T(p.vehicle) then { p.pos.x, p.pos.z } else { self.court.x, self.court.z - math.sign(n.pos.z - self.court.z) * 5 }
         local yaw = math.atan2(to[1] - b.pos.x, to[2] - b.pos.z) + (random() - 0.5) * 0.12
         self:lob(b, yaw, math.max(1, hypot(to[1] - b.pos.x, to[2] - b.pos.z) - 0.4), 3)
         n.heading = yaw

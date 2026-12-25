@@ -55,7 +55,7 @@ local random = R.random
         local k = _t2
         local j = _t3
         v.pitch = clamp(nil, math.atan(k), -0.9, 0.9)
-        v.roll = if v.spec.car then clamp(nil, math.atan(j), -0.7, 0.7) else 0
+        v.roll = if T(v.spec.car) then clamp(nil, math.atan(j), -0.7, 0.7) else 0
       end
     end
   end
@@ -80,7 +80,7 @@ local random = R.random
       end
       return P:groundAt(v.pos.x + s * a + c * b_, v.pos.z + c * a - s * b_, v.pos.y + a * tp + b_ * tr + up, 0.05, false)
     end
-    local m = at(nil, 0, 0) - (if S_.car then BELLY else 0.12)
+    local m = at(nil, 0, 0) - (if T(S_.car) then BELLY else 0.12)
     local f
     local b
     local side = { m, 0 }
@@ -96,8 +96,8 @@ local random = R.random
       f = at(nil, A, 0)
       b = at(nil, -A, 0)
     end
-    f = math.max(f, b + (at(nil, N, 0, LIP * 2) - LIP - b) * 2 * A / (N + A))
-    b = math.max(b, f + (at(nil, -N, 0, LIP * 2) - LIP - f) * 2 * A / (N + A))
+    f = math.max(f, b + (at(nil, N, 0, LIP * 2) - LIP - b) * 2 * A / ((N or nan) + A))
+    b = math.max(b, f + (at(nil, -N, 0, LIP * 2) - LIP - f) * 2 * A / ((N or nan) + A))
     local long = rest(nil, b, m, f, A, tp)
     return math.max(long[1], side[1]), long[2], side[2]
   end
@@ -107,17 +107,17 @@ local random = R.random
     local S_ = v.spec
     local sp = v.speed
     local was = v.pitch
-    local vy = v.vy - GRAVITY * dt
-    local yf = v.pos.y + vy * dt
-    local gap = yf - y
+    local vy = v.vy - GRAVITY * (dt or nan)
+    local yf = v.pos.y + vy * (dt or nan)
+    local gap = yf - (y or nan)
     local ap = math.atan(k)
-    local ar = if S_.car then math.atan(j) else 0
+    local ar = if T(S_.car) then math.atan(j) else 0
     local land = 0
     if gap <= 0 then
       if (v.air or nan) > 0.1 then
         land = math.max(0, sp * math.sin(ap) - vy)
       end
-      local up = v.pos.y + math.max(0, sp * math.sin(was)) * dt
+      local up = v.pos.y + math.max(0, sp * math.sin(was)) * (dt or nan)
       v.pos.y = if (v.air or nan) > 0.1 or (y or nan) < up then y else damp(nil, up, y, 24, dt)
       v.air = 0
       v.pitch = damp(nil, v.pitch, ap, 18, dt)
@@ -131,7 +131,7 @@ local random = R.random
         v.pitch = damp(nil, v.pitch, ap, 7, dt)
         v.roll = damp(nil, v.roll, ar, 7, dt)
       elseif math.abs(sp) > 1.5 then
-        v.pitch = damp(nil, v.pitch, clamp(nil, math.atan2(vy, math.abs(sp)) * 0.75, -0.8, 0.8) * (if sp < 0 then -1 else 1), 2, dt)
+        v.pitch = damp(nil, v.pitch, clamp(nil, math.atan2(vy, math.abs(sp)) * 0.75, -0.8, 0.8) * (if (sp or nan) < 0 then -1 else 1), 2, dt)
       end
     end
     v.gap = math.max(0, gap)
@@ -144,7 +144,7 @@ local random = R.random
     local a = S_.axle
     local w = S_.track
     local t = S_.top - c
-    if not S_.car then
+    if not T(S_.car) then
       return { { 0, -c, a }, { 0, -c, -a }, { 0.33, 1 - c, 0.42 }, { -0.33, 1 - c, 0.42 }, { 0.13, 0.78 - c, -0.6 }, { -0.13, 0.78 - c, -0.6 }, { 0.27, 0.3 - c, 0 }, { -0.27, 0.3 - c, 0 }, { 0, 0.95 - c, 0.55 } }
     end
     local h = S_.half * 0.96
@@ -165,7 +165,7 @@ local random = R.random
       return v.tum
     end
     local S_ = v.spec
-    local b = Body.new(shape(nil, S_), { S_.half, S_.top / 2, S_.nose }, if S_.car then { bounce = 0.22, grip = 0.62, free = 4 } else { bounce = 0.22, grip = 0.5, free = 0 })
+    local b = Body.new(shape(nil, S_), { S_.half, S_.top / 2, S_.nose }, if T(S_.car) then { bounce = 0.22, grip = 0.62, free = 4 } else { bounce = 0.22, grip = 0.5, free = 0 })
     local K = v.knock
     local s = math.sin(v.heading)
     local c = math.cos(v.heading)
@@ -185,7 +185,7 @@ local random = R.random
     v.ease = nil
     v.tip = nil
     v.air = 0
-    if not S_.car and not ((v.fallen or nan) > 0) then
+    if not T(S_.car) and not ((v.fallen or nan) > 0) then
       v.fallen = 0.001
     end
     return b
@@ -204,7 +204,7 @@ local random = R.random
       local cy = b.p.y + v1.y * S_.len * k
       local cz = b.p.z + v1.z * S_.len * k
       local c = { x = cx, z = cz }
-      if not (P:resolveCircle(c, R_, cy - 0.25, cy + 0.35, 2) ~= 0) then
+      if not ((P:resolveCircle(c, R_, cy - 0.25, cy + 0.35, 2) or 0) ~= 0) then
         continue
       end
       b.p.x += c.x - cx
@@ -235,11 +235,11 @@ local random = R.random
     v.pos.x = b.p.x
     v.pos.z = b.p.z
     v.pos.y = damp(nil, v.pos.y, if (b.touching or 0) ~= 0 then g else math.max(g, b.p.y - S_.com), 18, dt)
-    if l > 0.5 and ((up or nan) > 0.2 or not S_.car) then
+    if l > 0.5 and ((up or nan) > 0.2 or not T(S_.car)) then
       v.heading = dampAngle(nil, v.heading, math.atan2(v1.x, v1.z), 14, dt)
     end
     v.speed = hypot(b.v.x, b.v.z)
-    if S_.car and (v.tumT or nan) > 0.12 and (b.wheels or nan) > 2 and math.abs(v1.y) < 0.85 then
+    if T(S_.car) and (v.tumT or nan) > 0.12 and (b.wheels or nan) > 2 and math.abs(v1.y) < 0.85 then
       local left = b:axis(1, 0, 0, v2).y
       local w = b.w
       local yaw = w.y
@@ -256,7 +256,7 @@ local random = R.random
         v.speed = along
         v.vy = b.v.y
         v.air = 0
-        v.pos.y = b.p.y - S_.com * up
+        v.pos.y = b.p.y - S_.com * R.num(up)
         v.knock = if hypot(K.x, K.z) > 0.25 or math.abs(K.w) > 0.15 then K else nil
         v.tum = nil
         return true
@@ -270,15 +270,15 @@ local random = R.random
     v.vy = 0
     v.pos.y = g
     v.steerAng = 0
-    if S_.car and (up or nan) < 0.8 then
+    if T(S_.car) and (up or nan) < 0.8 then
       v.tip = { q = b.q:clone(), p = b.p:clone(), t = 0 }
       v.tum = nil
       return true
     end
     ease(nil, v, 0.3)
-    if not S_.car then
+    if not T(S_.car) then
       local left = b:axis(1, 0, 0, v2).y
-      v.fallSide = if left < 0 then -1 else 1
+      v.fallSide = if (left or nan) < 0 then -1 else 1
       v.fallen = 1
       v.lean = v.fallSide * 1.36
     end
@@ -313,7 +313,7 @@ local random = R.random
     v.heading = h
     v.pos.y = G.physics:groundAt(v.pos.x, v.pos.z, v.pos.y + 0.5, 0.05, false)
     settle(nil, v)
-    if dur ~= 0 then
+    if (dur and dur ~= 0) then
       ease(nil, v, dur, 0.55)
     end
   end
@@ -326,14 +326,14 @@ local random = R.random
       g.quaternion:copy(T_.q)
       g.position:copy(T_.p):addScaledVector(v1:copy(UP):applyQuaternion(T_.q), -S_.com)
     else
-      if S_.car and (dt and dt ~= 0) then
-        local a = clamp(nil, (v.speed - v.lastSp) / dt, -16, 10)
+      if T(S_.car) and (dt and dt ~= 0) then
+        local a = clamp(nil, (v.speed - v.lastSp) / (dt or nan), -16, 10)
         v.lastSp = v.speed
         v.sway = damp(nil, v.sway, if (v.air or nan) > 0.1 then 0 else a * (-0.0045), 6, dt)
         v.rollOut = damp(nil, v.rollOut, if (v.air or nan) > 0.1 then 0 else clamp(nil, v.speed * v.speed / S_.wheelbase * math.tan(v.steerAng) * 0.0045, -0.055, 0.055), 6, dt)
       end
       v.dip = if (v.dip or 0) ~= 0 then damp(nil, v.dip, 0, 7, if (dt or 0) ~= 0 then dt else 0) else 0
-      g.quaternion:setFromEuler(e1:set(-v.pitch + v.sway, v.heading, v.roll + v.lean + v.rollOut))
+      g.quaternion:setFromEuler(e1:set(-v.pitch + R.num(v.sway), v.heading, v.roll + v.lean + v.rollOut))
       g.position:copy(v.pos)
       g.position.y += 0.12 * v.fallen - v.dip
     end
@@ -341,7 +341,7 @@ local random = R.random
     if E_ then
       E_.t += if (dt or 0) ~= 0 then dt else 0
       local k = smooth(nil, E_.t / E_.dur)
-      if E_.t >= (E_.dur or nan) then
+      if (E_.t or nan) >= (E_.dur or nan) then
         v.ease = nil
       else
         g.quaternion:copy(q2:copy(E_.q):slerp(g.quaternion, k))
@@ -360,7 +360,7 @@ local random = R.random
     local s = math.sin(v.heading)
     out:set(x, y, z):applyQuaternion(g.quaternion):add(g.position)
     if k < 1 then
-      out:lerp(v1:set(v.pos.x + x * c + z * s, v.pos.y + y, v.pos.z - x * s + z * c), 1 - k)
+      out:lerp(v1:set(v.pos.x + (x or nan) * c + (z or nan) * s, v.pos.y + (y or nan), v.pos.z - (x or nan) * s + (z or nan) * c), 1 - k)
     end
     return out
   end
@@ -375,7 +375,7 @@ local random = R.random
     if v.tum or v.tip or v.ease then
       q1:copy(v.group.quaternion)
     else
-      q1:setFromEuler(e1:set(-v.pitch + v.sway * lean, v.heading, v.roll + (v.lean + v.rollOut) * lean))
+      q1:setFromEuler(e1:set(-v.pitch + R.num(v.sway) * lean, v.heading, v.roll + (v.lean + v.rollOut) * lean))
     end
     q1:multiply(q2:setFromAxisAngle(UP, -v.heading))
     return if k < 1 then q1:slerp(q2:identity(), 1 - k) else q1

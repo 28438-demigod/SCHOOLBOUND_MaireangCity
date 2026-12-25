@@ -18,7 +18,7 @@ local random = R.random
   local SUBJECT_ROOM = M["game/clock"].SUBJECT_ROOM
   local saveGame = M["game/state"].saveGame
   local saveSettings = M["game/state"].saveSettings
-  local CREDITS = M["lib/credits"].default
+  local CREDITS = M["core/credits"].default
   local LICENCES = R.ord({
     ["CC BY 3.0"] = "https://creativecommons.org/licenses/by/3.0/",
     ["CC BY 4.0"] = "https://creativecommons.org/licenses/by/4.0/",
@@ -54,7 +54,7 @@ local random = R.random
     self.onKey = onKey
     self.layer:appendChild(node)
     self.pausedByModal = pause
-    if T(pause) then
+    if pause then
       G.paused = true
     end
     if not T(lock) then
@@ -74,7 +74,7 @@ local random = R.random
     local cb = self.onClose
     self.onClose = nil
     self.layer.innerHTML = ""
-    if T(self.pausedByModal) then
+    if self.pausedByModal then
       G.paused = false
     end
     self.modal = nil
@@ -107,7 +107,7 @@ local random = R.random
           _t4 = a
         end
         local k = _t4
-        if T(inp:menuPressed(k)) then
+        if inp:menuPressed(k) then
           inp:consume(k)
           self:onKey(a)
           break
@@ -121,13 +121,13 @@ local random = R.random
     if not G.running or T(G.ui.blockHotkeys) then
       return
     end
-    if T(inp:menuPressed("pause")) then
+    if inp:menuPressed("pause") then
       inp:consume("pause")
       self:openPause()
-    elseif T(inp:menuPressed("phone")) then
+    elseif inp:menuPressed("phone") then
       inp:consume("phone")
       self:openPhone()
-    elseif T(inp:menuPressed("map")) then
+    elseif inp:menuPressed("map") then
       inp:consume("map")
       self:openMap()
     end
@@ -210,7 +210,7 @@ local random = R.random
       local it = items[ix(sel)]
       desc.innerHTML = if T(it) then if T(it.desc) then it.desc else "" else ""
       if T(okBtn) and T(it) then
-        okBtn.textContent = if it.disabled then "เงินไม่พอ" else if it.price ~= 0 then "ซื้อ " .. S(fmtMoney(nil, it.price)) else ok
+        okBtn.textContent = if it.disabled then "เงินไม่พอ" else if (it.price or 0) ~= 0 then "ซื้อ " .. S(fmtMoney(nil, it.price)) else ok
         okBtn.classList:toggle("dim", not not it.disabled)
       end
       if T(rows[ix(sel)]) then
@@ -242,7 +242,7 @@ local random = R.random
         render(nil)
         G.audio:click()
       elseif a == "down" then
-        sel = math.fmod(sel + 1, len(items))
+        sel = math.fmod(add(sel, 1), len(items))
         render(nil)
         G.audio:click()
       elseif a == "confirm" or a == "interact" then
@@ -360,7 +360,7 @@ local random = R.random
   end
   UI.doSave = function(self)
     local p = G.player
-    if not ((p.vehicle or 0) ~= 0) and p.onGround and not G.missions.active then
+    if not T(p.vehicle) and p.onGround and not G.missions.active then
       G.state.pos = { p.pos.x, p.pos.y, p.pos.z, p.yaw }
     end
     G.state.minute = G.clock.minute
@@ -469,7 +469,7 @@ local random = R.random
     local legend = el(nil, "div", "legend", "<b>แผนที่ ม.ป.</b><br><span style=\"color:#ffd21f\">●</span> เป้าหมายภารกิจ · <span style=\"color:#c86bff\">▼</span> จุดหมาย<br>\n      <span style=\"color:#5a96ff\">●</span> ครู · <span style=\"color:#ff3b3b\">●</span> ครูที่ตามจับ<br>" .. (if G.touch then "แตะ" else "คลิก") .. "บนแผนที่เพื่อปักหมุดจุดหมาย")
     local close = el(nil, "button", "btn small close", "ปิด ✕")
     close.onclick = function(_) return self:close() end
-    local at = R.filter(({ if (G.player.vehicle or 0) ~= 0 then G.player.vehicle.pos else G.player.pos, G.hud.objTarget, G.hud.waypoint }), R.Boolean)
+    local at = R.yes(if T(G.player.vehicle) then G.player.vehicle.pos else G.player.pos, G.hud.objTarget, G.hud.waypoint)
     G.hud.mapFar = R.some(at, function(_, q) return math.abs(q.x) > 110 or math.abs(q.z) > 98 end)
     local zoom = el(nil, "button", "btn small zoom")
     local function zl(_) zoom.textContent = if G.hud.mapFar then "🔍 ในโรงเรียน" else "🔍 ดูทั้งหมด" end

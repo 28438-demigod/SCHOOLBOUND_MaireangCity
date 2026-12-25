@@ -1,0 +1,14 @@
+-- What is loaded before what: the web game's modules (game: their order, from roblox/game/order.json) and the
+-- hand-written ones of roblox/lib in between.
+return function(game)
+  local before = { ["core/audio"] = { "lib/sounds" }, ["entities/body"] = { "lib/shapes" }, ["ui/hud"] = { "lib/map" } }
+  local after = { ["core/audio"] = { "lib/audio" }, ["entities/body"] = { "lib/body" }, ["game/activities"] = { "lib/flag" } }
+  local list = { "lib/three", "lib/rng", "lib/dom", "lib/canvas", "lib/builder", "lib/face", "lib/textures" }
+  for _, n in game do
+    for _, q in before[n] or {} do table.insert(list, q) end
+    table.insert(list, n)
+    for _, q in after[n] or {} do table.insert(list, q) end
+  end
+  for _, q in { "lib/world", "lib/sky", "lib/boot" } do table.insert(list, q) end
+  return list
+end

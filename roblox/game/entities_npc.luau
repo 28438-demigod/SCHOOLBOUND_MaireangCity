@@ -52,7 +52,7 @@ local random = R.random
   }, "student|angry|scared|teacher|lost|search|chase|vendor|guard|staff|staffHit|thanks")
   E.LINES = LINES
   local REACT = { "chase", "lost", "search", "angry", "scared", "thanks", "staffHit" }
-  local TEACHERS = R.sort(R.filter(CAST, function(_, o) return o.type == "teacher" end), function(_, a, b) return if a.id < b.id then -1 else 1 end)
+  local TEACHERS = R.sort(R.filter(CAST, function(_, o) return o.type == "teacher" end), function(_, a, b) return if (a.id or nan) < (b.id or nan) then -1 else 1 end)
   local STAFF = { "teacher", "discipline", "director", "nurse", "office" }
   local PUPILS = { "student", "athlete", "barber", "roamer", "seller" }
   E.PUPILS = PUPILS
@@ -99,7 +99,7 @@ local random = R.random
     self.pos = THREE.Vector3.new(0, -50, 0)
     self.heading = 0
     self.speed = 0
-    self.walk = if (def.walk or 0) ~= 0 then def.walk else R_:range(1.2, 1.55)
+    self.walk = if T(def.walk) then def.walk else R_:range(1.2, 1.55)
     self.present = false
     self.goal = nil
     self.goalKey = ""
@@ -257,7 +257,7 @@ local random = R.random
       n.hangA = i
       n.hangI = i
       local _t7
-      if T(o.band) or o.day ~= 0 then
+      if T(o.band) or (o.day or 0) ~= 0 then
         _t7 = 0
       else
         local _t5 = o.cls
@@ -285,7 +285,7 @@ local random = R.random
     for _, o in VILLAGERS do
       self:add(o, R2)
     end
-    local function of(_, n) return R.filter(({ n.def.gang, n.def.crew, n.def.squad and "squad" }), R.Boolean) end
+    local function of(_, n) return R.yes(n.def.gang, n.def.crew, n.def.squad and "squad") end
     for _, n in self.list do
       local g = of(nil, n)
       n.pals = R.filter(self.list, function(_, q) return q ~= n and R.some(of(nil, q), function(_, k) return R.includes(g, k) end) end)
@@ -343,7 +343,7 @@ local random = R.random
     return if T(def.wear) then def.wear else if c:get_dow() == 3 and ((def.cls or nan) < 6 or def.junior) then "scout" else if math.fmod(def.dressK + c.day, 2) ~= 0 then "pe" else "uniform"
   end
   NPCs.wearing = function(self, def, k)
-    return R.merge(dressed(nil, def.look, k), if k == "scout" or k == "run" then {} else def.over, if T(def.holds) then { arm = if k == "run" then nil else def.holds } else def.holds)
+    return R.merge(dressed(nil, def.look, k), if k == "scout" or k == "run" then {} else def.over, if T(def.holds) then R.nul({ arm = if k == "run" then nil else def.holds }, "arm") else def.holds)
   end
   NPCs.dress = function(self, n)
     local k = if (n.def.trains or 0) ~= 0 and n.goalKey == "laps" then "run" else self:wearOf(n.def)
@@ -379,7 +379,7 @@ local random = R.random
     local order = {}
     do
       for i = 0, n - 1 do
-        table.insert(order, (math.fmod(i * 7 + ci * 3, n)))
+        table.insert(order, (math.fmod(i * 7 + (ci or nan) * 3, n)))
       end
     end
     return R.filter(order, function(_, i) return i ~= PLAYER_SEAT end)[ix(k)]
@@ -404,7 +404,7 @@ local random = R.random
     local draw = math.fmod(day * 7 + period * 3, 5)
     local visit = if mine == "health" then nil else if draw == 0 then "health" else if draw == 1 then "social1" else if draw == 2 then "boxing" else nil
     local function roomAt(_, ci)
-      local rid = TRACKS[math.fmod(ci * 5 + block * 7 + dow * 3, 12) + 1][(if odd ~= 0 then 0 else 1) + 1]
+      local rid = TRACKS[math.fmod(ci * 5 + block * 7 + dow * 3, 12) + 1][(if (odd and odd ~= 0) then 0 else 1) + 1]
       if rid == "health" and (visit == "social1" or mine == "health" or (visit ~= "health" and math.fmod(period, 4) < 2)) then
         return "social1"
       end
@@ -490,7 +490,7 @@ local random = R.random
       if (T(s.taken) and s.taken ~= n) or (T(s.own) and s.own ~= n) then
         local mine = R.indexOf(r.seats, n.seat)
         local _t12
-        if mine >= (f or nan) then
+        if (mine or nan) >= (f or nan) then
           _t12 = n.seat
         else
           local _t11 = R.find(r.seats, function(_, q, i) return (i or nan) >= (f or nan) and not T(q.taken) and not T(q.own) end)
@@ -500,7 +500,7 @@ local random = R.random
       end
       if not T(s) then
         local at = self:standAt(r, n)
-        return { key = "in:" .. S(r.id), type = "spot", x = at[1], y = r.center[2], z = at[2], h = at[3], node = r.nodes.center, pose = nil }
+        return R.nul({ key = "in:" .. S(r.id), type = "spot", x = at[1], y = r.center[2], z = at[2], h = at[3], node = r.nodes.center, pose = nil }, "pose")
       end
       return { key = "seat:" .. S(r.id) .. ":" .. S(R.indexOf(r.seats, s)), type = "seat", seat = s, node = if s.node ~= nil then s.node else r.nodes.center, pose = pose }
     end
@@ -535,7 +535,7 @@ local random = R.random
       end
       local q = r.teacher
       local node = r.nodes.center
-      return R.merge(if T(q) then spot(nil, "teach:" .. S(rid), q.x, q.y, q.z, q.h) else spot(nil, "teach:" .. S(rid), r.center[1], r.center[2], r.center[3], 0), { node = node })
+      return R.merge(if T(q) then spot(nil, "teach:" .. S(rid), q.x, q.y, q.z, q.h) else spot(nil, "teach:" .. S(rid), r.center[1], r.center[2], r.center[3], 0), R.nul({ node = node }, "node"))
     end
     spot = function(_, key, x, y, z, h, pose)
       if pose == nil then
@@ -556,7 +556,7 @@ local random = R.random
       if (n.def.carry or 0) ~= 0 and not T(n.def.route) and T(self.skits.up) then
         return self.skits:goal(n)
       end
-      if not clock.always and (T(weekend) or min < (n.arrive or nan) or min >= (n.leave or nan) or id == "night" or id == "dawn" or id == "late" or id == "evening") then
+      if not clock.always and (T(weekend) or (min or nan) < (n.arrive or nan) or (min or nan) >= (n.leave or nan) or id == "night" or id == "dawn" or id == "late" or id == "evening") then
         return hideGoal(nil, if T(n.leaveNode) then n.leaveNode else "roadW", if T(n.leaveNode) then n.leaveNode else "roadW")
       end
       local ci = n.def.cls
@@ -565,12 +565,12 @@ local random = R.random
       end
       if T(n.def.sells) then
         local q = room(nil, n.def.day).stand
-        return R.merge(spot(nil, "stay:" .. S(n.def.day), q.x, q.y, q.z, q.h), { node = q.node })
+        return R.merge(spot(nil, "stay:" .. S(n.def.day), q.x, q.y, q.z, q.h), R.nul({ node = q.node }, "node"))
       end
       if n.def.pals then
         return { key = "stay:" .. S(n.def.day), type = "seat", seat = room(nil, n.def.day).pals[ix(n.def.place)], node = room(nil, n.def.day).nodes.center, pose = n.def.pose }
       end
-      if n.def.day ~= 0 then
+      if (n.def.day or 0) ~= 0 then
         return R.merge(seatGoal(nil, room(nil, n.def.day), n.def.place, n.def.pose), { key = "stay:" .. S(n.def.day) })
       end
       if G.vehicles and G.vehicles:isOut(n.id) then
@@ -618,10 +618,10 @@ local random = R.random
         if not n.lunchStay then
           return self:hangGoal(n, true)
         end
-        if n.def.often and min >= 736 then
+        if n.def.often and (min or nan) >= 736 then
           return self:hangGoal(n)
         end
-        if min < 716 + math.fmod(n.def.k, 5) * 2 and (n.stallI or nan) < 10 then
+        if (min or nan) < 716 + math.fmod(n.def.k, 5) * 2 and (n.stallI or nan) < 10 then
           local st = c.stalls[ix(n.stallK)]
           local side = (math.fmod(n.stallI, 5) - 2) * 0.7
           local back = math.floor(n.stallI / 5) * 0.75
@@ -643,7 +643,7 @@ local random = R.random
       return self:hangGoal(n)
     end
     if t == "athlete" then
-      if if n.id == "eggoat" then min < 330 or min >= 1200 else min < 400 or min > 1090 then
+      if if n.id == "eggoat" then (min or nan) < 330 or (min or nan) >= 1200 else (min or nan) < 400 or (min or nan) > 1090 then
         return hideGoal(nil, "home", "roadW")
       end
       if n.def.jog ~= nil then
@@ -653,7 +653,7 @@ local random = R.random
       return spot(nil, "warmup", x, G.terrain:h(x, z), z, n.def.face or math.atan2(22.6 - x, 42.7 - z))
     end
     if t == "teacher" then
-      if T(weekend) or min < (n.arrive or nan) or (min >= (n.leave or nan) and not clock.always) or (not R.includes(({ "morning", "assembly", "break", "lunch", "after" }), id) and not ((ph.period or 0) ~= 0)) then
+      if T(weekend) or (min or nan) < (n.arrive or nan) or ((min or nan) >= (n.leave or nan) and not clock.always) or (not R.includes(({ "morning", "assembly", "break", "lunch", "after" }), id) and not ((ph.period or 0) ~= 0)) then
         return hideGoal(nil, "home", "houses")
       end
       local hi = R.findIndex(TEACHERS, function(_, x) return x.id == n.id end)
@@ -682,7 +682,7 @@ local random = R.random
       return place(nil)
     end
     if t == "discipline" then
-      if T(weekend) or min < 410 or min > 1000 then
+      if T(weekend) or (min or nan) < 410 or (min or nan) > 1000 then
         return hideGoal(nil, "home", "houses")
       end
       if id == "assembly" then
@@ -694,7 +694,7 @@ local random = R.random
       return { key = "patrol", type = "patrol", route = if n.id == "d0" then PATROL_A else self:patrolB() }
     end
     if t == "director" then
-      if T(weekend) or min < 420 or min > 1000 then
+      if T(weekend) or (min or nan) < 420 or (min or nan) > 1000 then
         return hideGoal(nil, "home", "houses")
       end
       if id == "assembly" then
@@ -703,7 +703,7 @@ local random = R.random
       return seatGoal(nil, room(nil, "director"), 0)
     end
     if t == "office" then
-      if T(weekend) or min < 430 or min > 1000 then
+      if T(weekend) or (min or nan) < 430 or (min or nan) > 1000 then
         return hideGoal(nil, "home", "houses")
       end
       if id == "assembly" and R.includes(LINE, n.id) then
@@ -727,21 +727,21 @@ local random = R.random
       if G.vehicles and T(G.vehicles:get_nakobAway()) then
         return { key = "drive", type = "hide", node = "houses" }
       end
-      if T(weekend) or min < 380 or min > 1080 then
+      if T(weekend) or (min or nan) < 380 or (min or nan) > 1080 then
         return hideGoal(nil, "home", "houses")
       end
       local x, z, h = n.def.post[1], n.def.post[2], n.def.post[3]
       return spot(nil, "post", x, G.terrain:h(x, z), z, h)
     end
     if t == "nurse" then
-      if T(weekend) or min < 440 or min > 990 then
+      if T(weekend) or (min or nan) < 440 or (min or nan) > 990 then
         return hideGoal(nil, "home", "houses")
       end
       local r = room(nil, "nurse")
-      return R.merge(spot(nil, "nurse", r.center[1], r.center[2], r.center[3], 0), { node = r.nodes.center })
+      return R.merge(spot(nil, "nurse", r.center[1], r.center[2], r.center[3], 0), R.nul({ node = r.nodes.center }, "node"))
     end
     if t == "barber" then
-      if min < 420 or min > 1080 then
+      if (min or nan) < 420 or (min or nan) > 1080 then
         return hideGoal(nil, "home", "roadE")
       end
       local r = room(nil, "barber")
@@ -753,29 +753,29 @@ local random = R.random
       return { key = "barber", type = "seat", seat = s, node = s.node, pose = n.def.pose }
     end
     if t == "guard" then
-      if min > 400 and min < 1080 then
+      if (min or nan) > 400 and (min or nan) < 1080 then
         return spot(nil, "gate", 69.5, 0, 63.5, math.pi)
       end
       return seatGoal(nil, room(nil, "deputy"), 1)
     end
     if t == "warden" then
-      if min < 330 or min > 1260 then
+      if (min or nan) < 330 or (min or nan) > 1260 then
         return hideGoal(nil, "home", "watE")
       end
       local x, z, h = sp.wat.post[1], sp.wat.post[2], sp.wat.post[3]
       return spot(nil, "watgate", x, G.terrain:h(x, z), z, h)
     end
     if t == "janitor" then
-      if T(weekend) or min < 380 or min > 1020 then
+      if T(weekend) or (min or nan) < 380 or (min or nan) > 1020 then
         return hideGoal(nil, "home", "houses")
       end
-      if n.id == "janitor2" and ((min >= 604 and min < 626) or (min >= 936 and min < 966)) then
+      if n.id == "janitor2" and (((min or nan) >= 604 and (min or nan) < 626) or ((min or nan) >= 936 and (min or nan) < 966)) then
         return spot(nil, "dump", R.index(sp.dump.at, 0), G.terrain:h(R.unpack(sp.dump.at)), R.index(sp.dump.at, 1), sp.dump.h)
       end
       return { key = "wander", type = "wander", area = "plaza" }
     end
     if t == "vendor" then
-      if T(weekend) or min < 390 or min > 870 then
+      if T(weekend) or (min or nan) < 390 or (min or nan) > 870 then
         return hideGoal(nil, "home", "roadE")
       end
       local st = n.stall
@@ -783,7 +783,7 @@ local random = R.random
     end
     if t == "shopkeeper" then
       local rs = sp.roadShop
-      if min < 360 or min > 1230 then
+      if (min or nan) < 360 or (min or nan) > 1230 then
         return hideGoal(nil, "home", "roadshopIn")
       end
       return spot(nil, "shop", R.index(rs.keeper, 0), R.index(rs.keeper, 1), R.index(rs.keeper, 2), rs.h + math.pi)
@@ -792,24 +792,24 @@ local random = R.random
       return hideGoal(nil, "gone", "roadE")
     end
     if t == "roamer" then
-      if T(weekend) or min < 425 or min > 1015 then
+      if T(weekend) or (min or nan) < 425 or (min or nan) > 1015 then
         return hideGoal(nil, "home", "roadW")
       end
       return { key = "roam", type = "patrol", route = if T(n.def.route) then n.def.route else ROAM[ix(n.def.loop)] }
     end
     if t == "seller" then
-      if T(weekend) or min < 440 or min > 1000 then
+      if T(weekend) or (min or nan) < 440 or (min or nan) > 1000 then
         return hideGoal(nil, "home", "roadW")
       end
       local q = room(nil, "career1").sellers[ix(n.def.stand)]
-      return R.merge(spot(nil, "sell", q.x, q.y, q.z, q.h), { node = room(nil, "career1").nodes.center })
+      return R.merge(spot(nil, "sell", q.x, q.y, q.z, q.h), R.nul({ node = room(nil, "career1").nodes.center }, "node"))
     end
     if T(n.def.rides) then
       local v = n.def.rides
       return if n.present and not v.driver and not T(v.ai) and n.pos:distanceTo(v.pos) < 45 then { key = "bike", type = "bike" } else hideGoal(nil, "home", "roadE")
     end
     if t == "villager" then
-      if min < 360 or min > 1200 then
+      if (min or nan) < 360 or (min or nan) > 1200 then
         return hideGoal(nil, "home", "roadW")
       end
       return { key = "road", type = "patrol", route = n.def.route }
@@ -865,7 +865,7 @@ local random = R.random
     if far >= 40 or (G.missions and G.missions.active and G.clock:phase().id == "assembly") then
       return
     end
-    self.beatT = (if (self.beatT or 0) ~= 0 then self.beatT else 0) - dt
+    self.beatT = (if (self.beatT or 0) ~= 0 then self.beatT else 0) - (dt or nan)
     if (self.beatT or nan) > 0 then
       return
     end
@@ -906,10 +906,10 @@ local random = R.random
       return
     end
     local d = n.pos:distanceTo(G.player.pos)
-    if d >= far or G.clock:phase().id == "assembly" then
+    if (d or nan) >= far or G.clock:phase().id == "assembly" then
       return
     end
-    self.boomT = (if (self.boomT or 0) ~= 0 then self.boomT else 0) - dt
+    self.boomT = (if (self.boomT or 0) ~= 0 then self.boomT else 0) - (dt or nan)
     if (self.boomT or nan) > 0 then
       return
     end
@@ -935,7 +935,7 @@ local random = R.random
       A:tone(root, 0.14, { vol = 0.24 * v, type = "sawtooth" })
     end
     if R.includes(({ 0, 3, 6, 10, 12 }), s) then
-      A:tone(root * ({ 4, 5, 6, 5, 4.5 })[R.indexOf(({ 0, 3, 6, 10, 12 }), s) + 1] * (if bar == 3 and s > 6 then 1.2 else 1), 0.16, { vol = 0.085 * v, type = "square" })
+      A:tone((root or nan) * ({ 4, 5, 6, 5, 4.5 })[R.indexOf(({ 0, 3, 6, 10, 12 }), s) + 1] * (if bar == 3 and s > 6 then 1.2 else 1), 0.16, { vol = 0.085 * v, type = "square" })
     end
   end
   NPCs.standAt = function(self, r, n)
@@ -970,7 +970,7 @@ local random = R.random
   NPCs.laps = function(self, n, from)
     local _t17 = n.laps
     if not _t17 then
-      local _t16 = R.dyn(TRACK_ROUTE, "map", function(_, _, i) return TRACK_ROUTE[math.fmod(i + from, 12) + 1] end)
+      local _t16 = R.dyn(TRACK_ROUTE, "map", function(_, _, i) return TRACK_ROUTE[math.fmod(i + (from or nan), 12) + 1] end)
       n.laps = _t16
       _t17 = _t16
     end
@@ -1023,7 +1023,7 @@ local random = R.random
     local far = 6 + math.floor(n.def.k / 6) * 1.4
     local x = fc[1] + math.cos(a) * far
     local z = fc[3] + math.sin(a) * far
-    return { key = "pe", type = "spot", x = x, y = 0.05, z = z, h = math.atan2(fc[1] - x, fc[3] - z), pose = nil }
+    return R.nul({ key = "pe", type = "spot", x = x, y = 0.05, z = z, h = math.atan2(fc[1] - x, fc[3] - z), pose = nil }, "pose")
   end
   NPCs.footballGoal = function(self, n)
     local fc = G.world.spots.fieldCenter
@@ -1135,8 +1135,8 @@ local random = R.random
         local q = self.R:pick(G.world.spots.petanque.courts)
         local a = if n.def.bowls then 0 else self.R:pick({ -1.15, 1.15 })
         local b = if n.def.bowls then 0 else -0.5
-        x = q.x + math.cos(q.h) * a + math.sin(q.h) * b
-        z = q.z - math.sin(q.h) * a + math.cos(q.h) * b
+        x = q.x + math.cos(q.h) * (a or nan) + math.sin(q.h) * b
+        z = q.z - math.sin(q.h) * (a or nan) + math.cos(q.h) * b
         g.face = q.h - math.sign(a) * 0.35
       elseif g.area == "field" then
         local c = g.center
@@ -1319,14 +1319,14 @@ local random = R.random
     if d < 0.001 then
       return 0
     end
-    local st = math.min(d, speed * dt)
+    local st = math.min(d, R.num(speed) * R.num(dt))
     n.pos.x += dx / d * st
     n.pos.z += dz / d * st
     n.heading = dampAngle(nil, n.heading, math.atan2(dx, dz), 10, dt)
     local sf = n.segFrom
     if T(sf) then
       local _t18 = hypot(tx - sf.x, tz - sf.z)
-      local total = if _t18 ~= 0 then _t18 else 1
+      local total = if (_t18 or 0) ~= 0 then _t18 else 1
       local left = hypot(tx - n.pos.x, tz - n.pos.z)
       ty = lerp(nil, ty, sf.y, clamp(nil, left / total, 0, 1))
     end
@@ -1392,7 +1392,7 @@ local random = R.random
     self:updatePursuit(dt)
     self:updatePack(dt)
     local cam = G.camera.position
-    self.makeT = (if (self.makeT or 0) ~= 0 then self.makeT else 0) - dt
+    self.makeT = (if (self.makeT or 0) ~= 0 then self.makeT else 0) - (dt or nan)
     local _t21 = ({ low = 7, medium = 11 })[ix(G.quality)]
     local near = if T(_t21) then _t21 else 15
     for _, n in self.list do
@@ -1401,19 +1401,19 @@ local random = R.random
       end
       if n.speech then
         n.speech.t -= dt
-        if n.speech.t <= 0 then
+        if (n.speech.t or nan) <= 0 then
           n.speech = nil
         end
       end
       local speed = 0
       if n.state == "fall" then
         n.fallT -= dt
-        n.pos.x += n.knockV.x * dt
-        n.pos.z += n.knockV.z * dt
+        n.pos.x += n.knockV.x * (dt or nan)
+        n.pos.z += n.knockV.z * (dt or nan)
         if n.fly ~= nil then
-          n.fly -= 15 * dt
-          n.pos.y += n.fly * dt
-          n.heading += n.spin * dt
+          n.fly -= 15 * (dt or nan)
+          n.pos.y += n.fly * (dt or nan)
+          n.heading += n.spin * (dt or nan)
           local g = G.physics:groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5)
           if (n.fly or nan) < 0 and n.pos.y <= (g or nan) then
             n.pos.y = g
@@ -1425,7 +1425,7 @@ local random = R.random
             n.fly = if (n.fly or nan) < -3 then -n.fly * 0.28 else nil
           end
         else
-          n.knockV:multiplyScalar(math.max(0, 1 - dt * 4))
+          n.knockV:multiplyScalar(math.max(0, 1 - (dt or nan) * 4))
         end
         G.physics:resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7)
         if (n.out or 0) ~= 0 then
@@ -1499,7 +1499,7 @@ local random = R.random
         end
         local left = self:stepToward(n, tx, ty, tz, sp, dt)
         speed = sp
-        if left < 0.25 then
+        if (left or nan) < 0.25 then
           n.segFrom = n.pos:clone()
           if (n.pathI or nan) < len(n.path) then
             n.pathI += 1
@@ -1533,8 +1533,8 @@ local random = R.random
         n.gestureT -= dt
         if (n.gestureT or nan) <= 0 and n.state == "idle" and not T(n.pose) then
           n.gestureT = self.R:range(4, 12)
-          local gst = self.R:pick({ "wave", "point", nil, nil })
-          if T(gst) then
+          local gst = self.R:pick({ "wave", "point", false, false })
+          if gst then
             n.model:set(gst, true)
             W.setTimeout(nil, function(_) return n.model:set(gst, false) end, 1200)
           end
@@ -1589,7 +1589,7 @@ local random = R.random
         n.mesh.castShadow = d2 < 35 * 35 and G.quality ~= "low"
       end
     end
-    self.loudT = (if (self.loudT or 0) ~= 0 then self.loudT else 0) - dt
+    self.loudT = (if T(self.loudT) then self.loudT else 0) - (dt or nan)
     if (self.loudT or nan) <= 0 then
       self.loudT = self.R:range(9, 16)
       local n = R.find(self.list, function(_, q)
@@ -1602,7 +1602,7 @@ local random = R.random
         n:sayRandom("student")
       end
     end
-    local _t26 = (self.dealT or 4) - dt
+    local _t26 = (if self.dealT ~= nil then self.dealT else 4) - (dt or nan)
     self.dealT = _t26
     if _t26 <= 0 then
       local a = self:get("spy")
@@ -1636,10 +1636,10 @@ local random = R.random
     end
   end
   NPCs.updatePursuit = function(self, dt)
-    local stars = if G.conduct ~= 0 then G.conduct.stars else 0
+    local stars = if (G.conduct or 0) ~= 0 then G.conduct.stars else 0
     local p = G.player
     local pp = p.pos
-    local at = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else pp
+    local at = if T(p.vehicle) then p.vehicle.pos else pp
     local want = {}
     local function up(_, id)
       local n = self.byId:get(id)
@@ -1660,22 +1660,22 @@ local random = R.random
       local function can(_, n) return n.present and not ((n.out or 0) ~= 0) and not n.scripted and not R.includes(on, n.id) and R.includes(STAFF, n.type) and HUNTERS(nil, n) end
       if #on < size then
         local more = R.sort(R.filter(self.list, can), function(_, a, b)
-          local _t30 = (b.state == "chase") - (a.state == "chase")
-          return if _t30 ~= 0 then _t30 else a.pos:distanceToSquared(pp) - b.pos:distanceToSquared(pp)
+          local _t30 = R.num(b.state == "chase") - R.num(a.state == "chase")
+          return if (_t30 or 0) ~= 0 then _t30 else a.pos:distanceToSquared(pp) - b.pos:distanceToSquared(pp)
         end)
         for _, n in R.slice(more, 0, size - #on) do
           table.insert(on, n.id)
         end
       end
       want = on
-    elseif stars ~= 0 then
+    elseif (stars and stars ~= 0) then
       want = self:hunters(stars, at, dt)
     end
     for _, n in self.pursuers do
       if not R.includes(want, n.id) then
         if n.state == "chase" then
           n.state = "idle"
-          if stars ~= 0 and stars < 4 and G.time - n.lastSay > 2 and not ((n.out or 0) ~= 0) then
+          if (stars and stars ~= 0) and stars < 4 and G.time - n.lastSay > 2 and not ((n.out or 0) ~= 0) then
             n:sayRandom("lost")
           end
         end
@@ -1749,7 +1749,7 @@ local random = R.random
     R.forEach(R.slice(near, 0, 3), function(_, n) n.striker = true end)
     if stars >= 4 then
       local _t31 = #near
-      local _t32 = if _t31 ~= 0 then _t31 else G.force.sees
+      local _t32 = if (_t31 or 0) ~= 0 then _t31 else G.force.sees
       local _t33 = if (_t32 or 0) ~= 0 then _t32 else not self.lastSeen
       local known = if (_t33 or 0) ~= 0 then _t33 else not G.conduct.arrived
       if T(known) or G.time - self.lastSeen.t < 2 then
@@ -1757,7 +1757,7 @@ local random = R.random
       end
       local guns = R.filter(near, function(_, n) return n.def.gun end)
       local now = R.filter(guns, function(_, n) return if T(n.shooter) then not n.def.boss else n.shooter end)
-      self.turnT = (if (self.turnT or 0) ~= 0 then self.turnT else 0) - dt
+      self.turnT = (if (self.turnT or 0) ~= 0 then self.turnT else 0) - (dt or nan)
       if (self.turnT or nan) <= 0 or #now < math.min(3, #R.filter(guns, function(_, n) return not n.def.boss end)) then
         if (self.turnT or nan) <= 0 then
           self.turnT = 3
@@ -1786,21 +1786,14 @@ local random = R.random
       t = G.time
     end
     local v = G.player.vehicle
-    local h = if (v and v ~= 0) then v.heading else 0
-    local _t34 = {
-      x = at.x,
-      y = at.y,
-      z = at.z,
-      t = t,
-      vx = if (v and v ~= 0) then math.sin(h) * v.speed else G.player.vel.x,
-      vz = if (v and v ~= 0) then math.cos(h) * v.speed else G.player.vel.z
-    }
+    local h = if T(v) then v.heading else 0
+    local _t34 = { x = at.x, y = at.y, z = at.z, t = t, vx = if T(v) then math.sin(h) * v.speed else G.player.vel.x, vz = if T(v) then math.cos(h) * v.speed else G.player.vel.z }
     self.lastSeen = _t34
     local L = _t34
     return L
   end
   NPCs.hunters = function(self, stars, at, dt)
-    local _t35 = (if (self.eyeT or 0) ~= 0 then self.eyeT else 0) - dt
+    local _t35 = (if (self.eyeT or 0) ~= 0 then self.eyeT else 0) - (dt or nan)
     self.eyeT = _t35
     if _t35 <= 0 then
       self.eyeT = 0.3
@@ -1820,23 +1813,23 @@ local random = R.random
       return n.present and not ((n.out or 0) ~= 0) and not n.scripted and HUNTERS(nil, n) and (knows(nil, n) or (stars > 1 and (n.state == "chase" or off(nil, n) < 110)))
     end)
     R.sort(l, function(_, a, b)
-      local _t36 = (b.state == "chase") - (a.state == "chase")
-      local _t37 = if _t36 ~= 0 then _t36 else knows(nil, b) - knows(nil, a)
-      return if _t37 ~= 0 then _t37 else off(nil, a) - off(nil, b)
+      local _t36 = R.num(b.state == "chase") - R.num(a.state == "chase")
+      local _t37 = if (_t36 or 0) ~= 0 then _t36 else R.num(knows(nil, b)) - R.num(knows(nil, a))
+      return if (_t37 or 0) ~= 0 then _t37 else off(nil, a) - off(nil, b)
     end)
     return R.map(R.slice(l, 0, size), function(_, n) return n.id end)
   end
   NPCs.searching = function(self)
     local L = self.lastSeen
     local s = G.conduct.stars
-    if not L or not (s ~= 0) or s == 3 or G.time - L.t < 1.5 then
+    if not L or not (s and s ~= 0) or s == 3 or G.time - L.t < 1.5 then
       return nil
     end
     return { x = L.x, z = L.z, r = if s == 1 then 9 else if s == 2 then math.min(46, 12 + (G.time - L.t) * 2.4) else 24 }
   end
   NPCs.arriveForce = function(self, n)
     local nav = G.world.nav
-    local p = if (G.player.vehicle or 0) ~= 0 then G.player.vehicle.pos else G.player.pos
+    local p = if T(G.player.vehicle) then G.player.vehicle.pos else G.player.pos
     if not self.forceAt or G.time - self.forceAt.t > 4 then
       local function hidden(_, q)
         local dx = q.x - p.x
@@ -1870,23 +1863,23 @@ local random = R.random
   end
   NPCs.notices = function(self, n, dx, dz, d)
     local s = G.conduct.stars
-    if s == 3 or not self.lastSeen or G.time - self.lastSeen.t < (if s > 3 then 3 else 1) or d < (if s > 3 then 4 else 2.5) then
+    if s == 3 or not self.lastSeen or G.time - self.lastSeen.t < (if (s or nan) > 3 then 3 else 1) or d < (if (s or nan) > 3 then 4 else 2.5) then
       return true
     end
-    return d < (if G.player.crouching then 13 else 26) and dx * math.sin(n.heading) + dz * math.cos(n.heading) > d * (if s > 3 then 0.3 else 0)
+    return d < (if G.player.crouching then 13 else 26) and dx * math.sin(n.heading) + dz * math.cos(n.heading) > d * (if (s or nan) > 3 then 0.3 else 0)
   end
   NPCs.hunted = function(self, n, tgt)
     local L = self.lastSeen
     local s = G.conduct.stars
-    if s == 3 or not L or G.time - L.t < (if s > 3 then 3 else if s == 2 then 2 else 1.1) then
+    if s == 3 or not L or G.time - L.t < (if (s or nan) > 3 then 3 else if s == 2 then 2 else 1.1) then
       n.spot = nil
       return tgt
     end
     local here = n.spot and hypot(n.spot.x - n.pos.x, n.spot.z - n.pos.z) < 1.2
     if not n.spot or n.spotFor ~= L then
       local _t38 = hypot(L.vx, L.vz)
-      local k = math.min(1, 7 / (if _t38 ~= 0 then _t38 else 1)) * 0.9
-      local q = { x = L.x + L.vx * k, y = nil, z = L.z + L.vz * k }
+      local k = math.min(1, 7 / (if (_t38 or 0) ~= 0 then _t38 else 1)) * 0.9
+      local q = R.nul({ x = L.x + L.vx * k, y = nil, z = L.z + L.vz * k }, "y")
       local on = self.runner:clear(L, q)
       n.spotFor = L
       n.spotT = G.time + 9
@@ -1894,11 +1887,11 @@ local random = R.random
       n.spot = if on then { x = q.x, y = G.physics:groundAt(q.x, q.z, L.y + 0.6), z = q.z } else { x = L.x, y = L.y, z = L.z }
       return n.spot
     end
-    if (n.restT or nan) > G.time then
+    if (n.restT or nan) > (G.time or nan) then
       return nil
     end
-    if here or G.time > (n.spotT or nan) then
-      n.restT = G.time + (if s > 3 then 0.7 else 1.1) + random() * 0.8
+    if here or (G.time or nan) > (n.spotT or nan) then
+      n.restT = G.time + (if (s or nan) > 3 then 0.7 else 1.1) + random() * 0.8
       n.lookH = n.heading
       if s == 1 then
         n.restT = G.time + 9
@@ -1908,7 +1901,7 @@ local random = R.random
         n:sayRandom("search")
       end
       local r = self:searching().r
-      local l = R.filter(G.world.nav.nodes, function(_, q) return hypot(q.x - L.x, q.z - L.z) < r and math.abs(q.y - L.y) < 4 end)
+      local l = R.filter(G.world.nav.nodes, function(_, q) return hypot(q.x - L.x, q.z - L.z) < (r or nan) and math.abs(q.y - L.y) < 4 end)
       local best = nil
       local bs = -math.huge
       do
@@ -1943,14 +1936,14 @@ local random = R.random
     local p = G.player
     local g = GUNS[n.def.gun]
     local m = n.model
-    local tgt = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+    local tgt = if T(p.vehicle) then p.vehicle.pos else p.pos
     local dx = tgt.x - n.pos.x
     local dy = tgt.y - n.pos.y
     local dz = tgt.z - n.pos.z
     local _t39 = hypot(dx, dz)
-    local d = if _t39 ~= 0 then _t39 else 1
-    local open = p.control and p.health > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0)
-    local ph = if (p.vehicle or 0) ~= 0 then 1.1 else if p.crouching then 0.75 else 1.3
+    local d = if (_t39 or 0) ~= 0 then _t39 else 1
+    local open = p.control and (p.health or nan) > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0)
+    local ph = if T(p.vehicle) then 1.1 else if p.crouching then 0.75 else 1.3
     n.canSee = d < 40 and math.abs(dy) < 14 and self:notices(n, dx, dz, d) and G.physics:lineOfSight(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z)
     m.arm = n.def.gun
     m:set("guard", false)
@@ -1971,7 +1964,7 @@ local random = R.random
       local to = self:hunted(n, tgt)
       return if to then self:navTo(n, to, g.run, dt) else self:peer(n, dt)
     end
-    n.seenT = (if (n.seenT or 0) ~= 0 then n.seenT else 0) + dt
+    n.seenT = (if (n.seenT or 0) ~= 0 then n.seenT else 0) + (dt or nan)
     local lo, hi = g.range[1], g.range[2]
     local sp = 0
     local ux = dx / d
@@ -1985,7 +1978,7 @@ local random = R.random
       ux = -ux
       uz = -uz
     else
-      n.sideT = (if (n.sideT or 0) ~= 0 then n.sideT else 0) - dt
+      n.sideT = (if (n.sideT or 0) ~= 0 then n.sideT else 0) - (dt or nan)
       if (n.sideT or nan) <= 0 then
         n.sideT = 1.2 + random() * 2
         n.side = if (n.burst or 0) ~= 0 or random() < 0.45 then 0 else if random() < 0.5 then 1 else -1
@@ -2003,7 +1996,7 @@ local random = R.random
     if d > hi then
       n.side = 0
     elseif T(sp) and open then
-      local a = { x = n.pos.x + ux * sp * dt, z = n.pos.z + uz * sp * dt }
+      local a = { x = n.pos.x + ux * R.num(sp) * (dt or nan), z = n.pos.z + uz * R.num(sp) * (dt or nan) }
       G.physics:resolveCircle(a, 0.28, n.pos.y + 0.45, n.pos.y + 1.7)
       if math.abs(G.physics:groundAt(a.x, a.z, n.pos.y + 0.5) - n.pos.y) < 0.6 then
         n.pos.x = a.x
@@ -2106,11 +2099,11 @@ local random = R.random
       return 0
     end
     local p = G.player
-    local tgt = if (p.vehicle or 0) ~= 0 then p.vehicle.pos else p.pos
+    local tgt = if T(p.vehicle) then p.vehicle.pos else p.pos
     local stars = G.conduct.stars
     if T(n.def.gun) then
       local near = hypot(tgt.x - n.pos.x, tgt.z - n.pos.z)
-      local reach = not ((p.vehicle or 0) ~= 0) and math.abs(tgt.y - n.pos.y) < 1.1 and near < (if T(n.close) then 2.4 else 1.6)
+      local reach = not T(p.vehicle) and math.abs(tgt.y - n.pos.y) < 1.1 and near < (if T(n.close) then 2.4 else 1.6)
       n.close = reach and (n.def.boss or n.striker or n.close)
       if not T(n.close) then
         return self:gunStep(n, dt)
@@ -2138,8 +2131,8 @@ local random = R.random
     end
     local los = d < 30 and math.abs(dy) < 2.2 and self:notices(n, dx, dz, d) and G.physics:lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + (if p.crouching then 0.75 else 1.3), tgt.z)
     n.canSee = los
-    local hold = if (p.vehicle or 0) ~= 0 then 1.5 else CLOSE + (if (n.ring or 0) ~= 0 then n.ring else 0) * 0.6
-    local open = p.control and p.health > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0)
+    local hold = if T(p.vehicle) then 1.5 else CLOSE + (if (n.ring or 0) ~= 0 then n.ring else 0) * 0.6
+    local open = p.control and (p.health or nan) > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0)
     local swinging = (n.swingT or nan) > 0
     local to = if los then tgt else self:hunted(n, tgt)
     if swinging then
@@ -2150,7 +2143,7 @@ local random = R.random
       return self:peer(n, dt)
     end
     if open or not los then
-      pace = self.runner:go(n, to, speed * (if swinging then 0.5 else 1), dt, { hold = if to == tgt then hold else 0.3, lead = if los and not swinging then self:pace(p) else nil })
+      pace = self.runner:go(n, to, speed * (if swinging then 0.5 else 1), dt, R.nul({ hold = if to == tgt then hold else 0.3, lead = if los and not swinging then self:pace(p) else nil }, "lead"))
     end
     if los then
       if d < 3 then
@@ -2159,8 +2152,8 @@ local random = R.random
       local armed = not not (T(n.def.look.stick) or T(n.def.look.arm))
       n.model:set("guard", not armed and d < 4)
       n.model:set("armed", not not T(n.def.look.arm) and d < 8)
-      if (p.vehicle or 0) ~= 0 then
-        n.pullT = if d < 1.9 and not p.mount and math.abs(p.vehicle.speed) < 1.5 then (if (n.pullT or 0) ~= 0 then n.pullT else 0) + dt else 0
+      if T(p.vehicle) then
+        n.pullT = if d < 1.9 and not p.mount and math.abs(p.vehicle.speed) < 1.5 then (if (n.pullT or 0) ~= 0 then n.pullT else 0) + (dt or nan) else 0
         if (n.pullT or nan) > 1.1 and open then
           n.pullT = 0
           n:say("ลงมาจากรถเดี๋ยวนี้!")
@@ -2187,8 +2180,8 @@ local random = R.random
             p:stand()
           end
           p:damage((({ 6, 6, 7, 8, 8, 9 })[stars + 1] + random() * 3 + (if armed then 1.5 else 0)) * (if (n.def.power or 0) ~= 0 then n.def.power else 1), "โดนจับได้", n)
-          p.pos.x += dx / (if d ~= 0 then d else 1) * 0.18
-          p.pos.z += dz / (if d ~= 0 then d else 1) * 0.18
+          p.pos.x += dx / (if (d or 0) ~= 0 then d else 1) * 0.18
+          p.pos.z += dz / (if (d or 0) ~= 0 then d else 1) * 0.18
           if random() < 0.3 then
             n:sayRandom("chase")
           end
@@ -2199,7 +2192,7 @@ local random = R.random
   end
   NPCs.pace = function(self, p)
     local v = p.vehicle
-    return if (v and v ~= 0) then { x = math.sin(v.heading) * v.speed, z = math.cos(v.heading) * v.speed } else p.vel
+    return if T(v) then { x = math.sin(v.heading) * v.speed, z = math.cos(v.heading) * v.speed } else p.vel
   end
   NPCs.navTo = function(self, n, tgt, speed, dt) return self.runner:go(n, tgt, speed, dt) end
   NPCs.talkTo = function(self, n)
@@ -2251,7 +2244,7 @@ local random = R.random
       if d > (reach or nan) or math.abs(n.pos.y - player.pos.y) > 1 then
         continue
       end
-      local cs = (dx * fx + dz * fz) / (if d ~= 0 then d else 1)
+      local cs = (dx * fx + dz * fz) / (if (d or 0) ~= 0 then d else 1)
       if cs < 0.5 then
         continue
       end
@@ -2261,7 +2254,7 @@ local random = R.random
         best = n
       end
     end
-    local rv = not T(ring) and G.vehicles and G.vehicles:riderAt(player.pos.x, player.pos.y, player.pos.z, fx, fz, reach + 0.6)
+    local rv = not T(ring) and G.vehicles and G.vehicles:riderAt(player.pos.x, player.pos.y, player.pos.z, fx, fz, (reach or nan) + 0.6)
     if rv and not (best and best.pos:distanceTo(player.pos) < rv.pos:distanceTo(player.pos)) then
       return self:hitRider(rv, fx, fz, if kind == "kick" or kind == "stick" then 5.5 else 4)
     end
@@ -2284,7 +2277,7 @@ local random = R.random
     local W_ = WEAPONS[kind]
     local shot = kind == "sling" or kind == "popgun"
     local function of(_, q) return if W_.full then lerp(nil, W_[q], W_.full[q], pull) else W_[q] end
-    local dmg = (if T(W_) then of(nil, "dmg") else if kind == "kick" then 45 else 24) * (if T(player.sprinting) and not shot then 1.3 else 1) * k
+    local dmg = (if T(W_) then of(nil, "dmg") else if kind == "kick" then 45 else 24) * (if T(player.sprinting) and not shot then 1.3 else 1) * R.num(k)
     n.hp -= dmg * (if n.def.boss then 0.4 else 1) / (if (n.def.tough or 0) ~= 0 then n.def.tough else 1)
     G.audio:blow(if shot then "shot" else kind, 1, n.pos)
     G.state.stats.shoves += 1
@@ -2294,7 +2287,7 @@ local random = R.random
       G.delivery:struck()
     end
     self:blame(n, chasing)
-    local beaten = self:hurt(n, (if T(W_) then of(nil, "life") else 1) * k)
+    local beaten = self:hurt(n, (if T(W_) then of(nil, "life") else 1) * R.num(k))
     G.audio:ouch(n, beaten)
     if not staff and not chasing and not n.scripted and n.state ~= "brawl" and n.state ~= "flee" then
       local tough = if R.includes(PUPILS, n.type) then if (n.def.look or 0) ~= 0 and n.def.look.female then 0.25 else 0.55 else if n.type == "guard" or n.type == "warden" then 0.9 else 0.3
@@ -2322,8 +2315,8 @@ local random = R.random
       end
       n:releaseSeat()
       n:setPose(nil)
-      n.pos.x += fx * (if shot then 0.12 else 0.3)
-      n.pos.z += fz * (if shot then 0.12 else 0.3)
+      n.pos.x += (fx or nan) * (if shot then 0.12 else 0.3)
+      n.pos.z += (fz or nan) * (if shot then 0.12 else 0.3)
       G.physics:resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7)
       n.heading = math.atan2(-fx, -fz)
       n:sayRandom(if staff then "staffHit" else "angry")
@@ -2372,11 +2365,11 @@ local random = R.random
       return
     end
     n.began = true
-    self:square(n, "brawl", if soon ~= 0 then 24 else 14)
+    self:square(n, "brawl", if (soon and soon ~= 0) then 24 else 14)
     if T(n.def.shooter) then
       self:rally(n)
     end
-    if soon ~= 0 then
+    if (soon and soon ~= 0) then
       n.atkCd = soon
     else
       n:sayRandom("angry")
@@ -2410,7 +2403,7 @@ local random = R.random
     end
     local staff = R.includes(STAFF, n.type) or n.type == "warden"
     local adult = not staff and not R.includes(PUPILS, n.type)
-    if G.conduct ~= 0 then
+    if (G.conduct or 0) ~= 0 then
       G.conduct:report(if staff or chasing then if chasing then "resist" else "hitTeacher" else if adult then "hitAdult" else "fight", n.pos, if staff or chasing then { seen = n } else { victim = n })
     end
   end
@@ -2435,11 +2428,11 @@ local random = R.random
     n.fallT = math.huge
     n.after = nil
     n.speech = nil
-    local s = if G.conduct ~= 0 and (isStaff(nil, n) or n.type == "guard") then G.conduct:staffOut() else nil
+    local s = if (G.conduct or 0) ~= 0 and (isStaff(nil, n) or n.type == "guard") then G.conduct:staffOut() else nil
     if G.hud then
       G.hud:notify("<b>" .. S(n.name) .. "</b> หมดสภาพ ลุกไม่ขึ้นแล้ว" .. (if s and s.next then " <small>ครูหมดสภาพ " .. S(s.out) .. " คน (ครบ " .. S(s.next[1]) .. " คน = " .. S(s.next[2]) .. " ดาว)</small>" else ""), "bad", 3)
     end
-    if G.conduct ~= 0 then
+    if (G.conduct or 0) ~= 0 then
       G.conduct:beaten(n)
     end
   end
@@ -2473,7 +2466,7 @@ local random = R.random
       local dz = n.pos.z - P.z
       if n.state ~= "fall" then
         local d_ = hypot(dx, dz)
-        if d_ < 1.5 and (dx * fx + dz * fz) / (if d_ ~= 0 then d_ else 1) > 0.5 then
+        if d_ < 1.5 and (dx * fx + dz * fz) / (if (d_ or 0) ~= 0 then d_ else 1) > 0.5 then
           return nil
         end
         continue
@@ -2561,8 +2554,8 @@ local random = R.random
       local dx = n.pos.x - pp.x
       local dz = n.pos.z - pp.z
       local d = hypot(dx, dz)
-      if d < 0.62 and d > 0.001 and not ((G.player.vehicle or 0) ~= 0) and math.abs(n.pos.y - pp.y) < 1 then
-        local m = (0.62 - d) * math.min(1, dt * 14) / d
+      if d < 0.62 and d > 0.001 and not T(G.player.vehicle) and math.abs(n.pos.y - pp.y) < 1 then
+        local m = (0.62 - d) * math.min(1, (dt or nan) * 14) / d
         n.pos.x += dx * m
         n.pos.z += dz * m
       end
@@ -2580,7 +2573,7 @@ local random = R.random
             local dz = a.pos.z - b.pos.z
             local d = hypot(dx, dz)
             if d < 0.62 and math.abs(a.pos.y - b.pos.y) < 1 then
-              local m = (0.62 - d) * math.min(1, dt * 9) * 0.5
+              local m = (0.62 - d) * math.min(1, (dt or nan) * 9) * 0.5
               local ux = if d > 0.001 then dx / d else 1
               local uz = if d > 0.001 then dz / d else 0
               a.pos.x += ux * m
@@ -2667,7 +2660,7 @@ local random = R.random
       n.model:set(k, false)
     end
     local q = R.indexOf(self.queue, n)
-    if q >= 0 then
+    if (q or nan) >= 0 then
       R.splice(self.queue, q, 1)
     end
     n.scripted = true
@@ -2748,11 +2741,11 @@ local random = R.random
     local dy = math.abs(p.pos.y - n.pos.y)
     local step = hypot(p.pos.x - end_.x, p.pos.z - end_.z)
     n.followT += dt
-    if (p.down or 0) ~= 0 or p.health <= 0 or (G.conduct.busy or 0) ~= 0 or (step > 9 and not ((p.vehicle or 0) ~= 0) and len(T_) ~= 0) then
+    if (p.down or 0) ~= 0 or (p.health or nan) <= 0 or (G.conduct.busy or 0) ~= 0 or (step > 9 and not T(p.vehicle) and len(T_) ~= 0) then
       self:unfollow()
       return 0
     end
-    if G.conduct.stars ~= 0 then
+    if (G.conduct.stars or 0) ~= 0 then
       self:unfollow("ไปก่อเรื่องอะไรมาอีก!")
       return 0
     end
@@ -2765,7 +2758,7 @@ local random = R.random
       return 0
     end
     local function toward(_) n.heading = dampAngle(nil, n.heading, math.atan2(dx, dz), 5, dt) end
-    if (p.vehicle or 0) ~= 0 then
+    if T(p.vehicle) then
       if not ((n.rideT or 0) ~= 0) then
         n:say("ขับดี ๆ นะ ยืนรออยู่ตรงนี้แหละ")
       end
@@ -2825,7 +2818,7 @@ local random = R.random
     end
     n.stillT = 0
     n.sp = damp(nil, n.sp, if togo > 18 then 5.6 else if togo > 9 then 4.8 else if togo > 5 then 3.6 else if togo > 3 then 2.7 else 1.7, 5, dt)
-    n.came += n.sp * dt
+    n.came += n.sp * (dt or nan)
     if T(n.off) then
       return self:navTo(n, p.pos, n.sp, dt)
     end
@@ -2842,21 +2835,21 @@ local random = R.random
     local p = G.player
     local pen = n.def.pen
     local v = p.vehicle
-    local tgt = if (v and v ~= 0) then v.pos else p.pos
+    local tgt = if T(v) then v.pos else p.pos
     n.fightT -= dt
     local dx = tgt.x - n.pos.x
     local dz = tgt.z - n.pos.z
     local _t44 = hypot(dx, dz)
-    local d = if _t44 ~= 0 then _t44 else 1
-    if (n.fightT or nan) <= 0 or ((v and v ~= 0) and not ((n.pack or 0) ~= 0 and n.state == "brawl")) or d > (if n.def.squad then 130 else if (n.pack or 0) ~= 0 then 85 else if T(n.def.shooter) then 45 else if pen or (n.def.touchy or 0) ~= 0 then 40 else 25) or p.health <= 0 or (G.conduct ~= 0 and (G.conduct.busy or 0) ~= 0) then
+    local d = if (_t44 or 0) ~= 0 then _t44 else 1
+    if (n.fightT or nan) <= 0 or (T(v) and not ((n.pack or 0) ~= 0 and n.state == "brawl")) or d > (if n.def.squad then 130 else if (n.pack or 0) ~= 0 then 85 else if T(n.def.shooter) then 45 else if pen or (n.def.touchy or 0) ~= 0 then 40 else 25) or (p.health or nan) <= 0 or ((G.conduct or 0) ~= 0 and (G.conduct.busy or 0) ~= 0) then
       self:calm(n)
       return 0
     end
-    if T(n.def.shooter) and n.state == "brawl" and not (v and v ~= 0) then
+    if T(n.def.shooter) and n.state == "brawl" and not T(v) then
       return self:shootStep(n, dt, dx, dz, d)
     end
     if (n.stunT or nan) > 0 then
-      n.stunT -= dt * 2
+      n.stunT -= (dt or nan) * 2
       if (n.def.power or 0) ~= 0 then
         return 0
       end
@@ -2874,12 +2867,12 @@ local random = R.random
       n.model:set("guard", not pen)
       n.model:set("armed", not not pen)
       local run = (if n.def.squad then 4.9 else if pen then 5.7 else if (n.def.touchy or 0) ~= 0 then 4.4 else if (n.def.power or 0) ~= 0 and not ((n.def.pace or 0) ~= 0) then 4.2 else if (n.pack or 0) ~= 0 then 4.6 else 3.4) * (if (n.def.pace or 0) ~= 0 then n.def.pace else 1)
-      local hold = if (v and v ~= 0) then 1.5 else CLOSE + (if (n.ring or 0) ~= 0 then n.ring else 0) * 0.6
+      local hold = if T(v) then 1.5 else CLOSE + (if (n.ring or 0) ~= 0 then n.ring else 0) * 0.6
       pace = self.runner:go(n, tgt, run, dt, { hold = hold, lead = self:pace(p) })
       if d < 3 then
         n.heading = dampAngle(nil, n.heading, math.atan2(dx, dz), 12, dt)
       end
-      n.seeT = (if (n.seeT or 0) ~= 0 then n.seeT else 0) - dt
+      n.seeT = (if (n.seeT or 0) ~= 0 then n.seeT else 0) - (dt or nan)
       if (n.seeT or nan) <= 0 then
         n.seeT = 0.2
         n.sees = d < 4 and math.abs(tgt.y - n.pos.y) < 1.2 and G.physics:lineOfSight(n.pos.x, n.pos.y + 1.1, n.pos.z, tgt.x, tgt.y + 1, tgt.z)
@@ -2889,15 +2882,15 @@ local random = R.random
         n.hitPending = 0
         return pace
       end
-      if (v and v ~= 0) then
-        n.pullT = if d < 2.1 and not p.mount and math.abs(v.speed) < 1.5 then (if (n.pullT or 0) ~= 0 then n.pullT else 0) + dt else 0
+      if T(v) then
+        n.pullT = if d < 2.1 and not p.mount and math.abs(v.speed) < 1.5 then (if (n.pullT or 0) ~= 0 then n.pullT else 0) + (dt or nan) else 0
       end
-      if (v and v ~= 0) and (n.pullT or nan) > 1.1 and p.control then
+      if T(v) and (n.pullT or nan) > 1.1 and p.control then
         n.pullT = 0
         n:say("ลงมานี่เลย!")
         G.vehicles:exit(p)
         n.atkCd = 1
-      elseif not (v and v ~= 0) and d < (if pen then 1.9 else 1.3) and (n.atkCd or nan) <= 0 and math.abs(p.pos.y - n.pos.y) < 1 and (not ((self.crowd or 0) ~= 0) or (self.fistT or nan) <= 0) then
+      elseif not T(v) and d < (if pen then 1.9 else 1.3) and (n.atkCd or nan) <= 0 and math.abs(p.pos.y - n.pos.y) < 1 and (not ((self.crowd or 0) ~= 0) or (self.fistT or nan) <= 0) then
         self.fistT = 0.62
         local haste = if (n.def.haste or 0) ~= 0 then n.def.haste else 1
         local quick = math.max(1, haste / 2)
@@ -2924,7 +2917,7 @@ local random = R.random
       end
       if (n.hitPending or nan) > 0 then
         n.hitPending -= dt
-        if (n.hitPending or nan) <= 0 and d < 1.45 and not (v and v ~= 0) then
+        if (n.hitPending or nan) <= 0 and d < 1.45 and not T(v) then
           p:damage((5 + random() * 4) * (if (n.def.power or 0) ~= 0 then n.def.power else 1), if pen then "โดนปากกาจิ้ม" else "โดนต่อย")
           if (n.def.hit or 0) ~= 0 and random() < 0.5 then
             n:say(pickOne(nil, n.def.hit))
@@ -2932,11 +2925,11 @@ local random = R.random
         end
       end
     end
-    if not (sp ~= 0) then
+    if not (sp and sp ~= 0) then
       return pace
     end
-    n.pos.x += ux * sp * dt
-    n.pos.z += uz * sp * dt
+    n.pos.x += ux * sp * (dt or nan)
+    n.pos.z += uz * sp * (dt or nan)
     G.physics:resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7)
     self:settle(n, n.pos.y, dt)
     n.heading = dampAngle(nil, n.heading, math.atan2(ux, uz), 10, dt)
@@ -2964,7 +2957,7 @@ local random = R.random
     m.aimUp = math.atan2(p.pos.y - n.pos.y, d)
     n.atkCd -= dt
     if (n.atkCd or nan) <= 0 then
-      n.drawT = (if (n.drawT or 0) ~= 0 then n.drawT else 0) + dt
+      n.drawT = (if (n.drawT or 0) ~= 0 then n.drawT else 0) + (dt or nan)
       if (n.drawT or nan) > 0.6 then
         n.drawT = 0
         n.atkCd = 1.2 + random() * 0.9
@@ -2977,7 +2970,7 @@ local random = R.random
     if d > 4.5 then
       return 0
     end
-    local a = { x = n.pos.x - dx / d * 2.2 * dt, z = n.pos.z - dz / d * 2.2 * dt }
+    local a = { x = n.pos.x - dx / d * 2.2 * (dt or nan), z = n.pos.z - dz / d * 2.2 * (dt or nan) }
     G.physics:resolveCircle(a, 0.28, n.pos.y + 0.45, n.pos.y + 1.7)
     n.pos.x = a.x
     n.pos.z = a.z
@@ -3019,7 +3012,7 @@ local random = R.random
     n.burst = 0
     n.state = "fall"
     n.fallT = if n.def.up ~= nil then n.def.up else if n.def.boss then 2.6 else if chasing then 7 else if cause == "vehicle" then 4 else 2.4
-    n.knockV = THREE.Vector3.new(dx * force, 0, dz * force)
+    n.knockV = THREE.Vector3.new((dx or nan) * force, 0, (dz or nan) * force)
     n.model:set("fall", true)
     n.heading = math.atan2(-dx, -dz)
     n.path = nil
@@ -3032,7 +3025,7 @@ local random = R.random
     n:sayRandom(if isStaff_ then "staffHit" else if cause == "vehicle" then "scared" else "angry")
     n.shoved += 1
     if cause == "vehicle" then
-      if G.conduct ~= 0 then
+      if (G.conduct or 0) ~= 0 then
         G.conduct:report("hit", n.pos, { victim = n })
       end
     end
@@ -3055,7 +3048,7 @@ local random = R.random
       local d = hypot(n.pos.x - x, n.pos.z - z)
       if d < r + 0.3 and math.abs(n.pos.y - y) < 2 then
         local _t49 = hypot(vx, vz)
-        local l = if _t49 ~= 0 then _t49 else 1
+        local l = if (_t49 or 0) ~= 0 then _t49 else 1
         if byPlayer and speed < 4.5 then
           local sx = -vz / l
           local sz = vx / l
@@ -3103,10 +3096,10 @@ local random = R.random
         continue
       end
       local d = hypot(dx, dz)
-      local min = r + 0.26
+      local min = (r or nan) + 0.26
       if d < min and d > 0.0001 then
         local push = min - d
-        if n.def.bumps and R.includes(({ "walk", "idle", "pause" }), n.state) and not (G.conduct.stars ~= 0) then
+        if n.def.bumps and R.includes(({ "walk", "idle", "pause" }), n.state) and not ((G.conduct.stars or 0) ~= 0) then
           self:bump(n, -(G.player.vel.x * dx + G.player.vel.z * dz) / d)
         end
         if n.state == "follow" then
@@ -3153,7 +3146,7 @@ local random = R.random
     end
     n.bumpT = t
     n.bumped += 1
-    local words = BUMPED[n.id + 1]
+    local words = BUMPED[ix(n.id)]
     local last = (n.bumped or nan) >= (n.mood or nan)
     local text = pickOne(nil, if last then words[len(words)] else words[math.min(n.bumped - 1, len(words) - 2) + 1])
     n:say(text, 2.2)
@@ -3237,7 +3230,7 @@ local random = R.random
     for _, n in self.list do
       if n.name == name and n.present then
         local d = n.pos:distanceTo(G.player.pos)
-        if d < bd then
+        if (d or nan) < bd then
           bd = d
           best = n
         end
