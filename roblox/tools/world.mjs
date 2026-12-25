@@ -26,6 +26,7 @@ export function prepare(d) {
 export function writeData(d, out) {
   prepare(d); rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
   const files = [], put = (name, text) => { for (let i = 0, k = 0; i < text.length || k === 0; i += 180000, k++) { const f = `${name}${k || ''}`; writeFileSync(`${out}/${f}.luau`, `return [=[${text.slice(i, i + 180000)}]=]\n`); files.push(f); } };
+  const scene = writeScene(d, put); // (first: it settles how high the ground lies in the open)
   // the ground: every height against what its neighbours make of it (steps of 5 mm)
   const T = d.terrain, q = T.h.map((v) => Math.round(v / 5)); let s = '';
   for (let j = 0; j < T.nz; j++) for (let i = 0; i < T.nx; i++) { const k = j * T.nx + i, a = i ? q[k - 1] : 0, b = j ? q[k - T.nx] : 0, c = i && j ? q[k - T.nx - 1] : 0; s += small(q[k] - (i && j ? a + b - c : i ? a : b)); }
@@ -40,7 +41,6 @@ export function writeData(d, out) {
   const loose = Object.fromEntries(Object.entries(d.loose).map(([k, l]) => [k, l.map((o) => ({ ...o, col: num.get(o.col) }))]));
   put('things', JSON.stringify({ tags, loose, road: d.road, cover: [d.cover.w, d.cover.h], ground: [T.x0, T.z0, T.step, T.nx, T.nz], roots: d.world.roots, keys: d.world.keys }));
   put('objects', JSON.stringify(d.world.list)); put('colliders', JSON.stringify(cols));
-  const scene = writeScene(d, put);
   writeFileSync(`${out}/files.json`, JSON.stringify(files));
   return { files, keep, cols: cols.length, scene };
 }

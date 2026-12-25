@@ -24,20 +24,25 @@ local function piece(kind)
   return m:Clone()
 end
 local function rgb(c) return Color3.new(clamp(c.r, 0, 1), clamp(c.g, 0, 1), clamp(c.b, 0, 1)) end
--- a shape of the scene as a part, `sx…` times as large
-local function make(q, m, sx, sy, sz, home)
+-- a shape of the scene, `sx…` times as large: its mould, its size and where it is
+local function fit(q, sx, sy, sz)
   local k, x, y, z = q.k, q.sx * sx, q.sy * sy, q.sz * sz local c = q.c
-  local r, u, b = c.XVector, c.YVector, c.ZVector -- (each of its sides takes the scale of the axis it lies along)
-  if sx ~= sy or sy ~= sz then x = q.sx * sqrt((r.X * sx) ^ 2 + (r.Y * sy) ^ 2 + (r.Z * sz) ^ 2) y = q.sy * sqrt((u.X * sx) ^ 2 + (u.Y * sy) ^ 2 + (u.Z * sz) ^ 2) z = q.sz * sqrt((b.X * sx) ^ 2 + (b.Y * sy) ^ 2 + (b.Z * sz) ^ 2) end
+  if sx ~= sy or sy ~= sz then -- (each of its sides takes the scale of the axis it lies along)
+    local r, u, b = c.XVector, c.YVector, c.ZVector
+    x = q.sx * sqrt((r.X * sx) ^ 2 + (r.Y * sy) ^ 2 + (r.Z * sz) ^ 2) y = q.sy * sqrt((u.X * sx) ^ 2 + (u.Y * sy) ^ 2 + (u.Z * sz) ^ 2) z = q.sz * sqrt((b.X * sx) ^ 2 + (b.Y * sy) ^ 2 + (b.Z * sz) ^ 2)
+  end
   local kind = "b"
   if k == "ball" then kind = if abs(x - y) < 0.04 * x and abs(x - z) < 0.04 * x then "o" else "s" if kind == "o" then y = x z = x end
   elseif k == "cyl" then if abs(y - z) < 0.35 * max(y, z) then kind = "c" y = (y + z) / 2 z = y elseif x > 0.03 then kind = "s" x *= 1.15 end
   elseif k == "wedge" then kind = "w" end
-  local p = piece(kind) p.Size = V3.new(max(x * S, 0.05), max(y * S, 0.05), max(z * S, 0.05))
-  local o = q.c.Position
-  if q.col then p.Color = rgb(q.col) end
+  local o = c.Position
+  return kind, V3.new(max(x * S, 0.05), max(y * S, 0.05), max(z * S, 0.05)), CF.new(o.X * sx * S, o.Y * sy * S, o.Z * sz * S) * c.Rotation
+end
+local function make(q, m, sx, sy, sz, home)
+  local kind, size, at = fit(q, sx, sy, sz)
+  local p = piece(kind) p.Size = size if q.col then p.Color = rgb(q.col) end
   p.CFrame = NONE p.Parent = home
-  return p, CF.new(o.X * sx * S, o.Y * sy * S, o.Z * sz * S) * q.c.Rotation
+  return p, at
 end
 -- how a material looks: colour, how clear it is, whether it shines
 local function paint(p, m, q)
@@ -68,26 +73,31 @@ local function meshRec(o, home)
   return rec
 end
 local function drop(rec) if rec.folder then rec.folder:Destroy() end for _, p in rec.parts do p:Destroy() end rec.parts = {} end
--- a person: every bone carries its shapes
+-- a person: every bone carries its shapes. The game shrinks a bone to nothing to hide what is on it (the head, seen
+-- through one's own eyes) and lets it grow again: the parts have to follow (`size`: the scale they have now; 0: hidden)
+local GONE = 0.02
 local function bodyRec(o)
   local g, f = o.geometry, Instance.new("Folder") local rec = { geo = g, folder = f, parts = {}, bones = {}, a = 1 }
   local by = {} for _, b in o.skeleton.bones do by[b.name] = b end
   for name, prims in g.bones or {} do
     local b = by[name]
     if b then
-      local list, rest = {}, b.rest
-      for _, q in prims do
-        local p, at = make({ k = q.k, sx = q.sx, sy = q.sy, sz = q.sz, col = q.col, c = CF.new(-rest) * q.c }, nil, b._sx, b._sy, b._sz, f)
-        if q.col == nil then p.Color = Color3.new(1, 1, 1) end if g.parts and g.parts > 40 and max(q.sx, q.sy, q.sz) > 0.12 then p.CastShadow = true end
-        table.insert(rec.parts, p) table.insert(list, { p, at })
+      local s = if b._sx < GONE then 1 else b._sx local l = { bone = b, size = s, parts = {}, at = {}, prims = {} }
+      for i, q in prims do
+        local r = { k = q.k, sx = q.sx, sy = q.sy, sz = q.sz, col = q.col, c = CF.new(-b.rest) * q.c } local p, at = make(r, nil, s, s, s, f)
+        if q.col == nil then p.Color = Color3.new(1, 1, 1) end if g.full and max(q.sx, q.sy, q.sz) > 0.12 then p.CastShadow = true end
+        l.parts[i], l.at[i], l.prims[i] = p, at, r table.insert(rec.parts, p)
       end
-      table.insert(rec.bones, { b, list })
+      table.insert(rec.bones, l)
     end
   end
   return rec
 end
+local function resize(l, s)
+  if s < GONE then if l.size ~= 0 then l.size = 0 for _, p in l.parts do move(p, NONE) end end return end
+  l.size = s for i, q in l.prims do local _, size, at = fit(q, s, s, s) l.parts[i].Size = size l.at[i] = at end
+end
 
-local drawn = {} -- objects with something of theirs in the world
 local function hide(o) -- it and all on it
   if o._on then
     o._on = nil
@@ -153,15 +163,21 @@ end
 local draw
 local function body(o)
   local rec = o._rec
-  if not rec or rec.geo ~= o.geometry then
-    if rec then rec.folder.Parent = nil local other = o._other if other and other ~= rec then drop(other) end o._other = if rec.geo.dead then drop(rec) else rec end
-    local other = o._other if other and other.geo == o.geometry then rec = other o._other = o._rec else rec = nil end
-    if not rec then rec = bodyRec(o) end
-    o._rec = rec
+  if not rec or rec.geo ~= o.geometry then -- another surface: the one for far away, for close by, or other clothes
+    local spare = o._other if spare and spare.geo ~= o.geometry then drop(spare) spare = nil end
+    if rec then rec.folder.Parent = nil if rec.geo.dead then drop(rec) rec = nil end end
+    o._other = rec rec = spare or bodyRec(o) o._rec = rec
   end
-  if o._other and o._other.geo.dead then drop(o._other) o._other = nil end
+  local spare = o._other if spare and spare.geo.dead then drop(spare) o._other = nil end
   if rec.folder.Parent == nil then rec.folder.Parent = E.home end
-  for _, l in rec.bones do local c = l[1]._cf c += c.Position * LONG for _, q in l[2] do n += 1 parts[n] = q[1] places[n] = c * q[2] end end
+  for _, l in rec.bones do
+    local b = l.bone local s, k = b._sx, l.size
+    if abs(s - k) > 0.02 * k then resize(l, s) end
+    if l.size > 0 then
+      local c, ps, at = b._cf, l.parts, l.at c += c.Position * LONG
+      for i = 1, #ps do n += 1 parts[n] = ps[i] places[n] = c * at[i] end
+    end
+  end
 end
 draw = function(o)
   if not o.visible then if o._on or o._under then hide(o) o._under = nil end return end
@@ -174,7 +190,7 @@ draw = function(o)
     else
       local rec = o._rec
       if rec and (rec.geo ~= o.geometry or abs(rec.sx - o._sx) > 0.01 * abs(rec.sx) or abs(rec.sy - o._sy) > 0.01 * abs(rec.sy) or abs(rec.sz - o._sz) > 0.01 * abs(rec.sz)) then
-        if rec.geo == o.geometry and #rec.parts <= 40 then for i, p in rec.parts do local q = (o.geometry.prims or {})[i] if q then local s, l = make(q, nil, o._sx, o._sy, o._sz, nil) p.Size = s.Size rec.loc[i] = l s:Destroy() end end rec.sx, rec.sy, rec.sz, rec.cf = o._sx, o._sy, o._sz, nil else drop(rec) rec = nil end
+        if rec.geo == o.geometry and #rec.parts <= 40 then for i, p in rec.parts do local q = (o.geometry.prims or {})[i] if q then local _, size, at = fit(q, o._sx, o._sy, o._sz) p.Size = size rec.loc[i] = at end end rec.sx, rec.sy, rec.sz, rec.cf = o._sx, o._sy, o._sz, nil else drop(rec) rec = nil end
       end
       if not rec then rec = meshRec(o, E.home) o._rec = rec end
       if not rec.clear then tint(rec, material(o)) end

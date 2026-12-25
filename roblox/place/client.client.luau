@@ -36,8 +36,6 @@ local X = {
   Instance = Instance, Enum = Enum, Color3 = Color3, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim = UDim, UDim2 = UDim2, Font = Font, ColorSequence = ColorSequence, ColorSequenceKeypoint = ColorSequenceKeypoint,
   NumberSequence = NumberSequence, NumberSequenceKeypoint = NumberSequenceKeypoint, NumberRange = NumberRange, Rect = Rect,
   stage = stage, camera = camera, Lighting = Lighting, atmosphere = one(Lighting, "Atmosphere"), clouds = one(terrain, "Clouds"),
-  writeVoxels = function(at, size, mats, occ) terrain:WriteVoxels(Region3.new(at, at + size), 4, mats, occ) end,
-  soilColours = function(t) for m, c in t do terrain:SetMaterialColor(m, c) end end,
   bulk = function(parts, places) workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged) end
 }
 local t0 = os.clock()

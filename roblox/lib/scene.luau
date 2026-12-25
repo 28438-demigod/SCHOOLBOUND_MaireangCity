@@ -1,6 +1,6 @@
 --!nocheck
--- Puts up what tools/scene.mjs wrote down of the school: the ground as terrain, everything else as parts. What is
--- small is only there when the player is near.
+-- Puts up what tools/scene.mjs wrote down of the school, the ground too: all of it is parts. (Roblox's own terrain is made
+-- of cells of four studs: floors and feet sank into it.) What is small is only there when the player is near.
 return function(R, M, W)
 local E = M["lib/scene"]
 local X, S = W.P.rbx, W.P.studs
@@ -41,32 +41,6 @@ local TREE = {
   { m = Mat.LeafyGrass, c = { 0.25, 0.47, 0.2 }, t = { 0.55, 0.52, 0.47 } }, { c = { 0.23, 0.45, 0.18 }, t = { 0.4, 0.3, 0.22 } }, { c = { 0.28, 0.55, 0.22 }, t = { 0.4, 0.3, 0.2 } }, { c = { 0.28, 0.53, 0.2 }, t = { 0.42, 0.32, 0.24 } },
   { c = { 0.35, 0.58, 0.22 }, t = { 0.55, 0.48, 0.38 } }, { c = { 0.47, 0.67, 0.26 }, t = { 0.45, 0.55, 0.3 } }, { c = { 0.23, 0.47, 0.19 }, t = { 0.4, 0.33, 0.26 } }, { c = { 0.27, 0.55, 0.22 }, t = { 0.5, 0.46, 0.4 } }
 }
--- the ground: columns of terrain, 32 × 32 at a time
-local function ground(text, D, h, step)
-  local x0, z0, nx, nz, vox = table.unpack(D) local soil = buffer.create(nx * nz)
-  do local i, k, n = 1, 0, #text while i <= n do local v, r = AT[byte(text, i)], AT[byte(text, i + 1)] i += 2 if r == 0 then r = AT[byte(text, i)] * N + AT[byte(text, i + 1)] i += 2 end buffer.fill(soil, k, v, r) k += r end end
-  local KIND = { [0] = Mat.Grass, Mat.Ground, Mat.LeafyGrass, Mat.Sand } local AIR = Mat.Air
-  local B, OY = 32, 4 / S
-  for cz = 0, nz - 1, B do
-    for cx = 0, nx - 1, B do
-      local wx, wz = min(B, nx - cx), min(B, nz - cz) local top, lo, hi = {}, math.huge, -math.huge
-      for i = 1, wx do local row = table.create(wz) for j = 1, wz do local s = buffer.readu8(soil, (cz + j - 1) * nx + cx + i - 1) local y = h(x0 + (cx + i - 0.5) * vox, z0 + (cz + j - 0.5) * vox) - (if s >= 8 then 0.36 elseif s >= 4 then 0.1 else 0) y /= OY row[j] = y if y < lo then lo = y end if y > hi then hi = y end end top[i] = row end
-      local y0, y1 = floor(lo) - 2, floor(hi) + 1 local ny = y1 - y0 + 1 local mats, occ = table.create(wx), table.create(wx)
-      for i = 1, wx do
-        local m, o = table.create(ny), table.create(ny) for y = 1, ny do m[y] = table.create(wz, AIR) o[y] = table.create(wz, 0) end mats[i], occ[i] = m, o
-        for j = 1, wz do
-          local t, kind = top[i][j] - y0, KIND[buffer.readu8(soil, (cz + j - 1) * nx + cx + i - 1) % 4] local full = floor(t)
-          for y = 1, full do m[y][j] = kind o[y][j] = 1 end
-          local f = t - full if f > 0.02 then m[full + 1][j] = kind o[full + 1][j] = f end
-        end
-      end
-      X.writeVoxels(V3.new((x0 / vox + cx) * 4, y0 * 4, (z0 / vox + cz) * 4), V3.new(wx * 4, ny * 4, wz * 4), mats, occ)
-    end
-    step(cz / nz)
-  end
-  X.soilColours({ [Mat.Grass] = Color3.fromRGB(98, 132, 62), [Mat.Ground] = Color3.fromRGB(158, 128, 90), [Mat.LeafyGrass] = Color3.fromRGB(140, 146, 80), [Mat.Sand] = Color3.fromRGB(176, 164, 140) })
-end
-
 local function trees(text, step)
   local i, n, num = 1, #text, nil
   num = function(k) local v = 0 for _ = 1, k do v = v * N + AT[byte(text, i)] i += 1 end return v end
@@ -115,15 +89,14 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
     local sx, sy, sz = read(text, i + 13, 3) / 400, read(text, i + 16, 3) / 400, read(text, i + 19, 3) / 400
     if kind == "s" and abs(sx - sy) < 0.03 * sx and abs(sx - sz) < 0.03 * sx then kind = "o" sy = sx sz = sx end
     local p = mould(kind, look):Clone() p.Size = V3.new(sx * S, sy * S, sz * S) p.CFrame = CF.new(x * S, y * S, z * S) * turns[read(text, i + 22, 3) + 1]
-    if layer == 0 and max(sx, sy, sz) > 1.6 then p.CastShadow = true end
+    if layer == 0 and max(sx, sy, sz) > 1.6 and not looks[look].flat then p.CastShadow = true end
     local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
     if looks[look].lamp then E.lamps = E.lamps or {} table.insert(E.lamps, p) end
-    if count % 1500 == 0 then step(count / n * 0.5) end
+    if count % 1500 == 0 then step(count / n * 0.8) end
   end
-  trees(whole("trees"), function(k) step(0.5 + k * 0.15) end)
+  trees(whole("trees"), function(k) step(0.8 + k * 0.2) end)
   folder.Parent = X.stage
-  ground(whole("soil"), D.soil, M["core/game"].G.terrain.height, function(k) step(0.65 + k * 0.35) end)
 end
 
 -- what is small comes and goes with the player; a few cells looked at a frame, few of them moved
