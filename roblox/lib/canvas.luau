@@ -39,8 +39,8 @@ function X:roundRect(a, b, w, h, r) local x, y, sx, sy = at(self, a, b) table.in
 -- (back to where this part of the path began)
 function X:closePath() for i = #self.path, 1, -1 do local p = self.path[i] if p[1] == "m" then if i < #self.path then table.insert(self.path, { "l", p[2], p[3] }) end return end end end
 function X:fill() if #self.path > 0 then table.insert(self.ops, { "f", table.clone(self.path), colour(self.fillStyle), self.globalAlpha, 0 }) end end
-function X:stroke() if #self.path > 0 then local _, _, sx = at(self, 0, 0) table.insert(self.ops, { "s", table.clone(self.path), colour(self.strokeStyle), self.globalAlpha, self.lineWidth * sx }) end end
-local Grad = { __index = { addColorStop = function(g, _, c) g.mean = g.mean or c table.insert(g, c) end } }
+function X:stroke() if #self.path > 0 then local _, _, sx = at(self, 0, 0) table.insert(self.ops, { "s", table.clone(self.path), colour(self.strokeStyle), self.globalAlpha, self.lineWidth * sx, if type(self.strokeStyle) == "table" then self.strokeStyle else nil }) end end
+local Grad = { __index = { addColorStop = function(g, at, c) g.mean = g.mean or c table.insert(g, c) g.at = g.at or {} table.insert(g.at, at) end } }
 function X:createLinearGradient() return setmetatable({}, Grad) end
 function X:createRadialGradient() return setmetatable({ round = true }, Grad) end
 function X:createPattern() return nil end

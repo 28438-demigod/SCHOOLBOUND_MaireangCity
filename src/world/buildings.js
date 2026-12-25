@@ -1150,7 +1150,7 @@ export function futsalDome(B, spec) {
   const nA = Math.max(3, Math.round(d / 4.3));
   const SEG = 12;
   const pts = [];
-  for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG; pts.push([-Math.cos(a) * w / 2, spring + Math.sin(a) * rise]); }
+  for (let k = 0; k <= SEG; k++) { const a = Math.PI * k / SEG; pts.push([-Math.cos(a) * (w / 2 - 0.1), spring + Math.sin(a) * (rise - 0.1)]); } // (under the skin: its corners would come through)
   for (let j = 0; j <= nA; j++) {
     const z = -d / 2 + (j / nA) * d;
     for (const sx of [-1, 1]) B.box(MT.steel, sx * (w / 2), spring / 2, z, 0.16, spring, 0.16, { collide: 'wall', cast: true });

@@ -6,6 +6,7 @@ const CH = []; for (let c = 33; c < 127; c++) if (c !== 92 && c !== 93) CH.push(
 const N = CH.length; // (keep in step with lib/world.luau)
 const big = (v, n) => { let s = ''; v = Math.max(0, Math.round(v)); for (let i = 0; i < n; i++) { s = CH[v % N] + s; v = Math.floor(v / N); } if (v) throw new Error('scene: a number too large'); return s; };
 export const VOX = 1, SOIL = { x0: -262, z0: -254, nx: 726, nz: 548 }; // the part of the ground that is made closely, in square metres
+const BARE = 40.5; // from here on (of 0-99, smoothed) the ground is bare earth: a narrow bank keeps its width
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => { const l = len(a) || 1; return mul(a, 1 / l); };
@@ -50,6 +51,8 @@ function sheet(d, soil, wide, cap, fine, ground) {
   const kindOf = (ax, ay, bx, by, cx, cy) => { let r = -1; const l = Math.min(ax, bx, cx) * st, t = Math.min(ay, by, cy) * st, e = Math.min(nx, Math.max(ax, bx, cx) * st), f = Math.min(nz, Math.max(ay, by, cy) * st), s = Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
     for (let y = t; y < f; y++) for (let x = l; x < e; x++) { const px = (x + 0.5) / st, py = (y + 0.5) / st; if (((bx - ax) * (py - ay) - (by - ay) * (px - ax)) * s < 0 || ((cx - bx) * (py - by) - (cy - by) * (px - bx)) * s < 0 || ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) * s < 0) continue; const k = y * nx + x; if (wide[k] === 2) continue; if (r === -1) r = soil[k]; else if (r !== soil[k]) return -2; }
     return r; };
+  const bareAt = (x, y) => T.earth[Math.min(T.nz - 1, y + j0) * T.nx + Math.min(T.nx - 1, x + i0)] - BARE;
+  const dry = (ax, ay, bx, by, cx, cy) => { for (let y = Math.min(ay, by, cy) * st; y < Math.min(nz, Math.max(ay, by, cy) * st); y++) for (let x = Math.min(ax, bx, cx) * st; x < Math.min(nx, Math.max(ax, bx, cx) * st); x++) if (soil[y * nx + x] > 1) return true; return false; };
   const bad = (ax, ay, bx, by, cx, cy) => { // does the plane through a, b, c leave what the ground allows somewhere?
     const leg = Math.max(Math.abs(ax - cx), Math.abs(ay - cy)), l = Math.min(ax, bx, cx), t = Math.min(ay, by, cy), e = Math.max(ax, bx, cx), f = Math.max(ay, by, cy); if (l >= NX || t >= NZ) return false; if ((e > NX || f > NZ) && leg > 16) return true;
     const ya = Y[ay * S + ax], yb = Y[by * S + bx], yc = Y[cy * S + cx], q = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
@@ -66,15 +69,24 @@ function sheet(d, soil, wide, cap, fine, ground) {
   const leaves = new Map(), out = [], at = (x, y) => [x0 + x * st, Y[y * S + x], z0 + y * st];
   const go = (ax, ay, bx, by, cx, cy) => { const mx = (ax + bx) / 2, my = (ay + by) / 2; if (Number.isInteger(mx) && Number.isInteger(my) && split[my * S + mx]) { go(cx, cy, ax, ay, mx, my); go(bx, by, cx, cy, mx, my); return; } if (Math.min(ax, bx, cx) >= NX || Math.min(ay, by, cy) >= NZ) return;
     { const l = Math.min(ax, bx, cx), t = Math.min(ay, by, cy), e = Math.max(ax, bx, cx), f = Math.max(ay, by, cy), q = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); for (let y = t; y <= f; y++) for (let x = l; x <= e; x++) { const wc = ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / q, wa = ((cx - bx) * (y - by) - (cy - by) * (x - bx)) / q, wb = 1 - wa - wc; if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue; const v = FACE[y * S + x] = Y[ay * S + ax] * wa + Y[by * S + bx] * wb + Y[cy * S + cx] * wc; if (open[y * S + x]) ground(x + i0, y + j0, v); } }
-    let kind = kindOf(ax, ay, bx, by, cx, cy); if (kind === -1) return; if (kind === -2) { const x = Math.min(nx - 1, Math.floor((ax + bx + cx) * st / 3)), y = Math.min(nz - 1, Math.floor((ay + by + cy) * st / 3)); kind = soil[y * nx + x]; }
-    const key = mx + ' ' + my, o = leaves.get(key), A = at(ax, ay), B = at(bx, by), C = at(cx, cy); if (o && o.kind === kind && Math.abs(o.C[1] + C[1] - A[1] - B[1]) < 0.03) { o.E = C; return; }
+    let kind = kindOf(ax, ay, bx, by, cx, cy); if (kind === -1) return;
+    const small = Math.abs(ax - bx) + Math.abs(ay - by) <= 2 && kind !== 2 && !dry(ax, ay, bx, by, cx, cy);
+    if (small) { const k = [bareAt(ax, ay), bareAt(bx, by), bareAt(cx, cy)].map((v) => v > 0); kind = k[0] === k[1] && k[1] === k[2] ? +k[0] : 0.5;
+    } else if (kind === -2) { const x = Math.min(nx - 1, Math.floor((ax + bx + cx) * st / 3)), y = Math.min(nz - 1, Math.floor((ay + by + cy) * st / 3)); kind = soil[y * nx + x]; }
+    const key = mx + ' ' + my, o = leaves.get(key), A = at(ax, ay), B = at(bx, by), C = at(cx, cy); if (o && o.kind === kind && kind !== 0.5 && Math.abs(o.C[1] + C[1] - A[1] - B[1]) < 0.03) { o.E = C; return; }
     // the smallest squares are cut the way the ground the game reckons with is cut
-    if (o && !o.E && Math.abs(ax - bx) === 1 && Math.abs(ay - by) === 1 && (ax - bx) * (ay - by) > 0) { const E = o.C, k = o.kind; o.A = C; o.B = E; o.C = A; out.push({ kind: k === kind ? kind : k, A: E, B: C, C: B }); return; }
-    const t = { kind, A, B, C }; leaves.set(key, t); out.push(t); };
+    if (o && !o.E && Math.abs(ax - bx) === 1 && Math.abs(ay - by) === 1 && (ax - bx) * (ay - by) > 0) { const E = o.C, k = o.kind; o.A = C; o.B = E; o.C = A; const t = { kind: k === kind ? kind : k, A: E, B: C, C: B, small: small && o.small }; o.small = t.small; if (!t.small) { if (t.kind === 0.5) t.kind = 0; if (o.kind === 0.5) o.kind = 0; } out.push(t); return; }
+    const t = { kind, A, B, C, small }; leaves.set(key, t); out.push(t); };
   go(0, 0, D, D, D, 0); go(D, D, 0, 0, 0, D);
+  // where grass meets bare earth the edge runs across the triangle, as straight as on the web: the lone corner is laid on the rest
+  for (const t of [...out]) if (t.small && !t.E) {
+    const p = [t.A, t.B, t.C], F = p.map((q) => bareAt(Math.round((q[0] - x0) / st), Math.round((q[2] - z0) / st))), k = F.map((v) => v > 0), L = k[0] === k[1] ? (k[2] === k[0] ? -1 : 2) : k[2] === k[0] ? 1 : 0;
+    if (L < 0) { t.kind = +k[0]; continue; } const to = (n) => add(p[L], mul(sub(p[n], p[L]), F[L] / (F[L] - F[n]))), P = to((L + 1) % 3), Q = to((L + 2) % 3);
+    t.kind = k[L] ? 0 : 1; if (len(cross(sub(P, p[L]), sub(Q, p[L]))) > 0.16) out.push({ kind: 1 - t.kind, A: p[L], B: P, C: Q, over: true });
+  }
   // `ridge`: how much steeper the ground falls away beyond one of its sides
   const face = (x, z) => { const u = Math.min(D - 1.001, Math.max(0, (x - x0) / st)), v = Math.min(D - 1.001, Math.max(0, (z - z0) / st)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * S + i; return (FACE[k] * (1 - a) + FACE[k + 1] * a) * (1 - b) + (FACE[k + S] * (1 - a) + FACE[k + S + 1] * a) * b; };
-  for (const t of out) { const { A, B, C } = t, n = cross(sub(A, C), sub(B, C)), P = t.E ? [A, C, B, t.E] : [A, B, C], m = mul(P.reduce(add), 1 / P.length); t.ridge = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], e = mul(add(p, q), 0.5), f = unit([e[0] - m[0], 0, e[2] - m[2]]), x = e[0] + f[0] * 0.9, z = e[2] + f[2] * 0.9; if (x < x0 || z < z0 || x > x0 + nx || z > z0 + nz) return; t.ridge = Math.max(t.ridge, (e[1] - ((x - e[0]) * n[0] + (z - e[2]) * n[2]) / n[1] - face(x, z)) / 0.9); }); }
+  for (const t of out) { if (t.over) continue; const { A, B, C } = t, n = cross(sub(A, C), sub(B, C)), P = t.E ? [A, C, B, t.E] : [A, B, C], m = mul(P.reduce(add), 1 / P.length); t.ridge = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], e = mul(add(p, q), 0.5), f = unit([e[0] - m[0], 0, e[2] - m[2]]), x = e[0] + f[0] * 0.9, z = e[2] + f[2] * 0.9; if (x < x0 || z < z0 || x > x0 + nx || z > z0 + nz) return; t.ridge = Math.max(t.ridge, (e[1] - ((x - e[0]) * n[0] + (z - e[2]) * n[2]) / n[1] - face(x, z)) / 0.9); }); }
   if (globalThis.STAT) globalThis.STAT({ out, near, wide, nx, nz, x0, z0 }); return out;
 }
 
@@ -140,7 +152,9 @@ export function writeScene(d, put) {
   const cover = new Uint16Array(SOIL.nx * SOIL.nz), soil = new Uint8Array(SOIL.nx * SOIL.nz), cap = new Float32Array(SOIL.nx * SOIL.nz).fill(-0.03); // cover: which of nine points of a square metre are under something hard; cap: how high the ground may stand there
   const cx = (i) => SOIL.x0 + (i + 0.5) * VOX, cz = (j) => SOIL.z0 + (j + 0.5) * VOX;
   const cells = (x0, x1, z0, z1, f) => { for (let j = Math.max(0, Math.floor((z0 - SOIL.z0) / VOX)); j <= Math.min(SOIL.nz - 1, Math.floor((z1 - SOIL.z0) / VOX)); j++) for (let i = Math.max(0, Math.floor((x0 - SOIL.x0) / VOX)); i <= Math.min(SOIL.nx - 1, Math.floor((x1 - SOIL.x0) / VOX)); i++) f(j * SOIL.nx + i, cx(i), cz(j)); };
-  { const T = d.terrain, bx = Math.ceil(T.nx / 2); for (let j = 0; j < SOIL.nz; j++) for (let i = 0; i < SOIL.nx; i++) { const a = Math.round((cx(i) - T.x0) / 4), b = Math.round((cz(j) - T.z0) / 4), v = +T.bare[b * bx + a] || 0; if (v >= 7) soil[j * SOIL.nx + i] = 1; } }
+  // (without its small patches: the web lets grass and earth run into each other, here there is an edge between them)
+  { const T = d.terrain, w = T.nx, n = T.nz; let a = Float32Array.from(T.earth); for (let k = 0; k < 3; k++) for (const [u, v] of [[1, 0], [0, 1]]) { const b = new Float32Array(a.length); for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) b[j * w + i] = (a[Math.max(0, j - v) * w + Math.max(0, i - u)] + 2 * a[j * w + i] + a[Math.min(n - 1, j + v) * w + Math.min(w - 1, i + u)]) / 4; a = b; } d.terrain.earth = a; }
+  { const T = d.terrain, E = (a, b) => T.earth[Math.min(T.nz - 1, b) * T.nx + Math.min(T.nx - 1, a)]; for (let j = 0; j < SOIL.nz; j++) for (let i = 0; i < SOIL.nx; i++) { const u = (cx(i) - T.x0) / T.step, v = (cz(j) - T.z0) / T.step, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b; if ((E(a, b) * (1 - f) + E(a + 1, b) * f) * (1 - g) + (E(a, b + 1) * (1 - f) + E(a + 1, b + 1) * f) * g >= BARE) soil[j * SOIL.nx + i] = 1; } }
   const SOFT = { dirtDecal: 1, shoulderDecal: 1, dryDecal: 2, gravelDecal: 3, stonyDecal: 3 }, kinds = [[116, 196, 66, 'Grass'], [211, 173, 124, 'Ground'], [172, 204, 82, 'Grass'], [226, 210, 172, 'Sand']].map(([r, g, b, m]) => [-2, -1, 0, 1, 2].map((k) => extra({ c: [r, g, b].map((v, i) => Math.min(255, Math.round(v * (1 + k * (i === 1 ? 0.022 : 0.034))))), m, flat: 1 })));
   // each kind of soft ground has five tones, in patches as large as a yard with smaller ones in them
   const rough = (x, z, s) => { const r = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + s) * 43758.5453; return v - Math.floor(v); }, u = x / s, v = z / s, i = Math.floor(u), j = Math.floor(v), a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j)); return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b; };
@@ -155,6 +169,8 @@ export function writeScene(d, put) {
   const lay = (key, l) => (SOFT[key] ? Math.min(0.012, Math.max(0, (l - 0.03) * 0.8)) : 0.014 + Math.min(0.026, Math.max(0, (l - 0.03) * 0.5)) + (key === 'volleyDecal' ? 0.006 : 0)), FRAME = 0.028;
   const spread = (P, n, lift, pts) => { let lo = 1e9, hi = -1e9; for (const [x, z] of pts) { const e = P[1] - ((x - P[0]) * n[0] + (z - P[2]) * n[2]) / n[1] - h(x, z) - lift; lo = Math.min(lo, e); hi = Math.max(hi, e); } return [lo, hi]; };
   const level = ([lo, hi], soft) => (soft ? Math.min(0, 0.012 - hi) : Math.max(0, -0.004 - lo));
+  // where the ground bows, a plate of earth (through P, upright n) lies lower than it in places: no grass comes through there
+  const under = (P, n, box, test) => cells(...box, (k, x, z) => { for (let i = 0; i < 9; i++) { const [X, Z] = point(i, x, z); if (test(X, Z)) cap[k] = Math.min(cap[k], P[1] - ((X - P[0]) * n[0] + (Z - P[2]) * n[2]) / n[1] - h(X, Z) - 0.03); } });
   const road = d.decals.find((q) => keys[q.m] === 'roadDecal').poly, onRoad = (x, z) => road.pts.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = road.pts[i - 1], L = (bx - ax) ** 2 + (bz - az) ** 2 || 1, t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < road.width / 2 - 0.05; });
   for (const q of d.decals) {
     const key = keys[q.m], p = q.poly; if (key === 'dryDecal') { cells(...box2(p.pts), (k, x, z) => { if (inside(p.pts, x, z)) soil[k] = 2; }); continue; } const soft = SOFT[key], lift = lay(key, q.lift || 0), look = soft ? kinds[soft][2] : q.m;
@@ -172,6 +188,7 @@ export function writeScene(d, put) {
         };
         let n = Math.max(1, Math.round(L / 6)), row; const most = Math.max(n, Math.ceil(L / 2)); for (; ; n++) { row = Array.from({ length: n }, (_, s) => plate(s, n)); if (n >= most || row.every((q) => q.range < 0.035)) break; }
         for (const { e0, e1, f, up, side, M, Lb } of row) {
+          if (soft) { const r = Math.hypot(Lb / 2 + Math.max(e0, e1), w / 2); under(M, up, [M[0] - r, M[0] + r, M[2] - r, M[2] + r], (X, Z) => { const v = [X - M[0], 0, Z - M[2]]; return Math.abs(dot(v, f)) < Lb / 2 + Math.max(e0, e1) && Math.abs(dot(v, side)) < w / 2; }); }
           const top = add(add(M, mul(f, (e1 - e0) / 2)), mul(up, -0.11)); part('b', soft ? tone(soft, M[0], M[2]) : look, top, f, up, side, Lb + e0 + e1, 0.22, w, 0, 'road');
           if (key === 'roadDecal') { for (const o of [-1, 1]) part('b', paint, add(add(M, mul(side, o * (w / 2 - 0.24))), mul(up, 0.004)), f, up, side, Lb + 0.1, 0.015, 0.14, 0, 'road'); if (Math.floor(run / 6) % 2 === 0) part('b', extraYellow(), add(M, mul(up, 0.004)), f, up, side, Math.min(Lb, 3.4), 0.015, 0.13, 0, 'road'); }
           if (key === 'plazaDecal') for (let k = Math.ceil((run + 0.01) / 2) * 2; k < run + L / n; k += 2) part('b', joint, add(add(M, mul(f, (k - run) - L / n / 2)), mul(up, -0.006)), side, up, mul(f, -1), w, 0.022, 0.032, 2, 'joints');
@@ -198,6 +215,7 @@ export function writeScene(d, put) {
       for (const own of pieces) {
         const P = own.map((o) => [o.v[0], o.y, o.v[1]]); tri(...grow(...P, 0.002), 0.2, soft ? tone(soft, (P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][2] + P[1][2] + P[2][2]) / 3) : look, 0, 'yard');
         if (key === 'plazaDecal') { let n = unit(cross(sub(P[1], P[0]), sub(P[2], P[0]))); if (n[1] < 0) n = mul(n, -1); joints(P, n); }
+        if (soft) { const n = unit(cross(sub(P[1], P[0]), sub(P[2], P[0]))), Q = P.map((v) => [v[0], v[2]]); if (Math.abs(n[1]) > 0.1) under(P[0], n, box2(Q), (X, Z) => inside(Q, X, Z)); }
       }
       continue;
     }
@@ -278,9 +296,10 @@ export function writeScene(d, put) {
   }
   const wide = new Uint8Array(cover.length).map((_, k) => { if (!cover[k]) return 0; const i = k % SOIL.nx, j = (k - i) / SOIL.nx; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= SOIL.nx || y >= SOIL.nz || cover[y * SOIL.nx + x] !== 511) return 1; } return 2; });
   const SINK = [0, 0.006, 0.003, 0.009], TH = 0.6; // (every piece a little larger than its place, so there are no cracks; where two kinds overlap, grass is what one sees)
-  for (const { kind, A, B, C, E, ridge } of sheet(d, soil, wide, cap, fine, (i, j, y) => { low[j * d.terrain.nx + i] = Math.round(y * 1000 + 10); })) {
+  for (const { kind, A, B, C, E, ridge, over: edge } of sheet(d, soil, wide, cap, fine, (i, j, y) => { low[j * d.terrain.nx + i] = Math.round(y * 1000 + 10); })) {
     let u = sub(A, C), v = sub(B, C); if (E) { u = mul(add(u, sub(E, B)), 0.5); v = mul(add(v, sub(E, A)), 0.5); } const U = unit(u), over = Math.abs(dot(U, v)), V = unit(sub(v, mul(U, dot(U, v)))), p = len(u), q = len(sub(v, mul(U, dot(U, v)))); let n = cross(V, U); if (n[1] < 0) n = mul(n, -1);
     const m = 0.002 + over * 0.6, down = mul(n, -TH / 2 - SINK[kind]), look = tone(kind, (A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3);
+    if (edge) { const g = unit(cross(sub(B, A), sub(C, A))), lift = mul(g, 0.008 * Math.sign(g[1])); tri(add(A, lift), add(B, lift), add(C, lift), 0.03, look, 1, 'edges'); continue; }
     if (over < (ridge > 0.12 ? 0.02 : 0.05)) {
       if (E) { const mid = mul(add(add(A, B), add(C, E)), 0.25); part('b', look, add(mid, down), U, n, cross(U, n), p + 2 * m, TH, q + 2 * m, 0, 'ground'); continue; }
       const f = 1 + (m * 2) / (p + q - Math.hypot(p, q)), corner = sub(C, mul(add(U, V), m)), mid = add(corner, mul(add(mul(U, p * f), mul(V, q * f)), 0.5)), z = mul(V, -1); part('w', look, add(mid, down), cross(U, z), U, z, TH, p * f, q * f, 0, 'wedge'); continue;

@@ -136,21 +136,34 @@ local function put(rec, c)
   for i = 1, #ps do n += 1 parts[n] = ps[i] places[n] = w * ls[i] end
 end
 
-local spriteHome
+-- a wavy line that fades at its ends (what smells): bars, in shares of its little screen
+local function wave(op, w, h, to)
+  local l, g, bars = {}, op[6], {} for _, p in op[2] do table.insert(l, p) end local top, low = l[1][3], l[#l][3]
+  local function seen(y) -- how opaque the line is there
+    local t = (y - 0) / h for i = 2, #g do if t <= g.at[i] then local _, a = Sign.colour(g[i - 1]) local _, b = Sign.colour(g[i]) return a + (b - a) * clamp((t - g.at[i - 1]) / max(1e-6, g.at[i] - g.at[i - 1]), 0, 1) end end return 0
+  end
+  local step = max(1, #l // 16) for i = 1, #l - step, step do
+    local p, q = l[i], l[i + step] local dx, dy = q[2] - p[2], q[3] - p[3] local f = Instance.new("Frame") f.BorderSizePixel = 0 f.AnchorPoint = X.Vector2.new(0.5, 0.5)
+    f.Position = UDim2.fromScale((p[2] + q[2]) / 2 / w, (p[3] + q[3]) / 2 / h) f.Size = UDim2.fromScale((math.sqrt(dx * dx + dy * dy) + op[5] * 0.5) / w, op[5] / h) f.Rotation = math.deg(math.atan2(dy, dx)) f.BackgroundTransparency = 1 f.Parent = to
+    table.insert(bars, { f, seen((p[3] + q[3]) / 2) })
+  end
+  return bars
+end
 local function sprite(o)
   local rec, m = o._rec, o.material
   if not rec then
     local p = piece("b") p.Size = V3.new(0.05, 0.05, 0.05) p.Transparency = 1 p.CFrame = NONE
     local g = Instance.new("BillboardGui") g.LightInfluence = if m.blending == THREE.AdditiveBlending then 0 else 1 g.AlwaysOnTop = m.depthTest == false g.MaxDistance = 120 * S
     local map = m.map local pic = soft(map)
-    if not pic and map and map.image and map.image.ops then Sign.draw(g, map.image.ops, 1, 1) else puff(pic or (if m.blending == THREE.AdditiveBlending then GLOW else SMOKE), g) end
-    g.Parent = p p.Parent = E.home rec = { parts = { p }, loc = { CF.new() }, gui = g, img = g:FindFirstChildOfClass("ImageLabel") } o._rec = rec
+    local ops = map and map.image and map.image.ops local bars if not pic and ops and ops[1] and ops[1][1] == "s" and ops[1][6] and #ops[1][2] > 8 then bars = wave(ops[1], map.image.width, map.image.height, g) elseif not pic and ops then Sign.draw(g, ops, 1, 1) else puff(pic or (if m.blending == THREE.AdditiveBlending then GLOW else SMOKE), g) end
+    g.Parent = p p.Parent = E.home rec = { parts = { p }, loc = { CF.new() }, gui = g, img = g:FindFirstChildOfClass("ImageLabel"), bars = bars } o._rec = rec
   end
   local a = clamp(m.opacity or 1, 0, 1)
   if a < 0.02 then if rec.on ~= false then rec.on = false rec.gui.Enabled = false end return end
   if not rec.on then rec.on = true rec.gui.Enabled = true end
   if rec.w ~= o._sx or rec.h ~= o._sy then rec.w, rec.h = o._sx, o._sy rec.gui.Size = UDim2.fromScale(o._sx * S, o._sy * S) end
   if rec.img and (rec.a ~= a or rec.r ~= m.color.r) then rec.a = a rec.r = m.color.r rec.img.ImageTransparency = 1 - a rec.img.ImageColor3 = rgb(m.color) end
+  if rec.bars and (abs((rec.a or 9) - a) > 0.03 or rec.r ~= m.color.r) then if rec.r ~= m.color.r then local c = rgb(m.color) for _, b in rec.bars do b[1].BackgroundColor3 = c end end rec.a = a rec.r = m.color.r for _, b in rec.bars do b[1].BackgroundTransparency = 1 - a * b[2] end end
   local t = m.rotation or 0 if rec.img and rec.t ~= t then rec.t = t rec.img.Rotation = -math.deg(t) end
   put(rec, o._cf)
 end
