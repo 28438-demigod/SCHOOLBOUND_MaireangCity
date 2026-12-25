@@ -41,6 +41,7 @@ local X = {
   bulk = function(parts, places) workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged) end
 }
 local t0 = os.clock()
+local margins = { 0, 0, 0, 0, 66 }
 local touch = UIS.TouchEnabled and not (UIS.MouseEnabled and UIS.KeyboardEnabled)
 pcall(function() if UIS.TouchEnabled and UIS.PreferredInput == Enum.PreferredInput.Touch then touch = true end end)
 local P = {
@@ -49,11 +50,15 @@ local P = {
   size = function() local v = all.AbsoluteSize if v.X < 50 then v = camera.ViewportSize end return math.max(320, v.X), math.max(200, v.Y) end,
   load = function(k) return kept[k] end, save = function(k, v) if kept[k] ~= v then kept[k] = v put:FireServer(k, v) end end,
   Instance = Instance, soundHome = SoundService, rbx = X, studs = 1 / 0.28,
+  version = "__VERSION__", said = {}, meter = {},
+  owner = function() return me:GetAttribute("SchoolboundOwner") == true end,
+  info = function() return { touch = UIS.TouchEnabled, mouse = UIS.MouseEnabled, keys = UIS.KeyboardEnabled, safe = margins } end,
+  reload = function() pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, me) end) end, -- (back to the first page: come in again)
   lock = function(on) UIS.MouseBehavior = if on then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default UIS.MouseIconEnabled = not on end
 }
 local R = module("lib/rt")
 local M = setmetatable({}, { __index = function(t, k) local v = {} rawset(t, k, v) return v end })
-local said = {} R.report = function(e) local s = if type(e) == "table" then R.S(e) else tostring(e) if not said[s] then said[s] = true warn("[Schoolbound] " .. s) end end
+local seen = {} R.report = function(e) local s = if type(e) == "table" then R.S(e) else tostring(e) local q = seen[s] if q then q[2] += 1 return end q = { s, 1 } seen[s] = q table.insert(P.said, q) warn("[Schoolbound] " .. s) end
 local W = module("lib/host")(R, P)
 for _, n in { "style", "words", "logo" } do M["game/" .. n].text = module("game/" .. n) end
 for _, n in module("lib/order")(P.JSONDecode(module("game/order"))) do
@@ -61,6 +66,16 @@ for _, n in module("lib/order")(P.JSONDecode(module("game/order"))) do
   if n == "lib/dom" then f(R, M, W) W.listen(M["lib/dom"]) elseif type(f) == "function" then f(R, M, W) end
 end
 local gui, input, boot = M["lib/gui"], M["lib/input"], M["lib/boot"]
+-- the sounds: the one file with the game's own recordings, if its number is known; and which of Roblox's are there
+do
+  local sounds, file = M["lib/sounds"], home:FindFirstChild("SoundFile")
+  if file then sounds.use(file.Value) file:GetPropertyChangedSignal("Value"):Connect(function() sounds.use(file.Value) pcall(M["core/audio"].again) end) end
+  task.spawn(function()
+    local l = {} for i, id in sounds.all() do l[i] = Instance.new("Sound") l[i].SoundId = id end
+    local n = 0 pcall(function() game:GetService("ContentProvider"):PreloadAsync(l, function(id, how) if how == Enum.AssetFetchStatus.Failure or how == Enum.AssetFetchStatus.TimedOut then n += 1 sounds.missing(id) end end) end)
+    for _, q in l do q:Destroy() end if n > 0 then pcall(M["core/audio"].again) end
+  end)
+end
 
 -- something to write in
 P.typed = function(box, node)
@@ -78,7 +93,7 @@ local function safe()
   local a, A, p, s = all.AbsolutePosition, all.AbsoluteSize, area.AbsolutePosition, area.AbsoluteSize if A.X < 50 or s.X < 50 then return end
   local l, t, r, b = math.max(0, p.X - a.X), math.max(0, p.Y - a.Y), math.max(0, a.X + A.X - p.X - s.X), math.max(0, a.Y + A.Y - p.Y - s.Y)
   local free = 66 if barKnown and bar.AbsoluteSize.X > 50 then free = math.max(12, bar.AbsolutePosition.X - a.X - l + 8) end -- (where Roblox's own buttons end)
-  gui.safe(l, t, r, b, free)
+  gui.safe(l, t, r, b, free) margins[1], margins[2], margins[3], margins[4], margins[5] = l, t, r, b, free
 end
 local function turned() pcall(safe) M["lib/dom"].fire(nil, "resize", {}) end
 pcall(safe) for _, f in { all, area, bar } do for _, k in { "AbsoluteSize", "AbsolutePosition" } do f:GetPropertyChangedSignal(k):Connect(turned) end end
@@ -86,11 +101,20 @@ pcall(safe) for _, f in { all, area, bar } do for _, k in { "AbsoluteSize", "Abs
 local function text(name) local m = home:FindFirstChild("world_" .. name) return m and require(m) end
 local function whole(name) local s, k = text(name), 1 while true do local more = text(name .. k) if not more then return s end s ..= more k += 1 end end
 local function draw() local ok, e = pcall(gui.draw, screen, P.now()) if not ok then R.report(e) end end
-boot.boot({ text = text, Render = M["lib/render"].start(whole) }, function() draw() if wait1 then wait1:Destroy() wait1 = nil end task.wait() end)
+local begun, why = xpcall(boot.boot, function(e) return tostring(if type(e) == "table" then R.S(e) else e) .. "\n" .. debug.traceback() end, { text = text, Render = M["lib/render"].start(whole) }, function() draw() if wait1 then wait1:Destroy() wait1 = nil end task.wait() end)
+if not begun then -- (whoever sees this can send a photograph of it)
+  warn("[Schoolbound] " .. why)
+  local l = Instance.new("TextLabel") l.Size = UDim2.fromScale(1, 1) l.BackgroundColor3 = Color3.fromRGB(10, 14, 32) l.TextColor3 = Color3.new(1, 1, 1) l.TextSize = 14 l.TextWrapped = true l.ZIndex = 1000 l.TextXAlignment = Enum.TextXAlignment.Left l.Text = "เปิดเกมไม่สำเร็จ ถ่ายรูปหน้านี้ส่งมาได้เลย (รุ่น " .. P.version .. ")\n" .. string.sub(why, 1, 900) l.Parent = screen
+  return
+end
 input.connect(UIS, all, function() return Gui.MenuIsOpen end)
 -- Roblox's own menu is opened: the game waits too
 pcall(function() Gui.MenuOpened:Connect(function() local G = M["core/game"].G input.leave() if G.running and G.ui and not G.ui.modal then G.ui:openPause() end end) end)
+P.setSound = function(n) M["lib/sounds"].use(n) pcall(M["core/audio"].again) local e = home:FindFirstChild("SetSoundFile") if e then e:FireServer(n) end end
+local count = { n = 0, t = 0, a = 0, b = 0, long = 0 }
 RunService:BindToRenderStep("Schoolbound", Enum.RenderPriority.Camera.Value + 1, function(dt)
-  local ok, e = pcall(boot.frame, dt) if not ok then R.report(e) W.requestAnimationFrame(nil, M["main"].loop) end
-  input.frame() draw()
+  local a = os.clock() local ok, e = pcall(boot.frame, dt) if not ok then R.report(e) W.requestAnimationFrame(nil, M["main"].loop) end
+  local b = os.clock() input.frame() draw() local c = os.clock()
+  local m, q = P.meter, count q.n += 1 q.t += dt q.a += b - a q.b += c - b if dt > q.long then q.long = dt end
+  if q.t >= 1 then m.fps = q.n / q.t m.low = 1 / q.long m.game = q.a / q.n * 1000 m.draw = q.b / q.n * 1000 q.n, q.t, q.a, q.b, q.long = 0, 0, 0, 0, 0 end
 end)

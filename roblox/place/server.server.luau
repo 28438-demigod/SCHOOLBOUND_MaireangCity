@@ -26,6 +26,23 @@ put.OnServerEvent:Connect(function(p, k, v)
   t[k] = v changed[p] = true
 end)
 ask.Parent = home put.Parent = home
+-- The owner of the game may give the number of the file with all the recordings (roblox/sounds) while playing: it is kept
+-- for everybody (lib/sounds.luau tells what it is for). Nobody else is listened to.
+local file, tell = home:WaitForChild("SoundFile"), Instance.new("RemoteEvent") tell.Name = "SetSoundFile"
+local common if store then local ok, s = pcall(Stores.GetDataStore, Stores, "SchoolboundGame1") common = if ok then s else nil end
+local function owner(p)
+  if game.CreatorId == 0 then return true end -- (tried out on the owner's own computer)
+  if game.CreatorType == Enum.CreatorType.User then return p.UserId == game.CreatorId end
+  local ok, rank = pcall(p.GetRankInGroup, p, game.CreatorId) return ok and rank >= 255
+end
+local function welcome(p) if owner(p) then p:SetAttribute("SchoolboundOwner", true) end end
+Players.PlayerAdded:Connect(welcome) for _, p in Players:GetPlayers() do task.spawn(welcome, p) end
+if common then task.spawn(function() for try = 1, 3 do local ok, v = pcall(common.GetAsync, common, "sounds") if ok then if type(v) == "number" and v > 0 then file.Value = v end return end task.wait(try * 2) end end) end
+tell.OnServerEvent:Connect(function(p, n)
+  if type(n) ~= "number" or n ~= n or n < 0 or n > 9e15 or n % 1 ~= 0 or not p:GetAttribute("SchoolboundOwner") then return end
+  file.Value = n if common then pcall(common.SetAsync, common, "sounds", n) end
+end)
+tell.Parent = home
 Players.PlayerRemoving:Connect(function(p) write(p) kept[p] = nil changed[p] = nil ready[p] = nil end)
 game:BindToClose(function() for _, p in Players:GetPlayers() do task.spawn(write, p) end task.wait(2) end)
 while true do task.wait(45) for _, p in Players:GetPlayers() do write(p) end end

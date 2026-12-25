@@ -153,6 +153,7 @@ export class UI {
       ['🎮 วิธีเล่น', () => this.openHelp(() => this.openPause())],
       ['💾 เซฟเกม', () => { this.doSave(); }],
       ['🏫 เกี่ยวกับโรงเรียน', () => this.openAbout(() => this.openPause())],
+      ...(G.more ? G.more(() => this.openPause()) : []), // (the Roblox version has a page of its own: roblox/lib/report.luau)
       ['🏠 กลับหน้าหลัก', () => { this.doSave(); location.reload(); }]
     ];
     const btns = items.map(([label, fn], i) => {

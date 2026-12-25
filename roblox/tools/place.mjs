@@ -7,6 +7,7 @@ const cdata = (s) => `<![CDATA[${s.split(']]>').join(']]]]><![CDATA[>')}]]>`;
 const prop = (k, v) => { const [t, x] = v; return t === 'source' ? `<ProtectedString name="Source">${cdata(x)}</ProtectedString>` : t === 'color' ? `<Color3 name="${k}"><R>${x[0]}</R><G>${x[1]}</G><B>${x[2]}</B></Color3>` : `<${t} name="${k}">${xml(String(x))}</${t}>`; };
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
+export const VERSION = '43'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 export function writePlace() {
@@ -26,12 +27,12 @@ export function writePlace() {
     + item('Workspace', 'Workspace', { StreamingEnabled: ['bool', false], FallenPartsDestroyHeight: ['float', -50000] })
     + item('Players', 'Players', { CharacterAutoLoads: ['bool', false] })
     + item('Lighting', 'Lighting', { Technology: ['token', 3], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
-    + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, mods)])
+    + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, item('IntValue', 'SoundFile', { Value: ['int64', 0] })])])
     + item('ServerScriptService', 'ServerScriptService', {}, [item('Script', 'Server', { Source: ['source', read('server.server.luau')] })])
     + item('StarterGui', 'StarterGui', { ScreenOrientation: ['token', 2], ResetPlayerGuiOnSpawn: ['bool', false] })
     // (empty ones under these names keep Roblox's own camera and walking controls away)
     + item('StarterPlayer', 'StarterPlayer', { EnableMouseLockOption: ['bool', false] }, [item('StarterPlayerScripts', 'StarterPlayerScripts', {}, [
-      item('LocalScript', 'Client', { Source: ['source', read('client.client.luau')] }), item('LocalScript', 'PlayerScriptsLoader', { Source: ['source', '-- not used: the game has its own controls\n'] }),
+      item('LocalScript', 'Client', { Source: ['source', read('client.client.luau').replace('__VERSION__', VERSION)] }), item('LocalScript', 'PlayerScriptsLoader', { Source: ['source', '-- not used: the game has its own controls\n'] }),
       item('LocalScript', 'RbxCharacterSounds', { Source: ['source', '-- not used\n'] }), item('ModuleScript', 'PlayerModule', { Source: ['source', 'return {}\n'] })])])
     + '</roblox>\n';
   writeFileSync(dir + 'Schoolbound.rbxlx', out);

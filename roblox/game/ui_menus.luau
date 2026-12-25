@@ -326,7 +326,7 @@ local random = R.random
     local items = R.join_(false, { "▶ เล่นต่อ", function(_) return self:close() end }, true, if G.missions.active then { { if G.missions.active.def.training then "✖ เลิกซ้อม" else "✖ ยกเลิกภารกิจ", function(_)
       self:close()
       G.missions:fail("ยกเลิกแล้ว เริ่มใหม่ได้ทุกเมื่อ")
-    end } } else {}, false, { "⚙ ตั้งค่า", function(_) return self:openSettings(function(_) return self:openPause() end) end }, false, { "🎮 วิธีเล่น", function(_) return self:openHelp(function(_) return self:openPause() end) end }, false, { "💾 เซฟเกม", function(_) self:doSave() end }, false, { "🏫 เกี่ยวกับโรงเรียน", function(_) return self:openAbout(function(_) return self:openPause() end) end }, false, { "🏠 กลับหน้าหลัก", function(_)
+    end } } else {}, false, { "⚙ ตั้งค่า", function(_) return self:openSettings(function(_) return self:openPause() end) end }, false, { "🎮 วิธีเล่น", function(_) return self:openHelp(function(_) return self:openPause() end) end }, false, { "💾 เซฟเกม", function(_) self:doSave() end }, false, { "🏫 เกี่ยวกับโรงเรียน", function(_) return self:openAbout(function(_) return self:openPause() end) end }, true, if G.more then G:more(function(_) return self:openPause() end) else {}, false, { "🏠 กลับหน้าหลัก", function(_)
       self:doSave()
       W.location:reload()
     end })
