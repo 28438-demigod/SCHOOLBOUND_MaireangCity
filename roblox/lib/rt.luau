@@ -150,7 +150,7 @@ function R.flatMap(a, f) local o = {} for i = 1, #a do local v = f(nil, a[i], i 
 function R.flat(a) local o = {} for _, v in a do if R.isArray(v) then for _, e in v do o[#o + 1] = e end else o[#o + 1] = v end end return o end
 function R.reverse(a) local n = #a for i = 1, n // 2 do a[i], a[n - i + 1] = a[n - i + 1], a[i] end return a end
 function R.join(a, sep) local o = {} for i, v in a do o[i] = S(v) end return table.concat(o, sep or ",") end
-function R.fill(a, v, s, e) for i = (s or 0) + 1, e or #a do a[i] = v end return a end
+function R.fill(a, v, s, e) if a.ops then a:fill() return end --[[ (a drawing, not a list) ]] for i = (s or 0) + 1, e or #a do a[i] = v end return a end
 function R.keys(a) if a.ks then return a:keys() end local o = {} for i = 1, #a do o[i] = i - 1 end return o end
 function R.values(a) if a.ks then return a:values() end return a end
 function R.entries(a) if a.ks then return a:entries() end local o = {} for i = 1, #a do o[i] = { i - 1, a[i] } end return o end

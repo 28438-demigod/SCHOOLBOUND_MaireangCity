@@ -16,6 +16,10 @@ const NUMBERS = 'still nose half top dur phase swingT fallT subT sideStep left r
 const DROP = { 'core/audio': ['load', 'unpack', 'due', 'init', 'sleep', 'setVolumes', 'still', 'play', 'hum', 'tone', 'noise', 'stopMusic', 'bed'], 'game/activities': ['buildFlag'] };
 // and functions (lib/shapes.luau)
 const HAND = { 'entities/humanoid': { bendWrist: 'shapes' }, 'core/util': { rng: 'rng' }, 'entities/vehicle': { loft: 'shapes' } };
+// what reads differently there: the logo is drawn by gui.luau (a picture would have to be uploaded to Roblox first), and it is always the whole screen
+const SAYS = { 'ui/screens': [[/<img src="assets\/logo\.png"[^]*?<\/i>'\}\)\)">/, '<img alt="SCHOOLBOUND: MAIREANGCITY">'], ['เล่นแนวนอน · แนะนำให้เปิดเต็มจอ', 'เล่นแนวนอน']],
+  'ui/menus': [[/\$\{G\.touch \? `<label><input type="checkbox" id="st-fs"[^]*?<\/label>` : ''\}/, '']] };
+const read = (src, n) => (SAYS[n] || []).reduce((s, [a, b]) => { const t = s.replace(a, b); if (t === s) throw new Error('nothing to change in ' + n + ': ' + a); return t; }, readFileSync(`${src}/${n}.js`, 'utf8'));
 // functions whose parameters are all numbers
 const NUMERIC = { 'core/util': ['clamp', 'lerp', 'damp', 'smooth', 'angleDiff', 'dampAngle', 'dist2', 'localToWorld', 'fmtMoney', 'fmtTime', 'n', 'h', 'fbm', 'range', 'int'], 'core/physics': ['key', 'query', 'groundAt', 'footing', 'obstacleTop', 'free', 'ceilingAt', 'lineOfSight', 'slab'], 'world/campus': ['roadZAt', 'roadNearest', 'roadAt', 'bow', 'wallZAt'], 'entities/humanoid': ['ss'], 'entities/vehicle': ['ss'] };
 export function transpile({ src, out, extern = {}, quiet = false }) {
@@ -23,7 +27,7 @@ export function transpile({ src, out, extern = {}, quiet = false }) {
   const assert = Object.fromEntries('x y z w h r t rot heading yaw pitch time minute day dt speed health stamina money conduct stars len max min dist hx hz minY maxY price total width height'.split(' ').map((k) => [k, num]));
   const propTypes = { ...extern, ...assert, pos: [O], vel: [O], position: [O], rotation: [O], scale: [O] };
   const prog = new Program({ propTypes: { ...propTypes, ...Object.fromEntries(NUMBERS.map((k) => [k, num])) }, assert: [...Object.keys(assert), ...NUMBERS, 'pos', 'vel', 'position'], sure: [...Object.keys(assert), 'pos', 'vel', 'position'], numeric: NUMERIC, shimMethods: ['set', 'get', 'add', 'has', 'delete', 'clear', 'clone', 'copy'], shimRet: { length: pt, distanceTo: pt, dot: pt, distanceToSquared: pt, lengthSq: pt, getComponent: pt, getX: pt, getY: pt, getZ: pt } });
-  for (const m of MODULES) { const [name, keep] = Array.isArray(m) ? m : [m, null]; prog.add(name, readFileSync(`${src}/${name}.js`, 'utf8'), { keep, drop: DROP[name], hand: HAND[name] }); }
+  for (const m of MODULES) { const [name, keep] = Array.isArray(m) ? m : [m, null]; prog.add(name, read(src, name), { keep, drop: DROP[name], hand: HAND[name] }); }
   const where = (from, at) => { if (SHIMS[from]) return 'lib/' + SHIMS[from]; const p = posix.normalize(posix.join(posix.dirname(at), from)).replace(/\.js$/, ''); if (p === 'entities/body' || p === 'world/campus') return p; if (SHIMS[p]) return posix.normalize('lib/' + SHIMS[p]); if (!names.includes(p)) throw new Error(`${at} needs ${p}`); return p; };
   prog.link(where);
   prog.infer(); prog.tuples();

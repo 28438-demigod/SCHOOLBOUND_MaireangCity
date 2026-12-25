@@ -20,7 +20,7 @@ export function writePlace() {
   }
   // game/* and lib/* that the loader asks for must all be there
   const order = JSON.parse(readFileSync(dir + 'game/order.json', 'utf8')), tail = readFileSync(dir + 'lib/order.luau', 'utf8').match(/"lib\/\w+"/g).map((q) => q.slice(1, -1));
-  for (const m of [...order, ...tail, 'lib/rt', 'lib/host', 'lib/order', 'game/style', 'game/words']) if (!names.has(m.replace('/', '_'))) throw new Error('missing module ' + m);
+  for (const m of [...order, ...tail, 'lib/rt', 'lib/host', 'lib/order', 'game/style', 'game/words', 'game/logo']) if (!names.has(m.replace('/', '_'))) throw new Error('missing module ' + m);
   const read = (f) => readFileSync(dir + 'place/' + f, 'utf8');
   const out = `<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n`
     + item('Workspace', 'Workspace', { StreamingEnabled: ['bool', false], FallenPartsDestroyHeight: ['float', -50000] })

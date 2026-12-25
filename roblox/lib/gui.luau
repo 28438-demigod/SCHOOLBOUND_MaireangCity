@@ -80,8 +80,8 @@ TAGS.p = { display = "block", ["margin-top"] = "1em", ["margin-bottom"] = "1em" 
 TAGS.summary = { display = "block" }
 -- Roblox's own round button lies at the top left of the screen
 local OWN = {
-  { "body.touch .radar-wrap", { left = "calc(66px + var(--safe-l))" } }, { "#title .logo-text b", { ["font-size"] = "min(7vw, 15vh, 80px)", ["text-shadow"] = "0 0 0 #000", ["-webkit-text-stroke"] = "4px #000", color = "#ffffff" } },
-  { ".logo-text i", { ["font-size"] = "min(6vw, 13vh, 70px)", color = "#ffd21f", ["-webkit-text-stroke"] = "3px #000" } }
+  { "body.touch .radar-wrap", { left = "calc(66px + var(--safe-l))" } },
+  { "input[type=checkbox]", { width = "20px", height = "20px" } }
 }
 local rules, frames = {}, {}
 local byId, byClass, byTag, any = {}, {}, {}, {}
@@ -297,6 +297,7 @@ end
 local function items(n)
   local I = n.items if I and I.at == n.lay then return I end
   I = { at = n.lay, abs = {} }
+  if n.tag == "svg" then n.items = I return I end -- (drawn as a whole: E.special.svg)
   local s = n.s local flex = s.display == "flex" or s.display == "grid"
   local run
   local function close() if run then local r = tidy(run) if #r > 0 then table.insert(I, { run = r, s = s }) end run = nil end end
@@ -366,7 +367,7 @@ end
 -- n (border and all) w wide; h if how high is already settled. Returns how high it is
 function outer(n, w, all, given)
   local s = n.s local h = given
-  if not h then if s.h and not (s.h.pct and not all) then h = s.h.f(s.fs, all) elseif n.tag == "input" and n.attrs.type == "checkbox" then h = 18 elseif n.tag == "canvas" then local a = n.height or 150 h = a * w / (n.width or 300) end end
+  if not h then if s.h and not (s.h.pct and not all) then h = s.h.f(s.fs, all) elseif n.tag == "input" and n.attrs.type == "checkbox" then h = 18 elseif n.tag == "canvas" then local a = n.height or 150 h = a * w / (n.width or 300) elseif n.tag == "img" then h = w * E.logo.h / E.logo.w end end
   local lo, hi = if s.minH then s.minH.f(s.fs, all or 0) else 0, if s.maxH then s.maxH.f(s.fs, all or 0) else huge
   if h then h = max(lo, min(hi, h)) end
   local q = place(n, w, h, lo, hi) return q
@@ -627,7 +628,26 @@ local function words_(it, I, to, dx, dy, op, zi)
   set(o, p, "Position", UDim2.fromOffset(x + dx + first, it.y + dy)) set(o, p, "Size", UDim2.fromOffset(w - first, res.h)) set(o, p, "ZIndex", zi)
   return p
 end
-E.special = {} -- what else can draw itself: canvas (map.luau), svg
+E.special = {} -- what else can draw itself: canvas (map.luau), svg, img
+-- the only picture there is: the game's logo, as rectangles (tools/logo.mjs). Its shadow, its shape in white, the ink on it
+do
+  local size_, whole, ink = string.match(M["game/logo"].text, "^(.-)|(.-)|(.-)$") local lw, lh = string.match(size_, "(%d+) (%d+)")
+  E.logo = { w = tonumber(lw), h = tonumber(lh), list = {} }
+  for i, s in { whole, whole, ink } do for x, y, w, h in string.gmatch(s, "(%d+) (%d+) (%d+) (%d+)") do table.insert(E.logo.list, { i, tonumber(x), tonumber(y), tonumber(w), tonumber(h) }) end end
+end
+local INKS = { "#000000", "#ffffff", "#000000" }
+E.special.img = function(n, o, w, h, op, I)
+  local P = I.logo
+  if not P then
+    P = {} I.logo = P local W_, H_ = E.logo.w, E.logo.h
+    -- (each a little too large, down and to the right, so that nothing shows between two that touch)
+    for k, q in E.logo.list do
+      local f = Instance.new("Frame") f.BorderSizePixel = 0 f.BackgroundColor3 = (colour(INKS[q[1]])) f.ZIndex = q[1]
+      local d = if q[1] == 1 then 1 else 0 f.Position = UDim2.fromScale((q[2] + d * 5) / W_, (q[3] + d * 6.6) / H_) f.Size = UDim2.fromScale((q[4] + 0.4) / W_, (q[5] + 0.4) / H_) f.Parent = o P[k] = f
+    end
+  end
+  if I.logoOp ~= op then I.logoOp = op for k, f in P do f.BackgroundTransparency = 1 - op end end
+end
 local paint
 -- the frame of one element. up: { o = where it goes, dx, dy }, op: how opaque all of it is
 function paint(n, to, dx, dy, op, zi, now, moved)
@@ -767,11 +787,11 @@ E.corners = corners
 -- filled, by rows: every other stretch between the edges
 local function rows(to, parts, map, col, alpha, z, step)
   local P, lo, hi = {}, huge, -huge for _, l in parts do local q = {} for j, p in ipairs(l) do local a, b = map(p[1], p[2]) q[j] = { a, b } lo = min(lo, b) hi = max(hi, b) end table.insert(P, q) end
-  local n = max(1, math.ceil((hi - lo) / step)) local h = (hi - lo) / n
+  lo = math.floor(lo + 0.5) local h = step local n = max(1, math.ceil((hi - lo) / h - 0.25)) -- (whole pixels, so that no line of the background shows between two rows, and none lies on another)
   for i = 0, n - 1 do
     local y, xs = lo + (i + 0.5) * h, {}
     for _, q in P do for j = 1, #q do local a, b = q[j], q[j % #q + 1] if (a[2] > y) ~= (b[2] > y) then table.insert(xs, a[1] + (b[1] - a[1]) * (y - a[2]) / (b[2] - a[2])) end end end
-    table.sort(xs) for j = 1, #xs - 1, 2 do sign.frame(to, xs[j], lo + i * h, xs[j + 1] - xs[j], h + 0.3, col, alpha, nil, z) end
+    table.sort(xs) for j = 1, #xs - 1, 2 do local x0, x1 = math.floor(xs[j] + 0.5), math.floor(xs[j + 1] + 0.5) if x1 > x0 then sign.frame(to, x0, lo + i * h, x1 - x0, h, col, alpha, nil, z) end end
   end
 end
 E.special.svg = function(n, o, w, h, op, I)
@@ -791,7 +811,7 @@ E.special.svg = function(n, o, w, h, op, I)
     if shape then
       -- (an icon's own parts are filled like the svg they are in)
       local f = s.fill or q.fillOf if not f then local p = q.parentNode while p and p ~= n.parentNode do if p.s and p.s.fill then f = p.s.fill break end p = p.parentNode end end f = f or "#ffffff"
-      if f ~= "none" then rows(o, shape, map, f, alpha, z, if q.classList.s.s then 5 else 1.6) end
+      if f ~= "none" then rows(o, shape, map, f, alpha, z, if q.classList.s.s then 3 else 1) end
       if s.stk and s.stk ~= "none" then local lw = max(1, (s.sw or 1) * k) for _, l in shape do local st = if #l > 60 then 3 else 1 for i = 1, #l - 1, st do local p, r = l[i], l[min(#l, i + st)] local x1, y1 = map(p[1], p[2]) local x2, y2 = map(r[1], r[2]) sign.bar(o, x1, y1, x2, y2, lw, s.stk, alpha, z + 1) end end z += 1 end
     elseif q.tag == "text" then
       local x, y = map(tonumber(a.x), tonumber(a.y)) local t = q.textContent sign.text(o, x, y, t, s.fs * k, s.bold, "center", "alphabetic", s.fill or "#fff", width(t, s.bold) * s.fs * k, 0, alpha, z)

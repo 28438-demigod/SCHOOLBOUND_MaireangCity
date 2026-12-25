@@ -54,7 +54,7 @@ local R = module("lib/rt")
 local M = setmetatable({}, { __index = function(t, k) local v = {} rawset(t, k, v) return v end })
 local said = {} R.report = function(e) local s = if type(e) == "table" then R.S(e) else tostring(e) if not said[s] then said[s] = true warn("[Schoolbound] " .. s) end end
 local W = module("lib/host")(R, P)
-for _, n in { "style", "words" } do M["game/" .. n].text = module("game/" .. n) end
+for _, n in { "style", "words", "logo" } do M["game/" .. n].text = module("game/" .. n) end
 for _, n in module("lib/order")(P.JSONDecode(module("game/order"))) do
   local f = module(n)
   if n == "lib/dom" then f(R, M, W) W.listen(M["lib/dom"]) elseif type(f) == "function" then f(R, M, W) end

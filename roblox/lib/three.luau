@@ -90,8 +90,9 @@ function Q:slerp(q, t)
 end
 local Eu = R.class("Euler") E.Euler = Eu
 Eu.new = function(x, y, z, o) return setmetatable({ x = x or 0, y = y or 0, z = z or 0, order = o or "XYZ" }, Eu) end
-function Eu:set(x, y, z, o) self.x, self.y, self.z = x, y, z if o then self.order = o end return self end
-function Eu:copy(e) self.x, self.y, self.z, self.order = e.x, e.y, e.z, e.order return self end
+-- (written again with the same angles, it still counts as written: `quat`, the object's quaternion, starts afresh from it)
+function Eu:set(x, y, z, o) self.x, self.y, self.z = x, y, z if o then self.order = o end local q = self.quat if q then q.ex = nil end return self end
+function Eu:copy(e) return self:set(e.x, e.y, e.z, e.order) end
 function Eu:clone() return Eu.new(self.x, self.y, self.z, self.order) end
 local function quatCF(x, y, z, q) return CFrame.new(x, y, z, q.x, q.y, q.z, q.w) end
 E.quatCF = quatCF
@@ -249,7 +250,7 @@ function O:constructor()
   id += 1
   self.id = id self.children = {} self.userData = {} self.name = ""
   self.position = V.new() self.scale = V.new(1, 1, 1) self.rotation = Eu.new()
-  local q = Q.new() q.obj = self q.ex, q.ey, q.ez = 0, 0, 0 self.quaternion = q
+  local q = Q.new() q.obj = self q.ex, q.ey, q.ez = 0, 0, 0 self.quaternion = q self.rotation.quat = q
   self._cf = CFrame.new() self._sx, self._sy, self._sz = 1, 1, 1
 end
 function O:add(...) for i = 1, select("#", ...) do local c = select(i, ...) if c.parent then c.parent:remove(c) end c.parent = self table.insert(self.children, c) end return self end

@@ -12,7 +12,7 @@ local random = R.random
   local el = M["core/util"].el
   local SKIN = M["entities/humanoid"].SKIN
   local HAIR_CHOICES = M["entities/humanoid"].HAIR_CHOICES
-  local LOGO = "<div class=\"logo\"><img src=\"assets/logo.png\" alt=\"SCHOOLBOUND: MAIREANGCITY\" draggable=\"false\"\n  onerror=\"this.replaceWith(Object.assign(document.createElement('div'),{className:'logo-text',innerHTML:'<b>SCHOOLBOUND:</b><i>MaireangCity</i>'}))\">\n  <span class=\"l3\">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>"
+  local LOGO = "<div class=\"logo\"><img alt=\"SCHOOLBOUND: MAIREANGCITY\">\n  <span class=\"l3\">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>"
   local TIPS = { "โรงเรียนไม้เรียงประชาสรรค์ (ม.ป.) เปิดสอนครั้งแรกปี 2537 เป็นสาขาของโรงเรียนฉวางรัชดาภิเษก", "สีประจำโรงเรียนคือ น้ำเงิน–เหลือง และต้นไม้ประจำโรงเรียนคือ พญาสัตบรรณ", "รอบโรงเรียนเต็มไปด้วยสวนยางพารา — พืชเศรษฐกิจหลักของ ต.ไม้เรียง", "ภาษาใต้: \"หรอยจังหู\" = อร่อยมาก, \"แหลง\" = พูด, \"หลบบ้าน\" = กลับบ้าน", "ติดดาวแล้วครูจะตามมาตี เลือดหมดเมื่อไหร่คือโดนจับ — วิ่งหนีให้พ้นสายตาจนดาวหาย!", "1 ดาว ครูไม่รู้ว่าเราอยู่ไหน แต่ถ้าใครเห็นเราจะวิ่งมาจับ · 3 ดาวขึ้นไป หนีไปไหนครูก็รู้", "หลังห้องน้ำข้างโรงยิมมีเอเย่นต์นะโมขายบ๊วยจอมพลังทั้งวัน กินแล้ววิ่งไม่เหนื่อย", "เข้าแถวเคารพธงชาติ 07:45 น. ทุกเช้า อย่ามาสายนะ", "นั่งที่โต๊ะในห้องเรียนแล้วกด E ระหว่างคาบเพื่อเข้าเรียน ได้คะแนนเก็บเป็นเงิน", "เก็บขยะไปขายที่ธนาคารขยะ 3R ได้ชิ้นละ 2 บาท", "มีใบยางทองคำ 20 ใบ ซ่อนอยู่ทั่วโรงเรียน ลองตามหาดู!", "ทางทิศตะวันตกของสนามคือหน้าผาบ่อลูกรังเก่า ที่เห็นในภาพสำรวจสนามฟุตบอลของโรงเรียน" }
   local function showLoading(self, root)
     local s = el(nil, "div", "screen", "<div class=\"load-art\"></div>" .. LOGO .. "\n    <div class=\"tip\"></div><div class=\"loadbox\"><span>กำลังโหลด</span><div class=\"loadbar\"><i></i></div></div>")
@@ -79,7 +79,7 @@ local random = R.random
     mk(nil, "วิธีเล่น", "", function(_) return G.ui:openHelp() end)
     mk(nil, "เกี่ยวกับ", "", function(_) return G.ui:openAbout() end)
     s:appendChild(btns)
-    s:appendChild(el(nil, "div", "title-foot", (if G.touch then "เล่นแนวนอน · แนะนำให้เปิดเต็มจอ" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
+    s:appendChild(el(nil, "div", "title-foot", (if G.touch then "เล่นแนวนอน" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
     root:appendChild(s)
     s:addEventListener("keydown", function(_, e)
       local items = R.arr(btns.children, true)

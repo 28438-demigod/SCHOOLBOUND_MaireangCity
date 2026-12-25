@@ -6,7 +6,7 @@ local E = M["lib/canvas"]
 local pi, cos, sin, sqrt, atan2 = math.pi, math.cos, math.sin, math.sqrt, math.atan2
 local X = {} X.__index = X
 local function none() end
-for _, k in { "clearRect", "clip", "rect", "setLineDash", "putImageData", "resetTransform", "closePath" } do X[k] = none end
+for _, k in { "clearRect", "clip", "rect", "setLineDash", "putImageData", "resetTransform" } do X[k] = none end
 E.new = function(c) c.ops = c.ops or {} return setmetatable({ canvas = c, ops = c.ops, m = { 1, 0, 0, 1, 0, 0 }, stack = {}, path = {}, fillStyle = "#000000", strokeStyle = "#000000", lineWidth = 1, globalAlpha = 1, font = "10px sans-serif", textAlign = "start", textBaseline = "alphabetic" }, X) end
 local function at(x, a, b) local m = x.m return m[1] * a + m[3] * b + m[5], m[2] * a + m[4] * b + m[6], sqrt(m[1] ^ 2 + m[2] ^ 2), sqrt(m[3] ^ 2 + m[4] ^ 2), atan2(m[2], m[1]) end
 local function colour(s) return if type(s) == "table" then s.mean else s end
@@ -34,6 +34,8 @@ function X:bezierCurveTo(_, _, _, _, a, b) self:lineTo(a, b) end
 function X:arc(a, b, r, s, e) local x, y, sx = at(self, a, b) table.insert(self.path, { "c", x, y, r * sx, r * sx, math.abs(e - s), s, e }) end
 function X:ellipse(a, b, rx, ry, _, s, e) local x, y, sx, sy = at(self, a, b) table.insert(self.path, { "c", x, y, rx * sx, ry * sy, math.abs(e - s) }) end
 function X:roundRect(a, b, w, h, r) local x, y, sx, sy = at(self, a, b) table.insert(self.path, { "q", x, y, w * sx, h * sy, (if type(r) == "table" then r[1] else r or 0) * sx }) end
+-- (back to where this part of the path began)
+function X:closePath() for i = #self.path, 1, -1 do local p = self.path[i] if p[1] == "m" then if i < #self.path then table.insert(self.path, { "l", p[2], p[3] }) end return end end end
 function X:fill() if #self.path > 0 then table.insert(self.ops, { "f", table.clone(self.path), colour(self.fillStyle), self.globalAlpha, 0 }) end end
 function X:stroke() if #self.path > 0 then local _, _, sx = at(self, 0, 0) table.insert(self.ops, { "s", table.clone(self.path), colour(self.strokeStyle), self.globalAlpha, self.lineWidth * sx }) end end
 local Grad = { __index = { addColorStop = function(g, _, c) g.mean = g.mean or c table.insert(g, c) end } }
