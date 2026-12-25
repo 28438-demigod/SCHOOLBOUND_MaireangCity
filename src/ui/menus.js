@@ -318,7 +318,7 @@ export class UI {
     const home = () => {
       if (cur === 'music') this.leaveRadio();
       cur = null; sel = Math.min(sel, APPS.length - 1);
-      body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>${G.touch ? '' : '<div class="phone-hint">เล่นไปเดินไปได้: WASD เดิน · ลูกศรเลือก · ลากเมาส์หันมอง</div>'}`;
+      body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>${G.touch ? '' : '<div class="phone-hint">เล่นไปเดินไปขับรถไปได้: WASD เดิน/ขับ · ลูกศรเลือก · ลากเมาส์หันมอง</div>'}`;
       const grid = el('div', 'apps');
       items = APPS.map((a, i) => {
         const e = el('div', 'app' + (i === sel ? ' sel' : ''), `<div class="ico" style="background:${a.bg}">${a.ico}</div>${a.name}`);

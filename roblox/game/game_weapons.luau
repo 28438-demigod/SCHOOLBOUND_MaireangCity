@@ -16,7 +16,7 @@ local random = R.random
   local WEAPONS = M["entities/arms"].WEAPONS
   local AMMO = M["entities/arms"].AMMO
   local litMat = M["lib/builder"].litMat
-  local glowTex = M["entities/vehicle"].glowTex
+  local glowTex = M["entities/models"].glowTex
   local saveGame = M["game/state"].saveGame
   local FALL = 5
   local d3 = THREE.Vector3.new()
@@ -202,7 +202,7 @@ local random = R.random
     local best = nil
     local ba = cone
     for _, v in G.vehicles.list do
-      if not T(v.ai) or not T(v.rider) or T(v.spec.car) or not T(v.riderModel.mesh.visible) then
+      if not v.ai or not T(v.rider) or T(v.spec.car) or not T(v.riderModel.mesh.visible) then
         continue
       end
       local dx = v.pos.x - o.x
@@ -316,6 +316,9 @@ local random = R.random
       if len_ < step - 0.001 or r.pos.y < (G.terrain:h(r.pos.x, r.pos.z) or nan) or (r.t or nan) > 0.9 then
         r.m.visible = false
         r.on = false
+        if (car or nan) < (wall or nan) then
+          G.vehicles.wrecks:shot(self.car, "round", r.pos.x, r.pos.z, r.pos.y - self.car.pos.y)
+        end
         if (r.t or nan) <= 0.9 then
           self:puff(r.pos.x - u.x * 0.1, r.pos.y - u.y * 0.1, r.pos.z - u.z * 0.1)
           G.audio:chip(r.pos, (car or nan) < (wall or nan))
@@ -323,11 +326,14 @@ local random = R.random
       end
     end
   end
-  Arms.atCar = function(self, r, len_)
-    local u = r.dir
+  Arms.atCar = function(self, r, len_, u)
+    if u == nil then
+      u = r.dir
+    end
     local _t11 = u.x * u.x + u.z * u.z
     local l2 = if (_t11 or 0) ~= 0 then _t11 else 0.000001
     local best = math.huge
+    self.car = nil
     for _, v in G.vehicles.list do
       if not T(v.spec.car) or v == G.player.vehicle or math.abs(v.pos.x - r.pos.x) > 12 or math.abs(v.pos.z - r.pos.z) > 12 then
         continue
@@ -344,6 +350,7 @@ local random = R.random
         local y = r.pos.y + u.y * e - v.pos.y
         if t > 0 and e < len_ and e < best and y > 0.15 and y < v.spec.seatY + 0.85 then
           best = e
+          self.car = v
         end
       end
     end
@@ -369,7 +376,10 @@ local random = R.random
       local ux = s.vel.x * (dt or nan) / step
       local uy = s.vel.y * (dt or nan) / step
       local uz = s.vel.z * (dt or nan) / step
-      local wall = G.physics:raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false)
+      local stop = G.physics:raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false)
+      local car = self:atCar(s, stop, d3:set(ux, uy, uz))
+      local metal = if (car or nan) < (stop or nan) then self.car else nil
+      local wall = math.min(stop, car)
       local hit = if (s.by or 0) ~= 0 then self:atPlayer(s, ux, uy, uz, wall) else self:atPeople(s, ux, uy, uz, wall)
       if hit then
         self:stop(s)
@@ -378,9 +388,12 @@ local random = R.random
       s.pos.x += ux * wall
       s.pos.y += uy * wall
       s.pos.z += uz * wall
-      if (wall or nan) < step - 0.0001 or s.pos.y < (G.terrain:h(s.pos.x, s.pos.z) or nan) or (s.t or nan) > 3 then
+      if wall < step - 0.0001 or s.pos.y < (G.terrain:h(s.pos.x, s.pos.z) or nan) or (s.t or nan) > 3 then
         if (s.t or nan) < 3 then
-          G.audio:chip(s.pos)
+          G.audio:chip(s.pos, not not (metal and metal ~= ""))
+        end
+        if (metal and metal ~= "") then
+          G.vehicles.wrecks:shot(metal, s.kind, s.pos.x, s.pos.z, s.pos.y - metal.pos.y)
         end
         self:stop(s)
       end
@@ -452,7 +465,7 @@ local random = R.random
     local v = G.vehicles:riderAt(s.pos.x - ux * 0.5, s.pos.y - 1.1, s.pos.z - uz * 0.5, ux / l, uz / l, len_ + 1.4, 0)
     if v and self:along(s, ux, uy, uz, len_, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0 then
       local W_ = WEAPONS[if T(s.kind) then s.kind else "sling"]
-      G.npcs:hitRider(v, ux / l, uz / l, 3, if W_.full then lerp(nil, W_.life, W_.full.life, s.pull) else W_.life)
+      G.npcs:hitRider(v, ux / l, uz / l, 3, if T(W_.full) then lerp(nil, W_.life, W_.full.life, s.pull) else W_.life)
       return true
     end
     return false

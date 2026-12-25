@@ -33,7 +33,7 @@ local random = R.random
   Friends.has = function(self, n) return R.includes(G.state.ig, n.id) end
   Friends.get_full = function(self) return len(self.list) >= MOST end
   Friends.add = function(self, n)
-    if self:has(n) or self.full then
+    if self:has(n) or T(self.full) then
       return
     end
     R.dyn(G.state.ig, "push", n.id)

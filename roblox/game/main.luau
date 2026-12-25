@@ -76,7 +76,7 @@ local random = R.random
     G.clock.scale = G.settings.timeScale
     local p = G.player
     p:setLook(state.look)
-    p.mode = "fp"
+    p.mode = "tp"
     p.forceShowHead = false
     p.health = state.health or 100
     if not isNew and state.pos then

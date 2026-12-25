@@ -5,7 +5,7 @@ import { G } from '../core/game.js';
 import { clamp, lerp, fmtMoney } from '../core/util.js';
 import { WEAPONS, AMMO } from '../entities/arms.js';
 import { litMat } from '../world/builder.js';
-import { glowTex } from '../entities/vehicle.js';
+import { glowTex } from '../entities/models.js';
 import { saveGame } from './state.js';
 
 const FALL = 5; // m/s², gentler than the real thing, so that a shot goes where it is pointed
@@ -141,21 +141,22 @@ export class Arms {
       r.pos.addScaledVector(u, len);
       if (len < step - 1e-3 || r.pos.y < G.terrain.h(r.pos.x, r.pos.z) || r.t > 0.9) {
         r.on = r.m.visible = false;
+        if (car < wall) G.vehicles.wrecks.shot(this.car, 'round', r.pos.x, r.pos.z, r.pos.y - this.car.pos.y);
         if (r.t <= 0.9) { this.puff(r.pos.x - u.x * 0.1, r.pos.y - u.y * 0.1, r.pos.z - u.z * 0.1); G.audio.chip(r.pos, car < wall); }
       }
     }
   }
   // a parked or passing car stops a shot; not the one the player sits in
-  atCar(r, len) {
-    const u = r.dir, l2 = u.x * u.x + u.z * u.z || 1e-6;
-    let best = Infinity;
+  atCar(r, len, u = r.dir) {
+    const l2 = u.x * u.x + u.z * u.z || 1e-6;
+    let best = Infinity; this.car = null;
     for (const v of G.vehicles.list) {
       if (!v.spec.car || v === G.player.vehicle || Math.abs(v.pos.x - r.pos.x) > 12 || Math.abs(v.pos.z - r.pos.z) > 12) continue;
       for (const [cx, cz] of G.vehicles.circles(v)) {
         const t = ((cx - r.pos.x) * u.x + (cz - r.pos.z) * u.z) / l2, off = Math.hypot(r.pos.x + u.x * t - cx, r.pos.z + u.z * t - cz), R = v.spec.r * 0.92;
         if (off > R) continue;
         const e = Math.max(0, t - Math.sqrt(Math.max(0, R * R - off * off) / l2)), y = r.pos.y + u.y * e - v.pos.y;
-        if (t > 0 && e < len && e < best && y > 0.15 && y < v.spec.seatY + 0.85) best = e;
+        if (t > 0 && e < len && e < best && y > 0.15 && y < v.spec.seatY + 0.85) { best = e; this.car = v; }
       }
     }
     return best;
@@ -172,12 +173,13 @@ export class Arms {
         s.vel.lerp(d3, 1 - Math.exp(-12 * dt)).setLength(v);
       } else s.vel.y -= FALL * dt;
       const step = s.vel.length() * dt, ux = s.vel.x * dt / step, uy = s.vel.y * dt / step, uz = s.vel.z * dt / step;
-      const wall = G.physics.raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false);
-      const hit = s.by ? this.atPlayer(s, ux, uy, uz, wall) : this.atPeople(s, ux, uy, uz, wall);
+      const stop = G.physics.raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false), car = this.atCar(s, stop, d3.set(ux, uy, uz)), metal = car < stop ? this.car : null;
+      const wall = Math.min(stop, car), hit = s.by ? this.atPlayer(s, ux, uy, uz, wall) : this.atPeople(s, ux, uy, uz, wall);
       if (hit) { this.stop(s); continue; }
       s.pos.x += ux * wall; s.pos.y += uy * wall; s.pos.z += uz * wall;
       if (wall < step - 1e-4 || s.pos.y < G.terrain.h(s.pos.x, s.pos.z) || s.t > 3) {
-        if (s.t < 3) G.audio.chip(s.pos);
+        if (s.t < 3) G.audio.chip(s.pos, !!metal);
+        if (metal) G.vehicles.wrecks.shot(metal, s.kind, s.pos.x, s.pos.z, s.pos.y - metal.pos.y);
         this.stop(s);
       }
     }

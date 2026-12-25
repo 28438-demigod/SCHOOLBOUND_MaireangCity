@@ -169,7 +169,7 @@ export class HUD {
 
     // speedometer
     if (p.vehicle) {
-      this.speedo.innerHTML = `${Math.round(Math.abs(p.vehicle.speed) * 3.6)}<small>กม./ชม. · ${p.vehicle.spec.name}</small>`;
+      this.speedo.innerHTML = `${Math.round(Math.abs(p.vehicle.speed) * 3.6)}<small>กม./ชม. · ${p.vehicle.broken ? '🔧 พังแล้ว' : p.vehicle.cond < 99 ? '🔧 สภาพ ' + Math.ceil(p.vehicle.cond) + '%' : p.vehicle.name}</small>`;
       this.speedo.classList.remove('hidden');
     } else this.speedo.classList.add('hidden');
 

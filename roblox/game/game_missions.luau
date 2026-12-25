@@ -1126,7 +1126,7 @@ local random = R.random
       if T(follow) then
         self:target(tx, ty, tz)
       end
-      return hypot(pp.x - tx, pp.z - R.num(tz)) < r and math.abs(pp.y - ty) < (dy or nan)
+      return hypot(pp.x - tx, pp.z - R.num(tz)) < r and math.abs(pp.y - R.num(ty)) < (dy or nan)
     end))
     if mk then
       self:removeMarker(mk)

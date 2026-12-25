@@ -282,6 +282,7 @@ html, body {
 .phone-title { font-size: 20px; font-weight: 900; margin: 2px 0 10px; color: var(--yellow); }
 .phone-hint { font-size: 11px; opacity: .75; margin: -6px 0 6px; }
 body.phoning #touch .tc-btn { display: none; }
+body.phoning #touch .tc-btn.drive { display: flex; } /* (one can steer with the telephone out: touch.js moves them beside it) */
 body.phoning .subtitle { left: calc((100% - 330px - var(--safe-r)) / 2); max-width: calc(100% - 370px - var(--safe-r)); } /* (clear of the telephone) */
 .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; padding-top: 8px; }
 .app { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; text-align: center; }
@@ -366,6 +367,7 @@ body.touch.talking .notify-stack { right: calc(376px + var(--safe-r)); }
 body.touch .armline { display: none; } /* it is on the weapon button */
 body.touch .objective { max-width: 36vw; }
 body.touch .subtitle { bottom: calc(82px + var(--safe-b)); max-width: 42vw; }
+body.touch.driving.phoning .subtitle { bottom: calc(236px + var(--safe-b)); }
 body.touch.phoning .subtitle { left: calc((100% + 200px - 300px - var(--safe-r)) / 2); max-width: calc(100% - 200px - 320px - var(--safe-r)); }
 body.touch .notify { font-size: 13px; padding: 6px 10px; max-width: 250px; }
 body.touch .prompt { display: none; }

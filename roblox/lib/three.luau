@@ -198,7 +198,12 @@ shape("TorusGeometry", function(r, t, _, n) -- (short bars round a circle)
   for i = 0, n - 1 do local a = i / n * 2 * pi table.insert(o, prim("box", l, t * 2, t * 2, CFrame.Angles(0, 0, a) * CFrame.new(0, r, 0))) end return o
 end)
 shape("RingGeometry", function(r0, r1) local o, n, r = {}, 18, (r0 + r1) / 2 local l = 2 * r1 * math.tan(pi / n) for i = 0, n - 1 do local a = i / n * 2 * pi table.insert(o, prim("box", l, r1 - r0, 0.014, CFrame.Angles(0, 0, a) * CFrame.new(0, r, 0))) end return o end)
-shape("LatheGeometry", function(pts) local o = {} for i = 1, #pts - 1 do local a, b = pts[i], pts[i + 1] local h, r = abs(b.y - a.y), (a.x + b.x) / 2 if h > 0.004 and r > 0.004 then table.insert(o, prim("cyl", h, r * 2, r * 2, CFrame.new(0, (a.y + b.y) / 2, 0) * along)) end end return o end)
+shape("LatheGeometry", function(pts, _, t0, tl)
+  if tl and tl < 6 then -- (part of a ring, such as a mudguard: flat pieces round it)
+    local r, y0, y1 = 0, 1e9, -1e9 for _, q in pts do r = max(r, q.x) y0 = min(y0, q.y) y1 = max(y1, q.y) end
+    local o, k = {}, max(3, math.ceil(tl / 0.35)) for i = 0, k - 1 do table.insert(o, prim("box", 2 * r * math.tan(tl / k / 2) + 0.004, y1 - y0, 0.012, CFrame.Angles(0, t0 + (i + 0.5) / k * tl, 0) * CFrame.new(0, (y0 + y1) / 2, r - 0.006))) end return o
+  end
+  local o = {} for i = 1, #pts - 1 do local a, b = pts[i], pts[i + 1] local h, r = abs(b.y - a.y), (a.x + b.x) / 2 if h > 0.004 and r > 0.004 then table.insert(o, prim("cyl", h, r * 2, r * 2, CFrame.new(0, (a.y + b.y) / 2, 0) * along)) end end return o end)
 
 -- A flat shape drawn out: cut in triangles, each of them two wedges back to back.
 local Shape = R.class("Shape") E.Shape = Shape

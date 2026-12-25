@@ -60,7 +60,7 @@ local random = R.random
     self.health = 100
     self.stamina = 100
     self.staminaLock = 0
-    self.mode = "fp"
+    self.mode = "tp"
     self.tpDist = 3.2
     self.vehicle = nil
     self.seat = nil
@@ -282,7 +282,7 @@ local random = R.random
     if ctrl and inp:pressed("crouch") then
       self.crouching = not self.crouching
     end
-    local wantSprint = ctrl and (inp:held("sprint") or G.touchSprint) and mag > 0.3 and not self.crouching
+    local wantSprint = stroll and (inp:held("sprint") or G.touchSprint) and mag > 0.3 and not self.crouching
     if (self.stamina or nan) <= 0 then
       self.staminaLock = 1.5
     end
@@ -311,9 +311,6 @@ local random = R.random
     local aiming = not not ((self.aim or 0) ~= 0 and (self.aim.on or (self.aim.pop or nan) > 0))
     if aiming and self.aim.on then
       speed = math.min(speed, 1.9)
-    end
-    if phone then
-      speed = math.min(speed, 2.1)
     end
     local cy = math.cos(self.yaw)
     local sy = math.sin(self.yaw)
@@ -702,7 +699,7 @@ local random = R.random
         A.cool = 0.3
         G.arms:shoot(A.t / (DRAW or nan))
       end
-      if A.on and not A.full and (A.t or nan) >= (DRAW or nan) then
+      if A.on and not T(A.full) and (A.t or nan) >= (DRAW or nan) then
         A.full = true
         G.audio:tone(980, 0.05, { vol = 0.09, type = "triangle" })
       end
@@ -712,7 +709,7 @@ local random = R.random
     m.draw = if A.on then clamp(nil, (A.t - 0.08) / ((DRAW or nan) - 0.08), 0, 1) else 0
     m.aimUp = clamp(nil, self.pitch, -0.9, 0.9)
     G.hud.cross.classList:toggle("draw", A.on)
-    G.hud.cross.classList:toggle("full", A.on and not not A.full)
+    G.hud.cross.classList:toggle("full", A.on and not not T(A.full))
     if A.on then
       G.hud.cross.style:setProperty("--pull", R.toFixed(clamp(nil, A.t / (DRAW or nan), 0, 1), 2))
     end

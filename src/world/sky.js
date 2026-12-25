@@ -139,7 +139,7 @@ export class Sky {
     // filtered into an environment map for reflections and soft ambient
     this.useEnv = quality !== 'low';
     if (this.useEnv) {
-      this.pmrem = new THREE.PMREMGenerator(renderer);
+      this.renderer = renderer; this.pmrem = new THREE.PMREMGenerator(renderer);
       this.envScene = new THREE.Scene();
       const envMat = new THREE.ShaderMaterial({
         vertexShader: SKY_VS, fragmentShader: SKY_FS, uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
@@ -267,6 +267,15 @@ export class Sky {
     this.envScene.fog = fogOld;
     this.scene.environment = this.envRT.texture;
     if (old) old.dispose();
+  }
+
+  // The phone's screen was off and the browser took the graphics chip away: pictures come back by
+  // themselves, but not what was painted on the chip. The light from the sky is such a thing: it came
+  // back black, and the whole map was dark (user). So it is made again.
+  renew() {
+    if (!this.useEnv) return;
+    this.pmrem = new THREE.PMREMGenerator(this.renderer); this.envRT = null; this.envKey = ''; this.envTimer = 0;
+    this.updateEnv(true);
   }
 
   setAlwaysDay(on) { if (this.alwaysDay !== !!on) { this.alwaysDay = !!on; this.envTimer = 0; } }

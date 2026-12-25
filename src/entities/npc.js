@@ -1271,7 +1271,7 @@ export class NPCs {
     // somebody riding past, or waiting on their motorbike: they are knocked off it
     const rv = !ring && G.vehicles && G.vehicles.riderAt(player.pos.x, player.pos.y, player.pos.z, fx, fz, reach + 0.6);
     if (rv && !(best && best.pos.distanceTo(player.pos) < rv.pos.distanceTo(player.pos))) return this.hitRider(rv, fx, fz, kind === 'kick' || kind === 'stick' ? 5.5 : 4);
-    if (!best) return false;
+    if (!best) return !ring && !!G.vehicles && G.vehicles.wrecks.struck(player, kind, reach); // (against a car, or a motorbike: they can be wrecked)
     if (ring) return G.bout.hit(kind, fx, fz);
     this.land(player, best, kind, fx, fz);
     return true;

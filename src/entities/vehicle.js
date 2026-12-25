@@ -9,88 +9,17 @@ import { clamp, damp, dampAngle, lerp, rng, angleDiff } from '../core/util.js';
 import { roadAt, roadLength, roadNearest, roadZAt, BOUNDS } from '../world/campus.js';
 import { Humanoid } from './humanoid.js';
 import { villagerLook } from './looks.js';
-import { FONT } from '../world/textures.js';
+import { buildModel, bx, letter, vmatF } from './models.js';
+import { Wrecks } from './wreck.js';
 import { calm, follow, loosen, tumble, right, pose, place, tilt, settle } from './chassis.js';
 
-let vmatC = null, wheelC = null;
-export const vmatF = () => vmatC || (vmatC = litMat({ vertexColors: true }, { roughness: 0.38, metalness: 0.25 }));
 // feet height that puts a rider of height H on the seat
 const rideY = (spec, H) => spec.seatY + 0.06 - 0.52 * H;
-const wheelF = () => wheelC || (wheelC = litMat({ color: 0x1b1b1d }, { roughness: 0.85 }));
-
-export function colored(geo, color) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.deleteAttribute('uv');
-  const c = new THREE.Color(color);
-  const n = g.attributes.position.count;
-  const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { const k = 0.9 + 0.1 * (g.attributes.normal.getY(i) * 0.5 + 0.5); col[i * 3] = c.r * k; col[i * 3 + 1] = c.g * k; col[i * 3 + 2] = c.b * k; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
-export function bx(list, color, sx, sy, sz, x, y, z, rx = 0) {
-  const g = new THREE.BoxGeometry(sx, sy, sz);
-  if (rx) g.rotateX(rx);
-  g.translate(x, y, z);
-  list.push(colored(g, color));
-}
-export function cyl(list, color, r, h, x, y, z, axis = 'x', seg = 10) {
-  const g = new THREE.CylinderGeometry(r, r, h, seg);
-  if (axis === 'x') g.rotateZ(Math.PI / 2);
-  if (axis === 'z') g.rotateX(Math.PI / 2);
-  g.translate(x, y, z);
-  list.push(colored(g, color));
-}
-
-// A side view [z, y] drawn out to a width, for a car that is not a box.
-function prof(list, color, pts, w, x = 0, bevel = 0) {
-  const s = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: w - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.6, bevelOffset: -bevel * 0.6, bevelSegments: 2 });
-  g.translate(0, 0, -(w - bevel * 2) / 2); g.rotateY(-Math.PI / 2); g.translate(x, 0, 0); // (the drawing's x runs along +z)
-  list.push(colored(g, color));
-}
-
-// A thin round bar from one place to another (forks, pipes, springs).
-function bar(list, color, r, a, b, r1 = r, seg = 8) {
-  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new THREE.CylinderGeometry(r1, r, l, seg);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(l)));
-  g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-  list.push(colored(g, color));
-}
-// A rounded body: rings [along, across, half the width, half the height] one behind the other, joined up and
-// closed at both ends. axis 'z': along the vehicle (across: its height), 'y': upwards (across: how far ahead).
-// e: 2 an ellipse, more: squarer
-function loft(list, color, rings, axis = 'z', e = 2.5, n = 18) {
-  const P = [], I = [], at = (r, a) => { const c = Math.cos(a), s = Math.sin(a), u = r[2] * Math.sign(c) * Math.abs(c) ** (2 / e), w = r[1] + r[3] * Math.sign(s) * Math.abs(s) ** (2 / e); return axis === 'z' ? [u, w, r[0]] : [u, r[0], w]; };
-  for (const r of rings) for (let i = 0; i < n; i++) P.push(...at(r, i / n * Math.PI * 2));
-  const flip = (rings[1][0] > rings[0][0]) === (axis === 'z'), tri = (a, b, c) => (flip ? I.push(a, b, c) : I.push(a, c, b));
-  for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; tri(a, b, a + n); tri(b, b + n, a + n); }
-  for (const [j, d] of [[0, 1], [rings.length - 1, 0]]) { const r = rings[j], m = P.length / 3; P.push(...(axis === 'z' ? [0, r[1], r[0]] : [0, r[0], r[1]])); for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; if (d) tri(m, b, a); else tri(m, a, b); } }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals();
-  list.push(colored(g, color));
-}
-// A small fat wheel with a cast rim, its axle along x.
-function cast(r, w, color) {
-  const P = [];
-  cyl(P, '#17181a', r, w * 0.8, 0, 0, 0, 'x', 26); cyl(P, '#1f2023', r - 0.014, w, 0, 0, 0, 'x', 26);
-  cyl(P, color, r * 0.66, w + 0.006, 0, 0, 0, 'x', 24); cyl(P, '#26282d', r * 0.55, w + 0.01, 0, 0, 0, 'x', 24); cyl(P, color, r * 0.2, w + 0.026, 0, 0, 0, 'x', 14);
-  for (let i = 0; i < 5; i++) { const g = new THREE.BoxGeometry(w + 0.018, r * 0.44, 0.026); g.translate(0, r * 0.38, 0); g.rotateX(i / 5 * Math.PI * 2); P.push(colored(g, color)); }
-  return mergeGeometries(P);
-}
-// A big thin wheel with a bright rim and wire spokes, its axle along x.
-function wire(r, color) {
-  const P = [], ring = (rad, tube, c, seg) => { const g = new THREE.TorusGeometry(rad, tube, seg, 30); g.rotateY(Math.PI / 2); P.push(colored(g, c)); };
-  ring(r - 0.021, 0.021, '#141416', 7); ring(r - 0.047, 0.011, color, 5);
-  cyl(P, color, 0.034, 0.1, 0, 0, 0, 'x', 10);
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, s = i % 2 ? 1 : -1; bar(P, '#d9dde3', 0.0028, [s * 0.03, Math.cos(a) * 0.03, Math.sin(a) * 0.03], [0, Math.cos(a + s * 0.25) * (r - 0.05), Math.sin(a + s * 0.25) * (r - 0.05)], 0.0028, 4); }
-  return mergeGeometries(P);
-}
 
 const SPECS = {
-  bike: { name: 'มอเตอร์ไซค์', max: 17, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
+  bike: { name: 'เวฟ 110i', max: 17, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', lean: true },
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
-  pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
+  pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },
   van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', voice: 'diesel', lean: false, car: true },
   // tuned ones (user) are a class of their own: they pull hard nearly up to their highest speed, and get there (`tuned`, Vehicles.control)
   redbike: { name: 'มอไซค์แต่งน้ากบ', tuned: true, max: 32, accel: 9.6, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
@@ -103,6 +32,16 @@ const SPECS = {
   filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: 17, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
   // กีกี้'s (user): a rounder one, yellow, on which they ride about the school (game/joyride.js)
   giorno: { name: 'จีออโน่ของกีกี้ 5/3', max: 17.5, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
+  // ไข่โอ้ต's (user): an old green two-stroke, 100 km/h and not one more, hidden behind the house over the road
+  crystal: { name: 'คริสตัลเขียวของไข่โอ้ต 6/1', tuned: true, max: 27.8, accel: 8, brake: 13, rev: 2.5, wheelbase: 1.25, steer: 0.62, r: 0.36, len: 0.65, seatY: 0.7, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
+  // what the staff drive to school (user). Glass that cannot be seen through: nobody is drawn inside
+  yaris: { name: 'โตโยต้า ยาริส', max: 26, accel: 6.4, brake: 14, rev: 4.5, wheelbase: 2.54, steer: 0.58, r: 0.86, len: 1.14, seatY: 0.42, eye: 0.72, camDist: 5.8, wheelR: 0.3, engine: 'car', lean: false, car: true, tinted: true },
+  camry: { name: 'โตโยต้า แคมรี่', max: 27.6, accel: 7.2, brake: 15, rev: 4.5, wheelbase: 2.8, steer: 0.55, r: 0.9, len: 1.52, seatY: 0.42, eye: 0.72, camDist: 6.4, wheelR: 0.33, engine: 'car', lean: false, car: true, tinted: true },
+  vios: { name: 'โตโยต้า วีออส', max: 26, accel: 6.2, brake: 14, rev: 4.5, wheelbase: 2.56, steer: 0.57, r: 0.86, len: 1.34, seatY: 0.42, eye: 0.72, camDist: 6, wheelR: 0.3, engine: 'car', lean: false, car: true, tinted: true },
+  corolla: { name: 'โตโยต้ารุ่นเก่า', max: 21, accel: 4.6, brake: 10, rev: 4, wheelbase: 2.4, steer: 0.55, r: 0.8, len: 1.3, seatY: 0.4, eye: 0.7, camDist: 5.8, wheelR: 0.285, engine: 'car', lean: false, car: true, tinted: true },
+  tiger: { name: 'กระบะไทเกอร์', max: 23, accel: 5.2, brake: 11.5, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.88, len: 1.56, seatY: 0.72, eye: 0.62, camDist: 6.5, wheelR: 0.35, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },
+  palm: { name: 'กระบะสวนปาล์ม', max: 19, accel: 3.9, brake: 9.5, rev: 3.5, wheelbase: 3.04, steer: 0.55, r: 0.89, len: 1.6, seatY: 0.72, eye: 0.62, camDist: 6.8, wheelR: 0.36, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },
+  kapo: { name: 'รถกระป๋อ', max: 13.5, accel: 3.6, brake: 9, rev: 3, wheelbase: 2.02, steer: 0.66, r: 0.7, len: 1.02, seatY: 0.62, eye: 0.72, camDist: 5.8, wheelR: 0.26, engine: 'car', lean: false, car: true, tinted: true },
   // what the police and the army come in (game/force.js)
   police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
   jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', voice: 'diesel', lean: false, car: true },
@@ -113,7 +52,15 @@ const SPECS = {
 // Thai cars have the wheel on the right. view: the driver's eye in first person (above the ground, ahead), in front of the windscreen.
 for (const [k, o] of Object.entries({
   bike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, redbike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, bicycle: { seat: [0, -0.15], stand: [0.55, -0.05], mountT: 0.75 },
-  pickup: { seat: [-0.4, 0.45], view: [1.72, 1.6], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
+  crystal: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 },
+  pickup: { seat: [-0.4, 0.4], view: [1.6, 1.2], stand: [1.42, 0.45], mountT: 1.15, door: { x: 0.935, y: 0.46, z: 1.27, h: 1.22, w: 1.1 } },
+  tiger: { seat: [-0.38, 0.35], view: [1.52, 1.1], stand: [1.38, 0.4], mountT: 1.15, door: { x: 0.885, y: 0.46, z: 1.18, h: 1.16, w: 1.02 } },
+  palm: { seat: [-0.38, 0.45], view: [1.53, 1.12], stand: [1.38, 0.5], mountT: 1.15, door: { x: 0.895, y: 0.46, z: 1.2, h: 1.16, w: 0.94 } },
+  yaris: { seat: [-0.38, 0.05], view: [1.3, 0.86], stand: [1.36, 0.2], mountT: 1.1, door: { x: 0.87, y: 0.24, z: 0.93, h: 1.14, w: 1.02 } },
+  camry: { seat: [-0.4, 0.05], view: [1.28, 0.86], stand: [1.4, 0.2], mountT: 1.1, door: { x: 0.92, y: 0.24, z: 0.95, h: 1.1, w: 1.1 } },
+  vios: { seat: [-0.38, 0.05], view: [1.28, 0.86], stand: [1.36, 0.2], mountT: 1.1, door: { x: 0.865, y: 0.24, z: 0.93, h: 1.1, w: 1.02 } },
+  corolla: { seat: [-0.36, 0.0], view: [1.2, 0.78], stand: [1.3, 0.1], mountT: 1.1, door: { x: 0.81, y: 0.24, z: 0.75, h: 1.04, w: 1.02 } },
+  kapo: { seat: [-0.32, 0.82], view: [1.5, 1.42], stand: [1.2, 0.85], mountT: 1.0, door: { x: 0.705, y: 0.4, z: 1.24, h: 1.26, w: 0.7 } },
   police: { seat: [-0.4, 0.45], view: [1.72, 1.6], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
   jeep: { seat: [-0.42, 0.2], view: [1.85, 0.8], stand: [1.45, 0.1], mountT: 1.15, door: { x: 0.93, y: 0.62, z: 0.95, h: 1.1, w: 0.98 } },
   army: { seat: [-0.45, 2.1], view: [2.6, 2.95], stand: [1.6, 2.0], mountT: 1.3, door: { x: 1.07, y: 0.95, z: 2.65, h: 1.35, w: 1.0 } },
@@ -122,11 +69,19 @@ for (const [k, o] of Object.entries({
   van: { seat: [-0.4, 1.35], view: [1.98, 2.25], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
 // kg, with somebody on it (collisions: Vehicles.hit)
-for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, giorno: 160, police: 1900, jeep: 1900, army: 5200 })) SPECS[k].mass = mass;
+for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, giorno: 160, police: 1900, jeep: 1900, army: 5200, crystal: 170, yaris: 1080, camry: 1520, vios: 1100, corolla: 920, tiger: 1550, palm: 2300, kapo: 720 })) SPECS[k].mass = mass;
+// How it answers to the wheel (user: that depends on the vehicle): the sideways pull its tyres hold (m/s²; the more, the tighter
+// it still turns when it goes fast: Vehicles.lock), and how quickly the wheels follow
+for (const [k, [grip, quick]] of Object.entries({
+  bicycle: [9, 10], bike: [15, 10], crystal: [14, 10], filano: [14, 10], giorno: [14.5, 11], redbike: [19, 13], chengA: [19.5, 13], chengB: [19.5, 13],
+  tuner: [24, 14], yaris: [14.5, 10], camry: [15.5, 10], vios: [14, 10], corolla: [11.5, 8], kapo: [8.5, 9], pickup: [13, 9], tiger: [12, 8.5], palm: [9.5, 7], van: [10, 8], police: [16, 11], jeep: [11.5, 9], army: [7.5, 6]
+})) Object.assign(SPECS[k], { grip, quick });
 // how it stands on the ground (chassis.js): half the track, half the wheelbase, half its width, half its length, its height, its centre of mass, the roof's ends
 for (const [k, [track, axle, half, nose, top, com, roof]] of Object.entries({
   bike: [0, 0.63, 0.33, 0.93, 1.05, 0.5], redbike: [0, 0.63, 0.32, 0.93, 1.1, 0.5], chengA: [0, 0.63, 0.31, 0.95, 1.1, 0.5], chengB: [0, 0.63, 0.31, 0.95, 1.1, 0.5], filano: [0, 0.63, 0.32, 0.92, 1.1, 0.48], giorno: [0, 0.63, 0.33, 0.92, 1.1, 0.48], bicycle: [0, 0.54, 0.28, 0.87, 1.0, 0.5],
-  pickup: [0.82, 1.55, 0.95, 2.5, 1.74, 0.66, [-0.3, 1.4]], police: [0.82, 1.55, 0.95, 2.5, 1.77, 0.66, [-2.2, 1.4]], van: [0.84, 1.6, 0.98, 2.58, 2.15, 0.8, [-2.4, 1.7]],
+  crystal: [0, 0.63, 0.32, 0.95, 1.08, 0.5], pickup: [0.83, 1.55, 0.95, 2.5, 1.79, 0.66, [-0.64, 0.72]], tiger: [0.78, 1.5, 0.9, 2.46, 1.71, 0.64, [-0.28, 0.68]], palm: [0.79, 1.52, 0.91, 2.5, 1.75, 0.72, [-2.3, 0.72]],
+  yaris: [0.78, 1.27, 0.88, 2.0, 1.5, 0.52, [-1.18, 0.32]], camry: [0.83, 1.4, 0.93, 2.42, 1.46, 0.52, [-0.86, 0.3]], vios: [0.775, 1.28, 0.87, 2.2, 1.47, 0.52, [-0.82, 0.3]], corolla: [0.715, 1.2, 0.82, 2.12, 1.37, 0.5, [-0.86, 0.36]], kapo: [0.625, 1.01, 0.73, 1.75, 1.95, 0.66, [-1.65, 1.0]],
+  police: [0.82, 1.55, 0.95, 2.5, 1.77, 0.66, [-2.2, 1.4]], van: [0.84, 1.6, 0.98, 2.58, 2.15, 0.8, [-2.4, 1.7]],
   tuner: [0.79, 1.28, 0.95, 2.18, 1.35, 0.48, [-0.9, 0.5]], jeep: [0.84, 1.36, 0.95, 2.15, 2.0, 0.78, [-1.9, 0.5]], army: [0.92, 2.1, 1.1, 3.4, 2.9, 1.1, [-3.2, 2.7]]
 })) Object.assign(SPECS[k], { track, axle, half, nose, top, com, roof });
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -143,244 +98,17 @@ function mountAt(spec, H, u, side) {
   return { x: lerp(side * tx, sx, k), y: lerp(0, ry, ss(0.4, 0.88, u)) + 0.09 * Math.sin(Math.PI * ss(0.25, 0.85, u)), z: lerp(tz, sz, k), h: -side * 0.45 * (1 - ss(0, 0.42, u)), door: 0 };
 }
 
-function buildModel(kind, color) {
-  const P = [];
-  const g = new THREE.Group();
-  const wheels = [];
-  const W = [];
-  const addWheel = (x, y, z, r, w) => {
-    const wg = new THREE.CylinderGeometry(r, r, w, 14);
-    wg.rotateZ(Math.PI / 2);
-    const m = new THREE.Mesh(wg, wheelF());
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    g.add(m); wheels.push(m);
-    // copy for the merged "parked" model
-    const wc = wg.clone(); wc.translate(x, y, z); W.push(colored(wc, '#1b1b1d'));
-  };
-  if (kind === 'bike') {
-    bx(P, color, 0.34, 0.28, 0.9, 0, 0.52, -0.05);           // body
-    bx(P, '#1a1a1a', 0.3, 0.12, 0.62, 0, 0.72, -0.12);       // seat
-    bx(P, color, 0.3, 0.5, 0.18, 0, 0.75, 0.5, -0.35);       // front shield
-    bx(P, '#dddddd', 0.12, 0.14, 0.06, 0, 0.98, 0.62);       // headlight
-    bx(P, '#333', 0.7, 0.04, 0.04, 0, 1.02, 0.5);            // handlebar
-    bx(P, '#666', 0.05, 0.6, 0.05, 0, 0.62, 0.6, 0.35);      // fork
-    bx(P, '#aa1111', 0.14, 0.06, 0.04, 0, 0.66, -0.55);      // tail light
-    bx(P, '#555', 0.1, 0.1, 0.5, 0.15, 0.3, -0.35);          // exhaust
-    bx(P, '#222', 0.22, 0.06, 0.3, 0, 0.32, 0.12);           // footboard
-    addWheel(0, 0.3, 0.68, 0.3, 0.1); addWheel(0, 0.3, -0.58, 0.3, 0.12);
-  } else if (kind === 'redbike') {
-    // น้ากบ's customised red bike: low, stripes, gold wheels hubs, loud pipe
-    bx(P, color, 0.3, 0.26, 0.95, 0, 0.5, -0.05);
-    bx(P, '#ffffff', 0.31, 0.05, 0.7, 0, 0.55, -0.05);
-    bx(P, '#111111', 0.26, 0.09, 0.7, 0, 0.67, -0.16);
-    bx(P, color, 0.24, 0.16, 0.3, 0, 0.7, -0.62, 0.45);      // raised tail
-    bx(P, color, 0.28, 0.52, 0.16, 0, 0.74, 0.5, -0.35);
-    bx(P, '#ffd21f', 0.29, 0.05, 0.17, 0, 0.8, 0.49, -0.35);
-    bx(P, '#bfe6ff', 0.14, 0.12, 0.06, 0, 0.96, 0.62);
-    bx(P, '#111111', 0.6, 0.035, 0.035, 0, 1.0, 0.48);
-    for (const m of [-1, 1]) { bx(P, '#e0b84a', 0.02, 0.14, 0.02, m * 0.24, 1.08, 0.46); bx(P, '#c8202a', 0.1, 0.06, 0.02, m * 0.27, 1.16, 0.46); }
-    bx(P, '#e0b84a', 0.05, 0.6, 0.05, 0, 0.6, 0.6, 0.35);
-    bx(P, '#d8dce0', 0.12, 0.13, 0.62, 0.17, 0.36, -0.42, 0.18);
-    bx(P, '#111111', 0.09, 0.09, 0.04, 0.17, 0.42, -0.74, 0.18);
-    bx(P, '#ff3030', 0.16, 0.05, 0.03, 0, 0.78, -0.74);
-    for (const z of [0.68, -0.58]) cyl(P, '#e0b84a', 0.15, 0.13, 0, 0.3, z);
-    addWheel(0, 0.3, 0.68, 0.3, 0.09); addWheel(0, 0.3, -0.58, 0.3, 0.12);
-  } else if (kind === 'van') {
-    // passenger van
-    bx(P, color, 1.86, 1.0, 5.0, 0, 0.86, -0.05);            // body
-    bx(P, color, 1.78, 0.76, 4.5, 0, 1.68, -0.28);           // upper body
-    bx(P, color, 1.7, 0.1, 4.2, 0, 2.1, -0.35);              // roof
-    bx(P, '#1b2633', 1.8, 0.5, 3.9, 0, 1.68, -0.45);         // side glass
-    bx(P, '#1b2633', 1.66, 0.74, 0.05, 0, 1.66, 2.03, -0.35); // windscreen
-    bx(P, '#1b2633', 1.5, 0.5, 0.04, 0, 1.7, -2.54);
-    for (const z of [0.95, -0.35, -1.5]) bx(P, color, 1.82, 0.52, 0.09, 0, 1.68, z);
-    bx(P, '#c8202a', 1.88, 0.09, 4.9, 0, 1.02, -0.05);       // red stripe
-    bx(P, '#2a2c30', 1.88, 0.24, 0.14, 0, 0.5, 2.46); bx(P, '#2a2c30', 1.88, 0.24, 0.14, 0, 0.5, -2.56);
-    bx(P, '#3a3d42', 0.9, 0.16, 0.05, 0, 0.92, 2.46);
-    for (const m of [-1, 1]) { bx(P, '#ffffd8', 0.36, 0.2, 0.05, m * 0.68, 0.94, 2.46); bx(P, '#b01818', 0.16, 0.42, 0.05, m * 0.82, 1.1, -2.56); bx(P, '#2a2c30', 0.16, 0.22, 0.1, m * 1.02, 1.5, 1.85); }
-    bx(P, '#f4f4f0', 0.5, 0.13, 0.03, 0, 0.62, 2.54);
-    for (const m of [-1, 1]) for (const z of [1.6, -1.6]) addWheel(m * 0.84, 0.36, z, 0.36, 0.26);
-  } else if (kind === 'tuner') { // a red hatchback, lowered: black bonnet, lip, skirts, a big wing, gold wheels
-    const k = '#15161a', glass = '#10151c', gold = '#d9a93a', lamp = '#fff3cf';
-    prof(P, color, [[-2.0, 0.22], [2.0, 0.22], [2.1, 0.36], [2.09, 0.56], [1.98, 0.68], [0.9, 0.86], [-1.5, 0.92], [-2.0, 0.9], [-2.1, 0.64], [-2.08, 0.34]], 1.7, 0, 0.06);
-    prof(P, glass, [[0.98, 0.84], [0.2, 1.27], [-0.8, 1.3], [-1.72, 0.9]], 1.44, 0, 0.05);           // windows all round
-    prof(P, color, [[0.3, 1.24], [0.16, 1.315], [-0.82, 1.345], [-1.0, 1.24], [-0.8, 1.285], [0.18, 1.255]], 1.42, 0, 0.02); // roof
-    for (const s of [-1, 1]) {
-      prof(P, color, [[1.02, 0.84], [0.24, 1.28], [0.13, 1.28], [0.9, 0.84]], 0.04, s * 0.71); prof(P, color, [[-0.28, 0.86], [-0.3, 1.3], [-0.38, 1.3], [-0.38, 0.86]], 0.04, s * 0.71); prof(P, color, [[-0.74, 1.32], [-0.98, 1.24], [-1.76, 0.88], [-1.2, 0.88]], 0.04, s * 0.71);
-      bx(P, k, 0.08, 0.1, 2.0, s * 0.85, 0.2, 0); bx(P, k, 0.015, 0.018, 3.7, s * 0.852, 0.62, 0);                       // skirt, crease
-      bx(P, k, 0.02, 0.03, 0.16, s * 0.856, 0.74, -0.24); bx(P, color, 0.2, 0.11, 0.13, s * 0.88, 0.95, 0.62); bx(P, k, 0.17, 0.08, 0.02, s * 0.88, 0.95, 0.55); // handle, mirror
-      bx(P, lamp, 0.4, 0.1, 0.1, s * 0.58, 0.6, 2.03, 0.25); bx(P, k, 0.44, 0.025, 0.1, s * 0.58, 0.665, 2.0, 0.25); cyl(P, '#ffd86b', 0.055, 0.04, s * 0.6, 0.36, 2.1, 'z', 12); // lamps
-      for (const x of [0.46, 0.68]) { cyl(P, '#e11d1d', 0.075, 0.05, s * x, 0.72, -2.08, 'z', 14); cyl(P, '#ff8a7a', 0.03, 0.06, s * x, 0.72, -2.085, 'z', 10); }
-      cyl(P, '#d8dce2', 0.06, 0.26, s * 0.42, 0.26, -2.06, 'z', 14); cyl(P, '#0c0c0e', 0.047, 0.27, s * 0.42, 0.26, -2.07, 'z', 14);                              // two loud pipes
-      prof(P, k, [[-1.62, 0.9], [-1.72, 1.2], [-1.84, 1.2], [-1.8, 0.9]], 0.035, s * 0.56); bx(P, color, 0.03, 0.2, 0.34, s * 0.85, 1.22, -1.8);                      // the wing's legs and ends
-      for (const z of [1.28, -1.28]) { cyl(P, k, 0.37, 0.06, s * 0.836, 0.33, z, 'x', 22); cyl(P, gold, 0.215, 0.012, s * 0.906, 0.32, z, 'x', 20); cyl(P, k, 0.15, 0.014, s * 0.907, 0.32, z, 'x', 20); for (let i = 0; i < 5; i++) bx(P, gold, 0.016, 0.044, 0.4, s * 0.908, 0, 0, i * Math.PI / 5), P.at(-1).translate(0, 0.32, z); cyl(P, '#e8e8ea', 0.04, 0.02, s * 0.91, 0.32, z, 'x', 10); }
-    }
-    bx(P, k, 1.7, 0.03, 0.3, 0, 1.22, -1.8, 0.08);                                                      // the wing
-    prof(P, k, [[1.93, 0.7], [0.96, 0.862], [0.96, 0.872], [1.93, 0.712]], 1.34); bx(P, '#2a2c32', 0.42, 0.05, 0.4, 0, 0.83, 1.35, 0.165); // bonnet, scoop
-    bx(P, k, 1.0, 0.17, 0.05, 0, 0.43, 2.09); bx(P, k, 1.74, 0.035, 0.24, 0, 0.17, 2.06); bx(P, k, 1.5, 0.16, 0.06, 0, 0.3, -2.08);   // intake, lip, diffuser
-    bx(P, '#f4f4f0', 0.46, 0.12, 0.02, 0, 0.56, 2.115); bx(P, '#f4f4f0', 0.46, 0.12, 0.02, 0, 0.56, -2.11);
-    for (const m of [-1, 1]) for (const z of [1.28, -1.28]) addWheel(m * 0.79, 0.32, z, 0.32, 0.22);
-  } else if (kind === 'chengA' || kind === 'chengB') { // ทรงเชง: an underbone stripped slim
-    const red = kind === 'chengA', k = '#15161a', sil = '#cfd4db', acc = red ? '#f2f3f5' : '#d9a93a', rimC = red ? '#e3e7ec' : '#d9a93a';
-    prof(P, color, [[0.3, 0.4], [0.44, 0.38], [0.5, 0.52], [0.47, 0.86], [0.4, 0.95], [0.35, 0.92], [0.37, 0.66]], 0.27, 0, 0.02);          // leg shield
-    prof(P, acc, [[0.452, 0.5], [0.478, 0.5], [0.455, 0.8], [0.43, 0.8]], 0.276);                                                            // its stripe
-    prof(P, color, [[0.38, 0.48], [0.38, 0.66], [0.12, 0.53], [-0.06, 0.52], [-0.06, 0.4], [0.2, 0.38]], 0.13, 0, 0.015);                    // the low middle
-    prof(P, color, [[0.05, 0.48], [0.06, 0.61], [-0.4, 0.655], [-0.86, 0.775], [-0.9, 0.735], [-0.52, 0.56], [-0.2, 0.47]], 0.2, 0, 0.02);   // side covers and tail
-    for (const m of [-1, 1]) prof(P, acc, [[0.0, 0.555], [0.0, 0.575], [-0.42, 0.62], [-0.8, 0.735], [-0.42, 0.595]], 0.006, m * 0.101);
-    prof(P, k, [[0.08, 0.612], [0.03, 0.648], [-0.36, 0.69], [-0.78, 0.785], [-0.82, 0.765], [-0.38, 0.655]], 0.2, 0, 0.012);               // the seat, cut thin
-    bx(P, '#3a3d43', 0.19, 0.17, 0.27, 0, 0.32, -0.02); cyl(P, sil, 0.075, 0.23, 0, 0.32, -0.05, 'x', 14); bar(P, sil, 0.052, [0, 0.34, 0.08], [0, 0.37, 0.27], 0.047, 12); for (let i = 0; i < 4; i++) bar(P, k, 0.06, [0, 0.348 + i * 0.006, 0.12 + i * 0.04], [0, 0.35 + i * 0.006, 0.13 + i * 0.04], 0.06, 12);
-    for (const m of [-1, 1]) {
-      bar(P, sil, 0.016, [m * 0.062, 0.6, 0.555], [m * 0.062, 0.3, 0.68]); bar(P, k, 0.021, [m * 0.062, 0.84, 0.455], [m * 0.062, 0.52, 0.588]);          // forks
-      bar(P, k, 0.015, [m * 0.07, 0.32, -0.12], [m * 0.075, 0.3, -0.58]);                                                                                     // swing arm
-      bar(P, sil, 0.011, [m * 0.108, 0.6, -0.44], [m * 0.095, 0.32, -0.55]); for (let i = 0; i < 6; i++) { const t = 0.14 + i * 0.1; bar(P, red ? '#ffd21f' : '#c81420', 0.024, [m * (0.108 - 0.013 * t), 0.6 - 0.28 * t, -0.44 - 0.11 * t], [m * (0.108 - 0.013 * (t + 0.05)), 0.6 - 0.28 * (t + 0.05), -0.44 - 0.11 * (t + 0.05)]); } // springs
-      bar(P, k, 0.013, [0, 0.975, 0.38], [m * 0.24, 0.965, 0.31]); bar(P, k, 0.018, [m * 0.19, 0.967, 0.325], [m * 0.3, 0.96, 0.29]); bar(P, rimC, 0.007, [m * 0.2, 0.985, 0.37], [m * 0.29, 0.98, 0.345]); // low handlebar, grips, levers
-      bar(P, k, 0.005, [m * 0.17, 0.97, 0.34], [m * 0.215, 1.07, 0.35]); { const g = new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14); g.rotateX(Math.PI / 2); g.translate(m * 0.222, 1.09, 0.35); P.push(colored(g, k)); } // little round mirrors
-      bar(P, sil, 0.011, [m * 0.09, 0.27, 0.0], [m * 0.21, 0.27, 0.02]);                                                                                      // foot pegs
-      bx(P, '#ff9a2a', 0.05, 0.025, 0.03, m * 0.12, 0.72, -0.83);
-    }
-    prof(P, color, [[0.3, 0.92], [0.44, 0.9], [0.54, 0.96], [0.5, 1.02], [0.36, 1.03]], 0.2, 0, 0.02); bx(P, '#f4f8ff', 0.13, 0.055, 0.04, 0, 0.962, 0.53, -0.4); bx(P, k, 0.11, 0.02, 0.09, 0, 1.035, 0.4); // headlamp and dials
-    prof(P, color, [[0.5, 0.585], [0.62, 0.628], [0.76, 0.62], [0.9, 0.55], [0.76, 0.605], [0.62, 0.612]], 0.07, 0, 0.004);                                   // front mudguard
-    cyl(P, sil, 0.1, 0.006, 0.05, 0.3, 0.68, 'x', 18); cyl(P, sil, 0.085, 0.006, 0.06, 0.3, -0.58, 'x', 18);                                                  // discs
-    bar(P, sil, 0.018, [-0.05, 0.31, 0.27], [-0.11, 0.21, 0.12]); bar(P, sil, 0.018, [-0.11, 0.21, 0.12], [-0.13, 0.25, -0.22]); bar(P, sil, 0.024, [-0.13, 0.25, -0.22], [-0.15, 0.42, -0.78], 0.046, 14); bar(P, k, 0.034, [-0.15, 0.42, -0.779], [-0.1503, 0.4215, -0.785], 0.034, 12); // the pipe, long and thin, open at the end
-    bx(P, '#e01818', 0.11, 0.035, 0.03, 0, 0.745, -0.9); bx(P, '#f4f4f0', 0.15, 0.1, 0.008, 0, 0.62, -0.87, 0.45);
-    for (const z of [0.68, -0.58]) { const wg = wire(0.3, rimC), m = new THREE.Mesh(wg, vmatF()); m.position.set(0, 0.3, z); m.castShadow = true; g.add(m); wheels.push(m); W.push(wg.clone().translate(0, 0.3, z)); }
-    for (const q of [...P, ...W]) q.translate(0, 0.035, 0); for (const w of wheels) w.position.y += 0.035; // (tyres this thin must not sink into the road)
-  } else if (kind === 'filano' || kind === 'giorno') {
-    const gi = kind === 'giorno', k = '#1b1c20', gr = gi ? '#4a4338' : '#34373d', sil = '#dfe3e8', tan = gi ? '#3b2c22' : '#7d5138';
-    const ball = (c, sx, sy, sz, x, y, z, seg = 16) => { const q = new THREE.SphereGeometry(1, seg, 12); q.scale(sx, sy, sz); q.translate(x, y, z); P.push(colored(q, c)); };
-    const line = (c, r, pts) => { for (let i = 1; i < pts.length; i++) bar(P, c, r, pts[i - 1], pts[i], r, 7); };
-    loft(P, color, [[0.05, 0.475, 0.1, 0.17], [0.0, 0.5, 0.145, 0.2], [-0.14, 0.525, 0.18, 0.205], [-0.32, 0.555, 0.2, 0.19], [-0.5, 0.59, 0.2, 0.168], [-0.66, 0.63, 0.178, 0.135], [-0.79, 0.665, 0.14, 0.1], [-0.885, 0.69, 0.09, 0.066], [-0.92, 0.698, 0.05, 0.04]], 'z', 2.5, 22); // the round back
-    loft(P, color, [[0.235, 0.345, 0.15, 0.05], [0.33, 0.405, 0.195, 0.062], [0.46, 0.452, 0.215, 0.07], [0.6, 0.462, 0.212, 0.07], [0.73, 0.447, 0.192, 0.064], [0.85, 0.42, 0.15, 0.056], [0.94, 0.392, 0.1, 0.05]], 'y', 2.3, 22); // leg shield
-    loft(P, gr, [[0.25, 0.3, 0.13, 0.045], [0.36, 0.352, 0.172, 0.052], [0.5, 0.396, 0.188, 0.056], [0.66, 0.402, 0.182, 0.056], [0.8, 0.384, 0.145, 0.05], [0.88, 0.366, 0.1, 0.044]], 'y', 2.4, 18);                    // its inside
-    loft(P, color, [[0.27, 1.0, 0.055, 0.032], [0.33, 1.003, 0.092, 0.05], [0.42, 1.0, 0.118, 0.066], [0.5, 0.992, 0.112, 0.066], [0.555, 0.985, 0.085, 0.054]], 'z', 2.2, 20);                                             // round the handlebar
-    if (gi) { ball(sil, 0.082, 0.082, 0.03, 0, 0.99, 0.55); ball('#fffdf0', 0.068, 0.068, 0.034, 0, 0.99, 0.556); } else { ball(sil, 0.09, 0.06, 0.02, 0, 0.985, 0.553); ball('#fffdf0', 0.076, 0.047, 0.024, 0, 0.985, 0.556); }
-    bx(P, k, 0.12, 0.012, 0.07, 0, 1.052, 0.36, 0.25);                                                                  // headlamp, dials
-    { const rim = (r, h, w, k) => Array.from({ length: 11 }, (_, i) => { const a = (i / 10 - 0.5) * Math.PI * k; return new THREE.Vector2(r + Math.cos(a) * h, Math.sin(a) * w); }), out = rim(0.255, 0.062, 0.088, 1), q = new THREE.LatheGeometry([...out, ...rim(0.25, 0.052, 0.08, 1).reverse(), out[0]], 26, 0.62, 2.42); // the front mudguard, rounded, close over the wheel
-      q.rotateZ(Math.PI / 2); q.translate(0, 0.24, 0.66); P.push(colored(q, color)); }
-    bx(P, color, 0.34, 0.075, 0.4, 0, 0.215, 0.13); bx(P, k, 0.31, 0.014, 0.37, 0, 0.258, 0.13); for (const x of [-0.1, -0.05, 0, 0.05, 0.1]) bx(P, gr, 0.012, 0.006, 0.34, x, 0.267, 0.13);                              // the flat floor
-    loft(P, k, [[0.03, 0.715, 0.075, 0.02], [-0.04, 0.728, 0.118, 0.034], [-0.24, 0.735, 0.15, 0.044], [-0.44, 0.748, 0.154, 0.046], [-0.6, 0.768, 0.14, 0.044], [-0.73, 0.782, 0.108, 0.036], [-0.78, 0.785, 0.07, 0.022]], 'z', 2.6, 18); // the seat, two colours
-    loft(P, tan, [[0.01, 0.738, 0.066, 0.016], [-0.05, 0.755, 0.106, 0.03], [-0.24, 0.762, 0.136, 0.038], [-0.42, 0.774, 0.14, 0.04], [-0.58, 0.796, 0.127, 0.038], [-0.7, 0.81, 0.1, 0.03], [-0.755, 0.81, 0.062, 0.018]], 'z', 2.5, 18);
-    bx(P, sil, 0.27, 0.004, 0.006, 0, 0.8, -0.32);
-    for (const m of [-1, 1]) {
-      line(sil, 0.011, [[m * 0.125, 0.78, -0.62], [m * 0.132, 0.83, -0.78], [m * 0.105, 0.845, -0.89], [0, 0.848, -0.915]]);                           // grab rail
-      if (gi) { ball(color, 0.05, 0.115, 0.27, m * 0.165, 0.56, -0.46, 18); ball('#f7f1df', 0.012, 0.034, 0.17, m * 0.207, 0.55, -0.45); } // (round cheeks, a cream flash on each)
-      else line(sil, 0.0065, [[m * 0.174, 0.6, -0.1], [m * 0.199, 0.63, -0.32], [m * 0.198, 0.662, -0.5], [m * 0.172, 0.7, -0.68], [m * 0.13, 0.722, -0.8]]); // trim along the side
-      line(sil, 0.007, [[m * 0.2, 0.35, 0.405], [m * 0.222, 0.5, 0.455], [m * 0.218, 0.63, 0.46], [m * 0.194, 0.76, 0.44], [m * 0.13, 0.89, 0.41]]);     // and round the shield
-      if (gi) { ball(sil, 0.036, 0.036, 0.014, m * 0.128, 0.72, 0.488); ball('#ff9a2a', 0.029, 0.029, 0.018, m * 0.128, 0.72, 0.492); } else ball('#ff9a2a', 0.012, 0.055, 0.016, m * 0.135, 0.735, 0.492);
-      if (!gi) P.at(-1).translate(-m * 0.135, -0.735, 0).rotateZ(-m * 0.5).translate(m * 0.135, 0.735, 0);
-      ball('#ff9a2a', 0.034, 0.018, 0.02, m * 0.09, 0.672, -0.885);
-      bar(P, k, 0.013, [m * 0.08, 1.0, 0.35], [m * 0.25, 1.025, 0.305]); bar(P, k, 0.019, [m * 0.2, 1.017, 0.318], [m * 0.32, 1.032, 0.285]); bar(P, sil, 0.0065, [m * 0.18, 1.01, 0.375], [m * 0.3, 1.02, 0.335]);  // handlebar, grips, levers
-      line(sil, 0.006, [[m * 0.17, 1.02, 0.335], [m * 0.215, 1.12, 0.345], [m * 0.245, 1.17, 0.345]]); ball(sil, 0.05, 0.04, 0.014, m * 0.265, 1.2, 0.348); ball('#aebfce', 0.043, 0.033, 0.006, m * 0.265, 1.2, 0.337); // mirrors
-      bar(P, gr, 0.02, [m * 0.072, 0.5, 0.52], [m * 0.072, 0.24, 0.66]);                                                                                 // forks
-      bar(P, sil, 0.026, [m * 0.125, 0.5, -0.56], [m * 0.125, 0.27, -0.6], 0.02);
-    }
-    if (gi) { for (const y of [0.52, 0.55, 0.58]) bx(P, k, 0.13, 0.012, 0.012, 0, y, 0.528); line(sil, 0.009, [[-0.13, 0.655, 0.5], [-0.06, 0.64, 0.526], [0, 0.636, 0.532], [0.06, 0.64, 0.526], [0.13, 0.655, 0.5]]); } // (a grille, and a chrome smile over it)
-    else line(sil, 0.011, [[0, 0.4, 0.507], [0, 0.55, 0.533], [0, 0.7, 0.522], [0, 0.82, 0.488], [0, 0.93, 0.443]]);
-    if (!gi) ball(sil, 0.026, 0.026, 0.01, 0, 0.635, 0.532);        // the chrome line down the front
-    ball('#d81c1c', 0.075, 0.028, 0.022, 0, 0.7, -0.905); bx(P, k, 0.13, 0.2, 0.02, 0, 0.5, -0.85, 0.32); bx(P, '#f4f4f0', 0.15, 0.1, 0.008, 0, 0.5, -0.866, 0.32);    // tail lamp, number plate
-    bx(P, '#80868e', 0.1, 0.14, 0.4, 0.125, 0.25, -0.4); cyl(P, '#6b7078', 0.075, 0.12, 0.13, 0.25, -0.24, 'x', 16); bx(P, k, 0.2, 0.16, 0.3, 0, 0.29, -0.16);           // the works
-    bar(P, k, 0.045, [-0.15, 0.25, -0.24], [-0.165, 0.3, -0.76], 0.056, 14); bar(P, sil, 0.051, [-0.155, 0.268, -0.42], [-0.161, 0.29, -0.64], 0.056, 14); bar(P, gr, 0.03, [-0.165, 0.3, -0.75], [-0.166, 0.302, -0.785], 0.03, 12); // exhaust
-    bar(P, sil, 0.006, [0.1, 0.2, 0.0], [0.19, 0.03, 0.03]);                                                                                             // the stand
-    for (const z of [0.66, -0.6]) { const wg = cast(0.24, 0.1, sil), m = new THREE.Mesh(wg, vmatF()); m.position.set(0, 0.24, z); m.castShadow = true; g.add(m); wheels.push(m); W.push(wg.clone().translate(0, 0.24, z)); }
-    for (const q of [...P, ...W]) q.translate(0, 0.018, 0); for (const w of wheels) w.position.y += 0.018;
-  } else if (kind === 'jeep') { // a boxy four by four with a canvas roof
-    const dk = '#2c3122', g2 = '#3c4430';
-    bx(P, color, 1.86, 0.5, 4.1, 0, 0.92, 0); bx(P, color, 1.8, 0.2, 1.35, 0, 1.24, 1.32); bx(P, dk, 1.9, 0.12, 4.2, 0, 0.66, 0);
-    bx(P, g2, 1.74, 0.78, 2.5, 0, 1.56, -0.72); bx(P, '#1b2420', 1.78, 0.44, 0.92, 0, 1.56, 0.02); bx(P, '#1b2420', 1.6, 0.5, 0.05, 0, 1.52, 0.6, -0.2); bx(P, g2, 1.78, 0.07, 2.56, 0, 1.97, -0.72);
-    for (const z of [-1.9, -1.2, -0.5]) bx(P, dk, 1.8, 0.035, 0.05, 0, 2.02, z);
-    bx(P, dk, 1.3, 0.34, 0.05, 0, 1.0, 2.06); for (let i = 0; i < 6; i++) bx(P, color, 0.05, 0.3, 0.06, -0.45 + i * 0.18, 1.0, 2.07);
-    for (const m of [-1, 1]) { cyl(P, '#fff6cf', 0.11, 0.06, m * 0.74, 1.05, 2.06, 'z', 12); bx(P, '#8a1414', 0.12, 0.16, 0.05, m * 0.8, 1.02, -2.07); bx(P, dk, 0.24, 0.1, 1.0, m * 0.92, 1.2, 1.4); bx(P, dk, 0.24, 0.1, 1.0, m * 0.92, 1.2, -1.35); bx(P, dk, 0.05, 0.16, 0.2, m * 0.98, 1.4, 0.72); }
-    bx(P, dk, 1.9, 0.18, 0.16, 0, 0.62, 2.16); bx(P, dk, 1.9, 0.18, 0.12, 0, 0.62, -2.12); cyl(P, '#17181a', 0.42, 0.2, 0.3, 1.25, -2.18, 'z', 16); cyl(P, color, 0.18, 0.22, 0.3, 1.25, -2.18, 'z', 10);
-    bx(P, '#1c1e18', 0.02, 1.3, 0.02, -0.8, 2.3, -1.9);
-    for (const m of [-1, 1]) for (const z of [1.38, -1.34]) addWheel(m * 0.84, 0.44, z, 0.44, 0.28);
-  } else if (kind === 'army') { // a lorry with a canvas cover over the back
-    const dk = '#2a2f21', cv = '#59613f';
-    bx(P, dk, 1.0, 0.24, 6.6, 0, 0.86, -0.1); bx(P, color, 2.08, 1.0, 1.7, 0, 1.6, 2.1); bx(P, color, 2.0, 0.66, 1.5, 0, 2.36, 2.02); bx(P, color, 1.9, 0.08, 1.5, 0, 2.72, 2.0);
-    bx(P, '#1b2420', 1.8, 0.56, 0.05, 0, 2.36, 2.8, -0.06); bx(P, '#1b2420', 2.03, 0.46, 0.9, 0, 2.38, 2.05); bx(P, color, 1.7, 0.72, 0.34, 0, 1.42, 3.05); bx(P, dk, 1.3, 0.46, 0.04, 0, 1.42, 3.24); for (let i = 0; i < 7; i++) bx(P, color, 0.05, 0.42, 0.05, -0.54 + i * 0.18, 1.42, 3.25);
-    bx(P, dk, 2.16, 0.24, 0.2, 0, 0.86, 3.3); for (const m of [-1, 1]) { cyl(P, '#fff6cf', 0.12, 0.05, m * 0.84, 1.3, 3.22, 'z', 12); bx(P, '#8a1414', 0.16, 0.14, 0.05, m * 0.9, 1.05, -3.44); bx(P, dk, 0.06, 0.34, 0.18, m * 1.14, 2.2, 2.75); }
-    bx(P, color, 2.16, 0.5, 4.5, 0, 1.38, -1.14); bx(P, cv, 2.14, 1.16, 4.44, 0, 2.18, -1.14); bx(P, cv, 1.8, 0.16, 4.4, 0, 2.82, -1.14); for (const z of [-3.2, -2.2, -1.2, -0.2, 0.9]) bx(P, '#4b5335', 2.18, 1.2, 0.06, 0, 2.18, z); bx(P, '#14160f', 1.7, 1.1, 0.04, 0, 2.12, -3.37);
-    for (const m of [-1, 1]) for (const z of [2.05, -1.55, -2.7]) addWheel(m * 0.92, 0.5, z, 0.5, 0.32);
-  } else if (kind === 'bicycle') {
-    bx(P, color, 0.05, 0.05, 0.85, 0, 0.62, 0.02, 0.0);
-    bx(P, color, 0.05, 0.55, 0.05, 0, 0.55, -0.22, 0.25);
-    bx(P, color, 0.05, 0.6, 0.05, 0, 0.6, 0.42, -0.3);
-    bx(P, '#222', 0.16, 0.06, 0.26, 0, 0.88, -0.3);
-    bx(P, '#333', 0.55, 0.03, 0.03, 0, 0.98, 0.5);
-    bx(P, '#888', 0.36, 0.2, 0.26, 0, 0.88, 0.66);           // basket
-    addWheel(0, 0.34, 0.55, 0.34, 0.05); addWheel(0, 0.34, -0.52, 0.34, 0.05);
-  } else {
-    // pickup truck
-    bx(P, color, 1.8, 0.55, 4.9, 0, 0.75, 0);                // lower body
-    bx(P, color, 1.72, 0.65, 1.9, 0, 1.35, 0.55);            // cabin
-    bx(P, '#1d2a3a', 1.74, 0.45, 0.05, 0, 1.4, 1.48, 0.3);   // windscreen
-    bx(P, '#1d2a3a', 1.74, 0.4, 1.5, 0, 1.4, 0.5);           // side windows (dark band)
-    bx(P, color, 1.75, 0.08, 1.85, 0, 1.7, 0.55);            // roof
-    bx(P, '#2a2a2a', 1.8, 0.45, 0.12, 0, 1.25, -2.4);        // tailgate
-    bx(P, '#2a2a2a', 0.08, 0.45, 2.3, 0.88, 1.25, -1.25);
-    bx(P, '#2a2a2a', 0.08, 0.45, 2.3, -0.88, 1.25, -1.25);
-    bx(P, '#e8e8e8', 1.7, 0.2, 0.1, 0, 0.7, 2.47);           // bumper
-    bx(P, '#ffffcc', 0.35, 0.15, 0.05, 0.6, 0.95, 2.46);
-    bx(P, '#ffffcc', 0.35, 0.15, 0.05, -0.6, 0.95, 2.46);
-    bx(P, '#aa1111', 0.2, 0.25, 0.05, 0.75, 1.0, -2.47);
-    bx(P, '#aa1111', 0.2, 0.25, 0.05, -0.75, 1.0, -2.47);
-    for (const s of [-1, 1]) for (const z of [1.55, -1.55]) addWheel(s * 0.82, 0.38, z, 0.38, 0.28);
-    if (kind === 'police') { // dark red along the sides, a cover on the back, the bar for the lights
-      bx(P, '#6d1220', 1.83, 0.22, 4.92, 0, 0.62, 0); bx(P, '#6d1220', 1.735, 0.1, 1.3, 0, 1.055, 1.82);
-      bx(P, color, 1.78, 0.62, 2.35, 0, 1.38, -1.28); bx(P, '#1d2a3a', 1.8, 0.3, 1.8, 0, 1.44, -1.3); bx(P, color, 1.74, 0.07, 2.4, 0, 1.71, -1.28);
-      bx(P, '#17181b', 1.7, 0.34, 0.12, 0, 0.72, 2.55); bx(P, '#17181b', 1.36, 0.05, 0.3, 0, 1.77, 0.55); bx(P, '#17181b', 0.02, 0.9, 0.02, 0.7, 2.1, -0.4);
-    }
-  }
-  const body = new THREE.Mesh(mergeGeometries(P), vmatF());
-  body.castShadow = true;
-  g.add(body);
-  // parked vehicles draw body + wheels as one mesh (fewer draw calls)
-  const full = new THREE.Mesh(mergeGeometries([...P.map((x) => x.clone()), ...W]), vmatF());
-  full.castShadow = true;
-  full.visible = false;
-  g.add(full);
-  return { group: g, wheels, body, full };
-}
-
-// Words on the doors, and the flashing lights of a police car.
-let signs = {};
-function sign(text, color) {
-  const key = text + color;
-  if (signs[key]) return signs[key];
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const x = c.getContext('2d'); x.font = `800 50px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color; x.fillText(text, 128, 34);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return signs[key] = litMat({ map: t, transparent: true, alphaTest: 0.35 });
-}
-export function letter(v, text, color, spots) {
-  const l = spots.map(([w, x, y, z, ry, rx = 0]) => { const g = new THREE.PlaneGeometry(w, w / 4); if (rx) g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); return g; });
-  v.group.add(new THREE.Mesh(mergeGeometries(l), sign(text, color)));
-}
-export function lightBar(v, y, z) {
-  v.beacons = ['#ff2a2a', '#2f6bff'].map((c, i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.13, 0.22), new THREE.MeshBasicMaterial({ color: c })), glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: glowTex(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-    m.position.set((i ? -1 : 1) * 0.36, y, z); glow.position.copy(m.position); glow.position.y += 0.1; glow.visible = false;
-    v.group.add(m, glow);
-    return { m, glow, on: new THREE.Color(c), off: new THREE.Color(c).multiplyScalar(0.22) };
-  });
-}
-let glowT = null;
-export function glowTex() {
-  if (glowT) return glowT;
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  return glowT = new THREE.CanvasTexture(c);
-}
+// what a knock costs: `hard` metres a second against something that does not give, in per cent off a small car (45 km/h: about half of it)
+const crushed = (hard) => (hard > 2.5 ? Math.pow(hard - 2.5, 1.3) * 2.3 : 0);
 
 export class Vehicle {
   constructor(kind, color, x, z, heading, opts = {}) {
     this.kind = kind; this.color = color;
-    this.spec = SPECS[kind];
+    this.spec = SPECS[kind]; this.name = opts.name || this.spec.name;
     this.fallen = 0; // lying on its side
-    const m = buildModel(kind, color);
-    this.group = m.group; this.group.rotation.order = 'YXZ'; this.wheels = m.wheels; this.body = m.body; this.full = m.full;
+    this.cond = 100; this.broken = this.dented = false; // (wreck.js)
+    const m = buildModel(kind, color, opts.trim);
+    this.group = m.group; this.group.rotation.order = 'YXZ'; this.wheels = m.wheels; this.front = m.front; this.body = m.body; this.full = m.full; this.shape = m.body.geometry;
     this.pos = new THREE.Vector3(x, (opts.y || 0) + (G.terrain ? G.terrain.h(x, z) : 0), z);
     this.heading = heading;
     this.speed = 0;
@@ -429,6 +157,7 @@ export class Vehicles {
   constructor(scene) {
     this.scene = scene;
     this.list = [];
+    this.wrecks = new Wrecks(scene, this);
     this.R = rng(99);
   }
   add(v) { this.list.push(v); this.scene.add(v.group); settle(v); this.sync(v, 0); return v; }
@@ -436,14 +165,12 @@ export class Vehicles {
 
   spawnAll() {
     const R = this.R;
-    // parked student motorbikes + bicycles in the garage behind อาคารการงาน
-    const colors = ['#c0392b', '#1d3fa8', '#111111', '#e8e8e8', '#27ae60', '#8e44ad', '#f39c12'];
+    // the pupils' motorbikes in the garage behind อาคารการงาน, no bicycles (user)
+    const colors = ['#c0392b', '#1d3fa8', '#111111', '#e8e8e8', '#c0392b', '#1d3fa8', '#111111'];
     for (let i = 0; i < 9; i++) this.add(new Vehicle('bike', R.pick(colors), 89.9, -29.6 + i * 2.1 + Math.floor(i / 3) * 1.1, Math.PI / 2 + R.range(-0.1, 0.1)));
-    for (let i = 0; i < 5; i++) this.add(new Vehicle('bicycle', R.pick(['#2c7be5', '#e74c3c', '#7ed957', '#ffd21f']), 89.9, -5.4 + i * 1.25, Math.PI / 2));
-    // teacher cars near the admin building / houses
-    this.add(new Vehicle('pickup', '#e8e8e8', 45, -61.4, Math.PI / 2));
-    this.add(new Vehicle('pickup', '#7f8c8d', 48.5, -67, -Math.PI / 2));
-    this.add(new Vehicle('bike', '#111', 89.6, 44.6, -Math.PI / 2)); // guard's bike, by the deputy's room
+    for (let i = 0; i < 4; i++) this.add(new Vehicle('bike', colors[i], 89.9, -5.2 + i * 1.65, Math.PI / 2 + R.range(-0.1, 0.1)));
+    this.staffCars();
+    this.add(new Vehicle('bike', '#111111', 89.6, 44.6, -Math.PI / 2)); // guard's bike, by the deputy's room
     this.add(new Vehicle('bicycle', '#ffd21f', 74.4, 16.2, 0));    // near 3R station, clear of the way in
     // traffic on the road (keeps left)
     const L = roadLength();
@@ -476,18 +203,40 @@ export class Vehicles {
     this.tuner = this.add(new Vehicle('tuner', '#d3161f', -37.6, 9.3, Math.PI / 2 + 0.13));
     letter(this.tuner, 'ครูบอล', '#ffffff', [[1.15, 0.862, 0.47, 0.12, Math.PI / 2], [1.15, -0.862, 0.47, 0.12, -Math.PI / 2]]);
     // (keeper: who has something to say when the player gets into it)
-    Object.assign(this.tuner, { keeper: 'tb', words: 'นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!' }); Object.assign(this.toonBike, { keeper: 'toonb', words: 'เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!', mate: 'toe', mateWords: 'เฮ้ย นั่นรถตูนนะ! บิดเบา ๆ ตูนเพิ่งแต่งมา!' }); Object.assign(this.dreamBike, { keeper: 'dream', words: 'เพื่อน~.... นั่น...รถ...เรา....' });
-    this.prized = [this.tuner, this.toonBike, this.dreamBike];
+    Object.assign(this.tuner, { keeper: 'tb', words: 'นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!' }); Object.assign(this.toonBike, { keeper: 'toonb', words: 'เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!' }); Object.assign(this.dreamBike, { keeper: 'dream', words: 'เพื่อน~.... นั่น...รถ...เรา....' });
+    // every one that stands somewhere has its place, and is back there the next day
+    this.prized = this.list.filter((v) => !v.ai && v !== this.van && v !== this.redbike);
     for (const v of this.prized) { v.home = [v.pos.x, v.pos.y, v.pos.z, v.heading]; v.day = G.clock.day; }
-    G.on('timeSkip', () => { for (const v of this.prized) this.carHome(v, true); });
+    G.on('timeSkip', () => { for (const v of this.prized) this.carHome(v, true); this.wrecks.dawn(); });
     // ตูน drives round at noon and after school
     this.outings.push({ id: 'toonb', away: null, when: (m) => (m >= 716 && m < 764) || (m >= 934 && m < 1000) ? this.toonBike : null });
     this.outing(this.outings[1], true);
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
-      if (!v || v.ai || v.route || v.getOn || this.ridden(v)) return null;
-      return [{ x: v.pos.x, y: v.pos.y, z: v.pos.z, r: 2.6, any: true, label: 'ขึ้น' + v.spec.name, run: () => this.enter(G.player, v) }];
+      if (!v) { const w = this.nearest(px, pz, 2.6, true); return w && [{ x: w.pos.x, y: w.pos.y, z: w.pos.z, r: 2.6, any: true, label: 'รถพังแล้ว', run: () => this.wreckWords() }]; }
+      if (v.ai || v.route || v.getOn || this.ridden(v)) return null;
+      return [{ x: v.pos.x, y: v.pos.y, z: v.pos.z, r: 2.6, any: true, label: 'ขึ้น' + v.name, run: () => this.enter(G.player, v) }];
     });
+  }
+
+  // What stands in front of the buildings (user), and the two that somebody keeps out of sight
+  staffCars() {
+    const park = (kind, color, x, z, h, o) => this.add(new Vehicle(kind, color, x, z, h, o)), grey = '#8b9096', white = '#eef0f1', black = { rim: '#101113' };
+    // the white building
+    park('camry', white, 23.2, -36.9, 0, { name: 'โตโยต้า แคมรี่ สีขาว' }); park('yaris', white, 26.2, -36.9, 0.02, { name: 'โตโยต้า ยาริส สีขาว' });
+    park('pickup', '#17181b', 34.6, -36.9, 0, { name: 'กระบะสีดำ', trim: black }); park('pickup', '#7d8288', 37.7, -36.9, -0.03, { name: 'กระบะสีเทา' });
+    // the green one, along its drain
+    const g = Math.PI / 2 + 0.26, tuned = { name: 'โตโยต้า ยาริส เทาแม็กดำ', trim: black };
+    park('yaris', grey, -19.9, 12.3, g, tuned); park('tiger', '#1c4c9e', -9.6, 9.65, g, { name: 'กระบะไทเกอร์สีน้ำเงิน' }); park('yaris', grey, -4.0, 8.15, g + Math.PI, tuned); park('palm', '#8f959b', 8.2, 2.9, g, { name: 'กระบะสวนปาล์ม' });
+    // the blue one
+    park('corolla', '#e9dcb8', -37.2, -22.4, 0, { name: 'โตโยต้ารุ่นเก่าสีครีมน้ำตาล' }); park('yaris', grey, -37.4, -27.6, 0, tuned);
+    park('vios', white, -30, -2.4, -Math.PI / 2, { name: 'โตโยต้า วีออส สีขาว' }); park('vios', grey, -30, 0.9, -Math.PI / 2, { name: 'โตโยต้า อัลติส สีเทา' });
+    // น้องกิต's, beside ครูบอล's: two dolls on the bonnet, two on the roof
+    const kit = this.kitCar = park('corolla', '#efe3c2', -33.2, 6.1, Math.PI / 2 + 0.13, { name: 'รถเก๋าของน้องกิต', trim: { id: 'kit', dolls: true, low: '#8a5a34' } });
+    letter(kit, 'น้องกิต', '#d6336c', [[0.95, 0.812, 0.74, -0.25, Math.PI / 2], [0.95, -0.812, 0.74, -0.25, -Math.PI / 2], [0.7, 0, 0.8, -2.08, Math.PI]]);
+    // the green กระป๋อ by the rubbish, and ไข่โอ้ต's Crystal, hidden behind the house over the road
+    park('kapo', '#2e9a4c', 68, 20.4, Math.PI, { name: 'รถกระป๋อสีเขียว' });
+    this.crystal = park('crystal', '#1f8f3e', 30.3, 126.2, -1.2); Object.assign(this.crystal, { keeper: 'eggoat', words: 'เฮ้ย! ไปเจอคริสตัลเราได้ไง! ขี่ดี ๆ นะ' });
   }
 
   // ---- น้ากบ: drives the van before and after school, the red bike at noon,
@@ -526,7 +275,7 @@ export class Vehicles {
     if (o.away) { // park where it belongs
       const v = o.away;
       v.ai = null; v.locked = false; v.parked = true; if (v.crew) v.crew.mesh.visible = false;
-      v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v);
+      v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v); this.wrecks.mend(v);
       o.away = null;
       const g = G.npcs.decide(n); // back beside the van at once (nobody is looking)
       n.goal = g; n.goalKey = g.key;
@@ -538,7 +287,7 @@ export class Vehicles {
       const s = lerp(this.roadMin, this.roadMax, o.id === 'nakob' ? 0.25 : 0.7), r = roadAt(s);
       want.ai = { s, dir: 1, cruise: want.spec.car ? 10 : 11, lane: 1.7 }; want.locked = true; want.parked = false;
       want.pos.set(r.x, G.terrain.h(r.x, r.z), r.z); want.heading = Math.atan2(r.tx, r.tz);
-      calm(want); if (want.crew) { if (n.type === 'student') want.crew.wear(n.model.o); want.crew.mesh.visible = true; } // (in what they have on today)
+      calm(want); this.wrecks.mend(want); if (want.crew) { if (n.type === 'student') want.crew.wear(n.model.o); want.crew.mesh.visible = true; } // (in what they have on today)
       n.hide(); n.goal = { key: 'drive', type: 'hide', node: 'houses' }; n.goalKey = 'drive';
     }
   }
@@ -549,16 +298,17 @@ export class Vehicles {
     if (v.day === G.clock.day || v.driver || v.ai || v.route || v.getOn) return;
     if (!force && p && Math.min(v.pos.distanceTo(p), Math.hypot(v.home[0] - p.x, v.home[2] - p.z)) < 60) return;
     v.day = G.clock.day; v.parked = true;
-    v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v); this.sync(v, 0);
+    v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v); this.wrecks.mend(v); this.sync(v, 0);
   }
 
   roadS(x) { return roadNearest(x, roadZAt(x)).s; }
 
-  nearest(x, z, maxD) {
+  // (`wreck`: one that is broken down, otherwise only those that go)
+  nearest(x, z, maxD, wreck = false) {
     let best = null, bd = maxD;
     for (const v of this.list) {
       const d = Math.hypot(v.pos.x - x, v.pos.z - z);
-      if (d < bd && !v.driver && !v.tum) { bd = d; best = v; }
+      if (d < bd && !v.driver && !v.tum && v.broken === wreck) { bd = d; best = v; }
     }
     return best;
   }
@@ -571,7 +321,10 @@ export class Vehicles {
     if (v && !v.ai) this.enter(player, v);
     else if (v && v.locked && Math.abs(v.speed) < 1) G.hud.subtitle(...(v === this.toonBike ? ['ตูน 6/3', 'รอจอดก่อนดิ เดี๋ยวให้ลองขับ'] : ['น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ']), 3);
     else if (v && v.ai && Math.abs(v.speed) < 1) this.enter(player, v, true);
+    else if (!v && this.nearest(player.pos.x, player.pos.z, 2.8, true)) this.wreckWords();
   }
+
+  wreckWords() { G.hud.notify('🔧 รถคันนี้<b>พังแล้ว</b> พรุ่งนี้ช่างถึงจะซ่อมเสร็จ หาคันอื่นก่อนนะ', 'bad', 3); }
 
   enter(player, v, jacked = false) {
     if (player.vehicle) return;
@@ -597,8 +350,8 @@ export class Vehicles {
     player.vel.set(0, 0, 0);
     player.lookOffset = angleDiff(v.heading, player.yaw); player.recentering = true;
     G.audio.click();
-    G.hud.notify(`ขึ้น${v.spec.name}${G.touch ? '' : ' — <kbd>F</kbd> ลงจากรถ'}`, '', 3);
-    if (v.keeper) for (const [id, words] of [[v.keeper, v.words], [v.mate, v.mateWords]]) { const t = id && G.npcs.get(id); if (t && t.present && !t.out && ['idle', 'walk', 'pause', 'sit'].includes(t.state) && t.pos.distanceTo(v.pos) < 22) { t.say(words, 3.5); G.hud.subtitle(t.name, t.speech.text, 3); break; } } // (the owner, or the friend who minds it)
+    G.hud.notify(`ขึ้น${v.name}${G.touch ? '' : ' — <kbd>F</kbd> ลงจากรถ'}`, '', 3);
+    if (v.keeper) { const t = G.npcs.get(v.keeper); if (t && t.present && !t.out && ['idle', 'walk', 'pause', 'sit'].includes(t.state) && t.pos.distanceTo(v.pos) < 22) { t.say(v.words, 3.5); G.hud.subtitle(t.name, t.speech.text, 3); } }
     G.emit('enterVehicle', v);
   }
 
@@ -739,7 +492,7 @@ export class Vehicles {
     }
     const r = roadNearest(v.pos.x, v.pos.z), dir = Math.sin(v.heading) * r.tx + Math.cos(v.heading) * r.tz < 0 ? -1 : 1;
     v.ai = { s: r.s, dir, ...v.round, off: side ? (v.pos.x - r.x) * r.tz * dir - (v.pos.z - r.z) * r.tx * dir - v.round.lane : 0 };
-    calm(v); v.parked = false; v.borrowed = false; v.goneT = 0;
+    calm(v); this.wrecks.mend(v); v.parked = false; v.borrowed = false; v.goneT = 0;
     m.mesh.visible = !v.spec.car;
     v.getOn = side && !v.spec.car ? { side, t: 0 } : null;
   }
@@ -767,7 +520,7 @@ export class Vehicles {
       if (v.tum) this.tumbling(v, dt);
       else if (v.tip && (v.driver || v.ai || v.pos.distanceTo(player.pos) > 90)) { // on its side or its roof: somebody inside gets it up again
         v.tip.t += dt; if (v.driver === player) this.carry(v);
-        if (v.driver === player && player.control && !G.ui.modal && G.input.pressed('vehicle')) { G.input.consume('vehicle'); this.exit(player, true); }
+        if (v.driver === player && player.control && (!G.ui.modal || G.ui.modal === 'phone') && G.input.pressed('vehicle')) { G.input.consume('vehicle'); this.exit(player, true); }
         else if (v.tip.t > (v.driver ? 1.1 : 2.2)) { right(v); if (v.ai) v.hitT = 1.1; }
       } else if (v.driver === player) this.drive(v, dt);
       else if (v.ai) this.traffic(v, dt);
@@ -780,6 +533,7 @@ export class Vehicles {
       if (v.fallen > 0 && !v.driver) v.fallen = Math.min(1, v.fallen + dt * 2.6);
       this.sync(v, dt);
     }
+    this.wrecks.update(dt);
     this.passing(dt);
   }
   // the engines of those who ride past: the three nearest
@@ -788,7 +542,7 @@ export class Vehicles {
     this.passT = 0.06;
     const A = G.audio, near = [], hush = (v) => { if (v.heard) { v.heard = false; if (!v.driver && !v.route) A.engineStop(v.id); } };
     for (const v of this.list) {
-      const [k, side] = v.ai && v.spec.engine ? A.from(v.pos, 5, 65) : [0];
+      const [k, side] = v.ai && v.spec.engine && !v.broken ? A.from(v.pos, 5, 65) : [0];
       if (k > 0.004) near.push([k, side, v]); else hush(v);
     }
     near.sort((a, b) => b[0] - a[0]).forEach(([k, side, v], i) => {
@@ -802,36 +556,30 @@ export class Vehicles {
 
   drive(v, dt) {
     const inp = G.input, S = v.spec;
-    const ctrl = G.player.control && !G.ui.modal && !G.player.mount && !(v.ease && v.ease.hop);
+    const ctrl = G.player.control && (!G.ui.modal || G.ui.modal === 'phone') && !G.player.mount && !(v.ease && v.ease.hop);
     if (ctrl && inp.pressed('vehicle')) { inp.consume('vehicle'); this.exit(G.player); return; }
     // keys and buttons are either down or up: steering is full even with the throttle on
     const axis = (plus, minus, v) => { const k = (inp.held(plus) ? 1 : 0) - (inp.held(minus) ? 1 : 0); return k || v; };
-    const throttle = ctrl && v.air < 0.15 ? axis('forward', 'back', inp.move.y) : 0; // (nothing to push against in the air)
+    const pull = this.wrecks.pull(v), top = S.max * (pull || 1); // (what a damaged one still gives)
+    const throttle = ctrl && v.air < 0.15 && pull && !this.wrecks.misses(v) ? axis('forward', 'back', inp.move.y) : 0; // (nothing to push against in the air)
     const steerIn = ctrl ? -axis('right', 'left', inp.move.x) : 0;
     const boost = ctrl && inp.held('sprint') ? 1.15 : 1;
     if (throttle > 0.05) {
       if (v.speed < -0.3) v.speed += S.brake * dt;
-      else if (S.tuned) v.speed += S.accel * boost * throttle * dt * (1 - Math.pow(Math.max(0, v.speed) / S.max, 3));
-      else v.speed += S.accel * throttle * dt * (1 - Math.max(0, v.speed) / (S.max * boost));
+      else if (S.tuned) v.speed += S.accel * pull * boost * throttle * dt * (1 - Math.pow(Math.max(0, v.speed) / top, 3));
+      else v.speed += S.accel * pull * throttle * dt * (1 - Math.max(0, v.speed) / (top * boost));
     } else if (throttle < -0.05) {
       if (v.speed > 0.3) v.speed -= S.brake * dt * -throttle;
       else v.speed = Math.max(-S.rev, v.speed - S.accel * 0.6 * dt);
-    } else v.speed = damp(v.speed, 0, v.air > 0.1 ? 0.05 : Math.abs(v.speed) < 0.7 ? 5 : 0.6, dt);
+    } else v.speed = damp(v.speed, 0, v.air > 0.1 ? 0.05 : Math.abs(v.speed) < 0.7 ? 5 : pull ? 0.6 : 1.5, dt);
     // uphill it labours, downhill it runs
     if (v.air < 0.1 && (Math.abs(throttle) > 0.05 || Math.abs(v.speed) > 0.7)) v.speed -= Math.sin(v.pitch) * (S.engine ? 6.5 : 2) * dt;
     if (ctrl && inp.held('jump')) v.speed = damp(v.speed, 0, 3.5, dt); // handbrake
-    let maxSteer = S.steer * (1 - clamp(Math.abs(v.speed) / (S.max * 1.4), 0, 0.65));
-    if (S.tuned) maxSteer = Math.min(maxSteer, Math.atan(45 * S.wheelbase / Math.max(1, v.speed * v.speed))); // (as much as the tyres hold: at 150 a touch must not spin it round)
-    // a tap only nudges the wheel; held, it turns further and further, to the full
-    // lock after about two thirds of a second
-    if (Math.abs(steerIn) < 0.05) v.steerT = 0;
-    else { if (Math.sign(steerIn) !== v.steerDir) v.steerT = 0; v.steerDir = Math.sign(steerIn); v.steerT = (v.steerT || 0) + dt; }
-    const turn = clamp((v.steerT || 0) / 0.65, 0, 1), ease = 0.14 + 0.86 * turn * turn * (3 - 2 * turn);
-    v.steerAng = damp(v.steerAng, steerIn * maxSteer * ease, 8, dt);
+    v.steerAng = damp(v.steerAng, steerIn * this.lock(v), S.quick, dt);
     if (ctrl && inp.pressed('horn')) { G.audio.horn(v.spec.car ? 'car' : v.kind === 'bicycle' ? 'bell' : 'bike'); this.honked(v); }
     this.move(v, dt, true);
     // engine sound
-    if (S.engine) G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) * 0.9 + (throttle > 0 ? 0.1 : 0), 1);
+    if (S.engine && pull) G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) * 0.9 + (throttle > 0 ? 0.1 : 0), 1);
     G.state.stats.bikeDist += Math.abs(v.speed) * dt;
     // offences: fast driving inside campus
     const c = G.world.campus;
@@ -847,6 +595,9 @@ export class Vehicles {
     }
     if (v.driver === G.player) this.carry(v);
   }
+  // How far the wheels turn (user): all the way as soon as they are asked to while it goes slowly, less and
+  // less the faster it goes. The tightest bend at a speed is as tight as its tyres hold (`grip`, m/s²).
+  lock(v) { const S = v.spec, r = S.wheelbase / Math.tan(S.steer), f = v.speed * v.speed / S.grip; return Math.atan(S.wheelbase / Math.sqrt(r * r + f * f)); }
   // keep the player attached
   carry(v) { const s = v.seatWorld(); G.player.pos.set(s.x, v.pos.y, s.z); G.player.heading = v.heading; }
 
@@ -891,6 +642,7 @@ export class Vehicles {
     const land = follow(v, dt);
     if (land > 2.5) {
       v.dip = Math.min(0.16, land * 0.016);
+      if (land > 6) this.wrecks.harm(v, (land - 5) * 3, v.pos.x + fx * L, v.pos.z + fz * L, 0.35);
       if (isPlayer) { G.audio.thud(null, clamp(land / 9, 0.3, 1)); G.player.shake = Math.min(1, G.player.shake + land / 16); if (land > 8.5) G.player.damage((land - 6.5) * 2, 'รถตก'); }
       if (!S.car && isPlayer && (land > 10.5 || Math.abs(v.pitch - v.takeP) > 1.05)) { this.spill(v, land); return; }
     }
@@ -917,13 +669,14 @@ export class Vehicles {
     if (wall > 2 || b.jolt > 2) { // against a wall, against the ground
       const k = Math.max(wall, b.jolt * 0.8);
       if (wall > 2.5) G.loose.struck(col, wall, wx, wz, v.spec.mass);
+      if (k > 3 && G.time > (v.knockT || 0)) { v.knockT = G.time + 0.25; const o = wall > b.jolt * 0.8 ? [-wx, -wz] : [Math.random() - 0.5, Math.random() - 0.5]; this.wrecks.harm(v, (k - 2.5) * 2.2, v.pos.x + o[0] * 2, v.pos.z + o[1] * 2, v.spec.top * (0.4 + Math.random() * 0.5)); }
       if (near > 0 && G.time > (v.loudT || 0)) { v.loudT = G.time + 0.14; if (v.spec.car && k > 3) G.audio.crash(clamp(k / 15, 0.12, 1), k > 8, mine ? null : v.pos); else G.audio.thud(mine ? null : v.pos, clamp(k / 6, 0.3, 1)); }
       if (mine) { P.shake = Math.min(1, P.shake + k / 12); if (k > 7) { const d = Math.min((k - 6) * 1.5, Math.max(0, 38 - (v.hurt || 0))); v.hurt = (v.hurt || 0) + d; P.damage(d, 'รถพลิกคว่ำ'); } }
     }
     if (mine && v.driver === P) {
       this.carry(v);
-      if (v.spec.engine) G.audio.engineSet(v.id, 0.25, 1);
-      if (P.control && !G.ui.modal && G.input.pressed('vehicle')) { G.input.consume('vehicle'); this.exit(P); }
+      if (v.spec.engine && !v.broken) G.audio.engineSet(v.id, 0.25, 1);
+      if (P.control && (!G.ui.modal || G.ui.modal === 'phone') && G.input.pressed('vehicle')) { G.input.consume('vehicle'); this.exit(P); }
     }
     if (done) { v.hurt = 0; v.takeP = v.pitch; if (v.ai && !v.tip) v.hitT = Math.max(v.hitT || 0, 0.9); if (v.route) (v.route.by || G.force).halt(v); return; }
     if (this.bump(v, mine)) return;
@@ -969,6 +722,7 @@ export class Vehicles {
       const near = isPlayer ? 1 : clamp(1 - G.player.pos.distanceTo(v.pos) / 45, 0, 1);
       if (near > 0 && G.time > (v.loudT || 0)) { v.loudT = G.time + 0.2; G.audio.crash(clamp(hard / 16, 0.15, 1), hard > 11 && !!S.car, isPlayer ? null : v.pos); }
       if (isPlayer) G.player.shake = Math.min(1, G.player.shake + 0.2 + hard / 18);
+      this.wrecks.harm(v, crushed(hard), px, pz, S.car ? 0.6 : 0.5);
     }
     if (S.car && hard > 9.5) { const b = loosen(v); b.push(n.x * j, j * 0.05, n.z * j, px, b.p.y - 0.36, pz); if (isPlayer) G.player.damage((hard - 8.5) * 1.6, 'รถชน'); return; } // (the back comes up)
     this.shove(v, n.x * j, n.z * j, px, pz);
@@ -996,6 +750,7 @@ export class Vehicles {
     const a = v.spec.mass, b = o.spec.mass, j = -1.55 * rel / (arm(v) / a + arm(o) / b), da = j / a, db = j / b;
     this.shove(v, nx * da, nz * da, px, pz); this.shove(o, -nx * db, -nz * db, px, pz);
     const hard = -rel, near = clamp(1 - G.player.pos.distanceTo(v.pos) / 45, 0, 1);
+    if (hard > 2.5) { this.wrecks.harm(v, crushed(da), px, pz); this.wrecks.harm(o, crushed(db), px, pz); }
     if (hard > 2 && near > 0) G.audio.crash(Math.min(1, hard / 12), hard > 7, isPlayer || o.driver === G.player ? null : v.pos);
     if (isPlayer || o.driver === G.player) {
       const mine = isPlayer ? da : db, my = isPlayer ? v : o;
@@ -1117,16 +872,18 @@ export class Vehicles {
     pose(v, dt);
     v.wheelRot += v.speed * (dt || 0) / S.wheelR;
     const still = !v.driver && !v.ai && !v.route && !v.getOn && Math.abs(v.speed) < 0.05 && !v.knock && !v.tum;
-    if (v.full && v.full.visible !== still) {
-      v.full.visible = still; v.body.visible = !still;
-      for (const w of v.wheels) w.visible = !still;
+    const whole = still && !v.dented; // (dents are only in the body)
+    if (v.full.visible !== whole) {
+      v.full.visible = whole; v.body.visible = !whole;
+      for (const w of v.wheels) w.visible = !whole;
+      if (v.front) v.front.visible = !whole;
     }
     if (still) return;
     v.wheels.forEach((w, i) => {
       w.rotation.x = v.wheelRot;
-      if (!v.spec.car && i === 0) w.rotation.y = v.steerAng * 0.6;
-      if (v.spec.car && w.position.z > 0) w.rotation.y = v.steerAng;
+      if (v.spec.car ? w.position.z > 0 : i === 0) w.rotation.y = v.steerAng * (v.spec.car ? 1 : 0.6);
     });
+    if (v.front) v.front.rotation.y = v.steerAng * 0.6; // (fork and mudguard go round with the wheel)
     const rider = v.crew && v.crew.mesh.visible ? v.crew : v.riderModel;
     if (rider && rider.mesh.visible) { rider.setFar(G.camera.position.distanceToSquared(v.pos) > 170); rider.update(dt || 0, 0); }
     // player model rides along

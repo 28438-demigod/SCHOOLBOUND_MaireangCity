@@ -34,7 +34,7 @@ local random = R.random
   Rider.far = function(self, pos, d) return flat(nil, pos, self:who()) > d end
   Rider.get_free = function(self)
     local v = self.v
-    return not v.driver and not T(v.ai)
+    return not v.driver and not v.ai
   end
   Rider.drive = function(self, to)
     local v = self.v

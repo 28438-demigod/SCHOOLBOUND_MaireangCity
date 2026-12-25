@@ -533,7 +533,7 @@ local random = R.random
       end
       cur = nil
       sel = math.min(sel, #APPS - 1)
-      body.innerHTML = "<div class=\"phone-title\">สวัสดี " .. S(G.state.name) .. "</div>" .. (if G.touch then "" else "<div class=\"phone-hint\">เล่นไปเดินไปได้: WASD เดิน · ลูกศรเลือก · ลากเมาส์หันมอง</div>")
+      body.innerHTML = "<div class=\"phone-title\">สวัสดี " .. S(G.state.name) .. "</div>" .. (if G.touch then "" else "<div class=\"phone-hint\">เล่นไปเดินไปขับรถไปได้: WASD เดิน/ขับ · ลูกศรเลือก · ลากเมาส์หันมอง</div>")
       local grid = el(nil, "div", "apps")
       items = R.map(APPS, function(_, a, i)
         local e = el(nil, "div", "app" .. (if i == sel then " sel" else ""), "<div class=\"ico\" style=\"background:" .. S(a.bg) .. "\">" .. S(a.ico) .. "</div>" .. S(a.name))

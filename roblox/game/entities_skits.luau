@@ -367,7 +367,7 @@ local random = R.random
     return R.nul({ key = "totank", type = "spot", x = x, y = p.y, z = z, h = h + (if s > 0 then math.pi else 0), pose = nil }, "pose")
   end
   Skits.reset = function(self)
-    self.up = not (T(self.a) and R.some(({ self.a, self.b }), function(_, n) return if (n.out or 0) ~= 0 then n.outDay == G.clock.day else n.out end))
+    self.up = not ((self.a or 0) ~= 0 and R.some(({ self.a, self.b }), function(_, n) return if (n.out or 0) ~= 0 then n.outDay == G.clock.day else n.out end))
     self.k = 1
     if not T(self.up) and not T(self.box.visible) then
       local w = G.world.nav.nodes[ix(G.world.nav:id(R.index(self.a.def.route, 0)))]
@@ -473,7 +473,7 @@ local random = R.random
     local a = self.a
     local b = self.b
     local q = self.box
-    if not T(a) then
+    if not (a and a ~= 0) then
       return
     end
     if T(self.up) then
@@ -600,7 +600,7 @@ local random = R.random
     if D.s == 1 then
       go(nil, math.min(0, u + 1.3 * (dt or nan)), v)
       D.v -= 13 * (dt or nan)
-      n.pos.y += D.v * (dt or nan)
+      n.pos.y += R.num(D.v) * (dt or nan)
       if n.pos.y <= (q.floor or nan) then
         n.pos.y = q.floor
         D.s = 2

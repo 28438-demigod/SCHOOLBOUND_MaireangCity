@@ -11,7 +11,7 @@ local random = R.random
   local G = M["core/game"].G
   local damp = M["core/util"].damp
   local Vehicle = M["entities/vehicle"].Vehicle
-  local letter = M["entities/vehicle"].letter
+  local letter = M["entities/models"].letter
   local calm = M["entities/chassis"].calm
   local Humanoid = M["entities/humanoid"].Humanoid
   local BIKES = M["game/roads"].BIKES
@@ -179,7 +179,7 @@ local random = R.random
     self.rest = 45 + random() * 45
     n.fallT = 0
     n.stunT = 0
-    n:appear(R.index(at, 0), G.physics:groundAt(R.index(at, 0), R.index(at, 1), v.pos.y + 0.6), R.index(at, 1), v.heading - side * math.pi / 2)
+    n:appear(R.index(at, 0), G.physics:groundAt(R.index(at, 0), R.index(at, 1), v.pos.y + 0.6), R.index(at, 1), v.heading - R.num(side) * math.pi / 2)
     n:setPose(nil)
     n.state = "idle"
     n.goalKey = ""

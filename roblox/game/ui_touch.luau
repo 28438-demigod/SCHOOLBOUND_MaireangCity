@@ -228,6 +228,7 @@ local random = R.random
       self.btns[id].classList:toggle("hidden", not on)
       self.btns[id].classList:remove("active")
     end
+    W.document.body.classList:toggle("driving", on)
     self.btns.recenter.classList:add("hidden")
     self.btns.recenter.classList:remove("active")
     for _, id in { "jump", "action", "sprint", "crouch", "vehicle", "weapon" } do
@@ -236,6 +237,15 @@ local random = R.random
     end
     self:setSprint(not not self.sprintToggle)
   end
+  Touch.beside = function(self, on)
+    self.aside = on
+    for _, _t3 in { { "gas", 22, 30, 336, 24 }, { "brake", 124, 24, 336, 122 } } do
+      local id, x, y, bx, by = _t3[1], _t3[2], _t3[3], _t3[4], _t3[5]
+      local s = self.btns[ix(id)].style
+      s.right = "calc(" .. S(if T(on) then bx else x) .. "px + var(--safe-r))"
+      s.bottom = "calc(" .. S(if T(on) then by else y) .. "px + var(--safe-b))"
+    end
+  end
   Touch.update = function(self)
     local p = G.player
     if not p then
@@ -243,6 +253,9 @@ local random = R.random
     end
     if not not T(p.vehicle) ~= self.driving then
       self:setDriving(not not T(p.vehicle))
+    end
+    if self.driving and G.input.phone ~= not not T(self.aside) then
+      self:beside(G.input.phone)
     end
     local cur = if self.driving then nil else G.interact.current
     local ib = self.btns.interact
@@ -262,9 +275,9 @@ local random = R.random
     end
     self.btns.vehicle.classList:toggle("hidden", not (G.vehicles and T(G.vehicles:nearest(p.pos.x, p.pos.z, 2.8))))
     self.btns.jump.innerHTML = if T(p.seat) then "ลุก" else "กระโดด"
-    local _t3 = ({ shoot = "🏀<br>ชู้ต", kick = "⚽<br>เตะ", bump = "🏐<br>ตี", spike = "🏐<br>ตบ" })[ix(if T(G.sports) then G.sports:canUse(p) else G.sports)]
-    local _t4 = if T(_t3) then _t3 else ({ stick = "🏏<br>ฟาด", sling = "🎯<br>ยิง", popgun = "🎋<br>ยิง" })[ix(G.arms:inHand())]
-    local act = if T(_t4) then _t4 else "👊<br>ต่อย"
+    local _t4 = ({ shoot = "🏀<br>ชู้ต", kick = "⚽<br>เตะ", bump = "🏐<br>ตี", spike = "🏐<br>ตบ" })[ix(if T(G.sports) then G.sports:canUse(p) else G.sports)]
+    local _t5 = if T(_t4) then _t4 else ({ stick = "🏏<br>ฟาด", sling = "🎯<br>ยิง", popgun = "🎋<br>ยิง" })[ix(G.arms:inHand())]
+    local act = if T(_t5) then _t5 else "👊<br>ต่อย"
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
     local wl = S(WEAPONS[ix(arm)].icon) .. "<br>" .. (if (load and load ~= "") then "<b" .. (if (R.index(G.state, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(G.state, load)) .. "</b>" else "อาวุธ")

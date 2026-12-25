@@ -3,7 +3,8 @@
 // borrow it while it stands there.
 import { G } from '../core/game.js';
 import { damp } from '../core/util.js';
-import { Vehicle, letter } from '../entities/vehicle.js';
+import { Vehicle } from '../entities/vehicle.js';
+import { letter } from '../entities/models.js';
 import { calm } from '../entities/chassis.js';
 import { Humanoid } from '../entities/humanoid.js';
 import { BIKES } from './roads.js';

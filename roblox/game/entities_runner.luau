@@ -85,7 +85,7 @@ local random = R.random
     local x1 = math.max(a.x, b.x) + 8
     local z0 = math.min(a.z, b.z) - 8
     local z1 = math.max(a.z, b.z) + 8
-    local own = if b.round then nil else G.player.vehicle
+    local own = if (b.round or 0) ~= 0 then nil else G.player.vehicle
     self.cars = if G.vehicles then R.map(R.filter(G.vehicles.list, function(_, v) return v ~= own and (v.spec.nose or nan) > 1.2 and math.abs(v.speed) < 2 and v.pos.x > x0 and v.pos.x < x1 and v.pos.z > z0 and v.pos.z < z1 end), function(_, v) return { x = v.pos.x, y = v.pos.y, z = v.pos.z, c = math.cos(v.heading), s = math.sin(v.heading), hx = v.spec.half + 0.3, hz = v.spec.nose + 0.3 } end) else {}
   end
   Runner.open = function(self, x, y, z)
@@ -411,7 +411,7 @@ local random = R.random
         return way
       end
       local e = g and g.pts[len(g.pts)]
-      local left = if e then hypot(e.x - b.x, e.z - b.z) else math.huge
+      local left = if (e and e ~= 0) then hypot(e.x - b.x, e.z - b.z) else math.huge
       if g and not g.big then
         local hop = self:hop(s, b, near, left - 0.5)
         if hop then
@@ -466,7 +466,7 @@ local random = R.random
       local q = nav.nodes[ix(i)]
       return { x = q.x, y = q.y, z = q.z, path = true }
     end)
-    if lead then
+    if (lead and lead ~= 0) then
       R.unshift(pts, R.unpack(lead))
     elseif not T(way.over) then
       local k = math.min(len(pts) - 1, 8)
@@ -554,7 +554,7 @@ local random = R.random
     if T(w) and not (T(w.over) and not T(w.i)) then
       local m = hypot(tgt.x - w.bx, tgt.z - w.bz)
       w.t -= dt
-      if ((w.t or nan) <= 0 and not (w.sure and m < 0.5 and (w.t or nan) > -8 and w.pts[ix(w.i)])) or m > 1.6 + d * 0.12 or math.abs(tgt.y - w.by) > 1.5 then
+      if ((w.t or nan) <= 0 and not (w.sure and m < 0.5 and (w.t or nan) > -8 and (w.pts[ix(w.i)] or 0) ~= 0)) or m > 1.6 + d * 0.12 or math.abs(tgt.y - w.by) > 1.5 then
         w.old = true
       end
     end
@@ -573,7 +573,7 @@ local random = R.random
       return self:free(n, dx / (if (d or 0) ~= 0 then d else 1), dz / (if (d or 0) ~= 0 then d else 1), math.min(R.num(speed) * 0.5 * R.num(dt), d), R.num(speed) * 0.5, dt, true)
     end
     local q = w.pts[ix(w.i)]
-    if not q then
+    if not (q and q ~= 0) then
       if d < 3 and d > hold + 0.35 and math.abs(tgt.y - a.y) < 0.6 and not ((n.leapT or nan) > (G.time or nan)) then
         n.leapT = G.time + 0.6 + random() * 0.5
         local to = self:beside(n, tgt)
@@ -587,10 +587,10 @@ local random = R.random
     local prev = w.pts[w.i - 1 + 1]
     if T(w.over) and not T(w.i) and hypot(q.x - a.x, q.z - a.z) < 2.2 then
       w.i += 1
-      w.on = not not (w.pts[2] and w.pts[2].path)
+      w.on = not not ((w.pts[2] or 0) ~= 0 and w.pts[2].path)
       return self:leap(n, dt, q)
     end
-    if q.path and ((prev and prev.path and w.on) or (T(w.over) and not T(w.i))) then
+    if q.path and (((prev and prev ~= 0) and prev.path and w.on) or (T(w.over) and not T(w.i))) then
       local left = self.npcs:stepToward(n, q.x, q.y, q.z, speed, dt)
       if (left or nan) < 0.3 then
         n.segFrom = a:clone()
@@ -644,7 +644,7 @@ local random = R.random
     if to == nil then
       to = nil
     end
-    if to then
+    if (to and to ~= 0) then
       local d = hypot(to.x - n.pos.x, to.z - n.pos.z)
       n.leap = { x = n.pos.x, y = n.pos.y, z = n.pos.z, to = to, d = d, u = 0, sec = clamp(nil, d / 3.4, 0.34, 0.62) }
       n.model:set("air", true)

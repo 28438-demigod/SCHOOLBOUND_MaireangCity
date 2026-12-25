@@ -6,7 +6,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, angleDiff } from '../core/util.js';
 import { roadNearest } from '../world/campus.js';
-import { Vehicle, bx, cyl, colored, vmatF, letter, lightBar, glowTex } from '../entities/vehicle.js';
+import { Vehicle } from '../entities/vehicle.js';
+import { bx, cyl, colored, vmatF, letter, lightBar, glowTex } from '../entities/models.js';
 import { calm } from '../entities/chassis.js';
 import { CARS, M, cell, centre, lay } from './roads.js';
 
@@ -178,6 +179,7 @@ export class Force {
       v.heads = new THREE.Mesh(mergeGeometries(g), m); v.heads.visible = false; v.group.add(v.heads);
     }
     v.pos.set(x, G.physics.groundAt(x, z, G.terrain.h(x, z) + 0.5), z); v.heading = h; calm(v); v.parked = false;
+    G.vehicles.wrecks.mend(v);
     v.route = { way, i: k, stop: way.total - i * 6.5, t: 0, still: 0, turn: i % 2 ? 1 : -1 };
     v.speed = k > 0 ? 8 : 0; v.out = 0; v.hot = true;
     G.vehicles.add(v); this.cars.push(v);

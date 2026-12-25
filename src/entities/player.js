@@ -36,7 +36,7 @@ export class Player {
     this.sprinting = false;
     this.health = 100; this.stamina = 100;
     this.staminaLock = 0;
-    this.mode = 'fp';
+    this.mode = 'tp';
     this.tpDist = 3.2;
     this.vehicle = null;
     this.seat = null;
@@ -179,12 +179,12 @@ export class Player {
 
     // ---- movement ----
     const ctrl = this.control && !G.ui.modal;
-    const stroll = ctrl || (phone && this.control); // (eyes on the phone: walking, and nothing else)
+    const stroll = ctrl || (phone && this.control); // (eyes on the phone: walking and running as ever, and nothing else)
     let mx = stroll ? inp.move.x : 0, my = stroll ? inp.move.y : 0;
     if (this.autoWalk) { mx = this.autoWalk.x; my = this.autoWalk.y; }
     const mag = Math.min(1, Math.hypot(mx, my));
     if (ctrl && inp.pressed('crouch')) this.crouching = !this.crouching;
-    const wantSprint = ctrl && (inp.held('sprint') || G.touchSprint) && mag > 0.3 && !this.crouching;
+    const wantSprint = stroll && (inp.held('sprint') || G.touchSprint) && mag > 0.3 && !this.crouching;
     if (this.stamina <= 0) this.staminaLock = 1.5;
     this.staminaLock -= dt;
     // out of breath: walk until there is enough for a proper run again
@@ -197,7 +197,6 @@ export class Player {
     if (this.atk && this.atk.busy > 0) speed *= 0.55;
     const aiming = !!(this.aim && (this.aim.on || this.aim.pop > 0));
     if (aiming && this.aim.on) speed = Math.min(speed, 1.9);
-    if (phone) speed = Math.min(speed, 2.1);
 
     // camera-relative direction
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);

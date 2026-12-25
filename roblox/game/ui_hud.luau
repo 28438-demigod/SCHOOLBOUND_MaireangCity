@@ -275,7 +275,7 @@ local random = R.random
     self.cross.style.display = if (p.mode == "fp" or (load and load ~= "")) and not T(p.vehicle) and not G.cutCam then "" else "none"
     self.cross.classList:toggle("aim", not not (load and load ~= ""))
     if T(p.vehicle) then
-      self.speedo.innerHTML = S(round(math.abs(p.vehicle.speed) * 3.6)) .. "<small>กม./ชม. · " .. S(p.vehicle.spec.name) .. "</small>"
+      self.speedo.innerHTML = S(round(math.abs(p.vehicle.speed) * 3.6)) .. "<small>กม./ชม. · " .. S(if p.vehicle.broken then "🔧 พังแล้ว" else if (p.vehicle.cond or nan) < 99 then "🔧 สภาพ " .. S(math.ceil(p.vehicle.cond)) .. "%" else p.vehicle.name) .. "</small>"
       self.speedo.classList:remove("hidden")
     else
       self.speedo.classList:add("hidden")

@@ -140,15 +140,23 @@ export class Touch {
     this.dropJoy();
     for (const a of ['forward', 'back', 'left', 'right', 'horn', 'recenter', 'jump', 'action']) G.input.setVirtual(a, false);
     for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
+    document.body.classList.toggle('driving', on); // (with the telephone out they move to its left: style.css)
     this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
     for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle', 'weapon']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
     this.setSprint(!!this.sprintToggle); // (still on after a ride)
+  }
+
+  // with the telephone out: the pedals stand to the left of it, one above the other
+  beside(on) {
+    this.aside = on;
+    for (const [id, x, y, bx, by] of [['gas', 22, 30, 336, 24], ['brake', 124, 24, 336, 122]]) { const s = this.btns[id].style; s.right = `calc(${on ? bx : x}px + var(--safe-r))`; s.bottom = `calc(${on ? by : y}px + var(--safe-b))`; }
   }
 
   update() {
     const p = G.player;
     if (!p) return;
     if (!!p.vehicle !== this.driving) this.setDriving(!!p.vehicle);
+    if (this.driving && G.input.phone !== !!this.aside) this.beside(G.input.phone);
     const cur = this.driving ? null : G.interact.current;
     const ib = this.btns.interact;
     if (cur) {

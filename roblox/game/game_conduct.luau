@@ -70,7 +70,7 @@ local random = R.random
     G.hud:flashStars()
     self.arrived = false
     self.sentAt = G.time
-    if self.stars == 1 and not self.told then
+    if self.stars == 1 and not ((self.told or 0) ~= 0) then
       self.told = true
       G.hud:notify("ครูที่<b>เห็นเรา</b>จะวิ่งมาจับ หนีให้พ้นสายตา", "bad", 4)
     end
@@ -198,7 +198,7 @@ local random = R.random
     if msg == nil then
       msg = true
     end
-    if (self.stars or 0) ~= 0 and msg then
+    if (self.stars or 0) ~= 0 and (msg and msg ~= 0) then
       G.hud:notify(if (self.stars or nan) > 3 then "รอดตัวไป! พวกนั้นถอยกลับแล้ว" else "รอดตัวไป! ครูเลิกตามแล้ว", "money")
     end
     self.stars = 0

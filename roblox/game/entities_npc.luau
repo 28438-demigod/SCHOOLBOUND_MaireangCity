@@ -814,7 +814,7 @@ local random = R.random
     end
     if T(n.def.rides) then
       local v = n.def.rides
-      return if n.present and not v.driver and not T(v.ai) and n.pos:distanceTo(v.pos) < 45 then { key = "bike", type = "bike" } else hideGoal(nil, "home", "roadE")
+      return if n.present and not v.driver and not v.ai and n.pos:distanceTo(v.pos) < 45 then { key = "bike", type = "bike" } else hideGoal(nil, "home", "roadE")
     end
     if t == "villager" then
       if (min or nan) < 360 or (min or nan) > 1200 then
@@ -1995,8 +1995,8 @@ local random = R.random
       if T(n.side) then
         sp = 1.3
         local x = ux
-        ux = uz * n.side
-        uz = -x * n.side
+        ux = uz * R.num(n.side)
+        uz = -x * R.num(n.side)
       end
     end
     if (n.burst or nan) > 0 then
@@ -2268,7 +2268,7 @@ local random = R.random
       return self:hitRider(rv, fx, fz, if kind == "kick" or kind == "stick" then 5.5 else 4)
     end
     if not best then
-      return false
+      return not T(ring) and not not G.vehicles and G.vehicles.wrecks:struck(player, kind, reach)
     end
     if T(ring) then
       return G.bout:hit(kind, fx, fz)
@@ -2285,7 +2285,7 @@ local random = R.random
     end
     local W_ = WEAPONS[kind]
     local shot = kind == "sling" or kind == "popgun"
-    local function of(_, q) return if W_.full then lerp(nil, W_[q], W_.full[q], pull) else W_[q] end
+    local function of(_, q) return if T(W_.full) then lerp(nil, W_[q], W_.full[q], pull) else W_[q] end
     local dmg = (if T(W_) then of(nil, "dmg") else if kind == "kick" then 45 else 24) * (if T(player.sprinting) and not shot then 1.3 else 1) * R.num(k)
     n.hp -= dmg * (if n.def.boss then 0.4 else 1) / (if (n.def.tough or 0) ~= 0 then n.def.tough else 1)
     G.audio:blow(if shot then "shot" else kind, 1, n.pos)

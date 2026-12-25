@@ -17,13 +17,13 @@ local random = R.random
   local angleDiff = M["core/util"].angleDiff
   local roadNearest = M["world/campus"].roadNearest
   local Vehicle = M["entities/vehicle"].Vehicle
-  local bx = M["entities/vehicle"].bx
-  local cyl = M["entities/vehicle"].cyl
-  local colored = M["entities/vehicle"].colored
-  local vmatF = M["entities/vehicle"].vmatF
-  local letter = M["entities/vehicle"].letter
-  local lightBar = M["entities/vehicle"].lightBar
-  local glowTex = M["entities/vehicle"].glowTex
+  local bx = M["entities/models"].bx
+  local cyl = M["entities/models"].cyl
+  local colored = M["entities/models"].colored
+  local vmatF = M["entities/models"].vmatF
+  local letter = M["entities/models"].letter
+  local lightBar = M["entities/models"].lightBar
+  local glowTex = M["entities/models"].glowTex
   local calm = M["entities/chassis"].calm
   local CARS = M["game/roads"].CARS
   local M_ = M["game/roads"].M
@@ -476,6 +476,7 @@ local random = R.random
     v.heading = h
     calm(nil, v)
     v.parked = false
+    G.vehicles.wrecks:mend(v)
     v.route = { way = way, i = k, stop = way.total - i * 6.5, t = 0, still = 0, turn = if math.fmod(i, 2) ~= 0 then 1 else -1 }
     v.speed = if (k or nan) > 0 then 8 else 0
     v.out = 0

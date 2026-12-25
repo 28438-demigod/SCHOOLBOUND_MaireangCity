@@ -3,7 +3,8 @@
 // it over and rides home again. One order at a time.
 import { G } from '../core/game.js';
 import { dampAngle, el, fmtMoney } from '../core/util.js';
-import { Vehicle, letter } from '../entities/vehicle.js';
+import { Vehicle } from '../entities/vehicle.js';
+import { letter } from '../entities/models.js';
 import { calm, right } from '../entities/chassis.js';
 import { Humanoid } from '../entities/humanoid.js';
 import { armMesh } from '../entities/arms.js';

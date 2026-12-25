@@ -187,6 +187,21 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     G.audio.sleep(document.hidden); // no sound from a page nobody is looking at
     if (document.hidden && G.running && !G.ui.modal) G.ui.openPause();
+    autoQ = { t: 0, frames: 0, slow: 0 }; // (the first moments after coming back say nothing about how fast this device is)
+    if (!document.hidden && lost) giveUp();
+  });
+  // Screen off for a while: many phones take the graphics away from the page and give them back later.
+  // three.js puts its pictures back; what had been painted there is made again here (Sky.renew).
+  let lost = false, wait = 0;
+  const giveUp = () => { clearTimeout(wait); wait = setTimeout(() => { if (lost && !document.hidden) offerReload(); }, 4000); };
+  renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; if (!document.hidden) giveUp(); });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    lost = false; clearTimeout(wait);
+    const ratio = renderer.getPixelRatio(), shadows = renderer.shadowMap.enabled, note = document.getElementById('reload'); if (note) note.remove();
+    G.sky.renew(); applyQuality();
+    if (ratio < renderer.getPixelRatio()) { renderer.setPixelRatio(ratio); resize(); } // (as it had been turned down)
+    if (!shadows && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; G.sky.setShadows(false); }
+    autoQ = { t: 0, frames: 0, slow: 0 };
   });
   document.addEventListener('pointerdown', () => { if (G.audio.ctx) G.audio.init(); }, { capture: true, passive: true }); // (some phones resume sound only after a touch)
   addEventListener('pagehide', () => G.audio.sleep(true));
@@ -245,7 +260,7 @@ function startGame(state, isNew) {
   G.clock.scale = G.settings.timeScale;
   const p = G.player;
   p.setLook(state.look);
-  p.mode = 'fp';
+  p.mode = 'tp'; // (user: from behind; 👁 or V for one's own eyes)
   p.forceShowHead = false;
   p.health = state.health ?? 100;
   if (!isNew && state.pos) p.spawn(state.pos[0], state.pos[1], state.pos[2], state.pos[3]);
@@ -410,6 +425,18 @@ function loop(now) {
       autoQ.t = 0; autoQ.frames = 0;
     }
   }
+}
+
+// the graphics did not come back: what has been played is kept, and a tap loads the page again
+function offerReload() {
+  if (document.getElementById('reload')) return;
+  if (G.mode === 'play' && G.state) saveGame(captureSave());
+  const d = document.createElement('div'); d.id = 'reload';
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(6,12,32,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font:18px sans-serif;z-index:999;padding:20px';
+  const p = document.createElement('div'); p.textContent = 'มือถือปิดภาพของเกมไปตอนจอดับ บันทึกเกมไว้ให้แล้ว';
+  const b = document.createElement('button'); b.textContent = 'โหลดใหม่ แล้วเล่นต่อ'; b.style.cssText = 'font:700 20px sans-serif;padding:12px 26px;border:0;border-radius:10px;background:#ffd21f;color:#10131c';
+  b.addEventListener('click', () => location.reload());
+  d.append(p, b); document.body.appendChild(d);
 }
 
 function bootFailed(e) {

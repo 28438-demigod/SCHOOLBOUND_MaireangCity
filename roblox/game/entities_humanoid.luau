@@ -875,7 +875,7 @@ local random = R.random
             fL = lerp(nil, fL, -0.06, ext)
             zL = lerp(nil, zL, -0.02, ext)
           end
-          spY = lerp(nil, spY, pu.side * 0.26, ext)
+          spY = lerp(nil, spY, R.num(pu.side) * 0.26, ext)
           spX = lerp(nil, spX, 0.15, ext)
           if (pu.side or nan) > 0 then
             thL = lerp(nil, thL, -0.25, ext)

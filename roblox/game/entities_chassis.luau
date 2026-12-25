@@ -360,7 +360,7 @@ local random = R.random
     local s = math.sin(v.heading)
     out:set(x, y, z):applyQuaternion(g.quaternion):add(g.position)
     if k < 1 then
-      out:lerp(v1:set(v.pos.x + (x or nan) * c + (z or nan) * s, v.pos.y + (y or nan), v.pos.z - (x or nan) * s + (z or nan) * c), 1 - k)
+      out:lerp(v1:set(v.pos.x + x * c + z * s, v.pos.y + y, v.pos.z - x * s + z * c), 1 - k)
     end
     return out
   end

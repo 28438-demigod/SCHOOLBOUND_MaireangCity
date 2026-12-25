@@ -204,7 +204,7 @@ local random = R.random
     end)
   end
   Talk.askIg = function(self, n)
-    if G.friends.full then
+    if T(G.friends.full) then
       G.audio:back()
       G.hud:notify("📷 ไอจีเต็มแล้ว (" .. S(MOST) .. " คน) <small>ลบเพื่อนในมือถือก่อน ถึงจะเพิ่มได้</small>", "bad", 4)
       self:offer(n)
