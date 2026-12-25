@@ -8,8 +8,9 @@ import { FONT } from '../world/textures.js';
 let vmatC = null;
 export const vmatF = () => vmatC || (vmatC = litMat({ vertexColors: true }, { roughness: 0.38, metalness: 0.25 }));
 
-export function colored(geo, color) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
+// (corners are shared between triangles: a quarter of the memory, which a phone has little of)
+export function colored(g, color) {
+  if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
   g.deleteAttribute('uv');
   const c = new THREE.Color(color);
   const n = g.attributes.position.count;

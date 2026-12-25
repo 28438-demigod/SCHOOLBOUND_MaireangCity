@@ -28,8 +28,10 @@ local random = R.random
     return _t2
   end
   E.vmatF = vmatF
-  local function colored(self, geo, color)
-    local g = if T(geo.index) then geo:toNonIndexed() else geo
+  local function colored(self, g, color)
+    if not T(g.index) then
+      g:setIndex(R.A_from({ length = g.attributes.position.count }, function(_, _, i) return i end))
+    end
     g:deleteAttribute("uv")
     local c = THREE.Color.new(color)
     local n = g.attributes.position.count
