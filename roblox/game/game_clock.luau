@@ -127,7 +127,7 @@ local random = R.random
     end
   end
   Clock.advance = function(self, minutes)
-    local m = self.minute + minutes
+    local m = self.minute + R.num(minutes)
     local day0 = self.day
     while m >= 1440 do
       m -= 1440

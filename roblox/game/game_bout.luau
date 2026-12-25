@@ -238,8 +238,8 @@ local random = R.random
       return
     end
     local p = G.player
-    self.hp = math.max(0, self.hp - w * (if p.crouching then 0.45 else 1))
-    p.shake = math.min(1, p.shake + w / 26)
+    self.hp = math.max(0, self.hp - R.num(w) * (if p.crouching then 0.45 else 1))
+    p.shake = math.min(1, p.shake + R.num(w) / 26)
     G.audio:hit((self.hp or nan) <= 0)
     G.hud:flashDamage()
     if random() < 0.35 then

@@ -812,6 +812,13 @@ local random = R.random
     self.recentering = false
   end
   Player.updateCamera = function(self, dt, cam)
+    local ride = self.vehicle
+    self.rush = damp(nil, if (self.rush or 0) ~= 0 then self.rush else 0, if T(ride) and not ride.tum and not G.cutCam then clamp(nil, (math.abs(ride.speed) - 20) / 22, 0, 1) * 13 else 0, 2.5, dt)
+    local fov = G.settings.fov + (if (self.rush or nan) > 0.05 then self.rush else 0)
+    if math.abs(cam.fov - fov) > 0.02 then
+      cam.fov = fov
+      cam:updateProjectionMatrix()
+    end
     if G.cutCam then
       local c = G.cutCam
       cam.position:lerp(tmpV:set(c.pos[1], c.pos[2], c.pos[3]), if c.snap then 1 else 1 - math.exp(-3 * dt))
@@ -931,7 +938,7 @@ local random = R.random
       local sideZ = math.sin(yaw) * 0.45
       local ox = tx + sideX * (1 - ek)
       local oz = tz + sideZ * (1 - ek)
-      local d = G.physics:raycast(ox, ty, oz, bx, by, bz, dist)
+      local d = G.physics:raycast(ox, ty, oz, bx, by, bz, dist, false)
       d = math.max(0.3, d - 0.25)
       local cx = ox + bx * d
       local cyy = ty + by * d

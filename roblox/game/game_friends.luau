@@ -61,7 +61,10 @@ local random = R.random
       self.track = nil
     end
   end
-  Friends.sub = function(self, n) return if R.re("^ม\\.", ""):test(n.title) then n.title else "นักเรียน ม.ป." end
+  Friends.sub = function(self, n)
+    local t = R.split(n.title, " · ")[2]
+    return if R.re("^ม\\.", ""):test(n.title) and (t and t ~= "") then t else "นักเรียน ม.ป."
+  end
   Friends.riding = function(self, n) return G.joyride.n == n and not not T(G.joyride.at) end
   Friends.away = function(self, n) return not n.present or (if T(n.goal) then n.goal.type == "hide" else n.goal) end
   Friends.inLesson = function(self, n) return n.state == "sit" and G.clock:inClass() and R.startsWith((if T(n.goalKey) then n.goalKey else ""), "seat:") end
@@ -82,7 +85,7 @@ local random = R.random
       return "ไม่มีใครรับสาย"
     end
     if R.includes(({ "brawl", "flee", "box" }), n.state) or G.time - n.hurtAt < 90 then
-      return S(n.name) .. "ตัดสายทิ้ง น่าจะยังโกรธอยู่"
+      return S(n.name) .. " ตัดสายทิ้ง น่าจะยังโกรธอยู่"
     end
     return nil
   end

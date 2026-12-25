@@ -547,14 +547,15 @@ export function fenceRun(B, x0, z0, x1, z1, y = 0, kind = 'wire') {
       B.box(MT.white, x0 + (x1 - x0) * t, y + 0.85, z0 + (z1 - z0) * t, 0.3, 1.7, 0.3, { rot });
     }
   } else {
-    const n = Math.max(1, Math.floor(len / 2.5));
+    // post by post, so that the wires and what stops you go up and down with the ground
+    const n = Math.max(1, Math.floor(len / 2.5)), at = (i) => B.toWorld(x0 + (x1 - x0) * i / n, y, z0 + (z1 - z0) * i / n);
     for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      B.box(MT.concrete, x0 + (x1 - x0) * t, y + 0.9, z0 + (z1 - z0) * t, 0.12, 1.8, 0.12, { rot });
+      const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n;
+      B.box(MT.concrete, x, y + 0.9, z, 0.12, 1.8, 0.12, { rot });
+      if (!i) continue;
+      const p = at(i - 1), q = at(i), low = Math.min(p[1], q[1]), high = Math.max(p[1], q[1]);
+      for (const [h, d] of [[1.75, 0.04], [1.1, 0.03], [0.45, 0.03]]) B.beamWorld(MT.metal, [p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], d);
+      G.physics.add({ x: (p[0] + q[0]) / 2, z: (p[2] + q[2]) / 2, hx: len / n / 2, hz: 0.1, rot: B.frame.rot + rot, minY: low - 0.1, maxY: high + 1.9, walkable: false, wire: true });
     }
-    B.box(MT.metal, cx, y + 1.75, cz, len, 0.04, 0.04, { rot });
-    B.box(MT.metal, cx, y + 1.1, cz, len, 0.03, 0.03, { rot });
-    B.box(MT.metal, cx, y + 0.45, cz, len, 0.03, 0.03, { rot });
-    B.collider(cx, y + 1.0, cz, len, 2.0, 0.2, { rot, walkable: false });
   }
 }

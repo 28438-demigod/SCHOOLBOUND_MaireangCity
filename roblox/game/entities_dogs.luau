@@ -48,7 +48,7 @@ local random = R.random
         local k = 0.88 + 0.12 * (g.attributes.normal:getY(i) * 0.5 + 0.5)
         col[i * 3 + 1] = c.r * k
         col[i * 3 + 2] = c.g * k
-        col[i * 3 + 3] = c.b * k
+        col[i * 3 + 3] = R.num(c.b) * k
       end
     end
     g:setAttribute("color", THREE.BufferAttribute.new(col, 3))

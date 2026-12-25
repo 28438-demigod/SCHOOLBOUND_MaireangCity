@@ -490,6 +490,10 @@ export class Player {
   faceAhead() { this.lookOffset = 0; this.pitch = this.ridePitch; this.recentering = false; }
 
   updateCamera(dt, cam) {
+    // faster than an ordinary car goes, the view opens out
+    const ride = this.vehicle; this.rush = damp(this.rush || 0, ride && !ride.tum && !G.cutCam ? clamp((Math.abs(ride.speed) - 20) / 22, 0, 1) * 13 : 0, 2.5, dt);
+    const fov = G.settings.fov + (this.rush > 0.05 ? this.rush : 0);
+    if (Math.abs(cam.fov - fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
     if (G.cutCam) {
       const c = G.cutCam;
       cam.position.lerp(tmpV.set(c.pos[0], c.pos[1], c.pos[2]), c.snap ? 1 : 1 - Math.exp(-3 * dt));
@@ -560,7 +564,7 @@ export class Player {
       const bx = -Math.sin(yaw) * cp, by = -spch, bz = -Math.cos(yaw) * cp;
       const sideX = -Math.cos(yaw) * 0.45, sideZ = Math.sin(yaw) * 0.45;
       const ox = tx + sideX * (1 - ek), oz = tz + sideZ * (1 - ek);
-      let d = G.physics.raycast(ox, ty, oz, bx, by, bz, dist);
+      let d = G.physics.raycast(ox, ty, oz, bx, by, bz, dist, false);
       d = Math.max(0.3, d - 0.25);
       let cx = ox + bx * d, cyy = ty + by * d, cz = oz + bz * d;
       const g = G.physics.groundAt(cx, cz, cyy + 0.2);

@@ -145,7 +145,7 @@ local random = R.random
     local sx = -math.cos(p.yaw) * (-0.12)
     local sz = math.sin(p.yaw) * (-0.12)
     local from = { p.pos.x + math.sin(p.yaw) * 0.4 + sx, p.pos.y + (if p.crouching then 0.9 else 1.46), p.pos.z + math.cos(p.yaw) * 0.4 + sz }
-    local far = math.max(4, G.physics:raycast(cam.position.x, cam.position.y, cam.position.z, cast.x, cast.y, cast.z, 70))
+    local far = math.max(4, G.physics:raycast(cam.position.x, cam.position.y, cam.position.z, cast.x, cast.y, cast.z, 70, false))
     local to = { cam.position.x + cast.x * far, cam.position.y + cast.y * far, cam.position.z + cast.z * far }
     local cone = if G.input.lastDevice == "kbm" and not G.touch then 0.045 else 0.13
     local speed = if big then 52 else 24 + 22 * k
@@ -298,7 +298,7 @@ local random = R.random
       r.t += dt
       local step = 95 * (dt or nan)
       local u = r.dir
-      local wall = G.physics:raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step)
+      local wall = G.physics:raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step, false)
       local car = self:atCar(r, wall)
       local len_ = math.min(wall, car)
       if (r.hit or 0) ~= 0 and self:atPlayer(r, u.x, u.y, u.z, len_) then
@@ -369,7 +369,7 @@ local random = R.random
       local ux = s.vel.x * (dt or nan) / step
       local uy = s.vel.y * (dt or nan) / step
       local uz = s.vel.z * (dt or nan) / step
-      local wall = G.physics:raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step)
+      local wall = G.physics:raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false)
       local hit = if (s.by or 0) ~= 0 then self:atPlayer(s, ux, uy, uz, wall) else self:atPeople(s, ux, uy, uz, wall)
       if hit then
         self:stop(s)

@@ -127,6 +127,10 @@ local random = R.random
     local words = R.replace(text, R.re("\\s*<span class=\"skip\">.*$", ""), "")
     local v = self.voice
     local n = if T(who) and T(words) and G.npcs and who ~= G.state.name then G.npcs:speaker(who) else nil
+    if n and n.name ~= who then
+      who = n.name
+      self.subEl:querySelector(".who").textContent = S(who) .. ":"
+    end
     if n and (n.def.slow or 0) ~= 0 then
       local t = drawl(nil, words)
       self.subEl.innerHTML = "<span class=\"who\">" .. S(who) .. ":</span> " .. R.replace(text, words, t)

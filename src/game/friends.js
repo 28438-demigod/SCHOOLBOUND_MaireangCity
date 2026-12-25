@@ -41,7 +41,7 @@ export class Friends {
     this.setFav(n, false);
     if (this.track && this.track.n === n) this.track = null;
   }
-  sub(n) { return /^ม\./.test(n.title) ? n.title : 'นักเรียน ม.ป.'; }
+  sub(n) { const t = n.title.split(' · ')[1]; return /^ม\./.test(n.title) && t ? t : 'นักเรียน ม.ป.'; } // (the class stands in the name)
 
   // ---- how they are just now
   riding(n) { return G.joyride.n === n && !!G.joyride.at; } // กีกี้ on the yellow scooter
@@ -56,7 +56,7 @@ export class Friends {
   // why they do not pick up, if they do not
   silent(n) {
     if (n.out || n.state === 'fall') return 'ไม่มีใครรับสาย';
-    if (['brawl', 'flee', 'box'].includes(n.state) || G.time - n.hurtAt < 90) return `${n.name}ตัดสายทิ้ง น่าจะยังโกรธอยู่`;
+    if (['brawl', 'flee', 'box'].includes(n.state) || G.time - n.hurtAt < 90) return `${n.name} ตัดสายทิ้ง น่าจะยังโกรธอยู่`;
     return null;
   }
   // the name of a place: a room and its building, or whatever is near

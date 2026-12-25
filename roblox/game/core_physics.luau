@@ -39,6 +39,7 @@ local random = R.random
       tag = if T(b.tag) then b.tag else "",
       walkable = b.walkable ~= false,
       solid = b.solid ~= false,
+      wire = not not b.wire,
       stamp = 0,
       id = len(self.colliders)
     }
@@ -241,16 +242,16 @@ local random = R.random
     end
     return contacts
   end
-  Physics.raycast = function(self, ox, oy, oz, dx, dy, dz, maxDist, ignoreTag)
-    if ignoreTag == nil then
-      ignoreTag = nil
+  Physics.raycast = function(self, ox, oy, oz, dx, dy, dz, maxDist, wires)
+    if wires == nil then
+      wires = true
     end
     local ex = ox + dx * maxDist
     local ez = oz + dz * maxDist
     local list = self:query(math.min(ox, ex), math.min(oz, ez), math.max(ox, ex), math.max(oz, ez))
     local best = maxDist
     for _, c in list do
-      if not c.solid or (ignoreTag and c.tag == ignoreTag) then
+      if not c.solid or (c.wire and not (wires and wires ~= 0)) then
         continue
       end
       local rx = ox - c.x
@@ -295,7 +296,11 @@ local random = R.random
     end
     return best
   end
-  Physics.lineOfSight = function(self, ax, ay, az, bx, by, bz)
+  Physics.sees = function(self, ax, ay, az, bx, by, bz) return self:lineOfSight(ax, ay, az, bx, by, bz, false) end
+  Physics.lineOfSight = function(self, ax, ay, az, bx, by, bz, wires)
+    if wires == nil then
+      wires = true
+    end
     local dx = bx - ax
     local dy = by - ay
     local dz = bz - az
@@ -303,7 +308,7 @@ local random = R.random
     if d < 0.01 then
       return true
     end
-    return self:raycast(ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05
+    return self:raycast(ax, ay, az, dx / d, dy / d, dz / d, d, wires) >= d - 0.05
   end
   E.Physics = Physics
 end

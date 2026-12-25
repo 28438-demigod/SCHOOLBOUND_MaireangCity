@@ -395,6 +395,7 @@ local random = R.random
     dressK = 0,
     pose = "game",
     name = "กอล์ฟ",
+    tag = "บาร์เบอร์",
     title = "นักเรียน · ช่างตัดผมประจำแก๊ง",
     look = PUPIL(nil, { height = 1.72, hairStyle = "twoblock" }),
     say = { "จะตัดผมม้าย? ยืนในวงแดงเลย เดี๋ยวลุกไปตัดให้", "แป๊บนะ ขอจบตานี้ก่อน", "ตัดฟรี เลี้ยงน้ำแก้วเดียวพอ", "ถ้าครูถาม บอกว่าเรานั่งกินข้าวอยู่นะ", "เมื่อวานมือลั่นนิดเดียวเอง ไม่ต้องกลัว" }
@@ -639,6 +640,16 @@ local random = R.random
   local function RUN(_, o)
     return M_(nil, R.merge(R.nul({ adult = false, shirt = "#1f5fbf", shirtStyle = "tee", emb = "#ffd21f", pants = "#15182a", pantsStyle = "shorts", belt = nil, shoes = "#f0f0f0", slim = 0.92 }, "belt"), o))
   end
+  local function fullName(_, d)
+    local _t4 = d.tag
+    if not T(_t4) then
+      local _t3 = R.re("^ม\\.(\\d\\/\\d)", ""):exec(if T(d.title) then d.title else "")
+      _t4 = (if T(_t3) then _t3 else {})[2]
+    end
+    local c = _t4
+    return if T(c) and not R.endsWith(d.name, c) then S(d.name) .. " " .. S(c) else d.name
+  end
+  E.fullName = fullName
   local ATHLETES = R.map(({ {
     id = "eggoat",
     name = "ไข่โอ้ต",
@@ -651,6 +662,7 @@ local random = R.random
     id = "pop",
     name = "ป็อปปี้",
     title = "นักกีฬาวิ่ง",
+    tag = "นักวิ่ง",
     jog = 0,
     look = RUN(nil, { hairStyle = "crew", height = 1.76 }),
     say = { "อีกรอบเดียว!", "วันนี้ลมดี วิ่งสบาย", "อย่าขวางลู่นะ" }
@@ -665,6 +677,7 @@ local random = R.random
     id = "tonkla",
     name = "ต้นกล้า",
     title = "นักกีฬาวิ่ง",
+    tag = "นักวิ่ง",
     post = { 21.5, 41.5 },
     look = RUN(nil, { hairStyle = "middle", height = 1.75 }),
     say = { "ยืดเส้นก่อนวิ่งทุกครั้งนะ", "เมื่อวานซ้อมหนัก ขายังตึงอยู่เลย" }
@@ -672,6 +685,7 @@ local random = R.random
     id = "arm",
     name = "อาร์ม",
     title = "นักกีฬาวิ่ง",
+    tag = "นักวิ่ง",
     post = { 24, 42.6 },
     look = RUN(nil, { hairStyle = "short", height = 1.76, build = 1.08 }),
     say = { "แข่งคราวหน้าต้องได้เหรียญ", "ใครเร็วสุดในกลุ่มหรือ? ก็ไข่โอ้ตนั่นแหละ" }
@@ -884,7 +898,7 @@ local random = R.random
   }), R.merge(G32, {
     id = "fa32",
     k = 5,
-    name = "ฟ้า3/2",
+    name = "ฟ้า",
     gang = "boys52",
     at = { "b2-under2", 3 },
     idles = true,

@@ -10,7 +10,7 @@ import { gableRoofGeo, beamGeo, ribbonGeo } from './builder.js';
 import { drapeGeo } from './terrain.js';
 import { MT, signMat, fenceRun } from './props.js';
 
-const RAW = [[152.5, 25], [153, 12], [151, 0], [147, -14], [137, -34], [127, -56], [121, -75], [117.6, -91], [112.6, -101], [104, -104.4], [90, -104], [72, -104.3], [60, -108], [50, -116], [38, -119.5], [25, -117.4], [5, -115.7], [-6, -117], [-14, -121.4], [-19, -123]];
+const RAW = [[152.5, 25], [153, 12], [151, 0], [147, -14], [137, -34], [127, -56], [121.4, -75], [120.2, -90], [116.4, -101.6], [106, -106.2], [90, -105.2], [72, -104.6], [60, -108], [50, -116], [38, -119.5], [25, -117.4], [5, -115.7], [-6, -117], [-14, -121.4], [-19, -123]];
 const SPUR = [[69.4, -96.5], [69, -100], [67.6, -104.6]]; // from the school's lane, through the opening in the fence
 const GAP = [65.4, 72.6], FENCE = -100;
 const HALL = { x: -28, z: -127, w: 15.6, d: 9.2 }, BEDS = { x: 8.5, z: -126.6 };
@@ -23,7 +23,7 @@ export function farmPlan(smooth) {
     // where they weld (cast.js: the same places)
     walk: [[67.8, -104.3], [59.5, -108.3], [50, -116], [38, -119.4], [25, -117.3], [12, -116.1], [0, -115.9], [-9, -118.4], [-16.4, -122.4]],
     inside: [at(6.7, 4.7), at(2.6, 4.2), at(-1.2, 4.4), at(-1.5, 2.2), at(-5.2, 5.7)],
-    out: [[151.5, 8], [151, 0], [147, -14], [137, -34], [127, -56], [121, -75], [117.6, -91], [111, -102], [90, -104]]
+    out: [[151.5, 8], [151, 0], [147, -14], [137, -34], [127, -56], [121.4, -75], [120.2, -90], [116.4, -101.6], [106, -106.2], [90, -105.2]]
   };
 }
 export function farmPads(TR, W) {
@@ -60,7 +60,7 @@ export function buildFarm(B, W, { decal, mDirt, mPlaza, mDry }) {
   // the opening in the school's fence: two posts, the gate folded back
   const [g0, g1] = W.gap;
   for (const x of W.gap) { B.box(MT.white, x, 1.1, FENCE, 0.34, 2.2, 0.34, { collide: 'wall' }); B.box(MT.bluePlain, x, 2.24, FENCE, 0.42, 0.1, 0.42); }
-  fenceRun(B, g0 - 0.2, FENCE - 0.3, g0 - 0.35, FENCE - 3.2, 0, 'wire'); fenceRun(B, g1 + 0.2, FENCE - 0.1, g1 + 0.4, FENCE - 2.6, 0, 'wire');
+  fenceRun(B, g0 - 0.2, FENCE - 0.3, g0 - 1.5, FENCE - 2.3, 0, 'wire'); fenceRun(B, g1 + 0.2, FENCE - 0.1, g1 + 1.1, FENCE - 1.5, 0, 'wire');
   const board = (x, z, rot, text, sub, w = 1.7) => { // a board on two legs; read from the side it faces
     B.setFrame(x, 0, z, rot); B.chunkOverride = 'farm';
     for (const s of [-1, 1]) B.cylinder(MT.metal, s * w * 0.42, 0.85, 0, 0.03, 0.03, 1.7, 7);

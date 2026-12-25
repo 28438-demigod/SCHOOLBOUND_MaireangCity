@@ -109,7 +109,7 @@ local random = R.random
     if isNew then
       saveGame(nil, G.state)
       G.hud:banner("ยินดีต้อนรับสู่ ม.ป.", "วัน" .. S(G.clock:get_dayName()) .. " " .. S(G.clock:get_hhmm()) .. " · ไปไหนก็ได้ตามใจ", { time = 4 })
-      G.hud:subtitle("", "🏃 บนแผนที่ = ซ้อมวิ่งกับไข่โอ้ต · ★ ข้างลุงยาม = เนื้อเรื่องวันแรก (ไม่ทำก็ได้)", 9)
+      G.hud:subtitle("", "🏃 บนแผนที่ = ซ้อมวิ่งกับไข่โอ้ต 6/1 · ★ ข้างลุงยาม = เนื้อเรื่องวันแรก (ไม่ทำก็ได้)", 9)
     else
       G.hud:banner("วัน" .. S(G.clock:get_dayName()) .. " " .. S(G.clock:get_hhmm()), "ยินดีต้อนรับกลับ " .. S(G.state.name), { time = 3 })
     end

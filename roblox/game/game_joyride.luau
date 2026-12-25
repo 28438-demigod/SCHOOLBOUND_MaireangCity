@@ -179,7 +179,7 @@ local random = R.random
     self.rest = 45 + random() * 45
     n.fallT = 0
     n.stunT = 0
-    n:appear(R.index(at, 0), G.physics:groundAt(R.index(at, 0), R.index(at, 1), v.pos.y + 0.6), R.index(at, 1), v.heading - side * math.pi / 2)
+    n:appear(R.index(at, 0), G.physics:groundAt(R.index(at, 0), R.index(at, 1), v.pos.y + 0.6), R.index(at, 1), v.heading - R.num(side) * math.pi / 2)
     n:setPose(nil)
     n.state = "idle"
     n.goalKey = ""

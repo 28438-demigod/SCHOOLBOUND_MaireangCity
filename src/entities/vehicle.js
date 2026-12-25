@@ -92,16 +92,17 @@ const SPECS = {
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
   pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
   van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', voice: 'diesel', lean: false, car: true },
-  redbike: { name: 'มอไซค์แต่งน้ากบ', max: 19, accel: 7.4, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
-  // ครูบอล's: low, wide and loud. Its film is so dark that nobody is seen inside
-  tuner: { name: 'รถแต่งครูบอล', max: 31, accel: 8.6, brake: 15, rev: 5, wheelbase: 2.56, steer: 0.55, r: 0.88, len: 1.3, seatY: 0.42, eye: 0.68, camDist: 6, wheelR: 0.32, engine: 'car', voice: 'racer', lean: false, car: true, tinted: true },
+  // tuned ones (user) are a class of their own: they pull hard nearly up to their highest speed, and get there (`tuned`, Vehicles.control)
+  redbike: { name: 'มอไซค์แต่งน้ากบ', tuned: true, max: 32, accel: 9.6, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
+  // ครูบอล's: low, wide and loud, 150 km/h (user). Its film is so dark that nobody is seen inside
+  tuner: { name: 'รถแต่งครูบอล', tuned: true, max: 41.7, accel: 11.5, brake: 20, rev: 5, wheelbase: 2.56, steer: 0.55, r: 0.88, len: 1.3, seatY: 0.42, eye: 0.68, camDist: 6, wheelR: 0.32, engine: 'car', voice: 'racer', lean: false, car: true, tinted: true },
   // two pupils' motorbikes (user), ทรงเชง: slim, thin wheels, the seat cut flat, let down a little
-  chengA: { name: 'มอไซค์แต่งของตูน', max: 20, accel: 7.8, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
-  chengB: { name: 'มอไซค์แต่งของดรีม', max: 20, accel: 7.8, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
+  chengA: { name: 'มอไซค์แต่งของตูน 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
+  chengB: { name: 'มอไซค์แต่งของดรีม 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   // ป้าจิ๊บ's (user): a round automatic with a flat floor and chrome trim, green, on which she brings the food (game/delivery.js)
   filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: 17, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
   // กีกี้'s (user): a rounder one, yellow, on which they ride about the school (game/joyride.js)
-  giorno: { name: 'จีออโน่ของกีกี้', max: 17.5, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
+  giorno: { name: 'จีออโน่ของกีกี้ 5/3', max: 17.5, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
   // what the police and the army come in (game/force.js)
   police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
   jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', voice: 'diesel', lean: false, car: true },
@@ -568,7 +569,7 @@ export class Vehicles {
     const v = this.nearest(player.pos.x, player.pos.z, 2.8);
     if (v && (v.route || v.getOn || this.ridden(v))) { if (v.route && v.wait) G.hud.subtitle(v.rider.name, v.wait, 3); return; } // (still driving up, or somebody is getting off it)
     if (v && !v.ai) this.enter(player, v);
-    else if (v && v.locked && Math.abs(v.speed) < 1) G.hud.subtitle(...(v === this.toonBike ? ['ตูน', 'รอจอดก่อนดิ เดี๋ยวให้ลองขับ'] : ['น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ']), 3);
+    else if (v && v.locked && Math.abs(v.speed) < 1) G.hud.subtitle(...(v === this.toonBike ? ['ตูน 6/3', 'รอจอดก่อนดิ เดี๋ยวให้ลองขับ'] : ['น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ']), 3);
     else if (v && v.ai && Math.abs(v.speed) < 1) this.enter(player, v, true);
   }
 
@@ -810,6 +811,7 @@ export class Vehicles {
     const boost = ctrl && inp.held('sprint') ? 1.15 : 1;
     if (throttle > 0.05) {
       if (v.speed < -0.3) v.speed += S.brake * dt;
+      else if (S.tuned) v.speed += S.accel * boost * throttle * dt * (1 - Math.pow(Math.max(0, v.speed) / S.max, 3));
       else v.speed += S.accel * throttle * dt * (1 - Math.max(0, v.speed) / (S.max * boost));
     } else if (throttle < -0.05) {
       if (v.speed > 0.3) v.speed -= S.brake * dt * -throttle;
@@ -818,7 +820,8 @@ export class Vehicles {
     // uphill it labours, downhill it runs
     if (v.air < 0.1 && (Math.abs(throttle) > 0.05 || Math.abs(v.speed) > 0.7)) v.speed -= Math.sin(v.pitch) * (S.engine ? 6.5 : 2) * dt;
     if (ctrl && inp.held('jump')) v.speed = damp(v.speed, 0, 3.5, dt); // handbrake
-    const maxSteer = S.steer * (1 - clamp(Math.abs(v.speed) / (S.max * 1.4), 0, 0.65));
+    let maxSteer = S.steer * (1 - clamp(Math.abs(v.speed) / (S.max * 1.4), 0, 0.65));
+    if (S.tuned) maxSteer = Math.min(maxSteer, Math.atan(45 * S.wheelbase / Math.max(1, v.speed * v.speed))); // (as much as the tyres hold: at 150 a touch must not spin it round)
     // a tap only nudges the wheel; held, it turns further and further, to the full
     // lock after about two thirds of a second
     if (Math.abs(steerIn) < 0.05) v.steerT = 0;
@@ -847,7 +850,12 @@ export class Vehicles {
   // keep the player attached
   carry(v) { const s = v.seatWorld(); G.player.pos.set(s.x, v.pos.y, s.z); G.player.heading = v.heading; }
 
+  // in steps of half a metre: at 150 km/h one frame would carry it right through a wall
   move(v, dt, isPlayer) {
+    const n = Math.min(6, Math.max(1, Math.ceil(Math.abs(v.speed) * dt / 0.55))), who = v.driver;
+    for (let i = 0; i < n && !(i && (v.tum || v.driver !== who)); i++) this.advance(v, dt / n, isPlayer);
+  }
+  advance(v, dt, isPlayer) {
     const S = v.spec, P = G.physics, L = S.len, V0 = this.velOf(v);
     if (v.air < 0.15) v.heading += (v.speed / S.wheelbase) * Math.tan(v.steerAng) * dt;
     const fx = Math.sin(v.heading), fz = Math.cos(v.heading), flat = Math.cos(v.pitch); // (up a slope it covers less ground)
@@ -903,7 +911,8 @@ export class Vehicles {
     let wall = 0, col = null, wx = 0, wz = 0;
     const [vx, vz] = this.velOf(v);
     G.loose.touch(v, vx, vz);
-    const done = tumble(v, dt, (nx, nz, hard, c) => { if (hard > wall) { wall = hard; col = c; wx = nx; wz = nz; } });
+    let done = false; // (in short steps as well, or it is through the wall)
+    for (let i = 0, n = Math.min(6, Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / 0.45))); i < n && !done; i++) done = tumble(v, dt / n, (nx, nz, hard, c) => { if (hard > wall) { wall = hard; col = c; wx = nx; wz = nz; } });
     const near = clamp(1 - P.pos.distanceTo(v.pos) / 45, 0, 1);
     if (wall > 2 || b.jolt > 2) { // against a wall, against the ground
       const k = Math.max(wall, b.jolt * 0.8);
@@ -993,7 +1002,7 @@ export class Vehicles {
       if (hard > 2) G.player.shake = Math.min(1, G.player.shake + hard / 14);
       if (!my.spec.car && mine > 6.5) this.spill(my, mine);
       else if (my.spec.car && mine > 7) G.player.damage((mine - 6) * 1.6, 'รถชน');
-      if (hard > 4 && o.ai && (o.spec.car || o === this.toonBike) && !(G.time - (this.crossT ?? -99) < 6)) { this.crossT = G.time; G.audio.horn(o.spec.car ? 'car' : 'bike', o.pos); G.hud.subtitle(o === this.van ? 'น้ากบรถตู้' : o === this.toonBike ? 'ตูน' : 'ชาวบ้าน', ['เฮ้ย! ขับรถประสาไหรนิ!', 'รถพี่! ดูทางมั่งดิน้อง!', 'โอ๊ย กันชนใหม่ของพี่!'][Math.floor(Math.random() * 3)], 2.6); }
+      if (hard > 4 && o.ai && (o.spec.car || o === this.toonBike) && !(G.time - (this.crossT ?? -99) < 6)) { this.crossT = G.time; G.audio.horn(o.spec.car ? 'car' : 'bike', o.pos); G.hud.subtitle(o === this.van ? 'น้ากบรถตู้' : o === this.toonBike ? 'ตูน 6/3' : 'ชาวบ้าน', ['เฮ้ย! ขับรถประสาไหรนิ!', 'รถพี่! ดูทางมั่งดิน้อง!', 'โอ๊ย กันชนใหม่ของพี่!'][Math.floor(Math.random() * 3)], 2.6); }
     }
     return hard;
   }

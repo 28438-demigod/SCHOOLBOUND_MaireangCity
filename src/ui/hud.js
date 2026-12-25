@@ -90,6 +90,7 @@ export class HUD {
     this.subT = time;
     // whoever says it has the white bubble over their head as well, as long as the words stand below
     let words = text.replace(/\s*<span class="skip">.*$/, ''), v = this.voice, n = who && words && G.npcs && who !== G.state.name ? G.npcs.speaker(who) : null;
+    if (n && n.name !== who) { who = n.name; this.subEl.querySelector('.who').textContent = who + ':'; } // (with the class)
     if (n && n.def.slow) { const t = drawl(words); this.subEl.innerHTML = `<span class="who">${who}:</span> ` + text.replace(words, t); words = t; this.subT = time = Math.max(time, t.length * 0.13 + 1.5); }
     if (v && v.n.speech === v.speech && !(v.n === n && v.speech.text === words)) v.n.speech = null;
     if (n && !(n.speech && n.speech.text === words)) n.say(words, time);

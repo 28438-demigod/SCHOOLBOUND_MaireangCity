@@ -5,7 +5,7 @@ import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, rng, angleDiff, lerp, drawl } from '../core/util.js';
 import { Humanoid, dressed, SKIN } from './humanoid.js';
 import { WEAPONS, GUNS } from './arms.js';
-import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS, GATE } from './cast.js';
+import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS, GATE, fullName } from './cast.js';
 import { BUMPED, DEALS } from '../game/banter.js';
 import { Skits } from './skits.js';
 import { Welders } from './welders.js';
@@ -63,7 +63,7 @@ class NPC {
   constructor(mgr, def, R) {
     this.mgr = mgr;
     this.def = def;
-    this.id = def.id; this.name = def.name; this.type = def.type; this.title = def.title || '';
+    this.id = def.id; this.name = fullName(def); this.nick = def.name; this.type = def.type; this.title = def.title || '';
     this.model = new Humanoid(def.look, true);
     this.model.mesh.castShadow = false;
     this.mesh = this.model.mesh;
@@ -1104,7 +1104,7 @@ export class NPCs {
   gunStep(n, dt) {
     const p = G.player, g = GUNS[n.def.gun], m = n.model, tgt = p.vehicle ? p.vehicle.pos : p.pos, dx = tgt.x - n.pos.x, dy = tgt.y - n.pos.y, dz = tgt.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
     const open = p.control && p.health > 0 && !G.cutCam && !G.conduct.busy, ph = p.vehicle ? 1.1 : p.crouching ? 0.75 : 1.3;
-    n.canSee = d < 40 && Math.abs(dy) < 14 && this.notices(n, dx, dz, d) && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z);
+    n.canSee = d < 40 && Math.abs(dy) < 14 && this.notices(n, dx, dz, d) && G.physics.sees(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z);
     m.arm = n.def.gun; m.set('guard', false); n.swingT = 0; n.hitPending = 0;
     n.whistleT -= dt; if (n.whistleT <= 0 && d < 40) { n.whistleT = 5 + Math.random() * 5; if (Math.random() < 0.4) n.shout(); }
     if (!n.canSee) { m.set('aim', false); m.set('armed', g.two); n.seenT = 0; n.burst = 0; const to = this.hunted(n, tgt); return to ? this.navTo(n, to, g.run, dt) : this.peer(n, dt); }
@@ -1187,7 +1187,7 @@ export class NPCs {
     const d = Math.hypot(dx, dz);
     n.whistleT -= dt;
     if (n.whistleT <= 0 && d < 40) { n.whistleT = 4 + Math.random() * 3; if (n.type === 'discipline' || n.type === 'teacher') { G.audio.whistle(n.pos); if (Math.random() < 0.5) n.sayRandom('chase'); } else if (n.def.star && Math.random() < 0.6) n.shout(); }
-    const los = d < 30 && Math.abs(dy) < 2.2 && this.notices(n, dx, dz, d) && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + (p.crouching ? 0.75 : 1.3), tgt.z);
+    const los = d < 30 && Math.abs(dy) < 2.2 && this.notices(n, dx, dz, d) && G.physics.sees(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + (p.crouching ? 0.75 : 1.3), tgt.z);
     n.canSee = los;
     const hold = p.vehicle ? 1.5 : CLOSE + (n.ring || 0) * 0.6; // right up to the player at a run (user)
     const open = p.control && p.health > 0 && !G.cutCam && !G.conduct.busy; // not in a talk or cutscene
@@ -1592,7 +1592,7 @@ export class NPCs {
   // something they come round to where they can see the player.
   shootStep(n, dt, dx, dz, d) {
     const p = G.player, m = n.model, eye = 1.45;
-    const los = Math.abs(p.pos.y - n.pos.y) < 3 && G.physics.lineOfSight(n.pos.x, n.pos.y + eye, n.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z);
+    const los = Math.abs(p.pos.y - n.pos.y) < 3 && G.physics.sees(n.pos.x, n.pos.y + eye, n.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z);
     m.arm = 'popgun';
     if (n.stunT > 0) { n.stunT -= dt; m.set('aim', false); n.drawT = 0; return 0; }
     if (!los || d > 20) { m.set('aim', false); n.drawT = 0; return this.navTo(n, p.pos, 4.2, dt); }
@@ -1743,7 +1743,7 @@ export class NPCs {
   // who of that name is near enough to be the one speaking
   speaker(name) {
     let best = null, bd = 16;
-    for (const n of this.list) if (n.name === name && n.present) { const d = n.pos.distanceTo(G.player.pos); if (d < bd) { bd = d; best = n; } }
+    for (const n of this.list) if ((n.name === name || n.nick === name) && n.present) { const d = n.pos.distanceTo(G.player.pos); if (d < bd) { bd = d; best = n; } }
     return best;
   }
 }

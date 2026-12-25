@@ -122,12 +122,12 @@ export class Rings {
     p.model.set('sit', true);
     N.goNow(golf);
     const back = this.pose([b.cam[0], seat.y + 1.42, b.cam[2]], [b.look[0], seat.y + 1.14, b.look[2]]);
-    G.hud.subtitle('กอล์ฟ', 'นั่งเลยเพื่อน วันนี้เอาทรงไหน?', 3);
+    G.hud.subtitle('กอล์ฟ บาร์เบอร์', 'นั่งเลยเพื่อน วันนี้เอาทรงไหน?', 3);
     this.tryOn({
       title: 'กอล์ฟบาร์เบอร์', sub: 'ตัดฟรี · ⭐ มีที่กอล์ฟที่เดียว', field: 'hair', ok: 'ตัดทรงนี้',
       choices: [...Object.entries(HAIR_GOLF).map(([id, label]) => [id, { label: '⭐ ' + label }]), ...Object.entries(HAIR_CHOICES).map(([id, label]) => [id, { label }])],
       done: () => { p.stand(); back(); p.spawn(ring[0], ring[1], ring[2], seat.h + Math.PI); },
-      onChosen: (label) => G.hud.subtitle('กอล์ฟ', `ทรง${label.replace('⭐ ', '')} เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด`, 3)
+      onChosen: (label) => G.hud.subtitle('กอล์ฟ บาร์เบอร์', `ทรง${label.replace('⭐ ', '')} เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด`, 3)
     });
   }
 }

@@ -273,7 +273,7 @@ local random = R.random
     p.model:set("sit", true)
     N:goNow(golf)
     local back = self:pose({ b.cam[1], seat.y + 1.42, b.cam[3] }, { b.look[1], seat.y + 1.14, b.look[3] })
-    G.hud:subtitle("กอล์ฟ", "นั่งเลยเพื่อน วันนี้เอาทรงไหน?", 3)
+    G.hud:subtitle("กอล์ฟ บาร์เบอร์", "นั่งเลยเพื่อน วันนี้เอาทรงไหน?", 3)
     self:tryOn({
       title = "กอล์ฟบาร์เบอร์",
       sub = "ตัดฟรี · ⭐ มีที่กอล์ฟที่เดียว",
@@ -291,7 +291,7 @@ local random = R.random
       back(nil)
       p:spawn(ring[1], ring[2], ring[3], seat.h + math.pi)
     end,
-      onChosen = function(_, label) return G.hud:subtitle("กอล์ฟ", "ทรง" .. R.replace(label, "⭐ ", "") .. " เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด", 3) end
+      onChosen = function(_, label) return G.hud:subtitle("กอล์ฟ บาร์เบอร์", "ทรง" .. R.replace(label, "⭐ ", "") .. " เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด", 3) end
     })
   end
   E.Rings = Rings

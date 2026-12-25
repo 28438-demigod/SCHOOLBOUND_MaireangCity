@@ -31,6 +31,7 @@ local random = R.random
   local CLASSMATES = M["entities/cast"].CLASSMATES
   local VILLAGERS = M["entities/cast"].VILLAGERS
   local GATE = M["entities/cast"].GATE
+  local fullName = M["entities/cast"].fullName
   local BUMPED = M["game/banter"].BUMPED
   local DEALS = M["game/banter"].DEALS
   local Skits = M["entities/skits"].Skits
@@ -89,7 +90,8 @@ local random = R.random
     self.mgr = mgr
     self.def = def
     self.id = def.id
-    self.name = def.name
+    self.name = fullName(nil, def)
+    self.nick = def.name
     self.type = def.type
     self.title = if T(def.title) then def.title else ""
     self.model = Humanoid.new(def.look, true)
@@ -1951,7 +1953,7 @@ local random = R.random
     local d = if (_t39 or 0) ~= 0 then _t39 else 1
     local open = p.control and (p.health or nan) > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0)
     local ph = if T(p.vehicle) then 1.1 else if p.crouching then 0.75 else 1.3
-    n.canSee = d < 40 and math.abs(dy) < 14 and self:notices(n, dx, dz, d) and G.physics:lineOfSight(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z)
+    n.canSee = d < 40 and math.abs(dy) < 14 and self:notices(n, dx, dz, d) and G.physics:sees(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z)
     m.arm = n.def.gun
     m:set("guard", false)
     n.swingT = 0
@@ -1993,8 +1995,8 @@ local random = R.random
       if T(n.side) then
         sp = 1.3
         local x = ux
-        ux = uz * n.side
-        uz = -x * n.side
+        ux = uz * R.num(n.side)
+        uz = -x * R.num(n.side)
       end
     end
     if (n.burst or nan) > 0 then
@@ -2136,7 +2138,7 @@ local random = R.random
         n:shout()
       end
     end
-    local los = d < 30 and math.abs(dy) < 2.2 and self:notices(n, dx, dz, d) and G.physics:lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + (if p.crouching then 0.75 else 1.3), tgt.z)
+    local los = d < 30 and math.abs(dy) < 2.2 and self:notices(n, dx, dz, d) and G.physics:sees(n.pos.x, n.pos.y + 1.5, n.pos.z, tgt.x, tgt.y + (if p.crouching then 0.75 else 1.3), tgt.z)
     n.canSee = los
     local hold = if T(p.vehicle) then 1.5 else CLOSE + (if (n.ring or 0) ~= 0 then n.ring else 0) * 0.6
     local open = p.control and (p.health or nan) > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0)
@@ -2946,7 +2948,7 @@ local random = R.random
     local p = G.player
     local m = n.model
     local eye = 1.45
-    local los = math.abs(p.pos.y - n.pos.y) < 3 and G.physics:lineOfSight(n.pos.x, n.pos.y + eye, n.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z)
+    local los = math.abs(p.pos.y - n.pos.y) < 3 and G.physics:sees(n.pos.x, n.pos.y + eye, n.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z)
     m.arm = "popgun"
     if (n.stunT or nan) > 0 then
       n.stunT -= dt
@@ -3235,7 +3237,7 @@ local random = R.random
     local best = nil
     local bd = 16
     for _, n in self.list do
-      if n.name == name and n.present then
+      if (n.name == name or n.nick == name) and n.present then
         local d = n.pos:distanceTo(G.player.pos)
         if (d or nan) < bd then
           bd = d

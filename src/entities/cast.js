@@ -85,7 +85,7 @@ export const CAST = [
   { id: 'big', name: 'นายทะเบียนบิ๊ก', title: 'งานทะเบียน', room: 'office', seat: 5, lunch: true, look: M({ shirt: '#a9c6e8', shirtStyle: 'short', pants: '#22252c', height: 1.8, build: 1.12, hairStyle: 'side', skin: SKIN.brown, emb: '#8aa9cc' }),
     say: ['กรอกชื่อให้ครบทุกช่องนะครับ', 'เครื่องพิมพ์กระดาษติดอีกแล้ว', 'รอแป๊บนะ เดี๋ยวหาแฟ้มให้'] },
   // a student who cuts his friends' hair at a dining table at the back of the canteen, on the quiet
-  { id: 'golf', type: 'barber', seat: 1, dressK: 0, pose: 'game', name: 'กอล์ฟ', title: 'นักเรียน · ช่างตัดผมประจำแก๊ง', look: PUPIL({ height: 1.72, hairStyle: 'twoblock' }),
+  { id: 'golf', type: 'barber', seat: 1, dressK: 0, pose: 'game', name: 'กอล์ฟ', tag: 'บาร์เบอร์', title: 'นักเรียน · ช่างตัดผมประจำแก๊ง', look: PUPIL({ height: 1.72, hairStyle: 'twoblock' }),
     say: ['จะตัดผมม้าย? ยืนในวงแดงเลย เดี๋ยวลุกไปตัดให้', 'แป๊บนะ ขอจบตานี้ก่อน', 'ตัดฟรี เลี้ยงน้ำแก้วเดียวพอ', 'ถ้าครูถาม บอกว่าเรานั่งกินข้าวอยู่นะ', 'เมื่อวานมือลั่นนิดเดียวเอง ไม่ต้องกลัว'] },
   { id: 'janitor', type: 'janitor', name: 'นักการภารโรง 1', title: 'นักการภารโรง', walk: 1.0, look: M({ shirt: '#17171a', shirtStyle: 'long', pants: '#141416', cap: '#17171a', trimmer: true, height: 1.66, emb: '#17171a' }),
     say: ['เพิ่งตัดหญ้าเสร็จ สวยม้าย?', 'ทิ้งขยะลงถังด้วยนะหู', 'ระวังเศษหญ้ากระเด็นนะ'] },
@@ -142,16 +142,19 @@ export const VENDORS = [
 // Hit one and all of them come (npc.js rally). `jog`: runs laps, starting that
 // far round; otherwise warms up at `post` [x, z] beside the start.
 const RUN = (o) => M({ adult: false, shirt: '#1f5fbf', shirtStyle: 'tee', emb: '#ffd21f', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', slim: 0.92, ...o });
+// A pupil's name as the game shows it: with the class behind it (user), so that two people of one name can
+// be told apart. `tag` stands there instead where no class is known.
+export const fullName = (d) => { const c = d.tag || (/^ม\.(\d\/\d)/.exec(d.title || '') || [])[1]; return c && !d.name.endsWith(c) ? d.name + ' ' + c : d.name; };
 export const ATHLETES = [
   { id: 'eggoat', name: 'ไข่โอ้ต', title: 'ม.6/1 · นักกีฬาวิ่ง', post: [31, 34.2], face: Math.PI, look: RUN({ shirt: '#d8262e', hairStyle: 'twoblock', skin: SKIN.brown, height: 1.73 }),
     say: ['มาซ้อมวิ่งกันม้าย? เข้ามาในวงแดงเลย', 'วิ่งทุกวัน เดี๋ยวก็เร็วขึ้นเอง', 'หายใจให้เป็นจังหวะ อย่ากลั้น'] },
-  { id: 'pop', name: 'ป็อปปี้', title: 'นักกีฬาวิ่ง', jog: 0, look: RUN({ hairStyle: 'crew', height: 1.76 }),
+  { id: 'pop', name: 'ป็อปปี้', title: 'นักกีฬาวิ่ง', tag: 'นักวิ่ง', jog: 0, look: RUN({ hairStyle: 'crew', height: 1.76 }),
     say: ['อีกรอบเดียว!', 'วันนี้ลมดี วิ่งสบาย', 'อย่าขวางลู่นะ'] },
   { id: 'omsin', name: 'ออมสิน', title: 'ม.6/2 · นักกีฬาวิ่ง', jog: 6, look: RUN({ hairStyle: 'side', height: 1.7, ...THIN, hunch: 0.16, amulet: true }),
     say: ['เก็บแรงไว้โค้งสุดท้าย', 'หิวน้ำจังหู', 'วิ่งคู่กันม้าย?'] },
-  { id: 'tonkla', name: 'ต้นกล้า', title: 'นักกีฬาวิ่ง', post: [21.5, 41.5], look: RUN({ hairStyle: 'middle', height: 1.75 }),
+  { id: 'tonkla', name: 'ต้นกล้า', title: 'นักกีฬาวิ่ง', tag: 'นักวิ่ง', post: [21.5, 41.5], look: RUN({ hairStyle: 'middle', height: 1.75 }),
     say: ['ยืดเส้นก่อนวิ่งทุกครั้งนะ', 'เมื่อวานซ้อมหนัก ขายังตึงอยู่เลย'] },
-  { id: 'arm', name: 'อาร์ม', title: 'นักกีฬาวิ่ง', post: [24, 42.6], look: RUN({ hairStyle: 'short', height: 1.76, build: 1.08 }),
+  { id: 'arm', name: 'อาร์ม', title: 'นักกีฬาวิ่ง', tag: 'นักวิ่ง', post: [24, 42.6], look: RUN({ hairStyle: 'short', height: 1.76, build: 1.08 }),
     say: ['แข่งคราวหน้าต้องได้เหรียญ', 'ใครเร็วสุดในกลุ่มหรือ? ก็ไข่โอ้ตนั่นแหละ'] },
   { id: 'dan', crew: 'm41', name: 'แดน', title: 'ม.4/1 · นักกีฬาวิ่ง', jog: 3, look: RUN({ hairStyle: 'spiky', height: 1.7, skin: SKIN.brown }),
     say: ['พักแป๊บ เดี๋ยววิ่งต่อ', 'รองเท้าคู่นี้วิ่งดีจัง', 'วิ่งทั้งวัน ดีกว่านั่งทั้งวัน'] }
@@ -215,8 +218,8 @@ export const CLASSMATES = [
   { ...GANG_B, id: 'kan', k: 11, name: 'กาน', at: ['b2-under2', 0], band: 'strum', look: PUPIL({ height: 1.67, build: 1.14, belly: 0.55, skin: SKIN.light, hairStyle: 'bowl', gear: 'guitar', strap: '#3a2a20' }), say: ['เย็นนี้ซ้อมวงห้องครูบอล มาดูได้', 'สายกีตาร์ขาดอีกแล้ว', 'เพลงใหม่ใกล้ได้แล้ว เหลือท่อนโซโล่'] },
   { ...GANG_B, id: 'ko', k: 13, name: 'โก้', at: ['b2-under2', 1], fan: 2, look: PUPIL({ height: 1.7, build: 1.0, skin: SKIN.brown, hairStyle: 'side', beard: true, arm: 'tea' }), say: ['ชาเย็นแก้วนี้หวานกำลังดี', 'ยามหน้าโรงเรียนยกมือไหว้เราทุกเช้า', 'เดี๋ยวไปนั่งฟังพวกมันซ้อมวง'] },
   { ...GANG_B, id: 'kit', k: 14, name: 'กิต', at: ['b2-under2', 2], idles: true, band: 'drum', look: PUPIL({ height: 1.61, build: 1.25, belly: 1.05, skin: SKIN.light, hairStyle: 'curly', gear: 'drum', arm: 'sticks' }), say: ['ตุ้ม ตุ้ม แต๊ก!', 'ไม้กลองคู่นี้ครูบอลให้มา', 'ใครเคาะโต๊ะ จังหวะดีนิ', 'ฟ้า3/2 ฟังท่อนนี้ดิ ตุ้ม แต๊ก ตุ้มตุ้ม แต๊ก'] },
-  // ฟ้า3/2 (the class is part of the name) and กิต like to sit together (user): side by side at the table, out of every other lesson (`idles`), and at band practice
-  { ...G32, id: 'fa32', k: 5, name: 'ฟ้า3/2', gang: 'boys52', at: ['b2-under2', 3], idles: true, fan: 3, look: GIRL({ height: 1.61, build: 0.82, skin: PALE, socks: PALE, hairStyle: 'half', fringe: 'see', bow: '#5aa8d8', look: 129 }), say: ['ฟ้า3/2 ค่ะ คนละฟ้ากับ 5/2 นะ', 'กิตเคาะโต๊ะทั้งวัน เราจำจังหวะได้หมดแล้ว', 'โต๊ะนี้ลมดี เสียงกลองก็ดี', 'กิต ท่อนเมื่อกี้เอาอีกรอบดิ'] },
+  // ฟ้า 3/2 (the class is part of the name) and กิต like to sit together (user): side by side at the table, out of every other lesson (`idles`), and at band practice
+  { ...G32, id: 'fa32', k: 5, name: 'ฟ้า', gang: 'boys52', at: ['b2-under2', 3], idles: true, fan: 3, look: GIRL({ height: 1.61, build: 0.82, skin: PALE, socks: PALE, hairStyle: 'half', fringe: 'see', bow: '#5aa8d8', look: 129 }), say: ['ฟ้า3/2 ค่ะ คนละฟ้ากับ 5/2 นะ', 'กิตเคาะโต๊ะทั้งวัน เราจำจังหวะได้หมดแล้ว', 'โต๊ะนี้ลมดี เสียงกลองก็ดี', 'กิต ท่อนเมื่อกี้เอาอีกรอบดิ'] },
   { id: 'khiao', type: 'student', cls: 7, title: 'ม.4/4', k: 6, name: 'เขียว', at: ['smallsalas', 12], touchy: 3, smell: '(ช่วยที่บ้านกรีดยางมา)', look: PUPIL({ height: 1.75, build: 1.15, belly: 0.6, skin: SKIN.dark, hairStyle: 'short', down: 0.44, hunch: 0.12, soil: 1 }),
     say: ['...', 'เสื้อนี้เพิ่งซักเมื่อวาน...', 'ช่วยพ่อกรีดยางมา ยังไม่ได้นอนเลย'], angry: ['พอแล้ว!!', 'ทนมานานแล้วนะ!'] },
   { ...G63, id: 'than', k: 31, name: 'ธัน', day: 'petsalas', place: 1, look: PUPIL({ height: 1.66, build: 0.85, skin: SKIN.light, hairStyle: 'side', brows: true, arm: 'bag' }),

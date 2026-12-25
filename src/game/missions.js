@@ -80,7 +80,7 @@ export const DEFS = [
 ];
 
 // a basic of the open world, no mission needed first: started from the red ring beside ไข่โอ้ต, any number of times
-const TRAIN = { id: 'train', title: 'ซ้อมวิ่งกับไข่โอ้ต', training: true, pos: [31, 0, 31.2], from: 330, to: 1200, reward: 0, run: trainRun };
+const TRAIN = { id: 'train', title: 'ซ้อมวิ่งกับไข่โอ้ต 6/1', training: true, pos: [31, 0, 31.2], from: 330, to: 1200, reward: 0, run: trainRun };
 export const MAX_FITNESS = 8;
 
 // ------------------------------------------------------------ manager ---
@@ -121,7 +121,7 @@ export class Missions {
   excused(type) { return this.excuseSet.has(type); }
 
   phoneList() {
-    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต ริมลู่วิ่ง', when: '05:30–20:00 ทุกวัน', done: false, pos: TRAIN.pos };
+    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต 6/1 ริมลู่วิ่ง', when: '05:30–20:00 ทุกวัน', done: false, pos: TRAIN.pos };
     return [train, ...this.defs.filter((d) => !d.story || !this.isDone(d.id)).map((d) => ({
       title: (d.icon ? d.icon + ' ' : '') + d.title, desc: d.desc + (d.reward ? ` · รางวัล ${fmtMoney(d.reward)}` : ''), where: d.where, when: d.whenText,
       done: this.isDone(d.id), pos: d.pos
@@ -135,7 +135,7 @@ export class Missions {
   askTrain() {
     this.trainAsked = true;
     const lv = G.state.fitness || 0;
-    G.ui.panel(`<p><b>ไข่โอ้ต:</b> จะซ้อมวิ่งม้าย? วิ่งตามเรารอบสนาม 1 รอบ</p><p style="opacity:.8">${lv >= MAX_FITNESS ? 'ฝีเท้าคุณเต็มขั้นแล้ว วิ่งเล่นได้' : 'ซ้อมจบแล้วจะวิ่งได้เร็วและนานขึ้น'} · ฝีเท้าตอนนี้ ${lv}/${MAX_FITNESS}</p>`, {
+    G.ui.panel(`<p><b>ไข่โอ้ต 6/1:</b> จะซ้อมวิ่งม้าย? วิ่งตามเรารอบสนาม 1 รอบ</p><p style="opacity:.8">${lv >= MAX_FITNESS ? 'ฝีเท้าคุณเต็มขั้นแล้ว วิ่งเล่นได้' : 'ซ้อมจบแล้วจะวิ่งได้เร็วและนานขึ้น'} · ฝีเท้าตอนนี้ ${lv}/${MAX_FITNESS}</p>`, {
       title: 'ซ้อมวิ่ง', name: 'train', buttons: [{ label: 'วิ่ง!', onClick: () => { this.start(TRAIN); } }, { label: 'ไว้ก่อน' }]
     });
   }
@@ -166,7 +166,7 @@ export class Missions {
       blips.push({ x: TRAIN.pos[0], y: TRAIN.pos[1], z: TRAIN.pos[2], color: '#ff4a4a', icon: '🏃' });
       if (!this.trainAsked && this.cooldown <= 0 && away < 1.35 && Math.abs(p.pos.y - TRAIN.pos[1]) < 1.2 && p.control && !p.vehicle && !p.seat && !G.ui.modal) {
         if (can) this.askTrain();
-        else { this.trainAsked = true; G.conduct.stars || G.conduct.busy ? G.hud.subtitle('ไข่โอ้ต', 'ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ') : G.hud.subtitle('', 'รอไข่โอ้ตกลับมาที่ลู่วิ่งก่อนนะ'); }
+        else { this.trainAsked = true; G.conduct.stars || G.conduct.busy ? G.hud.subtitle('ไข่โอ้ต 6/1', 'ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ') : G.hud.subtitle('', 'รอไข่โอ้ต 6/1 กลับมาที่ลู่วิ่งก่อนนะ'); }
       }
     }
     this.rings.update(blips);
@@ -454,7 +454,6 @@ async function tutorial(c) {
 async function lunchMission(c) {
   const p = G.player;
   const friend = c.bring('thee', CP.canteen.x + 8.6, -2.1, CP.canteen.z - 1.6, Math.PI / 2);
-  friend.name = friend.def.name;
   c.control(false);
   c.faceEachOther(friend);
   await c.talk([
@@ -740,7 +739,7 @@ async function trainRun(c) {
   G.npcs.script(coach, true); c.scripted.add(coach);
   c.control(false);
   c.faceEachOther(coach);
-  await c.talk([['ไข่โอ้ต', 'ดีเลย! วิ่งตามเรามา อย่าใส่หมดตั้งแต่แรก เก็บแรงไว้ด้วย']]);
+  await c.talk([['ไข่โอ้ต 6/1', 'ดีเลย! วิ่งตามเรามา อย่าใส่หมดตั้งแต่แรก เก็บแรงไว้ด้วย']]);
   for (let i = 3; i > 0; i--) { G.hud.banner(String(i), '', { time: 0.8 }); G.audio.countdown(false); await c.wait(1); }
   G.hud.banner('ไป!', '', { time: 0.8 }); G.audio.countdown(true);
   c.control(true);

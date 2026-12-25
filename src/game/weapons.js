@@ -68,7 +68,7 @@ export class Arms {
     cam.getWorldDirection(cast);
     const sx = -Math.cos(p.yaw) * -0.12, sz = Math.sin(p.yaw) * -0.12;
     const from = [p.pos.x + Math.sin(p.yaw) * 0.4 + sx, p.pos.y + (p.crouching ? 0.9 : 1.46), p.pos.z + Math.cos(p.yaw) * 0.4 + sz];
-    const far = Math.max(4, G.physics.raycast(cam.position.x, cam.position.y, cam.position.z, cast.x, cast.y, cast.z, 70));
+    const far = Math.max(4, G.physics.raycast(cam.position.x, cam.position.y, cam.position.z, cast.x, cast.y, cast.z, 70, false));
     let to = [cam.position.x + cast.x * far, cam.position.y + cast.y * far, cam.position.z + cast.z * far];
     const cone = G.input.lastDevice === 'kbm' && !G.touch ? 0.045 : 0.13, speed = big ? 52 : 24 + 22 * k;
     const target = this.near(cam.position, cast, cone), ride = target ? null : this.nearRide(cam.position, cast, cone);
@@ -135,7 +135,7 @@ export class Arms {
     for (const r of this.rounds) {
       if (!r.on) continue;
       r.t += dt;
-      const step = 95 * dt, u = r.dir, wall = G.physics.raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step), car = this.atCar(r, wall), len = Math.min(wall, car);
+      const step = 95 * dt, u = r.dir, wall = G.physics.raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step, false), car = this.atCar(r, wall), len = Math.min(wall, car);
       if (r.hit && this.atPlayer(r, u.x, u.y, u.z, len)) { r.on = r.m.visible = false; continue; }
       if (!r.near && this.along(r, u.x, u.y, u.z, len, p.pos.x, p.pos.y, p.pos.y + 2.2, p.pos.z, 1.5) >= 0) { r.near = true; if (Math.random() < 0.5) G.audio.whizz(); }
       r.pos.addScaledVector(u, len);
@@ -172,7 +172,7 @@ export class Arms {
         s.vel.lerp(d3, 1 - Math.exp(-12 * dt)).setLength(v);
       } else s.vel.y -= FALL * dt;
       const step = s.vel.length() * dt, ux = s.vel.x * dt / step, uy = s.vel.y * dt / step, uz = s.vel.z * dt / step;
-      const wall = G.physics.raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step);
+      const wall = G.physics.raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false);
       const hit = s.by ? this.atPlayer(s, ux, uy, uz, wall) : this.atPeople(s, ux, uy, uz, wall);
       if (hit) { this.stop(s); continue; }
       s.pos.x += ux * wall; s.pos.y += uy * wall; s.pos.z += uz * wall;

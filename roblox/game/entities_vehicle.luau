@@ -70,7 +70,7 @@ local random = R.random
         local k = 0.9 + 0.1 * (g.attributes.normal:getY(i) * 0.5 + 0.5)
         col[i * 3 + 1] = c.r * k
         col[i * 3 + 2] = c.g * k
-        col[i * 3 + 3] = c.b * k
+        col[i * 3 + 3] = R.num(c.b) * k
       end
     end
     g:setAttribute("color", THREE.BufferAttribute.new(col, 3))
@@ -249,9 +249,10 @@ local random = R.random
   },
     redbike = {
     name = "มอไซค์แต่งน้ากบ",
-    max = 19,
-    accel = 7.4,
-    brake = 14,
+    tuned = true,
+    max = 32,
+    accel = 9.6,
+    brake = 17,
     rev = 2.5,
     wheelbase = 1.25,
     steer = 0.6,
@@ -267,9 +268,10 @@ local random = R.random
   },
     tuner = {
     name = "รถแต่งครูบอล",
-    max = 31,
-    accel = 8.6,
-    brake = 15,
+    tuned = true,
+    max = 41.7,
+    accel = 11.5,
+    brake = 20,
     rev = 5,
     wheelbase = 2.56,
     steer = 0.55,
@@ -286,10 +288,11 @@ local random = R.random
     tinted = true
   },
     chengA = {
-    name = "มอไซค์แต่งของตูน",
-    max = 20,
-    accel = 7.8,
-    brake = 14,
+    name = "มอไซค์แต่งของตูน 6/3",
+    tuned = true,
+    max = 33.4,
+    accel = 10,
+    brake = 17,
     rev = 2.5,
     wheelbase = 1.25,
     steer = 0.6,
@@ -304,10 +307,11 @@ local random = R.random
     lean = true
   },
     chengB = {
-    name = "มอไซค์แต่งของดรีม",
-    max = 20,
-    accel = 7.8,
-    brake = 14,
+    name = "มอไซค์แต่งของดรีม 6/3",
+    tuned = true,
+    max = 33.4,
+    accel = 10,
+    brake = 17,
     rev = 2.5,
     wheelbase = 1.25,
     steer = 0.6,
@@ -339,7 +343,7 @@ local random = R.random
     lean = true
   },
     giorno = {
-    name = "จีออโน่ของกีกี้",
+    name = "จีออโน่ของกีกี้ 5/3",
     max = 17.5,
     accel = 6.4,
     brake = 13,
@@ -480,7 +484,7 @@ local random = R.random
     if T(spec.car) then
       local k_ = ss(nil, 0.3, 0.74, u)
       return {
-        x = lerp(nil, side * tx, sx, k_),
+        x = lerp(nil, R.num(side) * tx, sx, k_),
         y = lerp(nil, 0, ry, ss(nil, 0.34, 0.8, u)),
         z = lerp(nil, tz, sz, k_),
         h = lerp(nil, -side * math.pi / 2, 0, ss(nil, 0.36, 0.86, u)),
@@ -489,7 +493,7 @@ local random = R.random
     end
     local k = ss(nil, 0.3, 0.8, u)
     return {
-      x = lerp(nil, side * tx, sx, k),
+      x = lerp(nil, R.num(side) * tx, sx, k),
       y = lerp(nil, 0, ry, ss(nil, 0.4, 0.88, u)) + 0.09 * math.sin(math.pi * ss(nil, 0.25, 0.85, u)),
       z = lerp(nil, tz, sz, k),
       h = -side * 0.45 * (1 - ss(nil, 0, 0.42, u)),
@@ -1094,9 +1098,9 @@ local random = R.random
     local _t15 = (k or nan) > 0.01
     hole.visible = _t15
     g.visible = _t15
-    g.position:set(side * D.x, D.y, D.z)
+    g.position:set(R.num(side) * D.x, D.y, D.z)
     g.rotation.y = -side * (k or nan) * 1.15
-    hole.position:set(side * (D.x + 0.008), D.y + D.h / 2, D.z - D.w / 2)
+    hole.position:set(R.num(side) * (D.x + 0.008), D.y + D.h / 2, D.z - D.w / 2)
   end
   Vehicle.forward = function(self) return math.sin(self.heading), math.cos(self.heading) end
   E.Vehicle = Vehicle
@@ -1368,7 +1372,7 @@ local random = R.random
     if T(v) and not T(v.ai) then
       self:enter(player, v)
     elseif T(v) and v.locked and math.abs(v.speed) < 1 then
-      G.hud:subtitle(R.unpack(R.join_(true, if v == self.toonBike then { "ตูน", "รอจอดก่อนดิ เดี๋ยวให้ลองขับ" } else { "น้ากบรถตู้", "รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ" }, false, 3)))
+      G.hud:subtitle(R.unpack(R.join_(true, if v == self.toonBike then { "ตูน 6/3", "รอจอดก่อนดิ เดี๋ยวให้ลองขับ" } else { "น้ากบรถตู้", "รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ" }, false, 3)))
     elseif T(v) and T(v.ai) and math.abs(v.speed) < 1 then
       self:enter(player, v, true)
     end
@@ -1486,14 +1490,14 @@ local random = R.random
     for _, _t20 in { { 0.15, 0 }, { 0.15, 0.55 }, { 0.15, -0.55 }, { 0.4, 0 } } do
       local out, along = _t20[1], _t20[2]
       for _, side in { pref, -pref } do
-        local x, z = v:toWorld(side * (v.spec.stand[1] + out), v.spec.stand[2] + along)
+        local x, z = v:toWorld(R.num(side) * (v.spec.stand[1] + out), v.spec.stand[2] + along)
         local g = G.physics:groundAt(x, z, y + 0.6)
         if math.abs(g - y) < 0.7 and (G.physics:free(x, g + 0.35, z, 0.28, 1.35) or 0) ~= 0 and not inCar(nil, x, z) and G.physics:lineOfSight(v.pos.x, y + 1, v.pos.z, x, y + 1, z) then
           return { side = side, at = { x, z } }
         end
       end
     end
-    return { side = pref, at = { v:toWorld(pref * (if T(v.spec.car) then 1.5 else 0.8), 0) } }
+    return { side = pref, at = { v:toWorld(R.num(pref) * (if T(v.spec.car) then 1.5 else 0.8), 0) } }
   end
   Vehicles.exit = function(self, player, quick)
     if quick == nil then
@@ -1553,7 +1557,7 @@ local random = R.random
     local u = math.max(0, 1 - m.t / m.dur)
     local q = mountAt(nil, v.spec, M_.H, u, m.side)
     local k = 1 - ss(nil, 0.1, 0.8, u)
-    local sx, sz = v:toWorld(m.side * v.spec.stand[1], v.spec.stand[2])
+    local sx, sz = v:toWorld(R.num(m.side) * v.spec.stand[1], v.spec.stand[2])
     M_.mount = { u = u, side = m.side, car = not not T(v.spec.car) }
     local t = ss(nil, 0.35, 0.95, u)
     local at = place(nil, v, q.x, q.y, q.z, mesh.position, t)
@@ -1843,6 +1847,8 @@ local random = R.random
     if throttle > 0.05 then
       if (v.speed or nan) < -0.3 then
         v.speed += S_.brake * (dt or nan)
+      elseif S_.tuned then
+        v.speed += S_.accel * boost * throttle * (dt or nan) * (1 - math.pow(math.max(0, v.speed) / S_.max, 3))
       else
         v.speed += S_.accel * throttle * (dt or nan) * (1 - math.max(0, v.speed) / (S_.max * boost))
       end
@@ -1862,6 +1868,9 @@ local random = R.random
       v.speed = damp(nil, v.speed, 0, 3.5, dt)
     end
     local maxSteer = S_.steer * (1 - clamp(nil, math.abs(v.speed) / (S_.max * 1.4), 0, 0.65))
+    if S_.tuned then
+      maxSteer = math.min(maxSteer, math.atan(45 * S_.wheelbase / math.max(1, v.speed * v.speed)))
+    end
     if math.abs(steerIn) < 0.05 then
       v.steerT = 0
     else
@@ -1911,6 +1920,17 @@ local random = R.random
     G.player.heading = v.heading
   end
   Vehicles.move = function(self, v, dt, isPlayer)
+    local n = math.min(6, math.max(1, math.ceil(math.abs(v.speed) * (dt or nan) / 0.55)))
+    local who = v.driver
+    do
+      local i = 0
+      while i < n and not ((i and i ~= 0) and (v.tum or v.driver ~= who)) do
+        self:advance(v, (dt or nan) / n, isPlayer)
+        i += 1
+      end
+    end
+  end
+  Vehicles.advance = function(self, v, dt, isPlayer)
     local S_ = v.spec
     local P = G.physics
     local L = S_.len
@@ -2023,14 +2043,22 @@ local random = R.random
     local wz = 0
     local vx, vz = self:velOf(v)
     G.loose:touch(v, vx, vz)
-    local done = tumble(nil, v, dt, function(_, nx, nz, hard, c)
-      if (hard or nan) > (wall or nan) then
-        wall = hard
-        col = c
-        wx = nx
-        wz = nz
+    local done = false
+    do
+      local i = 0
+      local n = math.min(6, math.max(1, math.ceil(hypot(vx, vz) * (dt or nan) / 0.45)))
+      while i < n and not done do
+        done = tumble(nil, v, (dt or nan) / n, function(_, nx, nz, hard, c)
+          if (hard or nan) > (wall or nan) then
+            wall = hard
+            col = c
+            wx = nx
+            wz = nz
+          end
+        end)
+        i += 1
       end
-    end)
+    end
     local near = clamp(nil, 1 - P.pos:distanceTo(v.pos) / 45, 0, 1)
     if (wall or nan) > 2 or (b.jolt or nan) > 2 then
       local k = math.max(wall, b.jolt * 0.8)
@@ -2234,7 +2262,7 @@ local random = R.random
       if hard > 4 and T(o.ai) and (T(o.spec.car) or o == self.toonBike) and not (G.time - (self.crossT or -99) < 6) then
         self.crossT = G.time
         G.audio:horn(if T(o.spec.car) then "car" else "bike", o.pos)
-        G.hud:subtitle(if o == self.van then "น้ากบรถตู้" else if o == self.toonBike then "ตูน" else "ชาวบ้าน", ({ "เฮ้ย! ขับรถประสาไหรนิ!", "รถพี่! ดูทางมั่งดิน้อง!", "โอ๊ย กันชนใหม่ของพี่!" })[math.floor(random() * 3) + 1], 2.6)
+        G.hud:subtitle(if o == self.van then "น้ากบรถตู้" else if o == self.toonBike then "ตูน 6/3" else "ชาวบ้าน", ({ "เฮ้ย! ขับรถประสาไหรนิ!", "รถพี่! ดูทางมั่งดิน้อง!", "โอ๊ย กันชนใหม่ของพี่!" })[math.floor(random() * 3) + 1], 2.6)
       end
     end
     return hard
@@ -2328,7 +2356,7 @@ local random = R.random
     local u = if T(g.off) then 1 - k else k
     local q = mountAt(nil, v.spec, M_.H, u, g.side)
     if T(g.at) then
-      local sx, sz = v:toWorld(g.side * v.spec.stand[1], v.spec.stand[2])
+      local sx, sz = v:toWorld(R.num(g.side) * v.spec.stand[1], v.spec.stand[2])
       local dx = R.index(g.at, 0) - sx
       local dz = R.index(g.at, 1) - sz
       local c = math.cos(v.heading)

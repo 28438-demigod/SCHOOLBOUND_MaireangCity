@@ -24,7 +24,7 @@ export class Physics {
     const col = {
       x: b.x, z: b.z, hx: b.hx, hz: b.hz, rot: b.rot || 0, c, s,
       minY: b.minY, maxY: b.maxY, tag: b.tag || '', walkable: b.walkable !== false,
-      solid: b.solid !== false, stamp: 0, id: this.colliders.length
+      solid: b.solid !== false, wire: !!b.wire, stamp: 0, id: this.colliders.length
     };
     // world AABB
     const ex = Math.abs(c) * b.hx + Math.abs(s) * b.hz;
@@ -161,12 +161,12 @@ export class Physics {
   }
 
   // Ray (3D) against boxes. Returns distance or Infinity.
-  raycast(ox, oy, oz, dx, dy, dz, maxDist, ignoreTag = null) {
+  raycast(ox, oy, oz, dx, dy, dz, maxDist, wires = true) {
     const ex = ox + dx * maxDist, ez = oz + dz * maxDist;
     const list = this.query(Math.min(ox, ex), Math.min(oz, ez), Math.max(ox, ex), Math.max(oz, ez));
     let best = maxDist;
     for (const c of list) {
-      if (!c.solid || (ignoreTag && c.tag === ignoreTag)) continue;
+      if (!c.solid || (c.wire && !wires)) continue;
       // transform ray to local
       const rx = ox - c.x, rz = oz - c.z;
       const lox = rx * c.c - rz * c.s, loz = rx * c.s + rz * c.c;
@@ -188,10 +188,12 @@ export class Physics {
     return best;
   }
 
-  lineOfSight(ax, ay, az, bx, by, bz) {
+  // Nothing in between. A fence of wires is in the way of whoever goes there; one sees and shoots through it (sees)
+  sees(ax, ay, az, bx, by, bz) { return this.lineOfSight(ax, ay, az, bx, by, bz, false); }
+  lineOfSight(ax, ay, az, bx, by, bz, wires = true) {
     const dx = bx - ax, dy = by - ay, dz = bz - az;
     const d = Math.hypot(dx, dy, dz);
     if (d < 0.01) return true;
-    return this.raycast(ax, ay, az, dx / d, dy / d, dz / d, d) >= d - 0.05;
+    return this.raycast(ax, ay, az, dx / d, dy / d, dz / d, d, wires) >= d - 0.05;
   }
 }

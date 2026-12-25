@@ -126,7 +126,6 @@ local random = R.random
   lunchMission = R.async(function(self, c)
     local p = G.player
     local friend = c:bring("thee", CP.canteen.x + 8.6, -2.1, CP.canteen.z - 1.6, math.pi / 2)
-    friend.name = friend.def.name
     c:control(false)
     c:faceEachOther(friend)
     R.await(c:talk({ { friend.name, "หิวจังหู! ตังค์หมดพอดีเลย เลี้ยงข้าวหน่อยได้ม้าย?" }, { G.state.name, "ได้เลย วันนี้เลี้ยงเอง" }, { friend.name, "ขอข้าวมันไก่พี่เต้ยจานนึง กับชาเย็นลุงเล็กนะ หรอยนัก!" } }))
@@ -524,7 +523,7 @@ local random = R.random
     c.scripted:add(coach)
     c:control(false)
     c:faceEachOther(coach)
-    R.await(c:talk({ { "ไข่โอ้ต", "ดีเลย! วิ่งตามเรามา อย่าใส่หมดตั้งแต่แรก เก็บแรงไว้ด้วย" } }))
+    R.await(c:talk({ { "ไข่โอ้ต 6/1", "ดีเลย! วิ่งตามเรามา อย่าใส่หมดตั้งแต่แรก เก็บแรงไว้ด้วย" } }))
     do
       for i = 3, 1, -1 do
         G.hud:banner(S(i), "", { time = 0.8 })
@@ -725,7 +724,7 @@ local random = R.random
     run = letterMission
   }, "pos") }
   E.DEFS = DEFS
-  local TRAIN = R.ord({ id = "train", title = "ซ้อมวิ่งกับไข่โอ้ต", training = true, pos = { 31, 0, 31.2 }, from = 330, to = 1200, reward = 0, run = trainRun }, "id|title|training|pos|from|to|reward|run")
+  local TRAIN = R.ord({ id = "train", title = "ซ้อมวิ่งกับไข่โอ้ต 6/1", training = true, pos = { 31, 0, 31.2 }, from = 330, to = 1200, reward = 0, run = trainRun }, "id|title|training|pos|from|to|reward|run")
   local MAX_FITNESS = 8
   E.MAX_FITNESS = MAX_FITNESS
   local Missions = R.class("Missions")
@@ -789,7 +788,7 @@ local random = R.random
     local train = {
       title = "🏃 " .. S(TRAIN.title),
       desc = "วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ",
-      where = "วงแดงข้างไข่โอ้ต ริมลู่วิ่ง",
+      where = "วงแดงข้างไข่โอ้ต 6/1 ริมลู่วิ่ง",
       when = "05:30–20:00 ทุกวัน",
       done = false,
       pos = TRAIN.pos
@@ -812,7 +811,7 @@ local random = R.random
   Missions.askTrain = function(self)
     self.trainAsked = true
     local lv = if (G.state.fitness or 0) ~= 0 then G.state.fitness else 0
-    G.ui:panel("<p><b>ไข่โอ้ต:</b> จะซ้อมวิ่งม้าย? วิ่งตามเรารอบสนาม 1 รอบ</p><p style=\"opacity:.8\">" .. (if lv >= MAX_FITNESS then "ฝีเท้าคุณเต็มขั้นแล้ว วิ่งเล่นได้" else "ซ้อมจบแล้วจะวิ่งได้เร็วและนานขึ้น") .. " · ฝีเท้าตอนนี้ " .. S(lv) .. "/" .. S(MAX_FITNESS) .. "</p>", { title = "ซ้อมวิ่ง", name = "train", buttons = { { label = "วิ่ง!", onClick = function(_) self:start(TRAIN) end }, { label = "ไว้ก่อน" } } })
+    G.ui:panel("<p><b>ไข่โอ้ต 6/1:</b> จะซ้อมวิ่งม้าย? วิ่งตามเรารอบสนาม 1 รอบ</p><p style=\"opacity:.8\">" .. (if lv >= MAX_FITNESS then "ฝีเท้าคุณเต็มขั้นแล้ว วิ่งเล่นได้" else "ซ้อมจบแล้วจะวิ่งได้เร็วและนานขึ้น") .. " · ฝีเท้าตอนนี้ " .. S(lv) .. "/" .. S(MAX_FITNESS) .. "</p>", { title = "ซ้อมวิ่ง", name = "train", buttons = { { label = "วิ่ง!", onClick = function(_) self:start(TRAIN) end }, { label = "ไว้ก่อน" } } })
   end
   Missions.update = function(self, dt)
     self.cooldown -= dt
@@ -852,9 +851,9 @@ local random = R.random
         else
           self.trainAsked = true
           if (G.conduct.stars or 0) ~= 0 or (G.conduct.busy or 0) ~= 0 then
-            G.hud:subtitle("ไข่โอ้ต", "ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ")
+            G.hud:subtitle("ไข่โอ้ต 6/1", "ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ")
           else
-            G.hud:subtitle("", "รอไข่โอ้ตกลับมาที่ลู่วิ่งก่อนนะ")
+            G.hud:subtitle("", "รอไข่โอ้ต 6/1 กลับมาที่ลู่วิ่งก่อนนะ")
           end
         end
       end
@@ -1127,7 +1126,7 @@ local random = R.random
       if T(follow) then
         self:target(tx, ty, tz)
       end
-      return hypot(pp.x - tx, pp.z - R.num(tz)) < r and math.abs(pp.y - ty) < (dy or nan)
+      return hypot(pp.x - tx, pp.z - R.num(tz)) < r and math.abs(pp.y - R.num(ty)) < (dy or nan)
     end))
     if mk then
       self:removeMarker(mk)
