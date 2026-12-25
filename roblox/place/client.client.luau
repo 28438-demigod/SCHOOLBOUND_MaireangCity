@@ -34,10 +34,12 @@ local camera = workspace.CurrentCamera camera.CameraType = Enum.CameraType.Scrip
 local stage = Instance.new("Folder") stage.Name = "School" stage.Parent = workspace
 local function one(parent, class) local o = parent:FindFirstChildOfClass(class) if not o then o = Instance.new(class) o.Parent = parent end return o end
 local terrain = workspace.Terrain
+-- (how the light looks: render.luau sets the rest hour by hour)
+pcall(function() Lighting.GeographicLatitude = 24 Lighting.ShadowSoftness = 0.25 Lighting.EnvironmentDiffuseScale = 0.3 Lighting.EnvironmentSpecularScale = 0.2 local b = one(Lighting, "BloomEffect") b.Intensity = 0.35 b.Size = 18 b.Threshold = 1.9 local s = one(Lighting, "SunRaysEffect") s.Intensity = 0.03 s.Spread = 0.6 end)
 local X = {
   Instance = Instance, Enum = Enum, Color3 = Color3, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim = UDim, UDim2 = UDim2, Font = Font, ColorSequence = ColorSequence, ColorSequenceKeypoint = ColorSequenceKeypoint,
   NumberSequence = NumberSequence, NumberSequenceKeypoint = NumberSequenceKeypoint, NumberRange = NumberRange, Rect = Rect,
-  stage = stage, camera = camera, Lighting = Lighting, atmosphere = one(Lighting, "Atmosphere"), clouds = one(terrain, "Clouds"),
+  stage = stage, camera = camera, Lighting = Lighting, atmosphere = one(Lighting, "Atmosphere"), clouds = one(terrain, "Clouds"), colour = one(Lighting, "ColorCorrectionEffect"),
   bulk = function(parts, places) workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged) end
 }
 local t0 = os.clock()

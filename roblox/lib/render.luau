@@ -16,6 +16,13 @@ local parts, places, n = {}, {}, 0
 local function move(p, cf) n += 1 parts[n] = p places[n] = cf end
 local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = nil end if n > 0 then X.bulk(parts, places) end E.moved = n n = 0 end
 
+-- ------------------------------------------------- how much is shown --
+-- Four levels: 0 everything, 3 for the slowest phones. From how many metres people, dogs and vehicles are drawn only every
+-- second, fourth and eighth picture (the last number: behind one's back), and from where on not at all.
+local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 26, 52, 110, 8, 1e4 }, { 16, 32, 62, 12, 135 }, { 10, 20, 42, 16, 95 } }
+local near2, mid2, far2, back, gone2 = 0, 0, 0, 8, 1e9
+local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], l[5] ^ 2 end range(0)
+
 -- ------------------------------------------------------------- pieces --
 local moulds = {}
 local function piece(kind)
@@ -205,15 +212,20 @@ THREE.plain = THREE.MeshStandardMaterial.new({ color = 0xcccccc })
 
 -- ------------------------------------------------- sky, lamps and rain --
 local lamps, drops = {}, {}
+-- Roblox's sun: up quickly in the morning and down as quickly, high enough in between for the light to reach every yard
+local function sun(h) if h < 5.2 then return h elseif h < 6.6 then return 5.4 + (h - 5.2) / 1.4 * 3 elseif h < 17.2 then return 8.4 + (h - 6.6) / 10.6 * 7 elseif h < 18.8 then return 15.4 + (h - 17.2) / 1.6 * 3.2 end return 18.6 + (h - 18.8) / 5.2 * 5.4 end
 local function sky(dt, eye)
   local now, L = G.sky.now, X.Lighting local rain = now.rain or 0
-  L.ClockTime = now.minute / 60 local a = clamp(now.amb or 0.8, 0, 1.2)
-  local h, f = now.horizon, now.fog
-  L.Brightness = 0.35 + 2.1 * clamp(now.sunI / 2.6, 0, 1.2) L.Ambient = Color3.new(clamp(0.1 + 0.36 * a, 0, 1), clamp(0.1 + 0.37 * a, 0, 1), clamp(0.13 + 0.38 * a, 0, 1))
-  L.OutdoorAmbient = Color3.new(clamp(0.12 + 0.42 * a * (0.6 + 0.4 * h.r), 0, 1), clamp(0.12 + 0.42 * a * (0.6 + 0.4 * h.g), 0, 1), clamp(0.15 + 0.42 * a * (0.6 + 0.4 * h.b), 0, 1))
-  L.ColorShift_Top = Color3.new(now.sun.r * 0.12, now.sun.g * 0.09, now.sun.b * 0.05)
-  local A = X.atmosphere if A then A.Color = rgb(f) A.Decay = rgb(h) A.Density = 0.24 + 0.2 * rain A.Haze = 0.6 + 1.6 * rain A.Offset = 0.1 end
-  local C = X.clouds if C then C.Cover = clamp((G.sky.cover or 0.45) + rain * 0.35, 0, 1) C.Density = 0.45 + rain * 0.4 C.Color = Color3.new(1 - rain * 0.4, 1 - rain * 0.4, 1 - rain * 0.36) end
+  L.ClockTime = clamp(sun(now.minute / 60), 0, 23.99) local a = clamp(now.amb or 0.8, 0, 1.2)
+  local h, f = now.horizon, now.fog local day = clamp(now.sunI / 2.2, 0, 1) ^ 0.7
+  L.Brightness = 0.3 + 2.7 * day L.ExposureCompensation = 0.12 * day - 0.05 * rain
+  L.Ambient = Color3.new(clamp(0.1 + 0.42 * a, 0, 1), clamp(0.1 + 0.43 * a, 0, 1), clamp(0.14 + 0.43 * a, 0, 1))
+  L.OutdoorAmbient = Color3.new(clamp(0.13 + 0.48 * a * (0.55 + 0.45 * h.r), 0, 1), clamp(0.13 + 0.49 * a * (0.55 + 0.45 * h.g), 0, 1), clamp(0.17 + 0.49 * a * (0.55 + 0.45 * h.b), 0, 1))
+  L.ColorShift_Top = Color3.new(now.sun.r * 0.1, now.sun.g * 0.08, now.sun.b * 0.04)
+  -- clear air: a little blue far away; only rain makes it grey and thick
+  local A = X.atmosphere if A then A.Color = rgb(f) A.Decay = rgb(h) A.Density = 0.13 + 0.05 * (1 - day) + 0.25 * rain A.Haze = 1.8 * rain A.Offset = 0.15 end
+  local C = X.clouds if C then C.Cover = clamp((G.sky.cover or 0.45) + rain * 0.35, 0, 1) C.Density = 0.35 + rain * 0.5 C.Color = Color3.new(1 - rain * 0.4, 1 - rain * 0.4, 1 - rain * 0.36) end
+  local K = X.colour if K then K.Saturation = 0.18 * day * (1 - 0.6 * rain) K.Contrast = 0.07 K.Brightness = 0.02 end
   -- the lamps near the player
   local list = if now.lamp > 0 then {} else nil
   if list then for _, s in G.sky.lampSprites do if s.visible then local d = (s.x - eye.X) ^ 2 + (s.z - eye.Z) ^ 2 if d < 8100 then table.insert(list, { d, s }) end end end table.sort(list, function(p, q) return p[1] < q[1] end) end
@@ -249,9 +261,33 @@ function Humanoid:update(dt, speed)
 end
 local View = {} View.__index = View
 function View:setSize() end
-function View:setQuality(q) local L = X.Lighting L.GlobalShadows = q ~= "low" self.q = q end
+View.level = 0
+function View:setLevel(k)
+  k = clamp(k, 0, 3) self.level = k range(k) Scene.level(k) X.Lighting.GlobalShadows = k < 3
+  G.quality = if k >= 2 then "low" elseif k == 1 then "medium" else "high" -- (the game goes by it when it says who is close enough for all details)
+end
+-- the setting: one level, or (auto) the game finds the right one while it is played
+function View:setQuality(q) local s = G.settings and G.settings.quality self.auto = s == nil or s == "auto" if not self.auto then self:setLevel(if s == "low" then 3 elseif s == "medium" then 1 else 0) elseif not self.found then self.found = true self:setLevel(if G.touch then 1 else 0) else self:setLevel(self.level) end end
+local A = { t = 0, n = 0, slow = 0, quick = 0, rest = 6, bad = {}, times = {} } -- `bad`: until when not to try that level again; longer each time it was too much
+local function adapt(view)
+  local now = W.P.now() local d = now - (A.at or now) A.at = now if d <= 0 or d > 700 then return end -- (something was being made)
+  if A.rest > 0 then A.rest -= d / 1000 return end
+  A.t += d A.n += 1 if A.t < 2000 then return end local fps = A.n * 1000 / A.t A.t, A.n = 0, 0
+  if fps < 27 then
+    A.slow += if fps < 18 then 2 else 1 A.quick = 0
+    if A.slow >= 2 and view.level < 3 then local k = (A.times[view.level] or 0) + 1 A.times[view.level] = k A.bad[view.level] = now + min(600, 30 * 2 ^ k) * 1000 view:setLevel(view.level + 1) A.slow = 0 A.rest = 3 end
+  elseif fps > 52 then
+    A.quick += 1 A.slow = 0
+    if A.quick >= 6 and view.level > 0 and now > (A.bad[view.level - 1] or 0) then view:setLevel(view.level - 1) A.quick = 0 A.rest = 3 end
+  else A.slow, A.quick = 0, 0 end
+end
+function View:counts() -- for the page that checks the device (report.luau)
+  local things, near = 0, 0
+  for _, t in self.scene.children do if t.visible then t:traverse(function(_, c) local r = c._rec if r and c._on then things += #r.parts if r.geo and r.geo.full and c.isSkinned then near += 1 end end end) end end
+  return { still = Scene.count(), things = things, moved = E.moved or 0, near = near }
+end
 function View:render(dt)
-  frame += 1 n = 0
+  frame += 1 n = 0 if self.auto then adapt(self) end
   local cam, scene = self.camera, self.scene
   cam:view() local c = cam._cf local eye, look = c.Position, c.LookVector
   local o = cam.offset
@@ -262,10 +298,11 @@ function View:render(dt)
     elseif t.visible then
       -- who is far off or behind one's back moves less often
       local p = t.position local dx, dz = p.x - eye.X, p.z - eye.Z local d = dx * dx + dz * dz
-      local every = 1
-      if d > 100 and (t.isSkinned or #t.children > 0) then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = 8 elseif d > 8100 then every = 4 elseif d > 1600 then every = 2 end end
+      local every, live = 1, t.isSkinned or #t.children > 0
+      if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif d > far2 then every = 8 elseif d > mid2 then every = 4 elseif d > near2 then every = 2 end end
       t._every = every
-      if every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
+      if live and d > gone2 then if t._on or t._under then hide(t) t._under = nil end
+      elseif every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
     elseif t._on or t._under then hide(t) t._under = nil end
   end
   skyT -= dt if skyT <= 0 then skyT = 0.25 sky(dt, eye) end

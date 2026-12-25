@@ -79,11 +79,18 @@ function sheet(d, soil, wide, cap, fine, ground) {
 }
 
 // what a material of the web game is in Roblox
-const STUFF = [[/^(concrete|grime|doorOld|plazaDecal|gravelDecal)/, 'Concrete'], [/^(wood|carton)/, 'Wood'], [/^(steel|metal|bronze|gold$)/, 'Metal'], [/^roofRust/, 'CorrodedMetal'], [/^roof(Maroon|Red|Orange)/, 'ClayRoofTiles'], [/^(roof|clad)/, 'Metal'], [/Tile$|^hallFloor/, 'CeramicTiles'], [/^marble/, 'Marble'], [/^(fabric|curtain|tarp|umbrella|awning)/, 'Fabric'], [/^(road|oldAsphalt)/, 'Asphalt'], [/^(potGreen|creeper|weed)/, 'Grass'], [/^dumpEarth|^trashHeap/, 'Ground'], [/^gravel/, 'Pebble'], [/^(glass|puddle)/, 'Glass'], [/^trackDecal/, 'Rubber'], [/(Plain|Win|Vent|^white|^green)$|^wat(Gold|Blue|Bay|Sky|Win|Wall)/, 'Plaster']];
+const STUFF = [[/^(concrete|grime|doorOld|plazaDecal|gravelDecal)/, 'Concrete'], [/^(wood|carton)/, 'Wood'], [/^roofRust/, 'CorrodedMetal'], [/^roof(Maroon|Red|Orange)/, 'ClayRoofTiles'], [/Tile$|^hallFloor/, 'CeramicTiles'], [/^marble/, 'Marble'], [/^(road|oldAsphalt)/, 'Asphalt'], [/^(potGreen|creeper|weed)/, 'Grass'], [/^dumpEarth|^trashHeap/, 'Ground'], [/^gravel/, 'Pebble'], [/^(glass|puddle)/, 'Glass'], ]; // (what is painted, of steel or of cloth stays smooth: Roblox's Metal, Plaster, Fabric and Rubber make every colour dull)
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+// Clearer and lighter than on the web: Roblox's materials take light away. Grey stays grey, and what is meant to be black, black.
+function vivid([r, g, b], little = 1) {
+  const v = Math.max(r, g, b) / 255, s = v ? 1 - Math.min(r, g, b) / 255 / v : 0; if (v < 0.22) return [r, g, b];
+  const up = v + (1 - v) * (s < 0.12 ? 0.3 : 0.2) * little, S = s < 0.06 ? s : Math.min(1, s * (r > b && r > g * 1.08 && s < 0.6 ? 1.08 : 1.2) + 0.01);
+  return [r, g, b].map((q) => Math.round(255 * up * (1 - S * (s ? (1 - q / 255 / v) / s : 0))));
+}
 function lookOf(m) {
   let c = hex(m.color); const face = /(Win|Vent)$/.test(m.key), sign = /^(sign:|tex:|board|whiteboard|emblem|flagTex|mural)/.test(m.key); if (m.tex && !face && m.tex.alpha > 0.01) c = c.map((v, i) => Math.round(v * m.tex.avg[i] / 255)); if (face) c = c.map((v) => Math.round(v * 0.97));
   let s = 'SmoothPlastic'; if (!sign) for (const [r, n] of STUFF) if (r.test(m.key)) { s = n; break; }
+  if (!sign) c = vivid(c, s === 'Asphalt' ? 0.4 : 1);
   const o = { c, m: s }; if (m.opacity < 1) o.t = s === 'Glass' && m.key === 'glass' ? 0.55 : Math.round((1 - m.opacity) * 100) / 100; if (m.key === 'netMesh') { o.t = 0.72; o.c = [240, 240, 240]; } if (m.key === 'creeper') o.t = 0.25; if (m.key === 'mirror') { o.t = 0; o.r = 0.35; } if (m.key === 'marble') o.r = 0.05;
   if (m.emissive) { if (m.key === 'lampOn') { o.m = 'Neon'; o.lamp = 1; } else if (m.key === 'screen') { o.c = [38, 70, 120]; o.m = 'Neon'; } }
   return o;
@@ -92,13 +99,13 @@ function lookOf(m) {
 export function writeScene(d, put) {
   const h = heights(d), M = d.mats, keys = M.map((m) => m.key), looks = M.map(lookOf), find = (k) => keys.indexOf(k);
   const extra = (o) => { looks.push(o); return looks.length - 1; };
-  const paneDark = extra({ c: [58, 86, 106], m: 'Glass', r: 0.12 }), paneBar = extra({ c: [201, 214, 220], m: 'SmoothPlastic' }), hole = extra({ c: [96, 100, 98], m: 'SmoothPlastic' }), paint = extra({ c: [236, 236, 228], m: 'SmoothPlastic' }), blade = extra({ c: [96, 128, 52], m: 'Grass' }), farGreen = extra({ c: [70, 104, 50], m: 'Grass' });
+  const paneDark = extra({ c: [58, 86, 106], m: 'Glass', r: 0.12 }), paneBar = extra({ c: [201, 214, 220], m: 'SmoothPlastic' }), hole = extra({ c: [96, 100, 98], m: 'SmoothPlastic' }), paint = extra({ c: [236, 236, 228], m: 'SmoothPlastic' }), blade = extra({ c: [118, 172, 58], m: 'SmoothPlastic' }), farGreen = extra({ c: [92, 158, 62], m: 'Grass' });
   const turns = new Map(), turnList = []; const turn = (x, y, z) => { const s = quat(x, y, z).map((v) => big((v + 1) * 389000, 3)).join(''); let i = turns.get(s); if (i === undefined) { i = turnList.length; turns.set(s, i); turnList.push(s); } return i; };
   const out = [], count = {};
   // k: b box, c cylinder (along x), s ball, w wedge; layer 0: always there, 1: seen from 130 m, 2: from 45 m
   const part = (k, mi, c, x, y, z, sx, sy, sz, layer, why = 'part') => {
     if (dot(cross(x, y), z) < 0) z = mul(z, -1); const size = [sx, sy, sz].map((v) => Math.max(0.015, v));
-    out.push(k + layer + big(mi, 2) + c.map((v) => big((v + 900) * 400, 3)).join('') + size.map((v) => big(v * 400, 3)).join('') + big(turn(x, y, z), 3)); count[why] = (count[why] || 0) + 1;
+    out.push(k + layer + big(mi, 2) + c.map((v, i) => (i === 1 ? big((v + 50) * 5000, 3) : big((v + 900) * 40000, 4))).join('') + size.map((v) => big(v * 40000, 4)).join('') + big(turn(x, y, z), 3)); count[why] = (count[why] || 0) + 1;
   };
   const layerOf = (m, detail) => (m < 0.34 ? 2 : m < 1.3 || detail ? 1 : 0);
   const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -108,7 +115,7 @@ export function writeScene(d, put) {
     let n = unit(cross(sub(b, a), sub(c, a))); if (n[1] < 0) { [b, c] = [c, b]; n = mul(n, -1); }
     const bc = unit(sub(c, b)), foot = add(b, mul(bc, dot(sub(a, b), bc))), up = sub(a, foot), H = len(up); if (H < 0.01) return; const u = mul(up, 1 / H), down = mul(n, -t / 2);
     for (const [e, s] of [[b, 1], [c, -1]]) { const L = Math.abs(dot(sub(foot, e), bc)); if (L < 0.02) continue; // (Roblox's wedge: low at -z, high at +z)
-      const z = mul(bc, s), x = cross(u, z), more = Math.min(0.008, 0.02 * L / H), m = add(add(mul(add(a, e), 0.5), down), add(mul(z, more / 2), mul(u, more * H / L / 2))); part('w', mi, m, x, u, z, t, H * (1 + more / L), L + more, layer, why); } // (they overlap by a few millimetres)
+      const z = mul(bc, s), x = cross(u, z), more = Math.min(0.003, 0.02 * L / H), m = add(add(mul(add(a, e), 0.5), down), add(mul(z, more / 2), mul(u, more * H / L / 2))); part('w', mi, m, x, u, z, t, H * (1 + more / L), L + more, layer, why); } // (they overlap by a few millimetres)
   };
 
   // the same triangle with `m` metres more on every side: pieces of one surface overlap a little, so no dark cracks show between them
@@ -119,7 +126,7 @@ export function writeScene(d, put) {
   const cx = (i) => SOIL.x0 + (i + 0.5) * VOX, cz = (j) => SOIL.z0 + (j + 0.5) * VOX;
   const cells = (x0, x1, z0, z1, f) => { for (let j = Math.max(0, Math.floor((z0 - SOIL.z0) / VOX)); j <= Math.min(SOIL.nz - 1, Math.floor((z1 - SOIL.z0) / VOX)); j++) for (let i = Math.max(0, Math.floor((x0 - SOIL.x0) / VOX)); i <= Math.min(SOIL.nx - 1, Math.floor((x1 - SOIL.x0) / VOX)); i++) f(j * SOIL.nx + i, cx(i), cz(j)); };
   { const T = d.terrain, bx = Math.ceil(T.nx / 2); for (let j = 0; j < SOIL.nz; j++) for (let i = 0; i < SOIL.nx; i++) { const a = Math.round((cx(i) - T.x0) / 4), b = Math.round((cz(j) - T.z0) / 4), v = +T.bare[b * bx + a] || 0; if (v >= 7) soil[j * SOIL.nx + i] = 1; } }
-  const SOFT = { dirtDecal: 1, shoulderDecal: 1, dryDecal: 2, gravelDecal: 3, stonyDecal: 3 }, kinds = [[104, 168, 58, 'Grass'], [190, 148, 98, 'Ground'], [172, 178, 80, 'Grass'], [206, 192, 160, 'Sand']].map(([r, g, b, m]) => extra({ c: [r, g, b], m, flat: 1 }));
+  const SOFT = { dirtDecal: 1, shoulderDecal: 1, dryDecal: 2, gravelDecal: 3, stonyDecal: 3 }, kinds = [[116, 196, 66, 'Grass'], [216, 170, 112, 'Ground'], [172, 204, 82, 'Grass'], [226, 210, 172, 'Sand']].map(([r, g, b, m]) => extra({ c: [r, g, b], m, flat: 1 }));
   const point = (i, x, z) => [x + (i % 3 - 1) * 0.4, z + (Math.floor(i / 3) - 1) * 0.4], hide = (k, x, z, test) => { for (let i = 0; i < 9; i++) if (test(...point(i, x, z))) cover[k] |= 1 << i; };
   const along = (pts, w) => { for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az) || 1; cells(Math.min(ax, bx) - w, Math.max(ax, bx) + w, Math.min(az, bz) - w, Math.max(az, bz) + w, (k, x, z) => { const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L / L)); if (Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) <= w / 2 + 0.8) hide(k, x, z, (X, Z) => { const u = Math.min(1, Math.max(0, ((X - ax) * (bx - ax) + (Z - az) * (bz - az)) / L / L)); return Math.hypot(X - ax - (bx - ax) * u, Z - az - (bz - az) * u) < w / 2; }); }); } };
   const wider = ([a, b, c, e]) => [a - VOX, b + VOX, c - VOX, e + VOX];
@@ -169,7 +176,7 @@ export function writeScene(d, put) {
       for (const [a, b, c] of ears(p.pts)) go(a, b, c, 0);
       for (const o of corner.values()) o.y += o.up;
       for (const [, a, b, m] of sides.sort((e, f) => f[0] - e[0])) { const o = corner.get(m); if (o) o.y = (a.y + b.y) / 2; } // (a corner on the side of a larger piece lies on that side)
-      for (const own of pieces) tri(...grow(...own.map((o) => [o.v[0], o.y, o.v[1]]), 0.02), 0.2, look, 0, 'yard');
+      for (const own of pieces) tri(...grow(...own.map((o) => [o.v[0], o.y, o.v[1]]), 0.002), 0.2, look, 0, 'yard');
       continue;
     }
     // lines and fields that lie level: pairs of triangles become a plate
@@ -238,12 +245,12 @@ export function writeScene(d, put) {
   const SINK = [0, 0.006, 0.003, 0.009], TH = 0.6; // (every piece a little larger than its place, so there are no cracks; where two kinds overlap, grass is what one sees)
   for (const { kind, A, B, C, E, ridge } of sheet(d, soil, wide, cap, fine, (i, j, y) => { low[j * d.terrain.nx + i] = Math.round(y * 1000 + 10); })) {
     let u = sub(A, C), v = sub(B, C); if (E) { u = mul(add(u, sub(E, B)), 0.5); v = mul(add(v, sub(E, A)), 0.5); } const U = unit(u), over = Math.abs(dot(U, v)), V = unit(sub(v, mul(U, dot(U, v)))), p = len(u), q = len(sub(v, mul(U, dot(U, v)))); let n = cross(V, U); if (n[1] < 0) n = mul(n, -1);
-    const m = ridge > 0.12 ? 0.004 + over * 0.7 : 0.02 + over * 0.7, down = mul(n, -TH / 2 - SINK[kind]);
-    if (over < (ridge > 0.12 ? 0.02 : 0.12)) {
+    const m = 0.002 + over * 0.6, down = mul(n, -TH / 2 - SINK[kind]);
+    if (over < (ridge > 0.12 ? 0.02 : 0.05)) {
       if (E) { const mid = mul(add(add(A, B), add(C, E)), 0.25); part('b', kinds[kind], add(mid, down), U, n, cross(U, n), p + 2 * m, TH, q + 2 * m, 0, 'ground'); continue; }
       const f = 1 + (m * 2) / (p + q - Math.hypot(p, q)), corner = sub(C, mul(add(U, V), m)), mid = add(corner, mul(add(mul(U, p * f), mul(V, q * f)), 0.5)), z = mul(V, -1); part('w', kinds[kind], add(mid, down), cross(U, z), U, z, TH, p * f, q * f, 0, 'wedge'); continue;
     }
-    for (const [a, b, c] of E ? [[A, B, C], [B, A, E]] : [[A, B, C]]) { tri(...grow(a, b, c, ridge > 0.12 ? 0.006 : 0.02).map((t) => add(t, mul(n, -SINK[kind]))), TH, kinds[kind], 0, 'steep'); }
+    for (const [a, b, c] of E ? [[A, B, C], [B, A, E]] : [[A, B, C]]) { tri(...grow(a, b, c, 0.002).map((t) => add(t, mul(n, -SINK[kind]))), TH, kinds[kind], 0, 'steep'); }
   }
   const was = h; d.terrain.h = low; const now = heights(d);
   put('scene', out.join('')); put('turns', turnList.join(''));

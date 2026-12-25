@@ -208,7 +208,8 @@ export function buildCampus(scene) {
   const mShoulder = decalMat('shoulderDecal', { map: T.dirt(), tile: [4, 4], color: 0xe0d0b0, rough: 0.95, variation: 0.2 });
 
   // concrete assembly plaza (the big concrete yard in the middle)
-  const plaza = [[-34, -33], [41, -33], [41, -24], [46, -24], [46, 12], [26, 13.5], [-34, 29], [-34, 12]];
+  // (it reaches out a little where the basketball court ends)
+  const plaza = [[-34, -33], [22.2, -33], [22.2, -34.7], [39, -34.7], [39, -33], [41, -33], [41, -24], [46, -24], [46, 12], [26, 13.5], [-34, 29], [-34, 12]];
   decal(plaza, mPlaza, 0.03, 4);
   world.map.polys.push({ pts: plaza, color: '#c9c6bd' });
   // walkway to canteen + dome front + driveway
@@ -719,6 +720,7 @@ export function buildCampus(scene) {
   for (const [x, z] of [[80, 70], [52, 72], [100, 58], [20, 74], [-20, 88], [-60, 102]]) veg.add('palm', x, z);
   // hedges along the plaza edge
   for (let x = -30; x < 40; x += 3.2) veg.add('bush', x, -34.5, 0.7);
+  veg.items = veg.items.filter((v) => !(v.type === 'bush' && v.z === -34.5 && v.x > 21)); // (not across the end of the basketball court: the cars behind it drive out there)
   for (let z = 25; z < 60; z += 3) veg.add('bush', 74, z, 0.6);
   // north campus trees
   for (let i = 0; i < 40; i++) {
