@@ -146,7 +146,7 @@ function E.strip(o, all, axis, a, b)
   q[1], q[2], q[4] = math.max(q[1], lo), math.min(q[2], hi), nil q[3] = if q[1] > 2 or q[2] < -2 then (q[1] + q[2]) / 2 else 0
 end
 function E.anew() for _, q in off do q[1], q[2], q[3], q[4] = -1e9, 1e9, 0, nil end end -- (the phone was turned)
-function E.connect(UIS, all, menu)
+function E.connect(UIS, all, menu, bar) -- menu(): is Roblox's own open? bar(x): is a Roblox button at x, in the bar at the top?
   local I, S = Enum.UserInputType, Enum.UserInputState local function at(p) local s, o = W.scale, all.AbsolutePosition return (p.X - o.X + off.X[3]) / s, (p.Y - o.Y + off.Y[3]) / s end
   local ids, n = {}, 1
   local function cut(s) local e = utf8.offset(s, 17) return if utf8.len(s) and e then string.sub(s, 1, e - 1) else s end
@@ -154,7 +154,7 @@ function E.connect(UIS, all, menu)
   local MOUSE = { [I.MouseButton1] = 0, [I.MouseButton2] = 2, [I.MouseButton3] = 1 }
   -- What Roblox has made use of itself (`taken`) is only not meant for the game when it was its own menu, or one of its
   -- buttons in the bar at the top (above 0). Anything else is ours, whatever Roblox thinks of it.
-  local function theirs(o, taken) if not taken then return false end if menu and menu() then return true end if o.Position.Y >= 0 then return false end local x, y = at(o.Position) local n = gui.at(x, y) return not (n and n.tag == "input") end
+  local function theirs(o, taken) if not taken then return false end if menu and menu() then return true end return o.Position.Y < 0 and (bar == nil or bar(o.Position.X - all.AbsolutePosition.X + off.X[3])) end
   UIS.InputBegan:Connect(function(o, taken)
     local t = o.UserInputType
     if (t == I.Touch or MOUSE[t]) and theirs(o, taken) then local x, y = at(o.Position) told(x, y, { tag = "(Roblox)" }) return end

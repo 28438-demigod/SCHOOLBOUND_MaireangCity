@@ -35,6 +35,7 @@ local stage = Instance.new("Folder") stage.Name = "School" stage.Parent = worksp
 local function one(parent, class) local o = parent:FindFirstChildOfClass(class) if not o then o = Instance.new(class) o.Parent = parent end return o end
 local terrain = workspace.Terrain
 -- (how the light looks: render.luau sets the rest hour by hour)
+pcall(function() Lighting.LightingStyle = Enum.LightingStyle.Soft Lighting.PrioritizeLightingQuality = false end) -- (soft shadows, as light as they can be for a phone)
 pcall(function() Lighting.GeographicLatitude = 24 Lighting.ShadowSoftness = 0.25 Lighting.EnvironmentDiffuseScale = 0.3 Lighting.EnvironmentSpecularScale = 0.2 local b = one(Lighting, "BloomEffect") b.Intensity = 0.35 b.Size = 18 b.Threshold = 1.9 local s = one(Lighting, "SunRaysEffect") s.Intensity = 0.03 s.Spread = 0.6 end)
 local X = {
   Instance = Instance, Enum = Enum, Color3 = Color3, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim = UDim, UDim2 = UDim2, Font = Font, ColorSequence = ColorSequence, ColorSequenceKeypoint = ColorSequenceKeypoint,
@@ -109,7 +110,9 @@ if not begun then -- (whoever sees this can send a photograph of it)
   local l = Instance.new("TextLabel") l.Size = UDim2.fromScale(1, 1) l.BackgroundColor3 = Color3.fromRGB(10, 14, 32) l.TextColor3 = Color3.new(1, 1, 1) l.TextSize = 14 l.TextWrapped = true l.ZIndex = 1000 l.TextXAlignment = Enum.TextXAlignment.Left l.Text = "เปิดเกมไม่สำเร็จ ถ่ายรูปหน้านี้ส่งมาได้เลย (รุ่น " .. P.version .. ")\n" .. string.sub(why, 1, 900) l.Parent = screen
   return
 end
-input.connect(UIS, all, function() return Gui.MenuIsOpen end)
+input.connect(UIS, all, function() return Gui.MenuIsOpen end, function(x) -- (beside what Roblox's own buttons leave free of the bar?)
+  if not barKnown or bar.AbsoluteSize.X < 50 then return x < margins[1] + 66 end local a = bar.AbsolutePosition.X - all.AbsolutePosition.X return x < a or x > a + bar.AbsoluteSize.X
+end)
 -- (the strips by which a finger's place is checked: nobody sees them, and nothing stops at them)
 pcall(function() for axis, n in { X = 40, Y = 20 } do for i = 0, n - 1 do
   local f = sheet(screen) f.Name = "Strip" if axis == "X" then f.Position = UDim2.fromScale(i / n, 0) f.Size = UDim2.fromScale(1 / n, 1) else f.Position = UDim2.fromScale(0, i / n) f.Size = UDim2.fromScale(1, 1 / n) end

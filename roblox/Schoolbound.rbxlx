@@ -1,7 +1,7 @@
 <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
 <Item class="Workspace" referent="R107"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-50000</float></Properties></Item>
 <Item class="Players" referent="R108"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item>
-<Item class="Lighting" referent="R109"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool><float name="Brightness">2.4</float><float name="ClockTime">9</float></Properties></Item>
+<Item class="Lighting" referent="R109"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool><bool name="GlobalShadows">true</bool><float name="Brightness">2.4</float><float name="ClockTime">9</float></Properties></Item>
 <Item class="ReplicatedStorage" referent="R112"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="R111"><Properties><string name="Name">Schoolbound</string></Properties><Item class="ModuleScript" referent="R0"><Properties><string name="Name">lib_audio</string><ProtectedString name="Source"><![CDATA[--!nocheck
 -- Sound for Roblox: the part of src/core/audio.js that speaks to the loudspeaker. The rest of that file (what is
 -- heard when, how an engine changes gear, birds and rain) is the web game's own.
@@ -1962,7 +1962,7 @@ function E.strip(o, all, axis, a, b)
   q[1], q[2], q[4] = math.max(q[1], lo), math.min(q[2], hi), nil q[3] = if q[1] > 2 or q[2] < -2 then (q[1] + q[2]) / 2 else 0
 end
 function E.anew() for _, q in off do q[1], q[2], q[3], q[4] = -1e9, 1e9, 0, nil end end -- (the phone was turned)
-function E.connect(UIS, all, menu)
+function E.connect(UIS, all, menu, bar) -- menu(): is Roblox's own open? bar(x): is a Roblox button at x, in the bar at the top?
   local I, S = Enum.UserInputType, Enum.UserInputState local function at(p) local s, o = W.scale, all.AbsolutePosition return (p.X - o.X + off.X[3]) / s, (p.Y - o.Y + off.Y[3]) / s end
   local ids, n = {}, 1
   local function cut(s) local e = utf8.offset(s, 17) return if utf8.len(s) and e then string.sub(s, 1, e - 1) else s end
@@ -1970,7 +1970,7 @@ function E.connect(UIS, all, menu)
   local MOUSE = { [I.MouseButton1] = 0, [I.MouseButton2] = 2, [I.MouseButton3] = 1 }
   -- What Roblox has made use of itself (`taken`) is only not meant for the game when it was its own menu, or one of its
   -- buttons in the bar at the top (above 0). Anything else is ours, whatever Roblox thinks of it.
-  local function theirs(o, taken) if not taken then return false end if menu and menu() then return true end if o.Position.Y >= 0 then return false end local x, y = at(o.Position) local n = gui.at(x, y) return not (n and n.tag == "input") end
+  local function theirs(o, taken) if not taken then return false end if menu and menu() then return true end return o.Position.Y < 0 and (bar == nil or bar(o.Position.X - all.AbsolutePosition.X + off.X[3])) end
   UIS.InputBegan:Connect(function(o, taken)
     local t = o.UserInputType
     if (t == I.Touch or MOUSE[t]) and theirs(o, taken) then local x, y = at(o.Position) told(x, y, { tag = "(Roblox)" }) return end
@@ -31169,6 +31169,7 @@ local stage = Instance.new("Folder") stage.Name = "School" stage.Parent = worksp
 local function one(parent, class) local o = parent:FindFirstChildOfClass(class) if not o then o = Instance.new(class) o.Parent = parent end return o end
 local terrain = workspace.Terrain
 -- (how the light looks: render.luau sets the rest hour by hour)
+pcall(function() Lighting.LightingStyle = Enum.LightingStyle.Soft Lighting.PrioritizeLightingQuality = false end) -- (soft shadows, as light as they can be for a phone)
 pcall(function() Lighting.GeographicLatitude = 24 Lighting.ShadowSoftness = 0.25 Lighting.EnvironmentDiffuseScale = 0.3 Lighting.EnvironmentSpecularScale = 0.2 local b = one(Lighting, "BloomEffect") b.Intensity = 0.35 b.Size = 18 b.Threshold = 1.9 local s = one(Lighting, "SunRaysEffect") s.Intensity = 0.03 s.Spread = 0.6 end)
 local X = {
   Instance = Instance, Enum = Enum, Color3 = Color3, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim = UDim, UDim2 = UDim2, Font = Font, ColorSequence = ColorSequence, ColorSequenceKeypoint = ColorSequenceKeypoint,
@@ -31243,7 +31244,9 @@ if not begun then -- (whoever sees this can send a photograph of it)
   local l = Instance.new("TextLabel") l.Size = UDim2.fromScale(1, 1) l.BackgroundColor3 = Color3.fromRGB(10, 14, 32) l.TextColor3 = Color3.new(1, 1, 1) l.TextSize = 14 l.TextWrapped = true l.ZIndex = 1000 l.TextXAlignment = Enum.TextXAlignment.Left l.Text = "เปิดเกมไม่สำเร็จ ถ่ายรูปหน้านี้ส่งมาได้เลย (รุ่น " .. P.version .. ")\n" .. string.sub(why, 1, 900) l.Parent = screen
   return
 end
-input.connect(UIS, all, function() return Gui.MenuIsOpen end)
+input.connect(UIS, all, function() return Gui.MenuIsOpen end, function(x) -- (beside what Roblox's own buttons leave free of the bar?)
+  if not barKnown or bar.AbsoluteSize.X < 50 then return x < margins[1] + 66 end local a = bar.AbsolutePosition.X - all.AbsolutePosition.X return x < a or x > a + bar.AbsoluteSize.X
+end)
 -- (the strips by which a finger's place is checked: nobody sees them, and nothing stops at them)
 pcall(function() for axis, n in { X = 40, Y = 20 } do for i = 0, n - 1 do
   local f = sheet(screen) f.Name = "Strip" if axis == "X" then f.Position = UDim2.fromScale(i / n, 0) f.Size = UDim2.fromScale(1 / n, 1) else f.Position = UDim2.fromScale(0, i / n) f.Size = UDim2.fromScale(1, 1 / n) end

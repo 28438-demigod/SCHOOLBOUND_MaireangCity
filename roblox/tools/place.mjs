@@ -26,7 +26,7 @@ export function writePlace() {
   const out = `<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n`
     + item('Workspace', 'Workspace', { StreamingEnabled: ['bool', false], FallenPartsDestroyHeight: ['float', -50000] })
     + item('Players', 'Players', { CharacterAutoLoads: ['bool', false] })
-    + item('Lighting', 'Lighting', { Technology: ['token', 3], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
+    + item('Lighting', 'Lighting', { Technology: ['token', 3], LightingStyle: ['token', 1], PrioritizeLightingQuality: ['bool', false], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
     + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, item('IntValue', 'SoundFile', { Value: ['int64', 0] })])])
     + item('ServerScriptService', 'ServerScriptService', {}, [item('Script', 'Server', { Source: ['source', read('server.server.luau')] })])
     + item('StarterGui', 'StarterGui', { ScreenOrientation: ['token', 2], ResetPlayerGuiOnSpawn: ['bool', false] })
