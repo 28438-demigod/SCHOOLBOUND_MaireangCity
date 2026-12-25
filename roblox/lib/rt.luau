@@ -124,7 +124,7 @@ function R.setlen(a, n) if n == 0 then table.clear(a) else for i = #a, n + 1, -1
 function R.dyn(o, m, ...) if type(o) == "table" then local f = o[m] if f then return f(o, ...) end end return R[m](o, ...) end
 function R.push(a, ...) for i = 1, select("#", ...) do a[#a + 1] = (select(i, ...)) end return #a end
 function R.pop(a) local n = #a local v = a[n] a[n] = nil return v end
-function R.shift(a) return table.remove(a, 1) end
+function R.shift(a) if a.shift then return a:shift() end --[[ (rings.js: a view with a function of that name) ]] return table.remove(a, 1) end
 function R.unshift(a, ...) for i = select("#", ...), 1, -1 do table.insert(a, 1, (select(i, ...))) end return #a end
 function R.splice(a, s, del, ...)
   local n = #a if s < 0 then s = math.max(0, n + s) end s = math.min(s, n) del = if del == nil then n - s else math.max(0, math.min(del, n - s))
