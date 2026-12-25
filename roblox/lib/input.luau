@@ -91,6 +91,9 @@ end
 function E.frame()
   local now = W.now()
   for _, p in down do if p.kind == "touch" and not p.long and not p.gone and not p.still and now - p.at > 520 and abs(p.x - p.x0) + abs(p.y - p.y0) < 12 then p.long = true dom.fire(p.t, "contextmenu", { clientX = p.x, clientY = p.y, pointerType = "touch" }) end end
+  -- (a finger that is gone although Roblox never told so: else what it pressed would stay pressed)
+  local gone for _, p in down do local s = p.o and p.o.UserInputState if s and (s == Enum.UserInputState.End or s == Enum.UserInputState.Cancel) then gone = gone or {} table.insert(gone, p) end end
+  if gone then for _, p in gone do E.finish(p.id, p.x, p.y, p.kind, p.o.UserInputState == Enum.UserInputState.Cancel) end end
 end
 -- the mouse while it is held in the middle of the screen
 function E.look(dx, dy) if doc.pointerLockElement then dom.fire(nil, "mousemove", { movementX = dx, movementY = dy, buttons = 0 }) end end
@@ -136,7 +139,7 @@ E.taps = {} -- the last few of them, for the page that tells what is wrong (lib/
 local off = { X = { -1e9, 1e9, 0 }, Y = { -1e9, 1e9, 0 } } E.off = off
 local slid = setmetatable({}, { __mode = "k" }) -- fingers that have moved: what they come upon then tells nothing
 function E.strip(o, all, axis, a, b)
-  local t = o.UserInputType if t ~= Enum.UserInputType.Touch and t ~= Enum.UserInputType.MouseButton1 or o.UserInputState ~= Enum.UserInputState.Begin or slid[o] then return end
+  local t = o.UserInputType if t ~= Enum.UserInputType.Touch and t ~= Enum.UserInputType.MouseButton1 or o.UserInputState == Enum.UserInputState.Change or slid[o] then return end
   local q, size, at = off[axis], all.AbsoluteSize[axis], o.Position[axis] - all.AbsolutePosition[axis] if size < 50 then return end
   local lo, hi = a * size - at, b * size - at -- (what has to be added, at least and at most)
   if lo > q[2] + 1 or hi < q[1] - 1 then
@@ -158,7 +161,7 @@ function E.connect(UIS, all, menu, bar) -- menu(): is Roblox's own open? bar(x):
   UIS.InputBegan:Connect(function(o, taken)
     local t = o.UserInputType
     if (t == I.Touch or MOUSE[t]) and theirs(o, taken) then local x, y = at(o.Position) told(x, y, { tag = "(Roblox)" }) return end
-    if t == I.Touch then if not G.touch then W.P.touch = true M["main"].useTouch(nil) end n += 1 ids[o] = n local x, y = at(o.Position) E.begin(n, x, y, "touch", 0) told(x, y, down[n] and down[n].t)
+    if t == I.Touch then if not G.touch then W.P.touch = true M["main"].useTouch(nil) end n += 1 ids[o] = n local x, y = at(o.Position) E.begin(n, x, y, "touch", 0) told(x, y, down[n] and down[n].t) if down[n] then down[n].o = o end
     elseif MOUSE[t] then local x, y = at(o.Position) E.begin("m" .. MOUSE[t], x, y, "mouse", MOUSE[t])
     elseif t == I.Keyboard then if UIS:GetFocusedTextBox() == nil then E.key(o.KeyCode.Name, true) end
     elseif string.sub(t.Name, 1, 7) == "Gamepad" then E.pad(o.KeyCode.Name, true, o.Position.X, o.Position.Y) end

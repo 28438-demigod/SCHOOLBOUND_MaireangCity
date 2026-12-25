@@ -261,6 +261,15 @@ function Humanoid:update(dt, speed)
   if every > 1 then self.owed = (self.owed or 0) + dt if (frame + 1 + m.id) % every ~= 0 then return end dt = min(self.owed, 0.2) end
   self.owed = 0 return limbs(self, dt, speed)
 end
+-- (what is small would be lost in hands as big as these: it is made larger, and held further out)
+local LARGER = { sling = { 1.45, -0.03, 0.095 }, tea = { 1.6, -0.12, 0.02 }, goldgun = { 1.45, -0.07, 0.02 }, bag = { 1.3, -0.08, 0 } }
+local take = Humanoid.hold
+function Humanoid:hold(what)
+  if what == self.held then return end
+  take(self, what) local l, p = LARGER[what or ""], self.prop if not l or not p then return end
+  p.scale:setScalar(l[1]) p.position.y += l[2] p.position.z += l[3]
+  local pull = p.userData and p.userData.pull if pull then p.userData.pull = function(o, d) return pull(o, d / l[1]) end end
+end
 local View = {} View.__index = View
 function View:setSize() end
 View.level = 0
