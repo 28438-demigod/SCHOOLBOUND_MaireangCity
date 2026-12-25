@@ -41,6 +41,21 @@ function Pool:fill(P, step, col, alpha)
     table.sort(xs) for j = 1, #xs - 1, 2 do self:frame((xs[j] + xs[j + 1]) / 2, y, xs[j + 1] - xs[j], h + step * 0.12, col, alpha) end
   end
 end
+-- the same with smooth edges, for what one cannot see through: rows that stay inside the shape, and a bar along every side of it
+function Pool:shape(P, step, col, alpha)
+  local _, a = colour(col) if a * (alpha or 1) < 0.98 then return self:fill(P, step, col, alpha) end
+  local lo, hi = huge, -huge for _, l in P do for _, p in l do lo = min(lo, p[2]) hi = max(hi, p[2]) end end
+  local n = math.clamp(math.ceil((hi - lo) / step), 1, 400) local h = (hi - lo) / n
+  for i = 0, n - 1 do local xs = sign.inner(P, lo + i * h, lo + (i + 1) * h) for j = 1, #xs - 1, 2 do if xs[j + 1] - xs[j] > 0.2 then self:frame((xs[j] + xs[j + 1]) / 2, lo + (i + 0.5) * h, xs[j + 1] - xs[j], h + 1.2, col, alpha) end end end -- (they lie a little on one another: no line of the background shows between)
+  local function inside(x, y) local k = false for _, l in P do for j = 1, #l do local p, q = l[j], l[j % #l + 1] if (p[2] > y) ~= (q[2] > y) and x < p[1] + (q[1] - p[1]) * (y - p[2]) / (q[2] - p[2]) then k = not k end end end return k end
+  for _, l in P do for j = 1, #l do
+    local p, q = l[j], l[j % #l + 1] local dx, dy = q[1] - p[1], q[2] - p[2] local L = sqrt(dx * dx + dy * dy)
+    if L > 0.3 and abs(dx) > 0.02 * L and abs(dy) > 0.02 * L then -- (upright and level sides are straight as they are)
+      local nx, ny, mx, my = -dy / L, dx / L, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 local w = h * 1.15 if not inside(mx + nx * 0.4, my + ny * 0.4) then nx = -nx ny = -ny end
+      if inside(mx + nx * w, my + ny * w) then self:frame(mx + nx * w / 2, my + ny * w / 2, L, w, col, alpha, atan2(dy, dx)) end
+    end
+  end end
+end
 function Pool:text(x, y, t, px, bold, col, alpha, around, aw)
   local c, a = colour(col)
   self.nt += 1 self.z += 1 local p = self.t[self.nt]
@@ -58,7 +73,7 @@ local function parts(path, k)
     elseif p[1] == "l" then if not cur then cur = {} table.insert(lists, cur) end table.insert(cur, { p[2] * k, p[3] * k })
     elseif p[1] == "c" then
       if p[6] > 6.2 then table.insert(rounds, p)
-      else if not cur then cur = {} table.insert(lists, cur) end local n = max(3, math.ceil(p[6] / 0.35)) for i = 0, n do local t = p[7] + (p[8] - p[7]) * i / n table.insert(cur, { (p[2] + cos(t) * p[4]) * k, (p[3] + sin(t) * p[5]) * k }) end end
+      else if not cur then cur = {} table.insert(lists, cur) end local n = max(3, math.ceil(p[6] / (if p[4] * k > 60 then 0.14 else 0.35))) for i = 0, n do local t = p[7] + (p[8] - p[7]) * i / n table.insert(cur, { (p[2] + cos(t) * p[4]) * k, (p[3] + sin(t) * p[5]) * k }) end end
     end
   end
   return lists, rounds
@@ -73,9 +88,9 @@ local function build(cv)
   function fake.frame(_, x, y, w, h, col, alpha, turn) table.insert(rec.list, { x, y, w, h, col, alpha or 1, turn or 0 }) return rec end
   for _, o in cv.ops do
     local kind = o[1]
-    -- (the rubber trees' dots are left out: there are thousands)
+    -- (the rubber trees' dots are left out, there are thousands: `trees` below)
     if kind == "r" and not (o[4] <= 4 and o[5] <= 4) then local t = o[8] or 0 if o[4] < cv.width then fake:frame(o[2] + (o[4] * cos(t) - o[5] * sin(t)) / 2, o[3] + (o[4] * sin(t) + o[5] * cos(t)) / 2, o[4], o[5], o[6], o[7], t) else rec.back = o[6] end
-    elseif kind == "f" then local l = parts(o[2], 1) if #l > 0 then local lo, hi = huge, -huge for _, q in l do for _, p in q do lo = min(lo, p[2]) hi = max(hi, p[2]) end end fake:fill(l, if hi - lo > 160 then 6 elseif hi - lo > 40 then 4 else 3, o[3], o[4]) end
+    elseif kind == "f" then local l = parts(o[2], 1) if #l > 0 then local lo, hi = huge, -huge for _, q in l do for _, p in q do lo = min(lo, p[2]) hi = max(hi, p[2]) end end fake:shape(l, if hi - lo > 160 then 6 elseif hi - lo > 40 then 4 else 3, o[3], o[4]) end
     elseif kind == "s" then for _, l in (parts(o[2], 1)) do for i = 1, #l - 1 do fake:bar(l[i][1], l[i][2], l[i + 1][1], l[i + 1][2], o[5], o[3], o[4]) end end end
   end
   cv.ops = {} size = { cv.width, cv.height } school = rec
@@ -91,6 +106,20 @@ local function copy(to)
   end
   f.ZIndex = 1 f.Parent = to
   return { o = f, s = s, list = list }
+end
+-- the rubber trees round the school: a sheet of dots as large as what is seen, under everything else, that follows in whole steps
+local function trees(m, wide, high)
+  local k = if wide > 520 then 2 else 1 local nx, ny, t = math.ceil((wide + 60) / (24 * k)), math.ceil((high + 60) / (24 * k)), m.trees
+  if not t or t.k ~= k or t.nx < nx or t.ny < ny then
+    if t then t.o:Destroy() end
+    t = { k = k, nx = nx, ny = ny, step = 24 * k } m.trees = t local w, h, c, a = nx * 24 * k, ny * 24 * k, colour("rgba(30,70,30,.35)") local d = if k == 2 then 6 else 4
+    local o = Instance.new("Frame") o.BackgroundTransparency = 1 o.AnchorPoint = BOTH o.Size = UDim2.fromOffset(w, h) o.ZIndex = 0 t.o = o
+    for i = 0, nx * 2 - 1 do for j = 0, ny * 2 - 1 do
+      local p = Instance.new("Frame") p.BorderSizePixel = 0 p.BackgroundColor3 = c p.BackgroundTransparency = 1 - a p.Size = UDim2.fromScale(d / w, d / h) p.Position = UDim2.fromScale(i * 12 * k / w, (j * 12 + i % 2 * 6) * k / h) p.Parent = o
+    end end
+    o.Parent = m.o
+  end
+  local q = t.step t.o.Position = UDim2.fromScale(math.round(m.x / q) * q / size[1], math.round(m.y / q) * q / size[2])
 end
 E.count = function() return school and #school.list or 0 end
 
@@ -112,7 +141,7 @@ function E.show(cv)
         m.s.Scale = s m.o.Rotation = deg(t) m.o.Position = UDim2.fromScale((o[2] * k + (w * cos(t) - h * sin(t)) / 2) / H.w, (o[3] * k + (w * sin(t) + h * cos(t)) / 2) / H.h)
         -- only what is near: where the middle of the picture lies on the map
         local dx, dy = H.w / 2 - o[2] * k, H.h / 2 - o[3] * k local mx, my = (dx * cos(t) + dy * sin(t)) / s, (dy * cos(t) - dx * sin(t)) / s local far = sqrt(H.w ^ 2 + H.h ^ 2) / 2 / s
-        if not m.x or abs(m.x - mx) + abs(m.y - my) > 24 or abs(m.far - far) > 8 then m.x = mx m.y = my m.far = far for _, q in m.list do local on = abs(q[2] - mx) < far + q[4] + 26 and abs(q[3] - my) < far + q[4] + 26 if on ~= q[5] then q[5] = on q[1].Visible = on end end end
+        if not m.x or abs(m.x - mx) + abs(m.y - my) > 24 or abs(m.far - far) > 8 then m.x = mx m.y = my m.far = far if abs(sin(t)) < 0.001 then trees(m, H.w / s, H.h / s) else trees(m, far * 2, far * 2) end for _, q in m.list do local on = abs(q[2] - mx) < far + q[4] + 26 and abs(q[3] - my) < far + q[4] + 26 if on ~= q[5] then q[5] = on q[1].Visible = on end end end
         P.z = #m.list + 1
       end
     elseif kind == "t" then

@@ -354,7 +354,7 @@ local random = R.random
     local l = {}
     for _, n in iter(self:get_net()) do
       local dy = math.abs(n.y - a.y)
-      if dy > 1.8 or n.shut then
+      if dy > 1.8 or T(n.shut) then
         continue
       end
       local d = (n.x - a.x) ^ 2 + (n.z - a.z) ^ 2 + dy * dy * 4

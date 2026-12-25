@@ -6,7 +6,7 @@ import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
 import { WEAPONS } from './arms.js';
 import { place, tilt } from './chassis.js';
-import { rollStep, end as endRoll } from './roll.js';
+import { rollStep, endRoll } from './roll.js';
 
 export const PLAYER_HEIGHT = 1.71;
 export const EYE = 1.60;

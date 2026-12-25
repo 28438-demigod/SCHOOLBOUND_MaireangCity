@@ -12,6 +12,7 @@ local random = R.random
   local mergeGeometries = M["lib/three"].mergeGeometries
   local litMat = M["lib/builder"].litMat
   local FONT = M["lib/textures"].FONT
+  local rng = M["core/util"].rng
   local loft = M["lib/shapes"].loft
   local hull = M["lib/shapes"].hull
   local dent = M["lib/shapes"].dent
@@ -1281,6 +1282,37 @@ local random = R.random
   end
   E.lightBar = lightBar
   local glowT = nil
+  local smokeT = nil
+  local function smokeTex(self)
+    if smokeT then
+      return smokeT
+    end
+    local c = W.document:createElement("canvas")
+    c.height = 128
+    c.width = 128
+    local x = c:getContext("2d")
+    local R_ = rng(nil, 77)
+    do
+      for i = 0, 33 do
+        local a = R_:range(0, math.pi * 2)
+        local d = 42 * math.sqrt(R_:range(0, 1))
+        local r = R_:range(18, 30) * (1.15 - d / 80)
+        local u = 64 + math.cos(a) * d
+        local v = 64 + math.sin(a) * d
+        local g = x:createRadialGradient(u, v, 0, u, v, r)
+        local k = R_:range(0.3, 0.5)
+        g:addColorStop(0, "rgba(255,255,255," .. S(k) .. ")")
+        g:addColorStop(0.55, "rgba(255,255,255," .. S(k * 0.7) .. ")")
+        g:addColorStop(1, "rgba(255,255,255,0)")
+        x.fillStyle = g
+        x:fillRect(0, 0, 128, 128)
+      end
+    end
+    local _t13 = THREE.CanvasTexture.new(c)
+    smokeT = _t13
+    return _t13
+  end
+  E.smokeTex = smokeTex
   glowTex = function(self)
     if glowT then
       return glowT
@@ -1295,9 +1327,9 @@ local random = R.random
     g:addColorStop(1, "rgba(255,255,255,0)")
     x.fillStyle = g
     x:fillRect(0, 0, 64, 64)
-    local _t13 = THREE.CanvasTexture.new(c)
-    glowT = _t13
-    return _t13
+    local _t14 = THREE.CanvasTexture.new(c)
+    glowT = _t14
+    return _t14
   end
   E.glowTex = glowTex
 end

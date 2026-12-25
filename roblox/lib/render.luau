@@ -52,17 +52,29 @@ local function make(q, m, sx, sy, sz, home)
   p.CFrame = NONE p.Parent = home
   return p, at
 end
+-- what the shapes of a vehicle are made of, told by their colour: tyres, panes, chrome and cast rims, paint
+local TYRE, PANE = { ["17181a"] = true, ["1f2023"] = true, ["1b1b1d"] = true, ["141416"] = true }, { ["10161e"] = true, ["10151c"] = true }
+local function finish(p, c)
+  local k = c:getHexString() local hi, lo = max(c.r, c.g, c.b), min(c.r, c.g, c.b)
+  if TYRE[k] then p.Material = Mat.Rubber elseif PANE[k] then p.Reflectance = 0.3
+  elseif hi > 0.62 and hi < 0.935 and hi - lo < 0.1 then p.Reflectance = 0.2
+  elseif hi > 0.22 then p.Reflectance = 0.07 if lo > 0.9 then p.Color = Color3.new(c.r * 0.93, c.g * 0.93, c.b * 0.94) end end
+end
 -- how a material looks: colour, how clear it is, whether it shines
 local function paint(p, m, q)
   local e = m.emissive
   if m.basic or (e and (m.emissiveIntensity or 1) * (e.r + e.g + e.b) > 0.55) then p.Material = Mat.Neon if e and not m.basic then local c = e:clone():lerp(m.color, 0.35) p.Color = rgb(c) return end elseif (m.metalness or 0) >= 0.5 then p.Reflectance = 0.08 elseif m.transparent and (m.opacity or 1) < 0.7 and not m.basic then p.Material = Mat.Glass end
-  if not q.col then p.Color = rgb(m.color) end
+  if not q.col then p.Color = rgb(m.color) elseif (m.metalness or 0) >= 0.2 and (m.metalness or 0) < 0.5 then finish(p, q.col) end
 end
 
 -- ------------------------------------------------------------- things --
-local PICS = {}
+local GLOW, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
+-- the picture of Roblox's own for a glow or a puff that the web game paints
+local function soft(map) if not map then return nil end if map.kind == "glow" then return GLOW end local n = map.image and map.image.soft return if n then if n > 3 then SMOKE else GLOW else nil end
+local function puff(pic, to) local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = UDim2.fromScale(1, 1) i.Image = pic i.Parent = to return i end
 local function tint(rec, m) -- colour or clearness changed since it was last drawn
   local c, a = m.color, if m.transparent then m.opacity else 1
+  if rec.img then if rec.a ~= a or rec.r ~= c.r or rec.g ~= c.g then rec.a, rec.r, rec.g = a, c.r, c.g rec.img.ImageColor3 = rgb(c) rec.img.ImageTransparency = 1 - clamp(a, 0, 1) end return end
   if rec.r ~= c.r or rec.g ~= c.g or rec.b ~= c.b then rec.r, rec.g, rec.b = c.r, c.g, c.b if not rec.fixed then local k = rgb(c) for _, p in rec.parts do p.Color = k end end end
   if rec.a ~= a then rec.a = a for _, p in rec.parts do p.Transparency = 1 - clamp(a, 0, 1) end end
 end
@@ -73,8 +85,12 @@ local function meshRec(o, home)
     prims = { prims[1] } local q = prims[1] local sides = { { 0.5, 0, 0 }, { -0.5, 0, 0 }, { 0, 0.5, 0 }, { 0, -0.5, 0 }, { 0, 0, 0.5 }, { 0, 0, -0.5 } }
     for i, d in sides do local l = list[i] if l and l ~= m then local t = 0.004 local p = THREE.prim("box", if d[1] ~= 0 then t else q.sx, if d[2] ~= 0 then t else q.sy, if d[3] ~= 0 then t else q.sz, q.c * CF.new(d[1] * q.sx, d[2] * q.sy, d[3] * q.sz)) p.look = l table.insert(prims, p) end end
   end
-  for i, q in prims do local p, at = make(q, m, rec.sx, rec.sy, rec.sz, home) local l = q.look or m paint(p, l, q) if q.col or q.look or l.emissive then rec.fixed = true end rec.parts[i], rec.loc[i] = p, at end
-  local map = m.map if map and map.image and map.image.ops and prims[1] and prims[1].k == "plane" and #map.image.ops > 0 then
+  for i, q in prims do local p, at = make(q, m, rec.sx, rec.sy, rec.sz, home) local l = q.look or m paint(p, l, q) if o.castShadow and p.Transparency < 0.3 then local z = p.Size if z.X * z.Y * z.Z / min(z.X, z.Y, z.Z) > 1.2 then p.CastShadow = true end end if q.col or q.look or l.emissive then rec.fixed = true end rec.parts[i], rec.loc[i] = p, at end
+  local map = m.map if soft(map) and prims[1] and prims[1].k == "plane" then -- a glow on a flat piece
+    local p = rec.parts[1] p.Transparency = 1 p.CastShadow = false
+    local g = Instance.new("SurfaceGui") g.Face = Enum.NormalId.Back g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.CanvasSize = X.Vector2.new(64, 64) g.LightInfluence = if m.blending == THREE.AdditiveBlending then 0 else 1 g.MaxDistance = 120 * S
+    rec.img = puff(soft(map), g) g.Parent = p rec.a = nil tint(rec, m) return rec
+  elseif map and map.image and map.image.ops and prims[1] and prims[1].k == "plane" and #map.image.ops > 0 then
     rec.pic = Sign.onPart(rec.parts[1], { w = map.image.width or 256, h = map.image.height or 256, ops = map.image.ops }, 60, nil) rec.parts[1].Transparency = 1 rec.a = nil rec.fixed = true rec.clear = true
   end
   rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b if not rec.clear then rec.a = 1 tint(rec, m) end
@@ -121,14 +137,13 @@ local function put(rec, c)
 end
 
 local spriteHome
-local GLOW, SMOKE = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
 local function sprite(o)
   local rec, m = o._rec, o.material
   if not rec then
     local p = piece("b") p.Size = V3.new(0.05, 0.05, 0.05) p.Transparency = 1 p.CFrame = NONE
     local g = Instance.new("BillboardGui") g.LightInfluence = if m.blending == THREE.AdditiveBlending then 0 else 1 g.AlwaysOnTop = m.depthTest == false g.MaxDistance = 120 * S
-    local map = m.map
-    if map and map.image and map.image.ops then Sign.draw(g, map.image.ops, 1, 1) else local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = UDim2.fromScale(1, 1) i.Image = if m.blending == THREE.AdditiveBlending then GLOW else SMOKE i.Parent = g end
+    local map = m.map local pic = soft(map)
+    if not pic and map and map.image and map.image.ops then Sign.draw(g, map.image.ops, 1, 1) else puff(pic or (if m.blending == THREE.AdditiveBlending then GLOW else SMOKE), g) end
     g.Parent = p p.Parent = E.home rec = { parts = { p }, loc = { CF.new() }, gui = g, img = g:FindFirstChildOfClass("ImageLabel") } o._rec = rec
   end
   local a = clamp(m.opacity or 1, 0, 1)
@@ -136,6 +151,7 @@ local function sprite(o)
   if not rec.on then rec.on = true rec.gui.Enabled = true end
   if rec.w ~= o._sx or rec.h ~= o._sy then rec.w, rec.h = o._sx, o._sy rec.gui.Size = UDim2.fromScale(o._sx * S, o._sy * S) end
   if rec.img and (rec.a ~= a or rec.r ~= m.color.r) then rec.a = a rec.r = m.color.r rec.img.ImageTransparency = 1 - a rec.img.ImageColor3 = rgb(m.color) end
+  local t = m.rotation or 0 if rec.img and rec.t ~= t then rec.t = t rec.img.Rotation = -math.deg(t) end
   put(rec, o._cf)
 end
 local function points(o) -- sparks and flies: specks
@@ -274,7 +290,7 @@ local View = {} View.__index = View
 function View:setSize() end
 View.level = 0
 function View:setLevel(k)
-  k = clamp(k, 0, 3) self.level = k range(k) Scene.level(k) X.Lighting.GlobalShadows = k < 3
+  k = clamp(k, 0, 3) self.level = k range(k) Scene.level(k) X.Lighting.GlobalShadows = k < 3 pcall(function() X.Lighting.PrioritizeLightingQuality = k < 2 end) -- (sharp shadows, or none but soft ones)
   G.quality = if k >= 2 then "low" elseif k == 1 then "medium" else "high" -- (the game goes by it when it says who is close enough for all details)
 end
 -- the setting: one level, or (auto) the game finds the right one while it is played
@@ -316,11 +332,32 @@ function View:render(dt)
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
     elseif t._on or t._under then hide(t) t._under = nil end
   end
-  skyT -= dt if skyT <= 0 then skyT = 0.25 sky(dt, eye) end
+  skyT -= dt if skyT <= 0 then skyT = 0.25 sky(dt, eye) if #Sign.portraits > 0 then E.portraits(eye) end end
   rainfall(dt, eye)
   flush()
-  Scene.update(eye.X, eye.Z)
+  Scene.update(eye.X, eye.Z, nil, eye.Y)
 end
+-- ---------------------------------------------------- pictures of people --
+-- a thing as it stands, once and for all, in parts of its own (a folder)
+local function still(o, to)
+  if not o.visible then return end o:place() for _, c in o.children do still(c, to) end
+  if not o.isMesh or o.isLines or o.isPoints or o.isInstanced then return end
+  if o.isSkinned then local rec = bodyRec(o) for _, l in rec.bones do resize(l, l.bone._sx) if l.size > 0 then local c = l.bone._cf c += c.Position * LONG for i, p in l.parts do p.CFrame = c * l.at[i] end end end rec.folder.Parent = to
+  else local rec = meshRec(o, to) local c = o._cf c += c.Position * LONG for i, p in rec.parts do p.CFrame = c * rec.loc[i] end end
+end
+-- The athletes' posters: the web game photographs its own figure of each (posters.js); here the figure stands in the
+-- picture, made once somebody comes near. One at a time, so that nobody notices.
+function E.portraits(eye)
+  for i, q in Sign.portraits do
+    local at = q[3].CFrame.Position / S if (at.X - eye.X) ^ 2 + (at.Y - eye.Y) ^ 2 + (at.Z - eye.Z) ^ 2 > 400 then continue end
+    table.remove(Sign.portraits, i) local cast, who = M["entities/cast"], nil for _, l in { cast.ATHLETES, cast.HONOURS } do for _, o in l do if o.name == q[2] then who = o end end end if not who then return end
+    local m = Humanoid.new(who.look, false) local h = who.look.height or 1.7 m:set("cheer", true) for _ = 1, 30 do m:update(0.05, 0) end m.mesh.rotation.y = 0.18
+    local cam = Instance.new("Camera") cam.FieldOfView = 20 cam.CFrame = CF.lookAt(V3.new(0, h * 0.82, 3.6) * S, V3.new(0, h * 0.8, 0) * S) cam.Parent = q[1] q[1].CurrentCamera = cam
+    q[1].Ambient = Color3.fromRGB(196, 190, 184) q[1].LightColor = Color3.fromRGB(255, 244, 226) q[1].LightDirection = V3.new(0.4, -0.6, -0.8)
+    local f = Instance.new("Folder") still(m.mesh, f) f.Parent = q[1] m:dispose() return
+  end
+end
+E.still = still
 function E.start(whole) -- gives what boot.luau asks for
   return function(scene, camera, step)
     E.home = Instance.new("Folder") E.home.Name = "Things" E.home.Parent = X.stage

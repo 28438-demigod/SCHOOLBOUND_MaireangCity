@@ -267,6 +267,10 @@ local random = R.random
     self.climbT = nil
     self.landDip = 0
     self.hitT = 0
+    self.block = nil
+    self.dodge = nil
+    self.jack = nil
+    self.roll = nil
     self.target = R.merge(self.blend)
     self.speed = 0
     self.t = random() * 10
@@ -911,6 +915,108 @@ local random = R.random
       zL = lerp(nil, zL, 0.55, h)
       zR = lerp(nil, zR, -0.55, h)
     end
+    local ja = self.jack
+    if (ja and ja ~= 0) then
+      local u = ja.u
+      local g = ss(nil, 0.04, 0.3, u) * (1 - ss(nil, 0.7, 0.96, u))
+      local h = ss(nil, 0.4, 0.6, u) * (1 - ss(nil, 0.76, 1, u))
+      local low = if T(ja.car) then 0.32 else 0
+      local s_ = ja.side
+      aL = lerp(nil, aL, lerp(nil, -1.42 + low, -0.72, h), g)
+      aR = lerp(nil, aR, lerp(nil, -1.5 + low, -0.8, h), g)
+      fL = lerp(nil, fL, lerp(nil, -0.18, -1.25, h), g)
+      fR = lerp(nil, fR, lerp(nil, -0.1, -1.15, h), g)
+      zL = lerp(nil, zL, 0.02 + 0.3 * h, g)
+      zR = lerp(nil, zR, -0.02 - 0.3 * h, g)
+      inL = lerp(nil, inL, -0.12, g)
+      inR = lerp(nil, inR, 0.12, g)
+      spX = lerp(nil, spX, lerp(nil, 0.3 + low * 0.9, -0.2, h), g)
+      spY = lerp(nil, spY, R.num(s_) * lerp(nil, -0.1, 0.42, h), g)
+      headX = lerp(nil, headX, lerp(nil, -0.12, 0.12, h), g)
+      thL = lerp(nil, thL, lerp(nil, -0.42, 0.34, h), g)
+      shL = lerp(nil, shL, 0.42, g)
+      thR = lerp(nil, thR, lerp(nil, 0.22, -0.5, h), g)
+      shR = lerp(nil, shR, 0.36, g)
+      hipY -= 0.05 * (H or nan) * g
+    end
+    local away = 0
+    local dg = self.dodge
+    local bl = self.block
+    if dg then
+      local _t7 = dg.t + dt
+      dg.t = _t7
+      local u = _t7 / dg.dur
+      if u >= 1 then
+        self.dodge = nil
+      else
+        local k = ss(nil, 0, 0.22, u) * (1 - ss(nil, 0.55, 1, u))
+        away = -dg.side * 0.62 * k
+        spX = lerp(nil, spX, 0.3, k)
+        headX = lerp(nil, headX, -0.2, k)
+        hipY -= 0.085 * (H or nan) * k
+        spY = lerp(nil, spY, R.num(dg.side) * 0.3, k)
+        thL = lerp(nil, thL, -0.75, k)
+        shL = lerp(nil, shL, 1.15, k)
+        thR = lerp(nil, thR, -0.55, k)
+        shR = lerp(nil, shR, 1, k)
+        aL = lerp(nil, aL, -0.95, k)
+        aR = lerp(nil, aR, -0.95, k)
+        fL = lerp(nil, fL, -2, k)
+        fR = lerp(nil, fR, -2, k)
+        zL = lerp(nil, zL, 0.1, k)
+        zR = lerp(nil, zR, -0.1, k)
+      end
+    end
+    if T(bl) then
+      local _t8 = bl.t + dt
+      bl.t = _t8
+      local u = _t8 / bl.dur
+      if u >= 1 then
+        self.block = nil
+      else
+        local k = ss(nil, 0, 0.1, u) * (1 - ss(nil, 0.62, 1, u))
+        local jolt = math.exp(-bl.t * 11)
+        aL = lerp(nil, aL, -1.62 + 0.2 * jolt, k)
+        aR = lerp(nil, aR, -1.62 + 0.2 * jolt, k)
+        fL = lerp(nil, fL, -1.5, k)
+        fR = lerp(nil, fR, -1.5, k)
+        zL = lerp(nil, zL, -0.02, k)
+        zR = lerp(nil, zR, 0.02, k)
+        inL = lerp(nil, inL, -0.38, k)
+        inR = lerp(nil, inR, 0.38, k)
+        spX = lerp(nil, spX, 0.24 - 0.3 * jolt, k)
+        headX = lerp(nil, headX, 0.34, k)
+        spY = lerp(nil, spY, 0, k)
+        hipY -= 0.03 * (H or nan) * k
+        thL = lerp(nil, thL, -0.4, k)
+        shL = lerp(nil, shL, 0.5, k)
+        thR = lerp(nil, thR, 0.24, k)
+        shR = lerp(nil, shR, 0.3, k)
+      end
+    end
+    local ro = self.roll
+    if (ro and ro ~= 0) then
+      local q = ro.tuck
+      local e = ro.dive
+      local up = (if (ro.rise or 0) ~= 0 then ro.rise else 0) * (1 - q)
+      thL = lerp(nil, lerp(nil, thL, 0.25, e), -2.05, q)
+      shL = lerp(nil, lerp(nil, shL, 0.75, e), 2.25, q)
+      thR = lerp(nil, lerp(nil, thR, -0.55, e), -1.8, q)
+      shR = lerp(nil, lerp(nil, shR, 1.15, e), 2.1, q)
+      aL = lerp(nil, lerp(nil, aL, -2.3, e), -0.42, q)
+      fL = lerp(nil, lerp(nil, fL, -0.4, e), -1, q)
+      zL = lerp(nil, lerp(nil, zL, 0.35, e), 0.3, q)
+      inL = lerp(nil, inL, -0.5, q)
+      aR = lerp(nil, lerp(nil, aR, -2, e), -0.3, q)
+      fR = lerp(nil, lerp(nil, fR, -0.6, e), -1.15, q)
+      zR = lerp(nil, lerp(nil, zR, -0.45, e), -0.3, q)
+      inR = lerp(nil, inR, 0.5, q)
+      spX = lerp(nil, lerp(nil, spX, 0.2, e), 0.78, q) + up * 0.3
+      headX = lerp(nil, lerp(nil, headX, -0.4, e), 0.62, q) - up * 0.25
+      spY = lerp(nil, spY, 0, q)
+      zL += up * 0.3
+      zR -= up * 0.3
+    end
     b.thighL.rotation:set(thL, 0, (ride or nan) * 0.18 + (squat or nan) * 0.24 + swL)
     b.thighR.rotation:set(thR, 0, -ride * 0.18 - (squat or nan) * 0.24 + swR)
     b.shinL.rotation:set(shL, 0, 0)
@@ -927,7 +1033,7 @@ local random = R.random
     end
     local footX = 0
     local footZ = 0
-    local tilt = 0
+    local tilt = away
     if self.o.limp then
       local k = (1 - (fall or nan)) * (1 - math.max(sit, ride))
       local w = step * k
@@ -1021,7 +1127,7 @@ local random = R.random
     if T(self.gear) then
       self:stow(strum, drum, math.max(sit, ride))
     end
-    local grip = math.max(guard, if (pu and pu ~= 0) and pu.kind ~= "stomp" then 1 else 0, ride, rope, carry, run * 0.8 * moving, if self.climbT ~= nil then 0.5 else 0)
+    local grip = math.max(guard, if (pu and pu ~= 0) and pu.kind ~= "stomp" then 1 else 0, if (ja and ja ~= 0) or T(bl) then 0.9 else 0, ride, rope, carry, run * 0.8 * moving, if self.climbT ~= nil then 0.5 else 0)
     local lap = 1 - 0.5 * math.max(sit, ride, crouch)
     b.lapL.scale:set(lap, 1, lap)
     b.lapR.scale:set(lap, 1, lap)
@@ -1032,6 +1138,40 @@ local random = R.random
     end
     b.root.rotation:set(-fall * math.pi / 2, 0, 0)
     b.root.position:set(0, (fall or nan) * 0.15, -fall * 0.2)
+    if (ro and ro ~= 0) then
+      self:wheel(ro, hipY, spX, headX, thL, shL, thR, shR, fall)
+    end
+  end
+  Humanoid.wheel = function(self, ro, hipY, spX, headX, thL, shL, thR, shR, fall)
+    local J = self.J
+    local H = self.H
+    local c = math.cos(ro.a)
+    local s = math.sin(ro.a)
+    local waist = hipY + J.waist - J.hip
+    local sc = math.cos(spX)
+    local sn = math.sin(spX)
+    local low = 1000000000
+    local my = 0
+    local mz = 0
+    local function at(_, y, z, r, w)
+      low = math.min(low, y * c - z * s - r * (H or nan))
+      my += y * w
+      mz += z * w
+    end
+    at(nil, hipY, 0, 0.075, 0.3)
+    at(nil, waist + 0.17 * (H or nan) * sc, 0.17 * (H or nan) * sn, 0.075, 0.4)
+    at(nil, waist + 0.245 * (H or nan) * sc + 0.078 * (H or nan) * math.cos(spX + headX), 0.245 * (H or nan) * sn + 0.078 * (H or nan) * math.sin(spX + headX), 0.085, 0.1)
+    for _, _t9 in { { thL, shL }, { thR, shR } } do
+      local t, k_ = _t9[1], _t9[2]
+      local ky = hipY - (J.hip - J.knee) * math.cos(t)
+      local kz = -(J.hip - J.knee) * math.sin(t)
+      at(nil, ky, kz, 0.04, 0.1)
+      at(nil, ky - (J.knee - J.ankle) * math.cos(t + k_), kz - (J.knee - J.ankle) * math.sin(t + k_), 0.045, 0)
+    end
+    local R_ = self.bones.root
+    local k = ro.k * (1 - (fall or nan))
+    R_.rotation:set(lerp(nil, R_.rotation.x, ro.a, if k > 0 then 1 else 0), ro.d * k, ro.z * k)
+    R_.position:set(0, lerp(nil, R_.position.y, -low, k), lerp(nil, R_.position.z, -(my * s + mz * c), k))
   end
   R.getters(Humanoid, { "reach" })
   E.Humanoid = Humanoid

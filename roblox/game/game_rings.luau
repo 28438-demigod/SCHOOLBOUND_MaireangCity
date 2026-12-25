@@ -87,7 +87,7 @@ local random = R.random
       end
       pulse(nil, it.mesh)
       R.dyn(blips, "push", { x = it.pos[1], y = it.pos[2], z = it.pos[3], color = it.color, icon = it.icon })
-      if it.asked or d > (it.r or nan) or not level or not p.control or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 or (G.conduct.stars or 0) ~= 0 then
+      if it.asked or d > (it.r or nan) or not level or not p.control or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or (p.roll or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 or (G.conduct.stars or 0) ~= 0 then
         continue
       end
       it.asked = true

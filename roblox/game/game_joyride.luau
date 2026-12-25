@@ -17,7 +17,7 @@ local random = R.random
   local BIKES = M["game/roads"].BIKES
   local Rider = M["game/rider"].Rider
   local flat = M["game/rider"].flat
-  local HOME = { 68.1, 14.2, math.pi + 0.2 }
+  local HOME = { 89.9, -5.7, math.pi / 2 + 0.04 }
   local STOPS = { { 69.6, 46 }, { 91.5, 40 }, { 90.5, -34 }, { 69.4, -58 }, { 69.2, -76 }, { 48, -25 }, { 14, -9 }, { -24, -8 }, { 66.5, 80 } }
   local Joyride = R.class("Joyride", Rider)
   Joyride.constructor = function(self)
@@ -42,7 +42,7 @@ local random = R.random
     m:set("ride", true)
     m.mesh.visible = false
     v.group:add(m.mesh)
-    self.rest = 14
+    self.rest = 60
     self.legs = {}
     self.pause = 0
     self.hi = -99
@@ -58,7 +58,7 @@ local random = R.random
       self:settle()
     end
     self.t = 0
-    self.rest = 14
+    self.rest = 60
   end
   Joyride.go = function(self, at)
     self.at = at
@@ -176,7 +176,7 @@ local random = R.random
     v.day = G.clock.day
     self.at = nil
     self.t = 0
-    self.rest = 45 + random() * 45
+    self.rest = 170 + random() * 90
     n.fallT = 0
     n.stunT = 0
     n:appear(R.index(at, 0), G.physics:groundAt(R.index(at, 0), R.index(at, 1), v.pos.y + 0.6), R.index(at, 1), v.heading - R.num(side) * math.pi / 2)
@@ -205,7 +205,7 @@ local random = R.random
     self.at = nil
     self.pause = 0
     self.t = 0
-    self.rest = 45
+    self.rest = 150
     if not v.driver then
       v.parked = true
       v.pos:set(v.home[1], v.home[2], v.home[3])

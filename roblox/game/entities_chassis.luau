@@ -280,7 +280,7 @@ local random = R.random
       local left = b:axis(1, 0, 0, v2).y
       v.fallSide = if (left or nan) < 0 then -1 else 1
       v.fallen = 1
-      v.lean = v.fallSide * 1.36
+      v.lean = R.num(v.fallSide) * 1.36
     end
     if l > 0.2 then
       v.heading = math.atan2(v1.x, v1.z)

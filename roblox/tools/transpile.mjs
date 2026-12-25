@@ -4,7 +4,7 @@ import { posix } from 'node:path';
 import { luaStr, Program, Gen, N, S, B, A, O, F, U, X } from './js2luau.mjs';
 
 export const MODULES = ['core/game', 'core/util', 'core/audio', 'core/input', ['world/sky', ['KEYS', 'dayLight']], 'core/physics', 'core/rigid', 'world/nav', ['world/campus', ['BOUNDS', 'roadZAt', 'roadNearest', 'roadLength', 'roadAt', 'P', 'wallZAt']],
-  ['entities/body', ['BONES', 'JOINT', 'shoulderX']], 'entities/looks', 'entities/arms', 'entities/humanoid', 'entities/cast', 'entities/chassis', 'entities/models', 'entities/wreck', 'entities/vehicle', 'entities/runner', 'entities/player', 'entities/skits', 'entities/welders', 'entities/npc', 'entities/dogs', 'world/loose',
+  ['entities/body', ['BONES', 'JOINT', 'shoulderX']], 'entities/looks', 'entities/arms', 'entities/humanoid', 'entities/cast', 'entities/chassis', 'entities/models', 'entities/wreck', 'entities/roll', 'entities/vehicle', 'entities/runner', 'entities/player', 'entities/skits', 'entities/welders', 'entities/npc', 'entities/dogs', 'world/loose',
   'game/state', 'game/quiz', 'game/clock', 'game/conduct', 'game/interact', 'game/rings', 'game/banter', 'game/activities', 'game/roads', 'game/rider', 'game/delivery', 'game/joyride', 'game/force', 'game/friends', 'game/sports', 'game/bout', 'game/weapons', 'game/talk', 'game/missions',
   'ui/hud', 'ui/menus', 'ui/screens', 'ui/touch', 'ui/wheel', ['main', ['loop', 'title', 'creator', 'startGame', 'useTouch']]];
 // written by hand for Roblox (roblox/lib): what the browser and three.js do on the web

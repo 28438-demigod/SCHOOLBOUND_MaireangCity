@@ -39,6 +39,8 @@ local random = R.random
   local place = M["entities/chassis"].place
   local tilt = M["entities/chassis"].tilt
   local settle = M["entities/chassis"].settle
+  local leap = M["entities/roll"].leap
+  local seatOf = M["entities/roll"].seatOf
   local function rideY(_, spec, H) return spec.seatY + 0.06 - 0.52 * (H or nan) end
   local SPECS = R.ord({
     bike = {
@@ -242,7 +244,8 @@ local random = R.random
     camDist = 3.6,
     wheelR = 0.3,
     engine = "bike",
-    voice = "tuned",
+    voice = "crystal",
+    smoky = { -0.16, 0.44, -0.92 },
     lean = true
   },
     yaris = {
@@ -550,6 +553,7 @@ local random = R.random
     local t = clamp(nil, (x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
   end
+  local JACK = 1.05
   local function mountAt(self, spec, H, u, side)
     local ry = rideY(nil, spec, H)
     local sx, sz = spec.seat[1], spec.seat[2]
@@ -698,7 +702,7 @@ local random = R.random
     end
     do
       for i = 0, 3 do
-        self:add(Vehicle.new("bike", colors[i + 1], 89.9, -5.2 + i * 1.65, math.pi / 2 + R_:range(-0.1, 0.1)))
+        self:add(Vehicle.new("bike", colors[i + 1], 89.9, -3.9 + i * 1.65, math.pi / 2 + R_:range(-0.1, 0.1)))
       end
     end
     self:staffCars()
@@ -743,7 +747,7 @@ local random = R.random
       end
     end)
     self:spawnNakob()
-    self.toonBike = self:add(Vehicle.new("chengA", "#cf1420", 97, 44.5, -1.95))
+    self.toonBike = self:add(Vehicle.new("chengA", "#cf1420", 89.9, -7.9, math.pi / 2 - 0.05))
     letter(nil, self.toonBike, "ตูน 6/3", "#ffffff", { { 0.22, 0.105, 0.565, -0.2, math.pi / 2 }, { 0.22, -0.105, 0.565, -0.2, -math.pi / 2 } })
     self.dreamBike = self:add(Vehicle.new("chengB", "#17181c", -70.3, -3.4, 0.35))
     letter(nil, self.dreamBike, "DREAM", "#e0b84a", { { 0.22, 0.105, 0.565, -0.2, math.pi / 2 }, { 0.22, -0.105, 0.565, -0.2, -math.pi / 2 } })
@@ -974,7 +978,7 @@ local random = R.random
       self:enter(player, v)
     elseif T(v) and v.locked and math.abs(v.speed) < 1 then
       G.hud:subtitle(R.unpack(R.join_(true, if v == self.toonBike then { "ตูน 6/3", "รอจอดก่อนดิ เดี๋ยวให้ลองขับ" } else { "น้ากบรถตู้", "รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ" }, false, 3)))
-    elseif T(v) and v.ai and math.abs(v.speed) < 1 then
+    elseif T(v) and v.ai and math.abs(v.speed) < 2.2 then
       self:enter(player, v, true)
     elseif not T(v) and T(self:nearest(player.pos.x, player.pos.z, 2.8, true)) then
       self:wreckWords()
@@ -989,20 +993,31 @@ local random = R.random
       return
     end
     local side = v:sideOf(player.pos.x, player.pos.z)
-    if jacked then
-      local c = math.cos(v.heading)
-      local s = math.sin(v.heading)
-      local n = self:unseat(v, -side * c, side * s, 2.4, "jack", side)
-      G.conduct:report("steal", v.pos, { victim = n })
-      G.hud:subtitle("ชาวบ้าน", "เฮ้ย! รถพี่นะนั่น!", 2.5)
-    end
+    local jack = if jacked then JACK else 0
     if not v.borrowed and not v.force and (v.owner == "student" or (not T(v.owner) and v.parked)) and G.conduct:report("borrow", v.pos, { vehicle = v }) then
       v.borrowed = true
     end
     local x, z = v:toWorld(side * v.spec.stand[1], v.spec.stand[2])
     local far = hypot(x - player.pos.x, z - player.pos.z)
-    local walk = if far < 0.15 then 0 else math.min(0.75, far / 3)
-    player.mount = { v = v, side = side, t = 0, walk = walk, dur = v.spec.mountT, sp = if (walk and walk ~= 0) then far / walk else 0, x = x, z = z, from = player.pos:clone(), h0 = player.heading }
+    local go = if far < 0.15 then 0 else math.min(0.75, far / 3)
+    player.mount = R.nul({
+      v = v,
+      side = side,
+      t = 0,
+      go = go,
+      jack = jack,
+      walk = go + jack,
+      dur = v.spec.mountT,
+      sp = if (go and go ~= 0) then far / go else 0,
+      x = x,
+      z = z,
+      from = player.pos:clone(),
+      h0 = player.heading,
+      ai = if (jack and jack ~= 0) then v.ai else nil
+    }, "ai")
+    if (jack and jack ~= 0) then
+      G.hud:subtitle("ชาวบ้าน", ({ "เฮ้ย ๆ ๆ จะทำไหร!", "ปล่อย! อย่ามาจับ!", "เฮ้ย! รถพี่นะนิ!" })[math.floor(random() * 3) + 1], 1.6)
+    end
     player.dismount = nil
     player.vehicle = v
     v.driver = player
@@ -1034,8 +1049,8 @@ local random = R.random
     local M_ = player.model
     local mesh = M_.mesh
     m.t += dt
-    if (m.t or nan) < (m.walk or nan) then
-      local k_ = m.t / m.walk
+    if (m.t or nan) < (m.go or nan) then
+      local k_ = m.t / m.go
       local dx = m.x - m.from.x
       local dz = m.z - m.from.z
       mesh.position:set(m.from.x + dx * k_, lerp(nil, m.from.y, v.pos.y, k_), m.from.z + dz * k_)
@@ -1045,8 +1060,20 @@ local random = R.random
       return
     end
     m.sp = 0
+    if (m.t or nan) < (m.walk or nan) then
+      self:jackStep(player, v, (m.t - m.go) / m.jack, dt)
+      return
+    end
+    if (m.jack or 0) ~= 0 and (M_.jack or 0) ~= 0 then
+      self:pullOut(player, v)
+      player.glance = nil
+      M_.jack = nil
+    end
     local u = math.min(1, (m.t - m.walk) / m.dur)
     local q = mountAt(nil, v.spec, M_.H, u, m.side)
+    if (m.jack or 0) ~= 0 then
+      q.door = 1 - ss(nil, 0.8, 1, u)
+    end
     M_.mount = { u = u, side = m.side, car = not not T(v.spec.car) }
     local k = ss(nil, 0.35, 0.95, u)
     place(nil, v, q.x, q.y, q.z, mesh.position, k)
@@ -1059,11 +1086,81 @@ local random = R.random
       self:mounted(player, v)
     end
   end
+  Vehicles.jackStep = function(self, player, v, u, dt)
+    local m = player.mount
+    local M_ = player.model
+    local S_ = v.spec
+    local side = m.side
+    local grab = ss(nil, 0.06, 0.34, u)
+    local heave = ss(nil, 0.4, 0.66, u)
+    M_.jack = { u = u, side = side, car = not not T(S_.car) }
+    if not m.felt and u > 0.3 then
+      m.felt = true
+      G.audio:rustle()
+      player.shake = math.min(1, player.shake + 0.12)
+    end
+    if T(S_.car) and not m.opened then
+      m.opened = true
+      G.audio:door()
+    end
+    local rm = v.riderModel and v.riderModel.mesh
+    if rm and not m.done then
+      local k = ss(nil, 0.34, 0.52, u)
+      rm.position.x = S_.seat[1] * (if T(S_.car) then 1 else 0) + R.num(side) * 0.24 * k
+      rm.rotation.z = -side * 0.5 * k
+    end
+    if u > 0.52 then
+      self:pullOut(player, v)
+    end
+    local c = math.cos(v.heading)
+    local s = math.sin(v.heading)
+    local step = R.num(side) * (-0.1 * grab + 0.3 * heave - 0.2 * ss(nil, 0.8, 1, u))
+    local back = -0.12 * heave * (1 - ss(nil, 0.8, 1, u))
+    M_.mesh.position:set(m.x + step * c + back * s, v.pos.y, m.z - step * s + back * c)
+    m.h0 = dampAngle(nil, m.h0, v.heading - R.num(side) * (lerp(nil, if T(S_.car) then 1.45 else 1.3, 2.5, heave * (1 - ss(nil, 0.78, 1, u))) - (if T(S_.car) then 0 else 0.85 * ss(nil, 0.78, 1, u))), 16, dt)
+    M_.mesh.rotation:set(0, m.h0, 0, "YXZ")
+    if T(S_.car) then
+      v:openDoor(side, ss(nil, 0, 0.3, u))
+    end
+    player.glance = {
+      yaw = -side * (if T(S_.car) then lerp(nil, 0.7, 2.6, ss(nil, 0.3, 0.54, u)) else lerp(nil, 1.5, 2.35, heave)),
+      pitch = -0.26 - 0.24 * heave,
+      k = ss(nil, 0.02, 0.24, u) * (1 - ss(nil, 0.76, 1, u))
+    }
+  end
+  Vehicles.pullOut = function(self, player, v)
+    local m = player.mount
+    if m.done then
+      return
+    end
+    m.done = true
+    local c = math.cos(v.heading)
+    local s = math.sin(v.heading)
+    local a = R.num(m.side) * 0.62
+    local b = -0.78
+    v.ai = m.ai
+    local n = self:unseat(v, c * a + s * b, -s * a + c * b, 3.1, "jack", m.side)
+    v.ai = nil
+    m.ai = nil
+    G.audio:swing(1.1)
+    G.audio:climb()
+    player.shake = math.min(1, player.shake + 0.2)
+    G.conduct:report("steal", v.pos, { victim = n })
+    if not T(n) then
+      return
+    end
+    local words = ({ "เฮ้ย! รถพี่นะนั่น!", "โอ๊ย! เอารถพี่คืนมา!", "ขโมยรถ! ช่วยกันที!", "แล้วพี่จะกลับบ้านพรือ!" })[math.floor(random() * 4) + 1]
+    G.hud:subtitle("ชาวบ้าน", words, 2.5)
+    G.audio:ouch(n)
+    n.after = if random() < 0.5 then "brawl" else nil
+  end
   Vehicles.mounted = function(self, player, v)
     player.mount = nil
+    player.model.jack = nil
     player.model.mount = nil
     v.fallen = 0
     v:openDoor(1, 0)
+    v.cold = 2.6
     if T(v.spec.car) then
       G.audio:door()
     end
@@ -1107,18 +1204,27 @@ local random = R.random
     if not T(v) then
       return
     end
-    local bail = math.abs(v.speed) > 6
-    local u0 = if player.mount then clamp(nil, (player.mount.t - player.mount.walk) / player.mount.dur, 0, 1) else 1
-    local side0 = if player.mount then player.mount.side else 0
-    if bail then
-      player:damage(math.abs(v.speed) * 2, "กระโดดลงจากรถ")
-    end
+    local m = player.mount
+    local u0 = if m then clamp(nil, (m.t - m.walk) / m.dur, 0, 1) else 1
+    local side0 = if m then m.side else 0
+    local sp = v.speed
+    local H = player.model.H
+    local out = not quick and not m and math.abs(sp) > 4.5 and (player.health or nan) > 0
+    local seat = if out then seatOf(nil, v, H, rideY(nil, v.spec, H)):clone() else nil
     player.vehicle = nil
     player.mount = nil
+    player.glance = nil
+    player.model.jack = nil
     player.model.mount = nil
     v:openDoor(1, 0)
     v.driver = nil
     v.parked = true
+    if m and m.ai and not m.done then
+      v.ai = m.ai
+      v.parked = false
+      self:seat(v)
+      v.hitT = math.max(if (v.hitT or 0) ~= 0 then v.hitT else 0, 1.5)
+    end
     if T(v.spec.engine) then
       G.audio:engineStop(v.id)
     end
@@ -1138,7 +1244,10 @@ local random = R.random
     if T(v.home) then
       v.day = G.clock.day
     end
-    if quick or bail or math.abs(v.speed) > 3 or (player.health or nan) <= 0 or u0 < 0.3 then
+    if out then
+      leap(nil, player, v, side, sp, seat, math.max(2, (math.abs(sp) - 4) * 1.5))
+      self:abandon(v, side)
+    elseif quick or math.abs(v.speed) > 3 or (player.health or nan) <= 0 or u0 < 0.3 then
       player.vel:set(v.speed * math.sin(v.heading) * 0.5, 0, v.speed * math.cos(v.heading) * 0.5)
     else
       v.speed = 0
@@ -1148,6 +1257,24 @@ local random = R.random
     end
     G:emit("exitVehicle", v)
   end
+  Vehicles.abandon = function(self, v, side)
+    v.strayT = G.time
+    if T(v.spec.car) then
+      v.flap = { side = side, t = 0 }
+      G.audio:door()
+      return
+    end
+    v.fallSide = side
+    local fx, fz = v:forward()
+    local b = loosen(nil, v)
+    local c = math.cos(v.heading)
+    local s = math.sin(v.heading)
+    b.w.x += fx * R.num(side) * 1.9
+    b.w.z += fz * R.num(side) * 1.9
+    b.v.x -= c * R.num(side) * 0.7
+    b.v.z += s * R.num(side) * 0.7
+  end
+  Vehicles.stray = function(self, v) return v.strayT ~= nil and G.time - v.strayT < 9 end
   Vehicles.dismountStep = function(self, player, dt)
     local m = player.dismount
     local v = m.v
@@ -1186,7 +1313,7 @@ local random = R.random
       return nil
     end
     local car = v.spec.car
-    local _t17 = if (car and car ~= "") then { v:toWorld((if (side and side ~= 0) then -side else 1) * 1.5, 0.3) } else { v.pos.x, v.pos.z }
+    local _t17 = if (car and car ~= "") then { v:toWorld(R.num(if T(side) then side else 1) * (v.spec.half + 0.3), -0.35) } else { v.pos.x, v.pos.z }
     local x, z = _t17[1], _t17[2]
     local sp = v.speed
     local fx, fz = v:forward()
@@ -1217,8 +1344,8 @@ local random = R.random
       v.fallSide = if random() < 0.5 then -1 else 1
       if cause ~= "jack" and math.abs(sp) > 2 then
         local b = loosen(nil, v)
-        b.w.x += fx * v.fallSide * 2.4
-        b.w.z += fz * v.fallSide * 2.4
+        b.w.x += fx * R.num(v.fallSide) * 2.4
+        b.w.z += fz * R.num(v.fallSide) * 2.4
       end
       n.model.blend.ride = 1
       n.model.blend.fall = 0
@@ -1370,7 +1497,11 @@ local random = R.random
       elseif T(v.route) then
         local _ = (if (v.route.by or 0) ~= 0 then v.route.by else G.force):steer(v, dt)
       else
-        v.speed = damp(nil, v.speed, 0, 3, dt)
+        local stray = self:stray(v)
+        v.speed = damp(nil, v.speed, 0, if stray and T(v.spec.car) and math.abs(v.speed) > 2 then 0.4 else 3, dt)
+        if stray then
+          v.steerAng = damp(nil, v.steerAng, 0, 1.5, dt)
+        end
         if math.abs(v.speed) > 0.05 or v.knock or (v.air or nan) > 0 then
           self:move(v, dt, false)
         end
@@ -1383,6 +1514,18 @@ local random = R.random
       end
       if (v.fallen or nan) > 0 and not v.driver then
         v.fallen = math.min(1, v.fallen + (dt or nan) * 2.6)
+      end
+      if v.flap then
+        local f = v.flap
+        f.t += dt
+        local k = if v.driver then 0 else ss(nil, 0, 0.14, f.t) * (1 - ss(nil, 1.5, 1.72, f.t)) * (0.86 + 0.14 * math.sin(f.t * 9))
+        v:openDoor(f.side, k)
+        if (f.t or nan) > 1.72 or v.driver then
+          v.flap = nil
+          if not v.driver then
+            G.audio:door(v.pos)
+          end
+        end
       end
       self:sync(v, dt)
     end
@@ -1478,7 +1621,10 @@ local random = R.random
     end
     self:move(v, dt, true)
     if T(S_.engine) and (pull and pull ~= 0) then
-      G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) * 0.9 + (if throttle > 0 then 0.1 else 0), 1)
+      G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) * 0.9 + (if throttle > 0 then 0.1 else 0), 1, 0, 1, throttle > 0.05)
+    end
+    if S_.smoky and not G.player.mount then
+      self.wrecks:exhaust(v, throttle > 0.05, dt)
     end
     G.state.stats.bikeDist += math.abs(v.speed) * (dt or nan)
     local c = G.world.campus
@@ -1582,12 +1728,15 @@ local random = R.random
     if self:bump(v, isPlayer) then
       return
     end
+    local mine = isPlayer or self:stray(v)
     if G.npcs and not T(v.route) and math.abs(v.speed) > 2.5 then
       local e = if (v.speed or nan) < 0 then -L else L
-      local hits = G.npcs:hitAt(v.pos.x + fx * e, v.pos.z + fz * e, S_.r + 0.2, fx * v.speed, fz * v.speed, math.abs(v.speed), isPlayer, if T(S_.car) then 1 else if v.kind == "bicycle" then 0.45 else 0.93, v.pos.y)
+      local hits = G.npcs:hitAt(v.pos.x + fx * e, v.pos.z + fz * e, S_.r + 0.2, fx * v.speed, fz * v.speed, math.abs(v.speed), mine, if T(S_.car) then 1 else if v.kind == "bicycle" then 0.45 else 0.93, v.pos.y)
       if (hits and hits ~= 0) then
         v.speed *= math.pow(if T(S_.car) then 0.6 else if v.kind == "bicycle" then 0.35 else 0.45, hits)
-        G.player.shake = math.min(1, G.player.shake + 0.35)
+        if isPlayer or not mine then
+          G.player.shake = math.min(1, G.player.shake + 0.35)
+        end
       end
     end
     local land = follow(nil, v, dt)
@@ -1712,13 +1861,14 @@ local random = R.random
     local ux, uz = self:velOf(v)
     local sp = hypot(ux, uz)
     if sp > 3 and (v.gap or nan) < 2 then
-      G.npcs:hitAt(v.pos.x, v.pos.z, v.spec.len * 0.7 + v.spec.r * 0.6, ux, uz, sp, mine, if T(v.spec.car) then 1 else 0.8, v.pos.y)
+      G.npcs:hitAt(v.pos.x, v.pos.z, v.spec.len * 0.7 + v.spec.r * 0.6, ux, uz, sp, mine or self:stray(v), if T(v.spec.car) then 1 else 0.8, v.pos.y)
     end
     self:bounds(v)
   end
   Vehicles.bump = function(self, v, isPlayer)
     local S_ = v.spec
     local was = v.tum
+    local mine = if (isPlayer or 0) ~= 0 then isPlayer else self:stray(v)
     for _, o in self.list do
       if o == v or math.abs(o.pos.x - v.pos.x) > 6 or math.abs(o.pos.z - v.pos.z) > 6 or math.abs(o.pos.y - v.pos.y) > math.max(S_.top, o.spec.top) then
         continue
@@ -1740,7 +1890,7 @@ local random = R.random
             if not o.driver and not T(o.route) and not o.tip and (not o.ai or (o.hitT or nan) > 0) then
               self:nudge(o, -dx / d * push, -dz / d * push)
             end
-            if (isPlayer and isPlayer ~= 0) and (o.ai or T(o.route)) and T(o.rider) and not T(o.spec.car) then
+            if (mine and mine ~= 0) and (o.ai or T(o.route)) and T(o.rider) and not T(o.spec.car) and o.driver ~= G.player then
               local ox2, oz2 = self:velOf(o)
               local mx, mz = self:velOf(v)
               local rx = mx - ox2
@@ -1752,10 +1902,10 @@ local random = R.random
                 local n = self:unseat(o, rx / f, rz / f, math.min(9, f * 0.7), "ram")
                 if T(n) then
                   G.conduct:report("hit", o.pos, { victim = n })
-                  G.player.shake = math.min(1, G.player.shake + 0.5)
-                  if random() < 0.6 then
-                    n.after = "brawl"
+                  if (isPlayer and isPlayer ~= 0) then
+                    G.player.shake = math.min(1, G.player.shake + 0.5)
                   end
+                  G.npcs:resent(n)
                 end
               end
             end
@@ -1814,8 +1964,8 @@ local random = R.random
     self:exit(G.player, true)
     v.speed = at
     local b = loosen(nil, v)
-    b.w.x += fx * v.fallSide * 2.2
-    b.w.z += fz * v.fallSide * 2.2
+    b.w.x += fx * R.num(v.fallSide) * 2.2
+    b.w.z += fz * R.num(v.fallSide) * 2.2
     b.v.y = math.max(b.v.y, 0.8)
     G.player.vel:set(V[1] * 0.5, 4, V[2] * 0.5)
     G.player:damage(math.min(26, sp * 1.8), "รถล้ม")
@@ -1991,7 +2141,7 @@ local random = R.random
     M_.target.ride = 1
     M_.blend.ride = 1
     M_.mesh.position:set(q.x, q.y, q.z)
-    M_.mesh.rotation.y = 0
+    M_.mesh.rotation:set(0, 0, 0)
   end
   Vehicles.traffic = function(self, v, dt)
     local ai = v.ai
@@ -2095,7 +2245,7 @@ local random = R.random
       local target = if v.driver or v.ai or (T(v.route) and not v.getOn) then clamp(nil, -v.steerAng * v.speed * 0.12, -0.55, 0.55) else 0.12
       v.lean = damp(nil, v.lean, target, 6, if (dt or 0) ~= 0 then dt else 1)
       if (v.fallen or nan) > 0 then
-        v.lean = lerp(nil, v.lean, (if (v.fallSide or 0) ~= 0 then v.fallSide else 1) * 1.36, v.fallen * v.fallen)
+        v.lean = lerp(nil, v.lean, R.num(if T(v.fallSide) then v.fallSide else 1) * 1.36, v.fallen * v.fallen)
       end
     else
       v.lean = 0

@@ -18,11 +18,22 @@ local random = R.random
   local VOICES = R.ord({
     bike = { two = true, loops = { "bike_idle", "bike_lo", "bike_mid", "bike_hi" }, idle = 16, top = 78, gears = { 0.24, 0.45, 0.72, 1.1 }, vol = 0.42, start = "bike_start" },
     tuned = { two = true, loops = { "bike_idle", "bike_lo", "bike_mid", "bike_top" }, idle = 18, top = 96, gears = { 0.22, 0.42, 0.68, 1.1 }, vol = 0.58, start = "bike_start" },
+    crystal = {
+    two = true,
+    loops = { "crystal_idle", "crystal_lo", "crystal_mid", "crystal_hi" },
+    shut = "crystal_off",
+    idle = 23,
+    top = 142,
+    gears = { 0.26, 0.47, 0.72, 1.1 },
+    vol = 0.6,
+    start = "crystal_start",
+    wait = 1.55
+  },
     moped = { two = true, loops = { "moped" }, idle = 42, top = 96, gears = { 0.4, 1.1 }, vol = 0.4 },
     car = { loops = { "car_idle", "car_run" }, idle = 30, top = 112, gears = { 0.17, 0.32, 0.52, 0.76, 1.1 }, vol = 0.36, start = "car_start" },
     racer = { loops = { "car_idle", "car_run", "bike_top" }, idle = 32, top = 140, gears = { 0.2, 0.36, 0.56, 0.78, 1.1 }, vol = 0.5, start = "car_start" },
     diesel = { loops = { "diesel_idle", "car_run" }, idle = 24, top = 85, gears = { 0.16, 0.32, 0.54, 0.78, 1.1 }, vol = 0.42, start = "diesel_start" }
-  }, "bike|tuned|moped|car|racer|diesel")
+  }, "bike|tuned|crystal|moped|car|racer|diesel")
   for _, V in R.O_values(VOICES) do
     V.loops = R.filter(V.loops, function(_, n) return BANK[ix(n)] end)
   end
@@ -679,13 +690,15 @@ local random = R.random
     local _t14 = VOICES[ix(voice)]
     local V = if T(_t14) then _t14 else VOICES.bike
     if len(V.loops) ~= 0 and R.dyn(V.loops, "every", function(_, n) return self.smp:has(n) end) then
-      self.engines:set(id, {
+      self.engines:set(id, R.nul({
         V = V,
         gear = 0,
         rev = 0,
-        from = self.t + (if start and T(self:play(V.start, 0.42, { vary = 0.02 })) then 0.7 else 0),
-        all = R.dyn(V.loops, "map", function(_, n) return { h = self:hum(n), hz = BANK[ix(n)].hz } end)
-      })
+        load = 1,
+        from = add(self.t, if start and T(self:play(V.start, 0.42, { vary = 0.02 })) then if T(V.wait) then V.wait else 0.7 else 0),
+        all = R.dyn(V.loops, "map", function(_, n) return { h = self:hum(n), hz = BANK[ix(n)].hz } end),
+        shut = if T(V.shut) and self.smp:has(V.shut) then { h = self:hum(V.shut), hz = BANK[ix(V.shut)].hz } else nil
+      }, "shut"))
       return
     end
     local o1 = self.ctx:createOscillator()
@@ -705,7 +718,7 @@ local random = R.random
     o2:start()
     self.engines:set(id, { o1 = o1, o2 = o2, f = f, g = g, two = not not V.two })
   end
-  Audio.engineSet = function(self, id, k, vol, side, dop)
+  Audio.engineSet = function(self, id, k, vol, side, dop, gas)
     if vol == nil then
       vol = 1
     end
@@ -714,6 +727,9 @@ local random = R.random
     end
     if dop == nil then
       dop = 1
+    end
+    if gas == nil then
+      gas = true
     end
     local e = self.engines:get(id)
     if not T(e) then
@@ -737,8 +753,15 @@ local random = R.random
       local want = clamp(nil, k / G_[ix(e.gear)], 0, 1.05)
       e.rev = lerp(nil, e.rev, want, 0.45)
       local hz = lerp(nil, V.idle, V.top, e.rev)
-      local v = clamp(nil, vol, 0, 1) * V.vol * (0.6 + 0.4 * e.rev)
+      local v0 = clamp(nil, vol, 0, 1) * V.vol * (0.6 + 0.4 * e.rev)
       local L = e.all
+      local S_ = e.shut
+      e.load = lerp(nil, e.load, if gas then 1 else 0, if gas then 0.5 else 0.25)
+      local g = if (S_ and S_ ~= "") then (1 - R.num(e.load)) * clamp(nil, (e.rev - 0.12) / 0.15, 0, 1) else 0
+      local v = v0 * math.sqrt(1 - g * 0.92)
+      if (S_ and S_ ~= "") then
+        S_.h:set(v0 * math.sqrt(g) * 0.85, 0.06, hz / S_.hz * dop, side)
+      end
       do
         for i = 0, len(L) - 1 do
           local u = if (hz or nan) <= (L[i + 1].hz or nan) then if (i and i ~= 0) then math.log(hz / L[i].hz) / math.log(L[i + 1].hz / L[i].hz) else 1 else if i < len(L) - 1 then 1 - math.log(hz / L[i + 1].hz) / math.log(L[i + 2].hz / L[i + 1].hz) else 1
@@ -760,7 +783,7 @@ local random = R.random
     end
     self.engines:delete(id)
     if (e.all or 0) ~= 0 then
-      for _, q in iter(e.all) do
+      for _, q in iter(if T(e.shut) then R.join_(true, e.all, false, e.shut) else e.all) do
         q.h:stop(0.12)
       end
       return

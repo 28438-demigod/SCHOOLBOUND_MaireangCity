@@ -11,20 +11,36 @@ import { setAniso } from '../../src/world/textures.js';
 // What is drawn on a canvas is kept as a list, to be drawn again with frames and labels.
 const C2 = CanvasRenderingContext2D.prototype;
 const at = (x, X, Y) => { const m = x.getTransform(); return [m.a * X + m.c * Y + m.e, m.b * X + m.d * Y + m.f, Math.hypot(m.a, m.b), Math.hypot(m.c, m.d), Math.atan2(m.b, m.a)]; };
-const style = (s) => (typeof s === 'string' ? s : null);
+// (a gradient becomes a word: "@l x0 y0 x1 y1|how far:colour|…", a round one "@c x y r|…", measured on the canvas)
+const li = C2.createLinearGradient, ra = C2.createRadialGradient, ac = CanvasGradient.prototype.addColorStop;
+C2.createLinearGradient = function (...a) { const g = li.apply(this, a); g.__g = ['l', a, []]; return g; };
+C2.createRadialGradient = function (...a) { const g = ra.apply(this, a); g.__g = ['c', a, []]; return g; };
+CanvasGradient.prototype.addColorStop = function (t, c) { if (this.__g) this.__g[2].push([t, c]); return ac.call(this, t, c); };
+const style = (s, x) => { if (typeof s === 'string') return s; const g = s && s.__g; if (!g || !x) return null; const r = (v) => Math.round(v * 10) / 10, q = g[1], p = at(x, q[0], q[1]); return `@${g[0]} ${(g[0] === 'l' ? [...p.slice(0, 2), ...at(x, q[2], q[3]).slice(0, 2)] : [...at(x, q[3], q[4]).slice(0, 2), q[5] * p[2]]).map(r).join(' ')}|${g[2].map(([t, c]) => `${Math.round(t * 1000) / 1000}:${c}`).join('|')}`; };
+// (what is cut off at a torn or round edge: here at a straight one)
+const cl = C2.clip, sv = C2.save, rs = C2.restore;
+C2.clip = function () { const p = (this.__p || []).filter((q) => q[0] === 'm' || q[0] === 'l'); if (p.length > 2) { const xs = p.map((q) => q[1]), ys = p.map((q) => q[2]); this.__clip = [Math.min(...xs) + 8, Math.min(...ys) + 8, Math.max(...xs) - 8, Math.max(...ys) - 8]; } return cl.apply(this, arguments); };
+C2.save = function () { (this.__clips ||= []).push(this.__clip); return sv.apply(this, arguments); };
+C2.restore = function () { if (this.__clips && this.__clips.length) this.__clip = this.__clips.pop(); return rs.apply(this, arguments); };
+const cut = (x, p, w, h) => { const c = x.__clip; if (!c || Math.abs(p[4]) > 0.001) return [p[0], p[1], w * p[2], h * p[3]]; const x0 = Math.max(p[0], c[0]), y0 = Math.max(p[1], c[1]); return [x0, y0, Math.max(0, Math.min(p[0] + w * p[2], c[2]) - x0), Math.max(0, Math.min(p[1] + h * p[3], c[3]) - y0)]; };
 const note = (x, o) => { const l = (x.canvas.__ops ||= []); if (l.length < 4000) l.push(o); };
 const fr = C2.fillRect, ft = C2.fillText, st = C2.strokeText, sr = C2.strokeRect, fi = C2.fill, arc = C2.arc, bp = C2.beginPath, mt = C2.moveTo, lt = C2.lineTo, sk = C2.stroke, rr = C2.roundRect, qc = C2.quadraticCurveTo, el = C2.ellipse;
-C2.fillRect = function (x, y, w, h) { const p = at(this, x, y); note(this, ['r', p[0], p[1], w * p[2], h * p[3], style(this.fillStyle), this.globalAlpha, p[4]]); return fr.apply(this, arguments); };
+C2.fillRect = function (x, y, w, h) { const p = at(this, x, y); const q = cut(this, p, w, h); if (q[2] && q[3]) note(this, ['r', ...q, style(this.fillStyle, this), this.globalAlpha, p[4]]); return fr.apply(this, arguments); };
 C2.strokeRect = function (x, y, w, h) { const p = at(this, x, y); note(this, ['o', p[0], p[1], w * p[2], h * p[3], style(this.strokeStyle), this.lineWidth * p[2], this.globalAlpha]); return sr.apply(this, arguments); };
 C2.fillText = function (t, x, y, mw) { const p = at(this, x, y), m = this.measureText(t); let w = m.width; if (mw && w > mw) w = mw; note(this, ['t', p[0], p[1], String(t), this.font, this.textAlign, this.textBaseline, style(this.fillStyle), w * p[2], p[3], p[4], this.globalAlpha]); return ft.apply(this, arguments); };
 C2.beginPath = function () { this.__p = []; return bp.apply(this, arguments); };
 C2.moveTo = function (x, y) { (this.__p ||= []).push(['m', ...at(this, x, y).slice(0, 2)]); return mt.apply(this, arguments); };
 C2.lineTo = function (x, y) { (this.__p ||= []).push(['l', ...at(this, x, y).slice(0, 2)]); return lt.apply(this, arguments); };
-C2.quadraticCurveTo = function (a, b, x, y) { (this.__p ||= []).push(['l', ...at(this, x, y).slice(0, 2)]); return qc.apply(this, arguments); };
-C2.arc = function (x, y, r, a, b) { const p = at(this, x, y); (this.__p ||= []).push(['c', p[0], p[1], r * p[2], r * p[2], Math.abs(b - a)]); return arc.apply(this, arguments); };
-C2.ellipse = function (x, y, rx, ry, q, a, b) { const p = at(this, x, y); (this.__p ||= []).push(['c', p[0], p[1], rx * p[2], ry * p[3], Math.abs(b - a)]); return el.apply(this, arguments); };
+// (curves: eight straight pieces each, from where the path was)
+const from = (x) => { const p = x.__p || [], q = p[p.length - 1]; return q && (q[0] === 'm' || q[0] === 'l') ? [q[1], q[2]] : null; };
+const bend = (x, pts) => { const a = from(x), P = pts.map(([X, Y]) => at(x, X, Y).slice(0, 2)), n = a ? 8 : 1, l = (x.__p ||= []); for (let i = 1; i <= n; i++) { let Q = [a || P[0], ...P]; const t = i / n; while (Q.length > 1) Q = Q.slice(1).map((q, j) => [Q[j][0] + (q[0] - Q[j][0]) * t, Q[j][1] + (q[1] - Q[j][1]) * t]); l.push(['l', ...Q[0]]); } };
+const bz = C2.bezierCurveTo;
+C2.quadraticCurveTo = function (a, b, x, y) { bend(this, [[a, b], [x, y]]); return qc.apply(this, arguments); };
+C2.bezierCurveTo = function (a, b, c, d, x, y) { bend(this, [[a, b], [c, d], [x, y]]); return bz.apply(this, arguments); };
+C2.arc = function (x, y, r, a, b) { const p = at(this, x, y); (this.__p ||= []).push(['c', p[0], p[1], r * p[2], r * p[2], Math.abs(b - a), a + p[4], b + p[4]]); return arc.apply(this, arguments); };
+C2.ellipse = function (x, y, rx, ry, q, a, b) { const p = at(this, x, y); (this.__p ||= []).push(['c', p[0], p[1], rx * p[2], ry * p[3], Math.abs(b - a), a, b, q + p[4]]); return el.apply(this, arguments); };
 C2.roundRect = function (x, y, w, h, r) { const p = at(this, x, y); (this.__p ||= []).push(['q', p[0], p[1], w * p[2], h * p[3], (typeof r === 'number' ? r : (r && r[0]) || 0) * p[2]]); return rr.apply(this, arguments); };
-const path = (x, kind, col, lw) => { const p = x.__p || []; if (p.length) note(x, [kind, p.map((q) => q.slice()), style(col), x.globalAlpha, lw]); };
+const path = (x, kind, col, lw) => { const p = x.__p || []; if (p.length) note(x, [kind, p.map((q) => q.slice()), style(col, x), x.globalAlpha, lw]); };
 C2.fill = function () { path(this, 'f', this.fillStyle, 0); return fi.apply(this, arguments); };
 C2.stroke = function () { path(this, 's', this.strokeStyle, this.lineWidth * at(this, 0, 0)[2]); return sk.apply(this, arguments); };
 

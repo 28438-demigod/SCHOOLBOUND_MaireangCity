@@ -35,11 +35,12 @@ local stage = Instance.new("Folder") stage.Name = "School" stage.Parent = worksp
 local function one(parent, class) local o = parent:FindFirstChildOfClass(class) if not o then o = Instance.new(class) o.Parent = parent end return o end
 local terrain = workspace.Terrain
 -- (how the light looks: render.luau sets the rest hour by hour)
-pcall(function() Lighting.LightingStyle = Enum.LightingStyle.Soft Lighting.PrioritizeLightingQuality = false end) -- (soft shadows, as light as they can be for a phone)
-pcall(function() Lighting.GeographicLatitude = 24 Lighting.ShadowSoftness = 0.25 Lighting.EnvironmentDiffuseScale = 0.3 Lighting.EnvironmentSpecularScale = 0.2 local b = one(Lighting, "BloomEffect") b.Intensity = 0.35 b.Size = 18 b.Threshold = 1.9 local s = one(Lighting, "SunRaysEffect") s.Intensity = 0.03 s.Spread = 0.6 end)
+pcall(function() Lighting.LightingStyle = Enum.LightingStyle.Soft Lighting.PrioritizeLightingQuality = true end) -- (shadows with edges; render.luau lets them go on a slow phone)
+pcall(function() Lighting.AmbientOcclusionIntensity = 0.5 end) -- (corners a little darker, where Roblox can do it)
+pcall(function() Lighting.GeographicLatitude = 24 Lighting.ShadowSoftness = 0.25 Lighting.EnvironmentDiffuseScale = 0.3 Lighting.EnvironmentSpecularScale = 0.45 local b = one(Lighting, "BloomEffect") b.Intensity = 0.35 b.Size = 18 b.Threshold = 1.9 local s = one(Lighting, "SunRaysEffect") s.Intensity = 0.03 s.Spread = 0.6 end)
 local X = {
   Instance = Instance, Enum = Enum, Color3 = Color3, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim = UDim, UDim2 = UDim2, Font = Font, ColorSequence = ColorSequence, ColorSequenceKeypoint = ColorSequenceKeypoint,
-  NumberSequence = NumberSequence, NumberSequenceKeypoint = NumberSequenceKeypoint, NumberRange = NumberRange, Rect = Rect,
+  Path2DControlPoint = Path2DControlPoint, NumberSequence = NumberSequence, NumberSequenceKeypoint = NumberSequenceKeypoint, NumberRange = NumberRange, Rect = Rect,
   stage = stage, camera = camera, Lighting = Lighting, atmosphere = one(Lighting, "Atmosphere"), clouds = one(terrain, "Clouds"), colour = one(Lighting, "ColorCorrectionEffect"),
   bulk = function(parts, places) workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged) end
 }
@@ -87,7 +88,7 @@ P.typed = function(box, node)
 end
 -- how wide the letters are that Roblox really shows
 do
-  local sign = M["lib/sign"] if not pcall(function() assert(#Text:GetFamilyInfoAsync(sign.KANIT).Faces > 0) end) then sign.KANIT = "rbxasset://fonts/families/SourceSansPro.json" sign.SARABUN = sign.KANIT end
+  local sign = M["lib/sign"] for _, f in sign.FONTS do if pcall(function() assert(#Text:GetFamilyInfoAsync(f).Faces > 0) end) then sign.KANIT = f break end end sign.SARABUN = sign.KANIT
   local params = {} for i, bold in { false, true } do local q = Instance.new("GetTextBoundsParams") q.Font = M["lib/sign"].font(bold, true) q.Size = 100 q.Width = 1e5 params[i] = q end
   local lost = false
   gui.learn(function(t, bold) if lost then return nil end local q = params[if bold then 2 else 1] q.Text = t local ok, v = pcall(Text.GetTextBoundsAsync, Text, q) if not ok then lost = true return nil end return v.X end)

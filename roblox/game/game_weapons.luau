@@ -59,7 +59,7 @@ local random = R.random
   Arms.inHand = function(self)
     local p = G.player
     local k = G.state.arm
-    return if k ~= "fist" and R.includes(G.state.weapons, k) and not T(p.vehicle) and not T(p.seat) and not ((p.down or 0) ~= 0) and not p.climb and not p.dismount and not (T(G.bout) and G.bout.on) and not G.cutCam then k else "fist"
+    return if k ~= "fist" and R.includes(G.state.weapons, k) and not T(p.vehicle) and not T(p.seat) and not ((p.down or 0) ~= 0) and not p.climb and not p.dismount and not ((p.roll or 0) ~= 0) and not (T(G.bout) and G.bout.on) and not G.cutCam then k else "fist"
   end
   Arms.use = function(self, k)
     G.state.arm = k
@@ -106,6 +106,7 @@ local random = R.random
     s.kind = kind
     s.head = head
     s.pull = pull
+    s.missed = nil
     s.m.material = if kind == "popgun" then self.fruit else self.clay
     s.m.scale:setScalar(if kind == "popgun" then 1.5 else 1)
     s.pos:set(from[1], from[2], from[3])
@@ -444,7 +445,7 @@ local random = R.random
     local _t15 = hypot(ux, uz)
     local l = if (_t15 or 0) ~= 0 then _t15 else 1
     for _, n in G.npcs.list do
-      if not n.present or n.state == "fall" or math.abs(n.pos.x - s.pos.x) > 3 or math.abs(n.pos.z - s.pos.z) > 3 then
+      if not n.present or n.state == "fall" or n == s.missed or math.abs(n.pos.x - s.pos.x) > 3 or math.abs(n.pos.z - s.pos.z) > 3 then
         continue
       end
       local t = self:along(s, ux, uy, uz, len_, n.pos.x, n.pos.y, n.pos.y + (if n.state == "sit" then 1.3 else n.model.H + 0.03), n.pos.z, 0.3)
@@ -452,6 +453,13 @@ local random = R.random
         bt = t
         best = n
       end
+    end
+    if best and G.npcs:evades(best, if T(s.kind) then s.kind else "sling", ux / l, uz / l) then
+      if best.def.evade == "block" then
+        return true
+      end
+      s.missed = best
+      return false
     end
     if best then
       local head = s.kind == "popgun" and (if s.to == best then s.head else s.pos.y + uy * bt > self:headY(best))

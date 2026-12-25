@@ -239,7 +239,7 @@ local random = R.random
     self.conductEl.textContent = "ความประพฤติ " .. S(st.conduct) .. "/100"
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
-    local armHtml = if arm == "fist" then "" else S(WEAPONS[ix(arm)].icon) .. " " .. S(if (load and load ~= "") then "<b" .. (if (R.index(st, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(st, load)) .. "</b>" else WEAPONS[ix(arm)].name)
+    local armHtml = if arm == "fist" then "" else S(WEAPONS[ix(arm)].icon) .. " " .. S(if T(load) then "<b" .. (if (R.index(st, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(st, load)) .. "</b>" else WEAPONS[ix(arm)].name)
     if armHtml ~= self._arm then
       self._arm = armHtml
       self.armEl.innerHTML = armHtml
@@ -272,8 +272,8 @@ local random = R.random
     else
       self.promptEl.classList:add("hidden")
     end
-    self.cross.style.display = if (p.mode == "fp" or (load and load ~= "")) and not T(p.vehicle) and not G.cutCam then "" else "none"
-    self.cross.classList:toggle("aim", not not (load and load ~= ""))
+    self.cross.style.display = if (p.mode == "fp" or T(load)) and not T(p.vehicle) and not G.cutCam then "" else "none"
+    self.cross.classList:toggle("aim", not not T(load))
     if T(p.vehicle) then
       self.speedo.innerHTML = S(round(math.abs(p.vehicle.speed) * 3.6)) .. "<small>กม./ชม. · " .. S(if p.vehicle.broken then "🔧 พังแล้ว" else if (p.vehicle.cond or nan) < 99 then "🔧 สภาพ " .. S(math.ceil(p.vehicle.cond)) .. "%" else p.vehicle.name) .. "</small>"
       self.speedo.classList:remove("hidden")

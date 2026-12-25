@@ -36,7 +36,7 @@ local random = R.random
   Interactions.update = function(self, dt)
     self.cooldown -= dt
     local p = G.player
-    if not p or T(p.vehicle) or not p.control or T(G.ui.modal) or (T(G.bout) and G.bout.on) then
+    if not p or T(p.vehicle) or (p.roll or 0) ~= 0 or not p.control or T(G.ui.modal) or (T(G.bout) and G.bout.on) then
       self.current = nil
       return
     end

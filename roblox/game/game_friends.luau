@@ -142,7 +142,7 @@ local random = R.random
     if (G.conduct.stars or 0) ~= 0 then
       return "ครูไล่ตามอยู่ไม่ใช่หรือ หนีให้รอดก่อนเถอะ"
     end
-    if T(p.vehicle) or p.mount or p.climb or not p.control then
+    if T(p.vehicle) or p.mount or p.climb or (p.roll or 0) ~= 0 or not p.control then
       return "จอดรถให้ดีก่อน แล้วค่อยโทรมาท้า"
     end
     if n.scripted then

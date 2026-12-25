@@ -34,7 +34,7 @@ local WITH_ROBLOX = {
   door = { s("SWITCH3.wav", 0.7, 0.5), other = { s(CLICK, 0.6, 0.6) } }, crash = { s(THUD, 0.55, 1), s(THUD, 0.65, 1) }, car_start = { s(CLICK, 0.7, 0.4) }, bike_start = { s(CLICK, 0.8, 0.4) }, diesel_start = { s(CLICK, 0.6, 0.4) },
   splash = { s(WATER, 1, 0.5) }, drink = { s(WATER, 1.8, 0.2, 0.3) }, eat = { s(SNAP, 1.5, 0.12) }, zip = { s(RISE, 1.3, 0.3) }, scissors = { s(SNAP, 2.4, 0.15) }, page = { s("pageturn.wav", 1, 0.5) }, thunder = { s("HalloweenThunder.wav", 1, 0.35) },
   -- on the road one hears the wind go by, more of it the faster it goes; standing still, nothing
-  bike_mid = wind(0.55, 0.3), bike_hi = wind(0.8, 0.35), bike_top = wind(0.9, 0.35), moped = wind(0.6, 0.22), car_run = wind(0.5, 0.35), heli = wind(0.45, 0.6)
+  bike_mid = wind(0.55, 0.3), bike_hi = wind(0.8, 0.35), bike_top = wind(0.9, 0.35), moped = wind(0.6, 0.22), crystal_start = { s(CLICK, 0.9, 0.4) }, crystal_mid = wind(0.65, 0.26), crystal_hi = wind(0.9, 0.35), car_run = wind(0.5, 0.35), heli = wind(0.45, 0.6)
 }
 -- played with notes when there is no recording (the web game does the same): chimes, horns, the siren
 E.NOTES = { bell = true, gong = true, horn_bike = true, horn_car = true, bicycle = true, siren = true }

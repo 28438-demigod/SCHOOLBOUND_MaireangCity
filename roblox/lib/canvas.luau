@@ -17,7 +17,9 @@ function X:translate(a, b) mul(self, 1, 0, 0, 1, a, b) end
 function X:scale(a, b) mul(self, a, 0, 0, b, 0, 0) end
 function X:rotate(t) mul(self, cos(t), sin(t), -sin(t), cos(t), 0, 0) end
 function X:setTransform(a, b, c, d, e, f) self.m = { a, b, c, d, e, f } end
-function X:fillRect(a, b, w, h) local x, y, sx, sy, r = at(self, a, b) table.insert(self.ops, { "r", x, y, w * sx, h * sy, colour(self.fillStyle), self.globalAlpha, r }) end
+-- (a round gradient that ends in nothing is a glow or a puff of smoke: Roblox has pictures of its own for those)
+local function faint(s) return type(s) == "table" and s.round and string.find(s[#s] or "", "[ ,]0?%.?0%)$") ~= nil end
+function X:fillRect(a, b, w, h) if faint(self.fillStyle) then local c = self.canvas rawset(c, "soft", (rawget(c, "soft") or 0) + 1) return end local x, y, sx, sy, r = at(self, a, b) table.insert(self.ops, { "r", x, y, w * sx, h * sy, colour(self.fillStyle), self.globalAlpha, r }) end
 function X:strokeRect(a, b, w, h) local x, y, sx, sy = at(self, a, b) table.insert(self.ops, { "o", x, y, w * sx, h * sy, colour(self.strokeStyle), self.lineWidth * sx, self.globalAlpha }) end
 local function letters(t) return utf8.len((string.gsub(string.gsub(t, "\u{e31}", ""), "\u{e47}", ""))) or #t end
 function X:measureText(t) local px = tonumber(string.match(self.font, "([%d.]+)px")) or 10 local n = 0 for _, c in utf8.codes(t) do if not (c == 0xe31 or (c >= 0xe34 and c <= 0xe3a) or (c >= 0xe47 and c <= 0xe4e)) then n += if c < 128 then 0.55 elseif c > 0x2000 then 1.15 else 0.6 end end return { width = n * px } end
@@ -39,7 +41,8 @@ function X:closePath() for i = #self.path, 1, -1 do local p = self.path[i] if p[
 function X:fill() if #self.path > 0 then table.insert(self.ops, { "f", table.clone(self.path), colour(self.fillStyle), self.globalAlpha, 0 }) end end
 function X:stroke() if #self.path > 0 then local _, _, sx = at(self, 0, 0) table.insert(self.ops, { "s", table.clone(self.path), colour(self.strokeStyle), self.globalAlpha, self.lineWidth * sx }) end end
 local Grad = { __index = { addColorStop = function(g, _, c) g.mean = g.mean or c table.insert(g, c) end } }
-function X:createLinearGradient() return setmetatable({}, Grad) end X.createRadialGradient = X.createLinearGradient
+function X:createLinearGradient() return setmetatable({}, Grad) end
+function X:createRadialGradient() return setmetatable({ round = true }, Grad) end
 function X:createPattern() return nil end
 W.canvas2d = function(node) local c = node.ctx if not c then c = E.new(node) rawset(node, "ctx", c) end return c end
 end

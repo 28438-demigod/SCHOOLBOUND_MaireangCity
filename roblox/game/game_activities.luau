@@ -810,7 +810,7 @@ local random = R.random
       self.flag.rotation.y = -0.6
     end
     self:updateFans(dt)
-    if T(G.clock.over) and not self.forced and not self.asleep and p.control and not ((p.down or 0) ~= 0) and not p.dismount and not p.climb and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) and not ((G.conduct.stars or 0) ~= 0) and not G.bout.on then
+    if T(G.clock.over) and not self.forced and not self.asleep and p.control and not ((p.down or 0) ~= 0) and not p.dismount and not p.climb and not ((p.roll or 0) ~= 0) and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) and not ((G.conduct.stars or 0) ~= 0) and not G.bout.on then
       self:nextMorning()
     end
     local m = G.clock.minute

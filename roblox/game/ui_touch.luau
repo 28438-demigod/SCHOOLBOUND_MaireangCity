@@ -273,7 +273,7 @@ local random = R.random
     local act = if T(_t5) then _t5 else "👊<br>ต่อย"
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
-    local wl = S(WEAPONS[ix(arm)].icon) .. "<br>" .. (if (load and load ~= "") then "<b" .. (if (R.index(G.state, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(G.state, load)) .. "</b>" else "อาวุธ")
+    local wl = S(WEAPONS[ix(arm)].icon) .. "<br>" .. (if T(load) then "<b" .. (if (R.index(G.state, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(G.state, load)) .. "</b>" else "อาวุธ")
     self.btns.weapon.classList:toggle("hidden", G.bout.on or not not T(p.seat))
     if self.btns.weapon._l ~= wl then
       self.btns.weapon.innerHTML = wl

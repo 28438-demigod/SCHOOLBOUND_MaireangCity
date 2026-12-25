@@ -21,6 +21,8 @@ local random = R.random
   local WEAPONS = M["entities/arms"].WEAPONS
   local place = M["entities/chassis"].place
   local tilt = M["entities/chassis"].tilt
+  local rollStep = M["entities/roll"].rollStep
+  local endRoll = M["entities/roll"].endRoll
   local surfaceAt, pointInPoly
   local PLAYER_HEIGHT = 1.71
   E.PLAYER_HEIGHT = PLAYER_HEIGHT
@@ -90,6 +92,7 @@ local random = R.random
     if yaw == nil then
       yaw = self.yaw
     end
+    endRoll(nil, self)
     if G.physics then
       y = G.physics:groundAt(x, z, add(y, 0.6))
     end
@@ -114,6 +117,9 @@ local random = R.random
     end
     if T(self.seat) then
       return 1.12
+    end
+    if (self.roll or 0) ~= 0 then
+      return EYE - 1.05 * self.roll.low
     end
     if self.climb then
       local u = math.min(1, self.climb.t / self.climb.dur)
@@ -243,6 +249,17 @@ local random = R.random
       return
     end
     self.model:set("ride", false)
+    if (self.roll or 0) ~= 0 and (self.down or 0) ~= 0 then
+      endRoll(nil, self)
+    end
+    if (self.roll or 0) ~= 0 then
+      self.model:set("air", false)
+      self.model:set("crouch", false)
+      self:updateModel(dt, 0)
+      if rollStep(nil, self, dt) then
+        return
+      end
+    end
     self.model:set("phone", phone and not T(self.seat) and not ((self.down or 0) ~= 0))
     if T(self.seat) then
       local wantsUp = self.control and (hypot(inp.move.x, inp.move.y) > 0.5 or inp:pressed("jump"))
@@ -830,8 +847,9 @@ local random = R.random
     local sh = self.shake * 0.05
     local v = self.vehicle
     local mo = self.mount
+    local ro = self.roll
     local off = self.dismount
-    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if T(v) then 1 else 0
+    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then 1 - smooth01(nil, ro.t / 0.6) else if T(v) then 1 else 0
     local yaw = self.yaw
     if T(v) then
       if self.recentering then
@@ -854,16 +872,23 @@ local random = R.random
       self.yaw = yaw
     end
     self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if T(v) then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
-    local on = if T(v) then v else off and off.v
+    local _t21 = if T(v) then v else off and off.v
+    if not T(_t21) then
+      local _t19 = if (ro or 0) ~= 0 then ek > 0 else ro
+      local _t20 = if (_t19 or 0) ~= 0 then self.mode ~= "fp" else _t19
+      _t21 = if (_t20 or 0) ~= 0 then ro.v else _t20
+    end
+    local on = _t21
     cam.rotation.order = "YXZ"
     if self.mode == "fp" then
+      local gl = self.glance
       local ex
       local ey
       local ez
       if T(v) or off then
         local m = self.model
-        local h = if T(v) then v.heading else self.heading
-        local k = if T(v) then 0.1 else 0.13
+        local h = (if T(v) then v.heading else self.heading) + (if gl then gl.yaw * gl.k else 0)
+        local k = if T(v) then 0.1 + (if gl then 0.12 * gl.k else 0) else 0.13
         m.mesh:updateMatrixWorld(true)
         m.bones.head:getWorldPosition(tmpV)
         local fx_ = math.sin(h)
@@ -897,6 +922,11 @@ local random = R.random
         self.landCam = math.max(0, (if (self.landCam or 0) ~= 0 then self.landCam else 0) - dt * 4)
         ey = self.pos.y + self:get_eyeHeight() + math.abs(math.sin(self.bobPhase)) * 0.04 * (b or nan) - 0.02 * (b or nan) - 0.12 * math.sin(math.min(1, self.landCam) * math.pi * 0.5)
         ex += math.cos(self.heading) * math.sin(self.bobPhase) * 0.02 * (b or nan)
+        if (ro and ro ~= 0) then
+          ex += if (ro.x or 0) ~= 0 then ro.x else 0
+          ey += if (ro.y or 0) ~= 0 then ro.y else 0
+          ez += if (ro.z or 0) ~= 0 then ro.z else 0
+        end
       end
       cam.position:set((ex or nan) + (random() - 0.5) * sh, (ey or nan) + (random() - 0.5) * sh, ez)
       local fx = self.camFx
@@ -913,7 +943,7 @@ local random = R.random
           self.punchCam = nil
         end
       end
-      cam.rotation:set(self.pitch + (if fx then fx.pitch else 0) + pp, yaw + math.pi, (if fx then fx.roll else 0) + pr)
+      cam.rotation:set((if gl then lerp(nil, self.pitch, gl.pitch, gl.k) else self.pitch) + (if fx then fx.pitch else 0) + pp, yaw + math.pi + (if gl then gl.yaw * gl.k else 0), (if fx then fx.roll else 0) + pr)
       if T(on) then
         cam.quaternion:premultiply(tilt(nil, on, ek, 0.5))
       end
@@ -922,7 +952,7 @@ local random = R.random
       local at = if T(on) then on.pos else foot
       local tx = lerp(nil, foot.x, at.x, ek)
       local tz = lerp(nil, foot.z, at.z, ek)
-      local ty = lerp(nil, foot.y + (if T(self.seat) then 1.1 else if self.crouching then 1.1 else 1.55), at.y + (if T(on) and T(on.spec.car) then math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) else 1.6), ek)
+      local ty = lerp(nil, foot.y + (if T(self.seat) then 1.1 else if self.crouching then 1.1 else if (ro and ro ~= 0) then 1.55 - 0.5 * ro.low else 1.55), at.y + (if T(on) and T(on.spec.car) then math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) else 1.6), ek)
       local close = if (self.aim or 0) ~= 0 and (self.aim.k or nan) > 0.01 then 1 - 0.45 * self.aim.k else 1
       local dist = if T(on) then lerp(nil, self.tpDist, math.max(self.tpDist, on.camDist), ek) else self.tpDist * close
       local pitch = clamp(nil, self.pitch + self.hillCam, -1.2, 0.9)
@@ -982,9 +1012,9 @@ local random = R.random
         if ((zi or nan) > z) ~= ((zj or nan) > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi then
           inside = not inside
         end
-        local _t19 = i
-        i = _t19 + 1
-        j = _t19
+        local _t22 = i
+        i = _t22 + 1
+        j = _t22
       end
     end
     return inside

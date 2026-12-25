@@ -584,6 +584,7 @@ local function shadow(s) -- text-shadow and -webkit-text-stroke -> an outline: h
   local k = (s.shadow or "") .. "|" .. (s.stroke or "") local r = shadows[k] if r then return r end
   r = { 0, Color3.new(0, 0, 0), 0 }
   if s.stroke then local w, c = string.match(s.stroke, "^([%d.]+)px%s+(.+)$") if w then r = { tonumber(w), colour(c), 0 } end
+    local x, y, d = string.match(s.shadow or "", "^([%d.]+)px%s+([%d.]+)px%s+0%s+(#%x+)$") if x then r[4] = { tonumber(x), tonumber(y), colour(d) } end -- (a second copy of the words, behind and beside them)
   elseif s.shadow and s.shadow ~= "none" then
     local a = string.match(s.shadow, "^%-([%d.]+)px") if a then r = { tonumber(a), Color3.new(0, 0, 0), 0 } else local c, o = colour(string.match(s.shadow, "(#%x+)%s*$") or "#000") r = { 1, c, if o > 0 then 0.5 else 1 } end
   end
@@ -618,6 +619,10 @@ local function words_(it, I, to, dx, dy, op, zi)
     set(o, p, "TextXAlignment", if s.align == "center" then Enum.TextXAlignment.Center elseif s.align == "right" then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left)
     if s.ellipsis then set(o, p, "TextTruncate", Enum.TextTruncate.AtEnd) end
     local sh = shadow(s) if sh[1] > 0 then local k = piece(p, "stroke", "UIStroke", o) set(k.o, k, "Thickness", sh[1]) set(k.o, k, "Color", sh[2]) else drop(p, "stroke") end
+    if sh[4] then
+      local k = p.back if not k then k = { o = make("TextLabel", to), c = {} } p.back = k k.o.TextWrapped = false k.st = Instance.new("UIStroke") k.st.Parent = k.o end
+      k.o.Text = table.concat(list, "\n") for _, v in { "TextSize", "FontFace", "LineHeight", "TextXAlignment" } do set(k.o, k, v, p.c[v]) end set(k.o, k, "TextColor3", sh[4][3]) k.st.Color = sh[4][3] k.st.Thickness = sh[1]
+    elseif p.back then p.back.o:Destroy() p.back = nil end
   end
   set(o, p, "TextTransparency", 1 - p.alpha * op) if p.stroke then set(p.stroke.o, p.stroke, "Transparency", 1 - (1 - shadow(s)[3]) * op) end
   local first = it.first or 0 -- (room for what stands in the line before the words, such as a box to tick)
@@ -626,27 +631,41 @@ local function words_(it, I, to, dx, dy, op, zi)
   if s.ellipsis then w = it.w x = it.x end
   for _, l in res.lines do local q = l[1][1] if q and q.node then first = q.w break end end
   set(o, p, "Position", UDim2.fromOffset(x + dx + first, it.y + dy)) set(o, p, "Size", UDim2.fromOffset(w - first, res.h)) set(o, p, "ZIndex", zi)
+  if p.back then local k, d = p.back, shadow(s)[4] set(k.o, k, "Position", UDim2.fromOffset(x + dx + first + d[1], it.y + dy + d[2])) set(k.o, k, "Size", p.c.Size) set(k.o, k, "ZIndex", zi - 1) set(k.o, k, "TextTransparency", 1 - op) k.st.Transparency = 1 - op end
   return p
 end
 E.special = {} -- what else can draw itself: canvas (map.luau), svg, img
--- the only picture there is: the game's logo, as rectangles (tools/logo.mjs). Its shadow, its shape in white, the ink on it
+-- the only picture there is: the game's logo, as rectangles and the lines round them (tools/logo.mjs). Its shadow, its shape in white, the ink on it
 do
-  local size_, whole, ink = string.match(M["game/logo"].text, "^(.-)|(.-)|(.-)$") local lw, lh = string.match(size_, "(%d+) (%d+)")
-  E.logo = { w = tonumber(lw), h = tonumber(lh), list = {} }
+  local head, whole, ink, round1, round2 = string.match(M["game/logo"].text, "^(.-)|(.-)|(.-)|(.-)|(.-)$") local lw, lh, rim = string.match(head, "(%S+) (%S+) (%S+)")
+  E.logo = { w = tonumber(lw), h = tonumber(lh), rim = tonumber(rim), list = {}, lines = {} }
   for i, s in { whole, whole, ink } do for x, y, w, h in string.gmatch(s, "(%d+) (%d+) (%d+) (%d+)") do table.insert(E.logo.list, { i, tonumber(x), tonumber(y), tonumber(w), tonumber(h) }) end end
+  for i, s in { round1, round1, round2 } do for l in string.gmatch(s, "[^;]+") do local q = { i } for v in string.gmatch(l, "%d+") do table.insert(q, tonumber(v) / 10) end table.insert(E.logo.lines, q) end end
 end
 local INKS = { "#000000", "#ffffff", "#000000" }
+local Point = X.Path2DControlPoint
+-- a line round a shape of the logo; in several pieces when it has more corners than Roblox takes at once
+local function trace(q, o, to)
+  local W_, H_, d = E.logo.w, E.logo.h, if q[1] == 1 then 1 else 0 local n, most, i = (#q - 1) / 2, 50, 0
+  while i < n do
+    local p = Instance.new("Path2D") if i == 0 then local ok, m = pcall(function() return p:GetMaxControlPoints() end) if ok and type(m) == "number" and m > 3 then most = m end end
+    local k, l = math.min(n - i, most - 1), {} for j = i, i + k do local a = j % n table.insert(l, Point.new(UDim2.fromScale((q[2 + a * 2] + d * 5) / W_, (q[3 + a * 2] + d * 6.6) / H_))) end
+    p.Color3 = (colour(INKS[q[1]])) p.ZIndex = q[1] p:SetControlPoints(l) p.Parent = o table.insert(to, p) i += k
+  end
+end
 E.special.img = function(n, o, w, h, op, I)
   local P = I.logo
   if not P then
-    P = {} I.logo = P local W_, H_ = E.logo.w, E.logo.h
+    P = {} I.logo = P local W_, H_ = E.logo.w, E.logo.h I.rims = {}
     -- (each a little too large, down and to the right, so that nothing shows between two that touch)
     for k, q in E.logo.list do
       local f = Instance.new("Frame") f.BorderSizePixel = 0 f.BackgroundColor3 = (colour(INKS[q[1]])) f.ZIndex = q[1]
       local d = if q[1] == 1 then 1 else 0 f.Position = UDim2.fromScale((q[2] + d * 5) / W_, (q[3] + d * 6.6) / H_) f.Size = UDim2.fromScale((q[4] + 0.4) / W_, (q[5] + 0.4) / H_) f.Parent = o P[k] = f
     end
+    if Point then pcall(function() for _, q in E.logo.lines do trace(q, o, I.rims) end end) end -- (an old Roblox has no lines: the logo is a hair thinner then)
   end
-  if I.logoOp ~= op then I.logoOp = op for k, f in P do f.BackgroundTransparency = 1 - op end end
+  if I.logoOp ~= op then I.logoOp = op for k, f in P do f.BackgroundTransparency = 1 - op end for _, l in I.rims do l.Visible = op > 0.4 end end
+  if I.logoW ~= w then I.logoW = w for _, l in I.rims do l.Thickness = math.max(1, E.logo.rim * w / E.logo.w) end end
 end
 local paint
 -- the frame of one element. up: { o = where it goes, dx, dy }, op: how opaque all of it is
@@ -723,7 +742,7 @@ function paint(n, to, dx, dy, op, zi, now, moved)
     else kid(k, z + (if k.s.pos ~= "static" then 1000 else 0) + k.s.z * 10000) end
   end
   for _, a in list.abs do z += 1 kid(a[1], z + 1000 + a[1].s.z * 10000) end
-  for i = #I.t, nt + 1, -1 do I.t[i].o:Destroy() I.t[i] = nil end
+  for i = #I.t, nt + 1, -1 do I.t[i].o:Destroy() if I.t[i].back then I.t[i].back.o:Destroy() end I.t[i] = nil end
   for k in I.kids do if not seen[k] then I.kids[k] = nil if k.parentNode == nil or not k.isConnected then gone(k) elseif k.I then set(k.I.o, k.I, "Visible", false) end end end
   I.s = s I.all = all I.ver = L.ver I.at = n.lay
 end
@@ -784,6 +803,7 @@ local function corners(d)
   paths[d] = l return l
 end
 E.corners = corners
+local line = sign.path
 -- filled, by rows: every other stretch between the edges
 local function rows(to, parts, map, col, alpha, z, step)
   local P, lo, hi = {}, huge, -huge for _, l in parts do local q = {} for j, p in ipairs(l) do local a, b = map(p[1], p[2]) q[j] = { a, b } lo = min(lo, b) hi = max(hi, b) end table.insert(P, q) end
@@ -811,8 +831,13 @@ E.special.svg = function(n, o, w, h, op, I)
     if shape then
       -- (an icon's own parts are filled like the svg they are in)
       local f = s.fill or q.fillOf if not f then local p = q.parentNode while p and p ~= n.parentNode do if p.s and p.s.fill then f = p.s.fill break end p = p.parentNode end end f = f or "#ffffff"
-      if f ~= "none" then rows(o, shape, map, f, alpha, z, if q.classList.s.s then 3 else 1) end
-      if s.stk and s.stk ~= "none" then local lw = max(1, (s.sw or 1) * k) for _, l in shape do local st = if #l > 60 then 3 else 1 for i = 1, #l - 1, st do local p, r = l[i], l[min(#l, i + st)] local x1, y1 = map(p[1], p[2]) local x2, y2 = map(r[1], r[2]) sign.bar(o, x1, y1, x2, y2, lw, s.stk, alpha, z + 1) end end z += 1 end
+      if f ~= "none" then rows(o, shape, map, f, alpha, z, 1) local _, fa = colour(f)
+        if Point and fa * alpha > 0.96 and not (s.stk and s.stk ~= "none") then for _, l in shape do
+          local P, level = {}, true for i, p in ipairs(l) do local x, y = map(p[1], p[2]) P[i] = { x, y } if i > 1 and abs(x - P[i - 1][1]) > 0.3 and abs(y - P[i - 1][2]) > 0.3 then level = false end end
+          if not level then line(o, P, true, w, h, 1, f, alpha, z) end -- (its edges, over the steps of the rows)
+        end end
+      end
+      if s.stk and s.stk ~= "none" then local lw = max(1, (s.sw or 1) * k) for _, l in shape do local P = {} for i, p in ipairs(l) do local x, y = map(p[1], p[2]) P[i] = { x, y } end line(o, P, false, w, h, lw, s.stk, alpha, z + 1) end z += 1 end
     elseif q.tag == "text" then
       local x, y = map(tonumber(a.x), tonumber(a.y)) local t = q.textContent sign.text(o, x, y, t, s.fs * k, s.bold, "center", "alphabetic", s.fill or "#fff", width(t, s.bold) * s.fs * k, 0, alpha, z)
     end

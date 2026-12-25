@@ -73,7 +73,7 @@ export function rollStep(p, dt) {
     // the last bit of the turn brings the feet under it, then up it gets
     r.up += dt; const w = clamp(r.up / RISE, 0, 1);
     M.dive = 0; M.tuck = (1 - ss(0.12, 0.95, w)); M.k = 1 - ss(0.75, 1, w); M.rise = Math.sin(Math.PI * clamp(w * 1.05, 0, 1));
-    if (w >= 1) { end(p); return false; }
+    if (w >= 1) { endRoll(p); return false; }
   }
   const lean = air ? Math.sin(Math.PI * u) * 0.5 : r.up ? 0 : 0.16 * Math.sin(r.a), over = air ? ss(0.2, 1, u) : r.up ? 1 - ss(0, 0.5, r.up / RISE) : 1;
   M.a = r.a % TURN; if (r.up) M.a = 0; M.d = r.side * 0.46 * over; M.z = -r.side * lean;
@@ -88,7 +88,7 @@ export function rollStep(p, dt) {
 }
 
 // it is over: on the feet, or knocked out, or put somewhere else
-export function end(p) {
+export function endRoll(p) {
   if (!p.roll) return;
   p.roll = null; p.model.roll = null; p.camFx = null; p.model.mesh.visible = true;
   p.onGround = true; p.fallStartY = p.pos.y; p.minVy = 0; p.jumpCool = 0.1; p.bob = 0;
