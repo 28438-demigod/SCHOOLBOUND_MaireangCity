@@ -7,7 +7,7 @@ const cdata = (s) => `<![CDATA[${s.split(']]>').join(']]]]><![CDATA[>')}]]>`;
 const prop = (k, v) => { const [t, x] = v; return t === 'source' ? `<ProtectedString name="Source">${cdata(x)}</ProtectedString>` : t === 'color' ? `<Color3 name="${k}"><R>${x[0]}</R><G>${x[1]}</G><B>${x[2]}</B></Color3>` : `<${t} name="${k}">${xml(String(x))}</${t}>`; };
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
-export const VERSION = '43.1'; // (shown on the first page: which file is it that one is playing?)
+export const VERSION = '44'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 export function writePlace() {

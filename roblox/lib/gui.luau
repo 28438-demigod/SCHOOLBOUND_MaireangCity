@@ -149,6 +149,7 @@ local function resolve(n, d, up, tag)
   local f = get("font-family") s.head = if f then string.find(f, "Kanit", 1, true) ~= nil else up.head
   local fst = get("font-style") s.italic = if fst then fst == "italic" else up.italic
   local lh = get("line-height") if lh then local v = tonumber(lh) s.lh = v s.lhpx = if v then nil else px(lh, e, e) else s.lh = up.lh s.lhpx = up.lhpx end
+  local ls = get("letter-spacing") if ls then local v = px(ls, e, e) s.ls = if v and v >= 2 then v else nil else s.ls = up.ls end
   s.align = get("text-align") or up.align s.shadow = get("text-shadow") or up.shadow s.stroke = get("-webkit-text-stroke") or up.stroke
   s.nowrap = (get("white-space") or (if up.nowrap then "nowrap" else "")) == "nowrap" s.hide = (get("visibility") or (if up.hide then "hidden" else "")) == "hidden"
   s.upper = (get("text-transform") or (if up.upper then "uppercase" else "")) == "uppercase"
@@ -267,6 +268,10 @@ local function width(t, bold)
   m[t] = w nWidths += 1 return w
 end
 E.width = width
+-- how many letters stand side by side in t (what is over and under them belongs to them, and so does ำ)
+local function apart(c) return not mark(c) or c == 0xe30 or c == 0xe32 or c == 0xe45 or c == 0xe46 or c == 0xe2f end
+local function count(t) local k = 0 for _, c in utf8.codes(t) do if apart(c) then k += 1 end end return k end
+local function wide_(t, s) return width(t, s.bold) * s.fs + (if s.ls then count(t) * s.ls else 0) end
 function E.forget() widths = { {}, {} } nWidths = 0 epoch += 1 end
 
 -- ---------------------------------------------- what stands in a line --
@@ -321,19 +326,19 @@ local function lines(it, w)
   if it.at == epoch and it.for_ == w then return it.res end
   local out, line, x, wide, h = {}, {}, 0, 0, 0
   local s0 = it.s
-  local function finish() local lh = 0 for _, q in line do lh = max(lh, if q.node then q.h else lineHeight(q.s)) end if #line == 0 then lh = lineHeight(s0) end local q = line[#line] if q and q.t and not q.box and string.sub(q.t, -1) == " " then local t = string.gsub(q.t, " +$", "") x -= (width(q.t, q.s.bold) - width(t, q.s.bold)) * q.s.fs q.t = t end table.insert(out, { line, x, lh }) wide = max(wide, x) h += lh line = {} x = 0 end
-  local function add(t, s, box) local q = line[#line] if q and q.t and q.s == s and q.box == box then q.t ..= t else table.insert(line, { t = t, s = s, box = box }) end x += width(t, s.bold) * s.fs end
+  local function finish() local lh = 0 for _, q in line do lh = max(lh, if q.node then q.h else lineHeight(q.s)) end if #line == 0 then lh = lineHeight(s0) end local q = line[#line] if q and q.t and not q.box and string.sub(q.t, -1) == " " then local t = string.gsub(q.t, " +$", "") x -= wide_(q.t, q.s) - wide_(t, q.s) q.t = t end table.insert(out, { line, x, lh }) wide = max(wide, x) h += lh line = {} x = 0 end
+  local function add(t, s, box) local q = line[#line] if q and q.t and q.s == s and q.box == box then q.t ..= t else table.insert(line, { t = t, s = s, box = box }) end x += wide_(t, s) end
   for _, q in it.run do
     if q.node then local a = q.node local nw = pref(a) local nh = outer(a, nw, nil) if x + nw > w + 0.5 and #line > 0 then finish() end table.insert(line, { node = a, x = x, w = nw, h = nh, s = a.s }) x += nw
     elseif q.t == "\n" then finish()
-    elseif q.s.nowrap or w == huge then if not q.s.nowrap or #line == 0 or x + width(q.t, q.s.bold) * q.s.fs <= w + 0.5 then add(q.t, q.s, q.box) else finish() add(q.t, q.s, q.box) end
+    elseif q.s.nowrap or w == huge then if not q.s.nowrap or #line == 0 or x + wide_(q.t, q.s) <= w + 0.5 then add(q.t, q.s, q.box) else finish() add(q.t, q.s, q.box) end
     else
       for _, p in split(q.t) do
-        local pw = width(p, q.s.bold) * q.s.fs
-        local bare = if string.sub(p, -1) == " " then pw - adv(32, q.s.bold) * q.s.fs else pw
+        local pw = wide_(p, q.s)
+        local bare = if string.sub(p, -1) == " " then pw - wide_(" ", q.s) else pw
         if x + bare > w + 0.5 and x > 0 and not q.box then finish() end
         if bare > w + 0.5 then -- longer than a line by itself: wherever it has to
-          for _, c in utf8.codes(p) do local ch = utf8.char(c) local cw = adv(c, q.s.bold) * q.s.fs if x + cw > w and x > 0 and not mark(c) then finish() end add(ch, q.s, q.box) end
+          for _, c in utf8.codes(p) do local ch = utf8.char(c) local cw = wide_(ch, q.s) if x + cw > w and x > 0 and not mark(c) then finish() end add(ch, q.s, q.box) end
         else add(p, q.s, q.box) end
       end
     end
@@ -590,6 +595,7 @@ local function shadow(s) -- text-shadow and -webkit-text-stroke -> an outline: h
   end
   shadows[k] = r return r
 end
+local function single(p) if p.one then for _, b in p.one do b.o:Destroy() end p.one = nil p.text = nil end end
 -- a run of words -> labels, one for the whole of it (its lines broken here, not by Roblox)
 local function words_(it, I, to, dx, dy, op, zi)
   local res = lines(it, it.w) local s = it.s
@@ -631,6 +637,25 @@ local function words_(it, I, to, dx, dy, op, zi)
   if s.ellipsis then w = it.w x = it.x end
   for _, l in res.lines do local q = l[1][1] if q and q.node then first = q.w break end end
   set(o, p, "Position", UDim2.fromOffset(x + dx + first, it.y + dy)) set(o, p, "Size", UDim2.fromOffset(w - first, res.h)) set(o, p, "ZIndex", zi)
+  local apiece = s.ls and #res.lines == 1 and #res.lines[1][1] == 1 and res.lines[1][1][1].t
+  if not apiece then single(p)
+  else -- (Roblox has no room between letters: they stand there one by one)
+    local l, t = res.lines[1], apiece
+    if (p.text ~= t or p.at ~= x + dx or p.up ~= it.y + dy or p.of ~= p.res) then
+      p.text = t p.at = x + dx p.up = it.y + dy p.of = p.res p.one = p.one or {}
+      local L, at = {}, 0 for _, c in utf8.codes(if s.upper then string.upper(t) else t) do if apart(c) or #L == 0 then table.insert(L, { utf8.char(c), adv(c, s.bold) * s.fs }) else local k = L[#L] k[1] ..= utf8.char(c) k[2] += adv(c, s.bold) * s.fs end end
+      local start = it.x + dx + (if s.align == "center" then (it.w - l[2]) / 2 + s.ls / 2 elseif s.align == "right" then it.w - l[2] + s.ls else 0)
+      for i, k in L do
+        local b = p.one[i] if not b then b = { o = make("TextLabel", to), c = {} } p.one[i] = b b.o.TextWrapped = false end
+        for _, v in { "TextSize", "FontFace", "TextColor3" } do set(b.o, b, v, p.c[v]) end set(b.o, b, "TextXAlignment", Enum.TextXAlignment.Left)
+        if p.stroke then local st = piece(b, "stroke", "UIStroke", b.o) set(st.o, st, "Thickness", p.stroke.c.Thickness) set(st.o, st, "Color", p.stroke.c.Color) end
+        set(b.o, b, "Text", k[1]) set(b.o, b, "Position", UDim2.fromOffset(start + at, it.y + dy)) set(b.o, b, "Size", UDim2.fromOffset(k[2] + 12, res.h)) set(b.o, b, "ZIndex", zi) at += k[2] + s.ls
+      end
+      for i = #L + 1, #p.one do p.one[i].o:Destroy() p.one[i] = nil end
+    end
+    for _, b in p.one do set(b.o, b, "TextTransparency", 1 - p.alpha * op) if b.stroke then set(b.stroke.o, b.stroke, "Transparency", 1 - (1 - shadow(s)[3]) * op) end end
+    set(o, p, "TextTransparency", 1) if p.stroke then set(p.stroke.o, p.stroke, "Transparency", 1) end
+  end
   if p.back then local k, d = p.back, shadow(s)[4] set(k.o, k, "Position", UDim2.fromOffset(x + dx + first + d[1], it.y + dy + d[2])) set(k.o, k, "Size", p.c.Size) set(k.o, k, "ZIndex", zi - 1) set(k.o, k, "TextTransparency", 1 - op) k.st.Transparency = 1 - op end
   return p
 end
@@ -742,7 +767,7 @@ function paint(n, to, dx, dy, op, zi, now, moved)
     else kid(k, z + (if k.s.pos ~= "static" then 1000 else 0) + k.s.z * 10000) end
   end
   for _, a in list.abs do z += 1 kid(a[1], z + 1000 + a[1].s.z * 10000) end
-  for i = #I.t, nt + 1, -1 do I.t[i].o:Destroy() if I.t[i].back then I.t[i].back.o:Destroy() end I.t[i] = nil end
+  for i = #I.t, nt + 1, -1 do I.t[i].o:Destroy() if I.t[i].back then I.t[i].back.o:Destroy() end single(I.t[i]) I.t[i] = nil end
   for k in I.kids do if not seen[k] then I.kids[k] = nil if k.parentNode == nil or not k.isConnected then gone(k) elseif k.I then set(k.I.o, k.I, "Visible", false) end end end
   I.s = s I.all = all I.ver = L.ver I.at = n.lay
 end

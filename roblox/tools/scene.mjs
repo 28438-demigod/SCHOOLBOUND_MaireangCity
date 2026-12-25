@@ -218,6 +218,7 @@ export function writeScene(d, put) {
   // -------------------------------------------------------- buildings and things --
   const signs = [], heap = find('trashHeap'), texts = new Map(); let weeds = 0;
   const sizeOf = (c) => Math.max(c[0], c[1], c[2]), SHEET = /^roof(Gray|White|Blue|Teal|Maroon|Rust|Asb|Old)$/;
+  const shades = {}, shade = (mi, k) => (shades[mi + ' ' + k] ??= extra({ ...looks[mi], c: looks[mi].c.map((v) => Math.round(v * k)) }));
   const bays = (mi, c, x, y, z, sx, sy, sz) => { // the windows of a wall, bay for bay (4 by 3.4 m), as textures.js draws them
     const kind = /Vent$/.test(keys[mi]) ? 'vent' : keys[mi] === 'watBay' ? 'wat' : 'window', W = kind === 'wat' ? M[mi].tile[0] : 4, H = kind === 'wat' ? M[mi].tile[1] : 3.4;
     for (const [n, u, w, off] of [[x, mul(z, -1), sz, sx / 2], [mul(x, -1), z, sz, sx / 2], [z, x, sx, sz / 2], [mul(z, -1), mul(x, -1), sx, sz / 2]]) {
@@ -229,7 +230,9 @@ export function writeScene(d, put) {
         if (kind === 'wat') { for (const r of watRects) put(r.m, X0 + r.x0 * W, X0 + r.x1 * W, Y0 + r.y0 * H, Y0 + r.y1 * H, 0.002 + r.k * 0.001, 0.02 + r.k * 0.002, 0); continue; }
         put(paneBar, X0 + 0.37, X0 + 3.63, Y0 + 0.71, Y0 + 2.53, 0, 0.03, 0); for (let k = 0; k < 4; k++) { const a = X0 + 0.47 + k * 0.766; put(paneDark, a + (k ? 0.035 : 0), a + 0.766 - (k < 3 ? 0.035 : 0), Y0 + 0.81, Y0 + 2.43, 0.004, 0.036, 0); }
         put(paneBar, X0 + 0.47, X0 + 3.53, Y0 + 1.4, Y0 + 1.46, 0.008, 0.04, 1);
+        for (let k = 0; k < 3; k++) put(shade(mi, 0.74), X0 + 0.47, X0 + 3.53, Y0 + 2.75 + k * 0.13, Y0 + 2.805 + k * 0.13, 0, 0.014, 2); // (the slits for air over it)
       }
+      if (kind !== 'wat') for (let j = 0; j * H < sy - 0.3; j++) put(shade(mi, 0.86), 0, w, j * H, j * H + 0.21, 0, 0.012, 1); // (and the darker foot of the wall)
     }
   };
   // (one building has bays of its own: the largest pieces of its picture)
@@ -239,6 +242,7 @@ export function writeScene(d, put) {
     const key = keys[mi], det = o && o.detail;
     if (k === 'b') {
       const m = sizeOf(s), mid = [...s].sort((p, q) => p - q)[1]; if (m < 0.045 || mid < 0.012 && m < 0.3) continue;
+      if (key === 'books') { let i = texts.get(mi); if (i === undefined) { i = texts.size; texts.set(mi, i); } signs.push([i, out.length, null]); }
       const x = unit(a), y = unit(b), z = unit(e); part('b', mi, c, x, y, z, s[0], s[1], s[2], layerOf(m, det));
       if (SHEET.test(key) && Math.max(s[0], s[2]) > 1.5 && s[1] < 0.5 && Math.min(s[0], s[2]) > 0.6) { const q = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => add(add(add(c, mul(y, s[1] / 2)), mul(x, u * s[0] / 2)), mul(z, v * s[2] / 2))); if (y[1] > 0.3) folds(mi, q, s[1]); }
       if (key === 'cladBlue') { const [n, u, w, t] = s[0] > s[2] ? [z, x, s[0], s[2]] : [x, z, s[2], s[0]]; for (let k = 0.2; k < w; k += 0.4) part('b', mi, add(c, mul(u, k - w / 2)), u, y, n, 0.07, s[1], t + 0.05, 1, 'folds'); }
@@ -294,7 +298,8 @@ export function writeScene(d, put) {
     // (the athletes' posters: whose picture it is, over the coloured ground of it; render.luau puts the figure there)
     if (ops.some((o) => o[3] === 'นักกีฬาเหรียญรางวัล')) { const i = ops.findIndex((o) => o[0] === 'r' && /^@c/.test(o[5])), who = ops.find((o) => o[0] === 't' && o[2] > 460 && o[2] < 500); if (i < 0 || !who) throw new Error('poster'); ops.splice(i + 1, 0, ['p', ...ops[i].slice(1, 5), who[3]]); }
     if (ops.length > 420) { const area = (o) => (o[0] === 'r' ? o[3] * o[4] : 1e9); const keep = new Set([...ops].sort((a, b) => area(b) - area(a)).slice(0, 420)); ops = ops.filter((o) => keep.has(o)); }
-    return { w: t.w, h: t.h, bg: t.avg, c: M[mi].color, ops }; });
+    const books = keys[mi] === 'books'; if (books) ops = ops.filter((o) => !/^rgba/.test(o[5]));
+    return { w: t.w, h: t.h, bg: t.avg, c: M[mi].color, ops, ...(books ? { far: 16 } : {}) }; });
   put('looks', JSON.stringify({ looks, n: out.length, soil: [SOIL.x0, SOIL.z0, SOIL.nx, SOIL.nz] })); put('signs', JSON.stringify({ pics, at: signs }));
   return { parts: out.length, count, turns: turnList.length, signs: signs.length, pics: pics.length, trees: trees.length };
 }

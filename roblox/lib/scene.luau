@@ -63,7 +63,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
     local p = mould(kind, look):Clone() p.Size = V3.new(sx * S, sy * S, sz * S) p.CFrame = CF.new(x * S, y * S, z * S) * turns[read(text, i + 27, 3) + 1]
     if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 end end
     local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
-    if pic then Sign.onPart(p, signs.pics[pic], math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
+    if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
     if looks[look].lamp then E.lamps = E.lamps or {} table.insert(E.lamps, p) end
     if count % 1500 == 0 then step(count / n * 0.8) end
   end
