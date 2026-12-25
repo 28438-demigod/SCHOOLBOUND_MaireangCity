@@ -129,8 +129,20 @@ function E.noPad() pad = nil end
 -- `all`: a frame as large as the whole screen. Roblox counts a finger's place from where its own bar and the notch end,
 -- and the game reaches out beyond them: the frame's AbsolutePosition says how far (and that changes when the phone is turned).
 E.taps = {} -- the last few of them, for the page that tells what is wrong (lib/report.luau)
+-- To be sure of that the screen also lies in strips, and Roblox itself tells on which of them a finger came down (`strip`: from
+-- `a` to `b` of the width or the height). Each finger leaves less room for a mistake. As long as none is possible nothing is
+-- changed; else the difference is made good from then on.
+local off = { X = { -1e9, 1e9, 0 }, Y = { -1e9, 1e9, 0 } } E.off = off
+function E.strip(o, all, axis, a, b)
+  local t = o.UserInputType if t ~= Enum.UserInputType.Touch and t ~= Enum.UserInputType.MouseButton1 then return end
+  local q, size, at = off[axis], all.AbsoluteSize[axis], o.Position[axis] - all.AbsolutePosition[axis] if size < 50 then return end
+  local lo, hi = a * size - at, b * size - at -- (what has to be added, at least and at most)
+  if lo > q[2] + 1 or hi < q[1] - 1 then q[1], q[2] = lo, hi else q[1], q[2] = math.max(q[1], lo), math.min(q[2], hi) end
+  q[3] = if q[1] > 2 or q[2] < -2 then (q[1] + q[2]) / 2 else 0
+end
+function E.anew() for _, q in off do q[1], q[2], q[3] = -1e9, 1e9, 0 end end -- (the phone was turned)
 function E.connect(UIS, all, menu)
-  local I, S = Enum.UserInputType, Enum.UserInputState local function at(p) local s, o = W.scale, all.AbsolutePosition return (p.X - o.X) / s, (p.Y - o.Y) / s end
+  local I, S = Enum.UserInputType, Enum.UserInputState local function at(p) local s, o = W.scale, all.AbsolutePosition return (p.X - o.X + off.X[3]) / s, (p.Y - o.Y + off.Y[3]) / s end
   local ids, n = {}, 1
   local function cut(s) local e = utf8.offset(s, 17) return if utf8.len(s) and e then string.sub(s, 1, e - 1) else s end
   local function told(x, y, t) local s = if t then (if t.id and t.id ~= "" then "#" .. t.id elseif t.className and t.className ~= "" then "." .. string.match(t.className, "%S+") else t.tag or "?") .. " " .. cut(tostring(t.textContent or "")) else "?" table.insert(E.taps, 1, { x, y, s }) E.taps[7] = nil end

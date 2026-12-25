@@ -97,7 +97,7 @@ local function safe()
   local free = 66 if barKnown and bar.AbsoluteSize.X > 50 then free = math.max(12, bar.AbsolutePosition.X - a.X - l + 8) end -- (where Roblox's own buttons end)
   gui.safe(l, t, r, b, free) margins[1], margins[2], margins[3], margins[4], margins[5] = l, t, r, b, free
 end
-local function turned() pcall(safe) M["lib/dom"].fire(nil, "resize", {}) end
+local function turned() pcall(safe) input.anew() M["lib/dom"].fire(nil, "resize", {}) end
 pcall(safe) for _, f in { all, area, bar } do for _, k in { "AbsoluteSize", "AbsolutePosition" } do f:GetPropertyChangedSignal(k):Connect(turned) end end
 
 local function text(name) local m = home:FindFirstChild("world_" .. name) return m and require(m) end
@@ -110,6 +110,11 @@ if not begun then -- (whoever sees this can send a photograph of it)
   return
 end
 input.connect(UIS, all, function() return Gui.MenuIsOpen end)
+-- (the strips by which a finger's place is checked: nobody sees them, and nothing stops at them)
+pcall(function() for axis, n in { X = 40, Y = 20 } do for i = 0, n - 1 do
+  local f = sheet(screen) f.Name = "Strip" if axis == "X" then f.Position = UDim2.fromScale(i / n, 0) f.Size = UDim2.fromScale(1 / n, 1) else f.Position = UDim2.fromScale(0, i / n) f.Size = UDim2.fromScale(1, 1 / n) end
+  f.InputBegan:Connect(function(o) input.strip(o, all, axis, i / n, (i + 1) / n) end)
+end end end)
 -- Roblox's own menu is opened: the game waits too
 pcall(function() Gui.MenuOpened:Connect(function() local G = M["core/game"].G input.leave() if G.running and G.ui and not G.ui.modal then G.ui:openPause() end end) end)
 P.setSound = function(n) M["lib/sounds"].use(n) pcall(M["core/audio"].again) local e = home:FindFirstChild("SetSoundFile") if e then e:FireServer(n) end end

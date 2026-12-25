@@ -10,12 +10,14 @@ local floor, max = math.floor, math.max
 local function esc(t) return (string.gsub(string.gsub(tostring(t), "&", "&amp;"), "<", "&lt;")) end
 local function yes(v) return if v then "✓" else "✗" end
 
+-- does a finger count where it touches? (input.luau measures it)
+local function finger() local q = M["lib/input"].off local x, y = q.X[3], q.Y[3] return if q.X[1] < -1e8 then "" elseif x == 0 and y == 0 then " · ตำแหน่งนิ้วตรง ✓" else ` · แก้ตำแหน่งนิ้ว {floor(x + 0.5)}, {floor(y + 0.5)}` end
 local function page()
   local I, m, w, h = P.info and P.info() or {}, P.meter or {}, P.size() local L = {}
   local function line(a, b) table.insert(L, `<b style="color:#9fb7ff">{a}</b> {b}`) end
   local s = I.safe or { 0, 0, 0, 0, 0 }
   line("จอ", `{floor(w)}×{floor(h)} · ขอบ {floor(s[1])}/{floor(s[2])}/{floor(s[3])}/{floor(s[4])} · ปุ่มของ Roblox ถึง {floor(s[5] or 0)}`)
-  line("ปุ่ม", `{if G.touch then "จอสัมผัส" else "คีย์บอร์ด/เมาส์"} (นิ้ว {yes(I.touch)} เมาส์ {yes(I.mouse)} คีย์บอร์ด {yes(I.keys)})`)
+  line("ปุ่ม", `{if G.touch then "จอสัมผัส" else "คีย์บอร์ด/เมาส์"} (นิ้ว {yes(I.touch)} เมาส์ {yes(I.mouse)} คีย์บอร์ด {yes(I.keys)}){finger()}`)
   local v = G.render and G.render.level local c = G.render and G.render.counts and G.render:counts() or {}
   line("ความลื่น", `<b>{floor((m.fps or 0) + 0.5)}</b> ภาพ/วินาที (ต่ำสุด {floor((m.low or 0) + 0.5)}) · คิด {string.format("%.1f", m.game or 0)} ms · หน้าจอ {string.format("%.1f", m.draw or 0)} ms · ระดับภาพ {v or "-"}`)
   line("ชิ้นส่วน", `โรงเรียน {c.still or "-"} · คน/รถ {c.things or "-"} · ขยับ {c.moved or "-"} · คนใกล้ ๆ {c.near or "-"}`)
