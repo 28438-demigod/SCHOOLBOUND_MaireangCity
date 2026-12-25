@@ -44,10 +44,12 @@ export class Friends {
   sub(n) { return /^ม\./.test(n.title) ? n.title : 'นักเรียน ม.ป.'; }
 
   // ---- how they are just now
+  riding(n) { return G.joyride.n === n && !!G.joyride.at; } // กีกี้ on the yellow scooter
   away(n) { return !n.present || (n.goal && n.goal.type === 'hide'); }
   inLesson(n) { return n.state === 'sit' && G.clock.inClass() && (n.goalKey || '').startsWith('seat:'); } // (not at the tables outside)
   status(n) {
     if (n.out) return ['⚫', 'พักรักษาตัวอยู่'];
+    if (this.riding(n)) return ['🛵', 'ขี่รถวนรอบโรงเรียน'];
     if (this.away(n)) return ['⚪', 'ไม่ได้อยู่ที่โรงเรียน'];
     return this.inLesson(n) ? ['🟠', 'กำลังเรียน'] : ['🟢', 'ออนไลน์'];
   }
@@ -68,6 +70,8 @@ export class Friends {
     return best ? (bd < 5 ? best : 'แถว' + best) : 'บนถนนหน้าโรงเรียน';
   }
   where(n) {
+    const J = G.joyride;
+    if (this.riding(n)) { this.track = null; G.hud.waypoint = { x: J.v.pos.x, z: J.v.pos.z, y: J.v.pos.y }; G.hud.routeT = 0; return `ขี่รถวนอยู่ ตอนนี้อยู่${this.placeName(J.v.pos.x, J.v.pos.y, J.v.pos.z)} เดี๋ยวก็กลับไปที่ศาลาเก่า`; }
     if (this.away(n)) return pick(['อยู่บ้านแล้ว ไว้เจอกันที่โรงเรียนนะ', 'หลบบ้านแล้ว พรุ่งนี้ค่อยเจอกัน']);
     const at = G.npcs.skits.inDrain(n) ? n.trip.q.place + ' อย่าถามว่าลงมาได้ไง' : this.placeName(n.pos.x, n.pos.y, n.pos.z);
     this.track = { n, until: G.time + 60 };
@@ -78,6 +82,7 @@ export class Friends {
   // why they will not come to the ring just now
   cannot(n) {
     const p = G.player;
+    if (this.riding(n)) return 'ขี่รถอยู่ รอให้จอดก่อนดิ';
     if (this.away(n)) return 'อยู่บ้านแล้วอะ พรุ่งนี้ค่อยว่ากัน';
     if (G.conduct.stars) return 'ครูไล่ตามอยู่ไม่ใช่หรือ หนีให้รอดก่อนเถอะ';
     if (p.vehicle || p.mount || p.climb || !p.control) return 'จอดรถให้ดีก่อน แล้วค่อยโทรมาท้า';

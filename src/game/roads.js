@@ -28,7 +28,7 @@ class Roads {
       c.x = M.x0 + i * M.s; c.z = M.z0 + j * M.s;
       const t = T.h(c.x, c.z), g = P.groundAt(c.x, c.z, t + 0.5);
       y[k] = g; up[k] = g - t; ok[k] = P.resolveCircle(c, this.r, g + 0.42, g + 2.6, 1) === 0 ? 1 : 0;
-      if (i === M.w - 1 && j % 2) yield;
+      if (i === M.w - 1 && (this.light || j % 2)) yield;
     }
     // everything that can be reached from the road at the gate
     const start = cell(66.5, 84), seen = new Uint8Array(n), q = [start], step = (a, b) => Math.abs(y[a] - y[b]) < 0.42 && !(this.light && Math.abs(up[a] - up[b]) > 0.17);

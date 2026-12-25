@@ -52,7 +52,7 @@ const LINE = CAST.filter((o) => o.type === 'discipline' || (o.type === 'teacher'
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 const LIFE = 10; // punches, kicks and stamps somebody takes before they stay down for the day
 export const PLAYER_CLASS = 6;
-const BAND = ['kan', 'kit', 'gan', 'bat']; // the MP band
+const BAND = ['kan', 'kit', 'gan', 'bat', 'mos']; // the MP band
 export const PLAYER_SEAT = 7;
 
 const tmp = new THREE.Vector3();
@@ -273,7 +273,8 @@ export class NPCs {
   subjectTeacher(subj) { return this.list.find((n) => n.def.subj && n.def.subj.includes(subj)) || null; }
   // ม.4/1 are always together, at the tables under the white building all day long. (But for
   // the first lesson of the player's first day, while somebody shows them round.) (user)
-  stayOut(n, period) { return n.def.often ? this.off(n.def.cls, period) : !!n.lounge && !(period === 1 && G.missions && G.missions.active && G.missions.active.def.id === 'first_day'); }
+  stayOut(n, period) { return n.def.idles ? (period + G.clock.day) % 2 === 0 : n.def.often ? this.off(n.def.cls, period) : !!n.lounge && !(period === 1 && G.missions && G.missions.active && G.missions.active.def.id === 'first_day'); }
+  // (idles: these two only, while their classes go on.)
   // a class with nothing on this period: every other one for those who sit out `often` (cast.js)
   off(ci, period) { return (period + G.clock.day) % 2 === 0 && this.list.some((n) => n.def.often && n.def.cls === ci); }
   // is there anybody in this class who goes to lessons? (the two of ม.1/2 carry their tank all day)
@@ -334,7 +335,7 @@ export class NPCs {
       if (n.def.carry) return this.skits.goal(n);
       if (n.def.route) return { key: 'patrol', type: 'patrol', route: n.def.route };
       if (n.def.band && (id === 'assembly' || id === 'after')) return this.bandSpot(n, id === 'after');
-      if (id === 'after' && n.def.fan) return seatGoal(room('music'), 2);
+      if (id === 'after' && n.def.fan) return seatGoal(room('music'), n.def.fan);
       if (id === 'morning') return this.hangGoal(n);
       if (id === 'assembly') {
         const row = world.lineup[ci].row;
@@ -484,7 +485,7 @@ export class NPCs {
   bandSpot(n, practice) {
     const i = BAND.indexOf(n.id);
     if (!practice) return { key: 'band', type: 'spot', x: -17 + i * 1.7, y: 0.03, z: 1.7, h: -Math.PI / 2, pose: n.def.band };
-    const r = G.world.rooms.get('music'), h = r.desk.h - Math.PI, [a, b] = [[-0.25, -0.2], [-1.6, 0], [-2.95, -0.1], [1.1, -1.05]][i];
+    const r = G.world.rooms.get('music'), h = r.desk.h - Math.PI, [a, b] = [[-0.25, -0.2], [-1.6, 0], [-2.95, -0.1], [1.1, -1.05], [2.95, -0.25]][i];
     return { key: 'practice', type: 'spot', x: r.center[0] + a * Math.cos(h) + b * Math.sin(h), y: r.center[1], z: r.center[2] - a * Math.sin(h) + b * Math.cos(h), h: r.desk.h, node: r.nodes.center, pose: n.def.band };
   }
   // the band is heard as far as one can hear a guitar and a drum in the open; everybody

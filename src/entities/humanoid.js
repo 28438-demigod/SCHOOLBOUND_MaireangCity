@@ -9,7 +9,7 @@ export { SKIN };
 const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
 // What the pupils wear, boys and girls. The boys of every year have the same
 // uniform, with shorts (user). Everything one of these sets is reset by the others.
-const BARE = { hoodie: null, cardi: null, collar: null, crest: false, tie: null, scarf: null, beret: null, skirt: null, belt: null, sockTop: null, slim: 1, socks: '#f2f2f2', shoes: '#1a1a1a', pantsStyle: 'long', emb: '#1d2a6b' };
+const BARE = { hoodie: null, cardi: null, open: null, varsity: null, sleeves: null, jacket: null, denim: null, sport: null, stripes: null, collar: null, crest: false, tie: null, scarf: null, beret: null, skirt: null, belt: null, sockTop: null, slim: 1, socks: '#f2f2f2', shoes: '#1a1a1a', pantsStyle: 'long', emb: '#1d2a6b' };
 const WHITE = { ...BARE, shirt: '#f4f5f2', shirtStyle: 'short' };
 // light blue polo, yellow collar and sleeve edges, round crest on the pocket (from the player's photo)
 const PE = { ...BARE, ...PE_SHIRT, pants: '#1f2f6b', shoes: '#f4f4f4', emb: '#1338a8' };

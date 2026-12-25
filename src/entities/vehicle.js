@@ -100,6 +100,8 @@ const SPECS = {
   chengB: { name: 'มอไซค์แต่งของดรีม', max: 20, accel: 7.8, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   // ป้าจิ๊บ's (user): a round automatic with a flat floor and chrome trim, green, on which she brings the food (game/delivery.js)
   filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: 17, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
+  // กีกี้'s (user): a rounder one, yellow, on which they ride about the school (game/joyride.js)
+  giorno: { name: 'จีออโน่ของกีกี้', max: 17.5, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
   // what the police and the army come in (game/force.js)
   police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
   jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', voice: 'diesel', lean: false, car: true },
@@ -115,14 +117,14 @@ for (const [k, o] of Object.entries({
   jeep: { seat: [-0.42, 0.2], view: [1.85, 0.8], stand: [1.45, 0.1], mountT: 1.15, door: { x: 0.93, y: 0.62, z: 0.95, h: 1.1, w: 0.98 } },
   army: { seat: [-0.45, 2.1], view: [2.6, 2.95], stand: [1.6, 2.0], mountT: 1.3, door: { x: 1.07, y: 0.95, z: 2.65, h: 1.35, w: 1.0 } },
   tuner: { seat: [-0.38, 0.05], view: [1.42, 0.5], stand: [1.36, 0.1], mountT: 1.15, door: { x: 0.87, y: 0.26, z: 0.72, h: 0.96, w: 1.12 } },
-  chengA: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, chengB: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, filano: { seat: [0, -0.15], stand: [0.64, -0.05], mountT: 0.8 },
+  chengA: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, chengB: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, filano: { seat: [0, -0.15], stand: [0.64, -0.05], mountT: 0.8 }, giorno: { seat: [0, -0.15], stand: [0.64, -0.05], mountT: 0.8 },
   van: { seat: [-0.4, 1.35], view: [1.98, 2.25], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
 // kg, with somebody on it (collisions: Vehicles.hit)
-for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, police: 1900, jeep: 1900, army: 5200 })) SPECS[k].mass = mass;
+for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, giorno: 160, police: 1900, jeep: 1900, army: 5200 })) SPECS[k].mass = mass;
 // how it stands on the ground (chassis.js): half the track, half the wheelbase, half its width, half its length, its height, its centre of mass, the roof's ends
 for (const [k, [track, axle, half, nose, top, com, roof]] of Object.entries({
-  bike: [0, 0.63, 0.33, 0.93, 1.05, 0.5], redbike: [0, 0.63, 0.32, 0.93, 1.1, 0.5], chengA: [0, 0.63, 0.31, 0.95, 1.1, 0.5], chengB: [0, 0.63, 0.31, 0.95, 1.1, 0.5], filano: [0, 0.63, 0.32, 0.92, 1.1, 0.48], bicycle: [0, 0.54, 0.28, 0.87, 1.0, 0.5],
+  bike: [0, 0.63, 0.33, 0.93, 1.05, 0.5], redbike: [0, 0.63, 0.32, 0.93, 1.1, 0.5], chengA: [0, 0.63, 0.31, 0.95, 1.1, 0.5], chengB: [0, 0.63, 0.31, 0.95, 1.1, 0.5], filano: [0, 0.63, 0.32, 0.92, 1.1, 0.48], giorno: [0, 0.63, 0.33, 0.92, 1.1, 0.48], bicycle: [0, 0.54, 0.28, 0.87, 1.0, 0.5],
   pickup: [0.82, 1.55, 0.95, 2.5, 1.74, 0.66, [-0.3, 1.4]], police: [0.82, 1.55, 0.95, 2.5, 1.77, 0.66, [-2.2, 1.4]], van: [0.84, 1.6, 0.98, 2.58, 2.15, 0.8, [-2.4, 1.7]],
   tuner: [0.79, 1.28, 0.95, 2.18, 1.35, 0.48, [-0.9, 0.5]], jeep: [0.84, 1.36, 0.95, 2.15, 2.0, 0.78, [-1.9, 0.5]], army: [0.92, 2.1, 1.1, 3.4, 2.9, 1.1, [-3.2, 2.7]]
 })) Object.assign(SPECS[k], { track, axle, half, nose, top, com, roof });
@@ -243,15 +245,16 @@ function buildModel(kind, color) {
     bx(P, '#e01818', 0.11, 0.035, 0.03, 0, 0.745, -0.9); bx(P, '#f4f4f0', 0.15, 0.1, 0.008, 0, 0.62, -0.87, 0.45);
     for (const z of [0.68, -0.58]) { const wg = wire(0.3, rimC), m = new THREE.Mesh(wg, vmatF()); m.position.set(0, 0.3, z); m.castShadow = true; g.add(m); wheels.push(m); W.push(wg.clone().translate(0, 0.3, z)); }
     for (const q of [...P, ...W]) q.translate(0, 0.035, 0); for (const w of wheels) w.position.y += 0.035; // (tyres this thin must not sink into the road)
-  } else if (kind === 'filano') {
-    const k = '#1b1c20', gr = '#34373d', sil = '#dfe3e8', tan = '#7d5138';
+  } else if (kind === 'filano' || kind === 'giorno') {
+    const gi = kind === 'giorno', k = '#1b1c20', gr = gi ? '#4a4338' : '#34373d', sil = '#dfe3e8', tan = gi ? '#3b2c22' : '#7d5138';
     const ball = (c, sx, sy, sz, x, y, z, seg = 16) => { const q = new THREE.SphereGeometry(1, seg, 12); q.scale(sx, sy, sz); q.translate(x, y, z); P.push(colored(q, c)); };
     const line = (c, r, pts) => { for (let i = 1; i < pts.length; i++) bar(P, c, r, pts[i - 1], pts[i], r, 7); };
     loft(P, color, [[0.05, 0.475, 0.1, 0.17], [0.0, 0.5, 0.145, 0.2], [-0.14, 0.525, 0.18, 0.205], [-0.32, 0.555, 0.2, 0.19], [-0.5, 0.59, 0.2, 0.168], [-0.66, 0.63, 0.178, 0.135], [-0.79, 0.665, 0.14, 0.1], [-0.885, 0.69, 0.09, 0.066], [-0.92, 0.698, 0.05, 0.04]], 'z', 2.5, 22); // the round back
     loft(P, color, [[0.235, 0.345, 0.15, 0.05], [0.33, 0.405, 0.195, 0.062], [0.46, 0.452, 0.215, 0.07], [0.6, 0.462, 0.212, 0.07], [0.73, 0.447, 0.192, 0.064], [0.85, 0.42, 0.15, 0.056], [0.94, 0.392, 0.1, 0.05]], 'y', 2.3, 22); // leg shield
     loft(P, gr, [[0.25, 0.3, 0.13, 0.045], [0.36, 0.352, 0.172, 0.052], [0.5, 0.396, 0.188, 0.056], [0.66, 0.402, 0.182, 0.056], [0.8, 0.384, 0.145, 0.05], [0.88, 0.366, 0.1, 0.044]], 'y', 2.4, 18);                    // its inside
     loft(P, color, [[0.27, 1.0, 0.055, 0.032], [0.33, 1.003, 0.092, 0.05], [0.42, 1.0, 0.118, 0.066], [0.5, 0.992, 0.112, 0.066], [0.555, 0.985, 0.085, 0.054]], 'z', 2.2, 20);                                             // round the handlebar
-    ball(sil, 0.09, 0.06, 0.02, 0, 0.985, 0.553); ball('#fffdf0', 0.076, 0.047, 0.024, 0, 0.985, 0.556); bx(P, k, 0.12, 0.012, 0.07, 0, 1.052, 0.36, 0.25);                                                                  // headlamp, dials
+    if (gi) { ball(sil, 0.082, 0.082, 0.03, 0, 0.99, 0.55); ball('#fffdf0', 0.068, 0.068, 0.034, 0, 0.99, 0.556); } else { ball(sil, 0.09, 0.06, 0.02, 0, 0.985, 0.553); ball('#fffdf0', 0.076, 0.047, 0.024, 0, 0.985, 0.556); }
+    bx(P, k, 0.12, 0.012, 0.07, 0, 1.052, 0.36, 0.25);                                                                  // headlamp, dials
     { const rim = (r, h, w, k) => Array.from({ length: 11 }, (_, i) => { const a = (i / 10 - 0.5) * Math.PI * k; return new THREE.Vector2(r + Math.cos(a) * h, Math.sin(a) * w); }), out = rim(0.255, 0.062, 0.088, 1), q = new THREE.LatheGeometry([...out, ...rim(0.25, 0.052, 0.08, 1).reverse(), out[0]], 26, 0.62, 2.42); // the front mudguard, rounded, close over the wheel
       q.rotateZ(Math.PI / 2); q.translate(0, 0.24, 0.66); P.push(colored(q, color)); }
     bx(P, color, 0.34, 0.075, 0.4, 0, 0.215, 0.13); bx(P, k, 0.31, 0.014, 0.37, 0, 0.258, 0.13); for (const x of [-0.1, -0.05, 0, 0.05, 0.1]) bx(P, gr, 0.012, 0.006, 0.34, x, 0.267, 0.13);                              // the flat floor
@@ -260,16 +263,20 @@ function buildModel(kind, color) {
     bx(P, sil, 0.27, 0.004, 0.006, 0, 0.8, -0.32);
     for (const m of [-1, 1]) {
       line(sil, 0.011, [[m * 0.125, 0.78, -0.62], [m * 0.132, 0.83, -0.78], [m * 0.105, 0.845, -0.89], [0, 0.848, -0.915]]);                           // grab rail
-      line(sil, 0.0065, [[m * 0.174, 0.6, -0.1], [m * 0.199, 0.63, -0.32], [m * 0.198, 0.662, -0.5], [m * 0.172, 0.7, -0.68], [m * 0.13, 0.722, -0.8]]); // trim along the side
+      if (gi) { ball(color, 0.05, 0.115, 0.27, m * 0.165, 0.56, -0.46, 18); ball('#f7f1df', 0.012, 0.034, 0.17, m * 0.207, 0.55, -0.45); } // (round cheeks, a cream flash on each)
+      else line(sil, 0.0065, [[m * 0.174, 0.6, -0.1], [m * 0.199, 0.63, -0.32], [m * 0.198, 0.662, -0.5], [m * 0.172, 0.7, -0.68], [m * 0.13, 0.722, -0.8]]); // trim along the side
       line(sil, 0.007, [[m * 0.2, 0.35, 0.405], [m * 0.222, 0.5, 0.455], [m * 0.218, 0.63, 0.46], [m * 0.194, 0.76, 0.44], [m * 0.13, 0.89, 0.41]]);     // and round the shield
-      ball('#ff9a2a', 0.012, 0.055, 0.016, m * 0.135, 0.735, 0.492); P.at(-1).translate(-m * 0.135, -0.735, 0).rotateZ(-m * 0.5).translate(m * 0.135, 0.735, 0);
+      if (gi) { ball(sil, 0.036, 0.036, 0.014, m * 0.128, 0.72, 0.488); ball('#ff9a2a', 0.029, 0.029, 0.018, m * 0.128, 0.72, 0.492); } else ball('#ff9a2a', 0.012, 0.055, 0.016, m * 0.135, 0.735, 0.492);
+      if (!gi) P.at(-1).translate(-m * 0.135, -0.735, 0).rotateZ(-m * 0.5).translate(m * 0.135, 0.735, 0);
       ball('#ff9a2a', 0.034, 0.018, 0.02, m * 0.09, 0.672, -0.885);
       bar(P, k, 0.013, [m * 0.08, 1.0, 0.35], [m * 0.25, 1.025, 0.305]); bar(P, k, 0.019, [m * 0.2, 1.017, 0.318], [m * 0.32, 1.032, 0.285]); bar(P, sil, 0.0065, [m * 0.18, 1.01, 0.375], [m * 0.3, 1.02, 0.335]);  // handlebar, grips, levers
       line(sil, 0.006, [[m * 0.17, 1.02, 0.335], [m * 0.215, 1.12, 0.345], [m * 0.245, 1.17, 0.345]]); ball(sil, 0.05, 0.04, 0.014, m * 0.265, 1.2, 0.348); ball('#aebfce', 0.043, 0.033, 0.006, m * 0.265, 1.2, 0.337); // mirrors
       bar(P, gr, 0.02, [m * 0.072, 0.5, 0.52], [m * 0.072, 0.24, 0.66]);                                                                                 // forks
       bar(P, sil, 0.026, [m * 0.125, 0.5, -0.56], [m * 0.125, 0.27, -0.6], 0.02);
     }
-    line(sil, 0.011, [[0, 0.4, 0.507], [0, 0.55, 0.533], [0, 0.7, 0.522], [0, 0.82, 0.488], [0, 0.93, 0.443]]); ball(sil, 0.026, 0.026, 0.01, 0, 0.635, 0.532);        // the chrome line down the front
+    if (gi) { for (const y of [0.52, 0.55, 0.58]) bx(P, k, 0.13, 0.012, 0.012, 0, y, 0.528); line(sil, 0.009, [[-0.13, 0.655, 0.5], [-0.06, 0.64, 0.526], [0, 0.636, 0.532], [0.06, 0.64, 0.526], [0.13, 0.655, 0.5]]); } // (a grille, and a chrome smile over it)
+    else line(sil, 0.011, [[0, 0.4, 0.507], [0, 0.55, 0.533], [0, 0.7, 0.522], [0, 0.82, 0.488], [0, 0.93, 0.443]]);
+    if (!gi) ball(sil, 0.026, 0.026, 0.01, 0, 0.635, 0.532);        // the chrome line down the front
     ball('#d81c1c', 0.075, 0.028, 0.022, 0, 0.7, -0.905); bx(P, k, 0.13, 0.2, 0.02, 0, 0.5, -0.85, 0.32); bx(P, '#f4f4f0', 0.15, 0.1, 0.008, 0, 0.5, -0.866, 0.32);    // tail lamp, number plate
     bx(P, '#80868e', 0.1, 0.14, 0.4, 0.125, 0.25, -0.4); cyl(P, '#6b7078', 0.075, 0.12, 0.13, 0.25, -0.24, 'x', 16); bx(P, k, 0.2, 0.16, 0.3, 0, 0.29, -0.16);           // the works
     bar(P, k, 0.045, [-0.15, 0.25, -0.24], [-0.165, 0.3, -0.76], 0.056, 14); bar(P, sil, 0.051, [-0.155, 0.268, -0.42], [-0.161, 0.29, -0.64], 0.056, 14); bar(P, gr, 0.03, [-0.165, 0.3, -0.75], [-0.166, 0.302, -0.785], 0.03, 12); // exhaust
@@ -477,7 +484,7 @@ export class Vehicles {
     this.outing(this.outings[1], true);
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
-      if (!v || v.ai || v.route || v.getOn) return null;
+      if (!v || v.ai || v.route || v.getOn || this.ridden(v)) return null;
       return [{ x: v.pos.x, y: v.pos.y, z: v.pos.z, r: 2.6, any: true, label: 'ขึ้น' + v.spec.name, run: () => this.enter(G.player, v) }];
     });
   }
@@ -485,7 +492,7 @@ export class Vehicles {
   // ---- น้ากบ: drives the van before and after school, the red bike at noon,
   // and waits beside them the rest of the day
   get nakobAway() { return this.outings[0].away; }
-  isOut(id) { return !!this.outings && this.outings.some((o) => o.id === id && o.away); }
+  isOut(id) { return (!!this.outings && this.outings.some((o) => o.id === id && o.away)) || (!!G.joyride && G.joyride.at && id === G.joyride.n.id); }
   spawnNakob() {
     const n = G.npcs.get('nakob');
     this.van = this.add(new Vehicle('van', '#eceef0', -26.3, 15.8, Math.PI / 2 + 0.26));
@@ -555,9 +562,11 @@ export class Vehicles {
     return best;
   }
 
+  // somebody still sits on it who is not in the traffic
+  ridden(v) { return !v.ai && !!v.riderModel && v.riderModel.mesh.visible; }
   tryEnter(player) {
     const v = this.nearest(player.pos.x, player.pos.z, 2.8);
-    if (v && (v.route || v.getOn)) return; // (still driving up, or somebody is getting off it)
+    if (v && (v.route || v.getOn || this.ridden(v))) { if (v.route && v.wait) G.hud.subtitle(v.rider.name, v.wait, 3); return; } // (still driving up, or somebody is getting off it)
     if (v && !v.ai) this.enter(player, v);
     else if (v && v.locked && Math.abs(v.speed) < 1) G.hud.subtitle(...(v === this.toonBike ? ['ตูน', 'รอจอดก่อนดิ เดี๋ยวให้ลองขับ'] : ['น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ']), 3);
     else if (v && v.ai && Math.abs(v.speed) < 1) this.enter(player, v, true);
