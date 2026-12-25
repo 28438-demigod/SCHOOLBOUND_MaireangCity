@@ -184,7 +184,7 @@ export const ROAMERS = [
 // seat] where they sit with their friends at breaks, or a place in the yard.
 // Against an ordinary pupil: tough = blows they take, power = how hard they hit, haste = how
 // fast they strike, pace = how fast they move in a fight, rise = how fast they are up again,
-// stagger = seconds they reel from a blow.
+// stagger = seconds they reel from a blow, evade = 30 blows in 100 come to nothing (user; npc.js evades).
 // touchy: teased that many times, they go for the player. smell: they smell of work and mud, and of what.
 // day: where they stay all day instead (a room and their `place` in it, or the pétanque courts).
 // gang: they come to school and go home together. loud: heard from further off.
@@ -203,9 +203,9 @@ const G64 = { ...G62, title: 'ม.6/4' }, G63 = { ...G62, title: 'ม.6/3' }, NA
 const G32 = { type: 'student', cls: 5, title: 'ม.3/2' }, B32 = { ...G32, gang: 'b32', wear: 'uniform' }, G51 = { type: 'student', cls: 8, title: 'ม.5/1' }, G53 = { ...G51, title: 'ม.5/3', gang: 'b53' }; // (nor has ม.5/3)
 const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe: 'part', look: 90 };
 export const CLASSMATES = [
-  { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, touchy: 4, smell: '(คลุกกับหมามาทั้งเช้า)', look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0', soil: 1 }),
+  { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, evade: 'block', touchy: 4, smell: '(คลุกกับหมามาทั้งเช้า)', look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0', soil: 1 }),
     say: ['หมาตัวนี้ชื่ออะไรไม่รู้ แต่มันรู้จักเรา', 'หิวอีกแล้วหู เที่ยงยัง?', 'ไปซื้อลูกชิ้นมาให้หมาไม้นึง', 'เสื้อเลอะก็ซักได้ หมาไม่มีใครเล่นด้วยนี่ดิ'], angry: ['อย่ามาเล่นแรงนะ เราหนักกว่า!', 'จะเอาใช่ม้าย!'] },
-  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ตาต้า', at: ['smallsalas', 1], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 6, pace: 1.5, up: 0.005, stagger: 0.2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop', cap: '#141519', capMark: '#f1f1ee', gear: 'pack', packStraps: '#1d1f25' }),
+  { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ตาต้า', at: ['smallsalas', 1], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 6, pace: 1.5, evade: 'dodge', up: 0.005, stagger: 0.2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, hairStyle: 'crop', cap: '#141519', capMark: '#f1f1ee', gear: 'pack', packStraps: '#1d1f25' }),
     say: ['เย็นนี้ไปซ้อมห้องครูปอ', 'งานวัดปีนี้ขึ้นชกอีก มาเชียร์ด้วย', 'การ์ดอย่าตก จำไว้เลย'], angry: ['มาดิ ซ้อมมาทุกวัน!', 'เข้ามาเลย!'], hit: ['ช้าไป!', 'การ์ดตก!'] },
   // the girls of ม.5/2, always together
   { ...GANG_G, id: 'fa', k: 5, name: 'ฟ้า', at: ['b2-under1', 8], over: HOODY(NAVY), look: GIRL({ height: 1.63, skin: SKIN.tan, hairStyle: 'pony', fringe: 'see', look: 91 }), say: ['วันนี้ไปนั่งโต๊ะเดิมนะ', 'รอแฝดก่อน เดี๋ยวตามมา', 'ถ่ายรูปกัน ๆ ครบหกคนพอดี'] },
@@ -325,8 +325,8 @@ export const CLASSMATES = [
   // ม.5/3. ซูโม่ is behind the toilet all day, for บ๊วยจอมพลัง (a sour plum sweet), and talks of nothing else
   { ...G53, gang: null, id: 'sumo', crew: 'backwc', k: 21, name: 'ซูโม่', day: 'backwc', place: 1, pose: 'eat', look: PUPIL({ height: 1.82, build: 1.74, belly: 2.55, skin: SKIN.dark, hairStyle: 'short' }),
     say: ['บ๊วยจอมพลังซองที่สิบสองของวันนี้', 'บ๊วยต้องอมก่อนสามวิ แล้วค่อยเคี้ยว', 'นะโม เก็บบ๊วยจอมพลังไว้ให้เราสองซองนะ', 'บ๊วยจอมพลังคู่กับน้ำเย็น ที่สุดในสามโลก', 'ใครมีบ๊วยเหลือมั่ง เราเอาบ๊วยแลก'], angry: ['บ๊วยเรา! หกหมดแล้ว!', 'อย่ามายุ่งกับบ๊วยจอมพลังนะ!'] },
-  // กีกี้ rides a yellow scooter round the school (game/joyride.js), and stands beside it by the old pavilions in between
-  { ...G53, id: 'kiki', k: 22, name: 'กีกี้', post: [67.33, 14.34, 1.571], over: HOODY('#8f959c'), look: PUPIL({ height: 1.76, build: 0.82, skin: SKIN.tan, hairStyle: 'short' }), say: ['จีออโน่คันนี้ เติมร้อยเดียวอยู่ทั้งอาทิตย์', 'วนรอบโรงเรียนมาแล้ว ลมเย็นดี', 'สีเหลืองเห็นแต่ไกล ครูเลยจำได้ก่อนเพื่อน', 'จะขี่ก็เอาไปดิ แต่เอามาคืนที่เดิมนะ'] },
+  // กีกี้ rides a yellow scooter round the school (game/joyride.js), and stands beside it in the garage in between
+  { ...G53, id: 'kiki', k: 22, name: 'กีกี้', post: [89.9, -6.5, 0], over: HOODY('#8f959c'), look: PUPIL({ height: 1.76, build: 0.82, skin: SKIN.tan, hairStyle: 'short' }), say: ['จีออโน่คันนี้ เติมร้อยเดียวอยู่ทั้งอาทิตย์', 'วนรอบโรงเรียนมาแล้ว ลมเย็นดี', 'สีเหลืองเห็นแต่ไกล ครูเลยจำได้ก่อนเพื่อน', 'จะขี่ก็เอาไปดิ แต่เอามาคืนที่เดิมนะ'] },
   { ...G53, id: 'boss53', k: 23, name: 'บอส', day: 'salas', place: 12, over: TEAM('#6a35a8', '#f4f5f2', '#f2c21c'), look: PUPIL({ height: 1.68, skin: SKIN.brown, hairStyle: 'crew' }), say: ['บอสเฉย ๆ ไม่ใช่บอสใหญ่', 'กีกี้ไปวนรถอีกแล้ว เดี๋ยวก็กลับ', 'เสื้อทีมปีที่แล้ว ใส่แล้วยิงเข้าทุกลูก', 'ใครเห็นเกมมั่ง เดินผ่านไปรอบที่ห้าแล้ว'] },
   { ...G53, gang: null, id: 'gem', k: 24, name: 'เกม', walk: 1.05, route: ['pz30,6', 'pz16,6', 'pz16,-4', 'pz2,-4', 'pz2,-16', 'pz-12,-16', 'pz-12,-28', 'pz2,-28', 'pz16,-28', 'pz30,-28', 'rampWest', 'rampTop', 'court', 'walk1', 'walkTop', 'pz42,6'], look: PUPIL({ height: 1.55, skin: PALE, hairStyle: 'sweep', down: 0.52, hunch: 0.05 }), say: ['ชื่อเกมครับ แต่แบตมือถือหมดตั้งแต่เช้า', '...สองร้อยสิบสาม สองร้อยสิบสี่... อ้าว ลืมเลย นับก้าวอยู่', 'เดินไปเรื่อย ๆ เดี๋ยวก็ถึงเย็นเอง', 'เจอเหรียญบาทนึงข้างลานเสาธง ของใคร'] },
 ].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));

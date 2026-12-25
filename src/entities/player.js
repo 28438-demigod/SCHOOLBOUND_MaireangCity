@@ -6,6 +6,7 @@ import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
 import { WEAPONS } from './arms.js';
 import { place, tilt } from './chassis.js';
+import { rollStep, end as endRoll } from './roll.js';
 
 export const PLAYER_HEIGHT = 1.71;
 export const EYE = 1.60;
@@ -59,6 +60,7 @@ export class Player {
   }
 
   spawn(x, y, z, yaw = this.yaw) {
+    endRoll(this);
     // y is a floor height: land on whatever surface (or ground) is at/below it
     if (G.physics) y = G.physics.groundAt(x, z, y + 0.6);
     this.pos.set(x, y, z); this.vel.set(0, 0, 0);
@@ -70,6 +72,7 @@ export class Player {
   get eyeHeight() {
     if (this.down) return 0.45;
     if (this.seat) return 1.12;
+    if (this.roll) return EYE - 1.05 * this.roll.low;
     if (this.climb) { const u = Math.min(1, this.climb.t / this.climb.dur); return EYE - (this.climb.kind === 'vault' ? 0.3 : 0.5) * Math.sin(Math.PI * u); }
     return this.crouching ? 1.05 : EYE;
   }
@@ -156,6 +159,8 @@ export class Player {
     }
     if (this.dismount) { this.updateModel(dt, 0); G.vehicles.dismountStep(this, dt); return; }
     this.model.set('ride', false);
+    if (this.roll && this.down) endRoll(this);
+    if (this.roll) { this.model.set('air', false); this.model.set('crouch', false); this.updateModel(dt, 0); if (rollStep(this, dt)) return; }
     this.model.set('phone', phone && !this.seat && !this.down);
 
     if (this.seat) {
@@ -503,9 +508,9 @@ export class Player {
     }
     this.shake = Math.max(0, this.shake - dt * 2);
     const sh = this.shake * 0.05;
-    const v = this.vehicle, mo = this.mount, off = this.dismount;
+    const v = this.vehicle, mo = this.mount, ro = this.roll, off = this.dismount;
     // getting on or off, the view goes along with the body: 0 on foot, 1 in the seat
-    const ek = mo ? smooth01(mo.t / (mo.walk + mo.dur)) : off ? 1 - smooth01(off.t / off.dur) : v ? 1 : 0;
+    const ek = mo ? smooth01(mo.t / (mo.walk + mo.dur)) : off ? 1 - smooth01(off.t / off.dur) : ro ? 1 - smooth01(ro.t / 0.6) : v ? 1 : 0;
     let yaw = this.yaw;
     if (v) {
       if (this.recentering) {
@@ -519,13 +524,14 @@ export class Player {
       this.yaw = yaw;
     }
     this.hillCam = damp(this.hillCam || 0, v ? clamp(v.pitch, -0.5, 0.5) * 0.6 : 0, 3, dt); // (uphill and downhill it looks along the slope)
-    const on = v || (off && off.v);
+    const on = v || (off && off.v) || (ro && ek > 0 && this.mode !== 'fp' && ro.v);
     cam.rotation.order = 'YXZ';
     if (this.mode === 'fp') {
+      const gl = this.glance; // (pulling somebody out of a vehicle: vehicle.js jackStep)
       let ex, ey, ez;
       if (v || off) {
         // ride from the rider's actual head (the torso leans forward on bikes)
-        const m = this.model, h = v ? v.heading : this.heading, k = v ? 0.1 : 0.13;
+        const m = this.model, h = (v ? v.heading : this.heading) + (gl ? gl.yaw * gl.k : 0), k = v ? 0.1 + (gl ? 0.12 * gl.k : 0) : 0.13;
         m.mesh.updateMatrixWorld(true);
         m.bones.head.getWorldPosition(tmpV);
         const fx = Math.sin(h), fz = Math.cos(h);
@@ -544,18 +550,19 @@ export class Player {
         this.landCam = Math.max(0, (this.landCam || 0) - dt * 4);
         ey = this.pos.y + this.eyeHeight + Math.abs(Math.sin(this.bobPhase)) * 0.04 * b - 0.02 * b - 0.12 * Math.sin(Math.min(1, this.landCam) * Math.PI * 0.5);
         ex += Math.cos(this.heading) * Math.sin(this.bobPhase) * 0.02 * b;
+        if (ro) { ex += ro.x || 0; ey += ro.y || 0; ez += ro.z || 0; }
       }
       cam.position.set(ex + (Math.random() - 0.5) * sh, ey + (Math.random() - 0.5) * sh, ez);
       const fx = this.camFx, pc = this.punchCam;
       let pp = 0, pr = 0;
       if (pc) { pc.t += dt; const u = pc.t / pc.dur, k = Math.sin(Math.PI * Math.min(1, u)); pp = pc.side ? -0.025 * k : -0.07 * k; pr = -pc.side * 0.035 * k; if (u >= 1) this.punchCam = null; }
-      cam.rotation.set(this.pitch + (fx ? fx.pitch : 0) + pp, yaw + Math.PI, (fx ? fx.roll : 0) + pr);
+      cam.rotation.set((gl ? lerp(this.pitch, gl.pitch, gl.k) : this.pitch) + (fx ? fx.pitch : 0) + pp, yaw + Math.PI + (gl ? gl.yaw * gl.k : 0), (fx ? fx.roll : 0) + pr);
       if (on) cam.quaternion.premultiply(tilt(on, ek, 0.5)); // (the view leans, climbs and turns over with it)
     } else {
       // third person orbit with collision
       const foot = mo ? mo.from : this.pos, at = on ? on.pos : foot;
       const tx = lerp(foot.x, at.x, ek), tz = lerp(foot.z, at.z, ek);
-      const ty = lerp(foot.y + (this.seat ? 1.1 : this.crouching ? 1.1 : 1.55), at.y + (on && on.spec.car ? Math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) : 1.6), ek); // (over the rider's shoulder, over the roof of a car)
+      const ty = lerp(foot.y + (this.seat ? 1.1 : this.crouching ? 1.1 : ro ? 1.55 - 0.5 * ro.low : 1.55), at.y + (on && on.spec.car ? Math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) : 1.6), ek); // (over the rider's shoulder, over the roof of a car)
       const close = this.aim && this.aim.k > 0.01 ? 1 - 0.45 * this.aim.k : 1; // nearer over the shoulder while aiming
       const dist = on ? lerp(this.tpDist, Math.max(this.tpDist, on.camDist), ek) : this.tpDist * close;
       const pitch = clamp(this.pitch + this.hillCam, -1.2, 0.9);

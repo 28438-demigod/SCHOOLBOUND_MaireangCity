@@ -44,7 +44,7 @@ export class Rings {
       if (!open) continue;
       pulse(it.mesh);
       blips.push({ x: it.pos[0], y: it.pos[1], z: it.pos[2], color: it.color, icon: it.icon });
-      if (it.asked || d > it.r || !level || !p.control || p.vehicle || p.seat || p.down || G.ui.modal || G.conduct.busy || G.conduct.stars) continue;
+      if (it.asked || d > it.r || !level || !p.control || p.vehicle || p.seat || p.down || p.roll || G.ui.modal || G.conduct.busy || G.conduct.stars) continue;
       it.asked = true;
       it.run();
     }

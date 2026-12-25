@@ -35,7 +35,7 @@ Wikimedia Commons
 * "Pulsar2", Ashish j29 - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
   https://commons.wikimedia.org/wiki/File:Pulsar2.ogg  [bike_top]
 * "Moped driving by", stephan - public domain
-  https://commons.wikimedia.org/wiki/File:Moped_driving_by.ogg  [moped]
+  https://commons.wikimedia.org/wiki/File:Moped_driving_by.ogg  [crystal_hi, crystal_idle, crystal_lo, crystal_mid, crystal_off, crystal_start, moped]
 * "Douzen kids on playground", stephan - public domain
   https://commons.wikimedia.org/wiki/File:Douzen_kids_on_playground.ogg  [cafe, kids]
 

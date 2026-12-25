@@ -12,9 +12,13 @@ const MOST = 26; // one-shots sounding at the same time
 
 // Engines: the loops from idling to full revs with the pitch each was recorded at (sounds.json), the
 // pitch of the engine when idling and at the top, and how fast each gear goes (1 = top speed).
+// shut: another loop, heard instead while the throttle is shut; wait: how long starting it takes.
 const VOICES = {
   bike: { two: true, loops: ['bike_idle', 'bike_lo', 'bike_mid', 'bike_hi'], idle: 16, top: 78, gears: [0.24, 0.45, 0.72, 1.1], vol: 0.42, start: 'bike_start' },
   tuned: { two: true, loops: ['bike_idle', 'bike_lo', 'bike_mid', 'bike_top'], idle: 18, top: 96, gears: [0.22, 0.42, 0.68, 1.1], vol: 0.58, start: 'bike_start' },
+  // ไข่โอ้ต's Crystal (user): a two-stroke fires at every turn, so it howls an octave above the others; the
+  // throttle shut, it gargles. Kicked over, it is given a handful before it settles down
+  crystal: { two: true, loops: ['crystal_idle', 'crystal_lo', 'crystal_mid', 'crystal_hi'], shut: 'crystal_off', idle: 23, top: 142, gears: [0.26, 0.47, 0.72, 1.1], vol: 0.6, start: 'crystal_start', wait: 1.55 },
   moped: { two: true, loops: ['moped'], idle: 42, top: 96, gears: [0.4, 1.1], vol: 0.4 },
   car: { loops: ['car_idle', 'car_run'], idle: 30, top: 112, gears: [0.17, 0.32, 0.52, 0.76, 1.1], vol: 0.36, start: 'car_start' },
   racer: { loops: ['car_idle', 'car_run', 'bike_top'], idle: 32, top: 140, gears: [0.2, 0.36, 0.56, 0.78, 1.1], vol: 0.5, start: 'car_start' },
@@ -395,7 +399,10 @@ export class Audio {
     if (!this.ctx || this.engines.has(id)) return;
     const V = VOICES[voice] || VOICES.bike;
     if (V.loops.length && V.loops.every((n) => this.smp.has(n))) {
-      this.engines.set(id, { V, gear: 0, rev: 0, from: this.t + (start && this.play(V.start, 0.42, { vary: 0.02 }) ? 0.7 : 0), all: V.loops.map((n) => ({ h: this.hum(n), hz: BANK[n].hz })) });
+      this.engines.set(id, {
+        V, gear: 0, rev: 0, load: 1, from: this.t + (start && this.play(V.start, 0.42, { vary: 0.02 }) ? V.wait || 0.7 : 0), all: V.loops.map((n) => ({ h: this.hum(n), hz: BANK[n].hz })),
+        shut: V.shut && this.smp.has(V.shut) ? { h: this.hum(V.shut), hz: BANK[V.shut].hz } : null
+      });
       return;
     }
     const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
@@ -406,8 +413,9 @@ export class Audio {
     o1.start(); o2.start();
     this.engines.set(id, { o1, o2, f, g, two: !!V.two });
   }
-  // `k`: the speed (1 = as fast as it goes) and a little more on the throttle; `side`, `dop`: where it is heard, and higher or lower as it comes or goes
-  engineSet(id, k, vol = 1, side = 0, dop = 1) {
+  // `k`: the speed (1 = as fast as it goes) and a little more on the throttle; `side`, `dop`: where it is heard, and higher or lower as it comes or goes;
+  // `gas`: whether the throttle is open
+  engineSet(id, k, vol = 1, side = 0, dop = 1, gas = true) {
     const e = this.engines.get(id);
     if (!e) return;
     const t = this.t;
@@ -420,7 +428,10 @@ export class Audio {
       while (e.gear > 0 && k < G[e.gear - 1] * 0.82) e.gear--;
       const want = clamp(k / G[e.gear], 0, 1.05);
       e.rev = lerp(e.rev, want, 0.45);
-      const hz = lerp(V.idle, V.top, e.rev), v = clamp(vol, 0, 1) * V.vol * (0.6 + 0.4 * e.rev), L = e.all;
+      const hz = lerp(V.idle, V.top, e.rev), v0 = clamp(vol, 0, 1) * V.vol * (0.6 + 0.4 * e.rev), L = e.all, S = e.shut;
+      e.load = lerp(e.load, gas ? 1 : 0, gas ? 0.5 : 0.25);
+      const g = S ? (1 - e.load) * clamp((e.rev - 0.12) / 0.15, 0, 1) : 0, v = v0 * Math.sqrt(1 - g * 0.92); // (idling it sounds the same)
+      if (S) S.h.set(v0 * Math.sqrt(g) * 0.85, 0.06, hz / S.hz * dop, side);
       for (let i = 0; i < L.length; i++) {
         // each loop is full at its own pitch and gone at its neighbours'
         const u = hz <= L[i].hz ? (i ? Math.log(hz / L[i - 1].hz) / Math.log(L[i].hz / L[i - 1].hz) : 1) : i < L.length - 1 ? 1 - Math.log(hz / L[i].hz) / Math.log(L[i + 1].hz / L[i].hz) : 1;
@@ -438,7 +449,7 @@ export class Audio {
     const e = this.engines.get(id);
     if (!e) return;
     this.engines.delete(id);
-    if (e.all) { for (const q of e.all) q.h.stop(0.12); return; }
+    if (e.all) { for (const q of e.shut ? [...e.all, e.shut] : e.all) q.h.stop(0.12); return; }
     e.g.gain.setTargetAtTime(0, this.t, 0.05);
     setTimeout(() => { try { e.o1.stop(); e.o2.stop(); } catch (_) {} }, 300);
   }

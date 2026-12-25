@@ -492,7 +492,7 @@ export class Activities {
       this.flag.rotation.y = -0.6;
     }
     this.updateFans(dt);
-    if (G.clock.over && !this.forced && !this.asleep && p.control && !p.down && !p.dismount && !p.climb && !G.ui.modal && !G.missions.active && !G.conduct.busy && !G.conduct.stars && !G.bout.on) this.nextMorning();
+    if (G.clock.over && !this.forced && !this.asleep && p.control && !p.down && !p.dismount && !p.climb && !p.roll && !G.ui.modal && !G.missions.active && !G.conduct.busy && !G.conduct.stars && !G.bout.on) this.nextMorning();
     // forced home late at night
     const m = G.clock.minute;
     if (m >= 1320 && !this.forced && !this.asleep && !G.missions.active && !G.conduct.busy && this.roomAt(p.pos)?.id !== 'nurse') { // (sleeping in the nurse's room is allowed)

@@ -85,7 +85,7 @@ export class Humanoid {
     this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, weld: 0, squat: 0, grind: 0, carry: 0 };
     this.back = 1; // -1: walking backwards
     if (o.gear) { this.gear = armMesh(o.gear); bones.spine.add(this.gear); } // carried on a strap
-    this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0;
+    this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0; this.roll = this.jack = this.dodge = this.block = null;
     this.target = { ...this.blend };
     this.speed = 0;
     this.t = Math.random() * 10;
@@ -393,6 +393,49 @@ export class Humanoid {
       aL = lerp(aL, 0.35, h); aR = lerp(aR, 0.3, h); zL = lerp(zL, 0.55, h); zR = lerp(zR, -0.55, h);
     }
 
+    // ---- pulling somebody off their motorbike, or out of their car: both hands on them, a heave, and past they go (vehicle.js)
+    const ja = this.jack;
+    if (ja) {
+      const u = ja.u, g = ss(0.04, 0.3, u) * (1 - ss(0.7, 0.96, u)), h = ss(0.4, 0.6, u) * (1 - ss(0.76, 1, u)), low = ja.car ? 0.32 : 0, s = ja.side;
+      aL = lerp(aL, lerp(-1.42 + low, -0.72, h), g); aR = lerp(aR, lerp(-1.5 + low, -0.8, h), g); fL = lerp(fL, lerp(-0.18, -1.25, h), g); fR = lerp(fR, lerp(-0.1, -1.15, h), g);
+      zL = lerp(zL, 0.02 + 0.3 * h, g); zR = lerp(zR, -0.02 - 0.3 * h, g); inL = lerp(inL, -0.12, g); inR = lerp(inR, 0.12, g);
+      spX = lerp(spX, lerp(0.3 + low * 0.9, -0.2, h), g); spY = lerp(spY, s * lerp(-0.1, 0.42, h), g); headX = lerp(headX, lerp(-0.12, 0.12, h), g);
+      thL = lerp(thL, lerp(-0.42, 0.34, h), g); shL = lerp(shL, 0.42, g); thR = lerp(thR, lerp(0.22, -0.5, h), g); shR = lerp(shR, 0.36, g); hipY -= 0.05 * H * g;
+    }
+    // ---- a blow that does not land (npc.js evades): out from under it with the whole upper body, or both forearms up before the face
+    let away = 0;
+    const dg = this.dodge, bl = this.block;
+    if (dg) {
+      const u = (dg.t += dt) / dg.dur;
+      if (u >= 1) this.dodge = null;
+      else {
+        const k = ss(0, 0.22, u) * (1 - ss(0.55, 1, u)); away = -dg.side * 0.62 * k;
+        spX = lerp(spX, 0.3, k); headX = lerp(headX, -0.2, k); hipY -= 0.085 * H * k; spY = lerp(spY, dg.side * 0.3, k);
+        thL = lerp(thL, -0.75, k); shL = lerp(shL, 1.15, k); thR = lerp(thR, -0.55, k); shR = lerp(shR, 1.0, k);
+        aL = lerp(aL, -0.95, k); aR = lerp(aR, -0.95, k); fL = lerp(fL, -2.0, k); fR = lerp(fR, -2.0, k); zL = lerp(zL, 0.1, k); zR = lerp(zR, -0.1, k);
+      }
+    }
+    if (bl) {
+      const u = (bl.t += dt) / bl.dur;
+      if (u >= 1) this.block = null;
+      else {
+        const k = ss(0, 0.1, u) * (1 - ss(0.62, 1, u)), jolt = Math.exp(-bl.t * 11);
+        aL = lerp(aL, -1.62 + 0.2 * jolt, k); aR = lerp(aR, -1.62 + 0.2 * jolt, k); fL = lerp(fL, -1.5, k); fR = lerp(fR, -1.5, k); zL = lerp(zL, -0.02, k); zR = lerp(zR, 0.02, k); inL = lerp(inL, -0.38, k); inR = lerp(inR, 0.38, k);
+        spX = lerp(spX, 0.24 - 0.3 * jolt, k); headX = lerp(headX, 0.34, k); spY = lerp(spY, 0, k); hipY -= 0.03 * H * k;
+        thL = lerp(thL, -0.4, k); shL = lerp(shL, 0.5, k); thR = lerp(thR, 0.24, k); shR = lerp(shR, 0.3, k);
+      }
+    }
+    // ---- out of a vehicle at speed (roll.js): a dive with the arms out for the ground, a ball going over one
+    // shoulder, and up again with a hand on the ground. Whatever is lowest touches the ground.
+    const ro = this.roll;
+    if (ro) {
+      const q = ro.tuck, e = ro.dive, up = (ro.rise || 0) * (1 - q);
+      thL = lerp(lerp(thL, 0.25, e), -2.05, q); shL = lerp(lerp(shL, 0.75, e), 2.25, q); thR = lerp(lerp(thR, -0.55, e), -1.8, q); shR = lerp(lerp(shR, 1.15, e), 2.1, q);
+      aL = lerp(lerp(aL, -2.3, e), -0.42, q); fL = lerp(lerp(fL, -0.4, e), -1.0, q); zL = lerp(lerp(zL, 0.35, e), 0.3, q); inL = lerp(inL, -0.5, q); // (round the knees)
+      aR = lerp(lerp(aR, -2.0, e), -0.3, q); fR = lerp(lerp(fR, -0.6, e), -1.15, q); zR = lerp(lerp(zR, -0.45, e), -0.3, q); inR = lerp(inR, 0.5, q);
+      spX = lerp(lerp(spX, 0.2, e), 0.78, q) + up * 0.3; headX = lerp(lerp(headX, -0.4, e), 0.62, q) - up * 0.25; spY = lerp(spY, 0, q); zL += up * 0.3; zR -= up * 0.3;
+    }
+
     b.thighL.rotation.set(thL, 0, ride * 0.18 + squat * 0.24 + swL);
     b.thighR.rotation.set(thR, 0, -ride * 0.18 - squat * 0.24 + swR);
     b.shinL.rotation.set(shL, 0, 0);
@@ -408,7 +451,7 @@ export class Humanoid {
     }
     // เก็ตทีเร็ก: the right ankle and wrist stay bent, so that leg takes a short stiff step on
     // the toes, the body goes over to the good side, and that arm is carried in front
-    let footX = 0, footZ = 0, tilt = 0;
+    let footX = 0, footZ = 0, tilt = away;
     if (this.o.limp) {
       const k = (1 - fall) * (1 - Math.max(sit, ride)), w = step * k, busy = Math.max(guard, phone, wave, eat, game, aim, air, crouch, pu ? 1 : 0);
       thR = lerp(thR, thR * 0.55 - 0.36, k); shR = lerp(shR, shR * 0.45 + 0.7, k);
@@ -452,7 +495,7 @@ export class Humanoid {
     if (this.gear) this.stow(strum, drum, Math.max(sit, ride));
     // knocked down: lie on the back
     // hands: open and relaxed, or closed to run, hold on and hit
-    const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ride, rope, carry, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
+    const grip = Math.max(guard, pu && pu.kind !== 'stomp' ? 1 : 0, ja || bl ? 0.9 : 0, ride, rope, carry, run * 0.8 * moving, this.climbT != null ? 0.5 : 0);
     // a skirt lies flat over the lap
     const lap = 1 - 0.5 * Math.max(sit, ride, crouch); b.lapL.scale.set(lap, 1, lap); b.lapR.scale.set(lap, 1, lap);
     b.fistL.rotation.set(0, 0, -2.3 * Math.max(grip, game * 0.45, rope, this.held === 'sling' ? 1 : gun ? 0.7 * Math.max(aim, armed) : 0));
@@ -460,6 +503,24 @@ export class Humanoid {
     if (this.o.limp) b.fistR.rotation.z = 0.35; // (loosely curled, always)
     b.root.rotation.set(-fall * Math.PI / 2, 0, 0);
     b.root.position.set(0, fall * 0.15, -fall * 0.2);
+    if (ro) this.wheel(ro, hipY, spX, headX, thL, shL, thR, shR, fall);
+  }
+
+  // The whole body turned over forwards by ro.a, a little across (d) and leaning (z), resting on its lowest
+  // point, with its middle over the place where it is. [up, ahead] of each part from the ground between the feet.
+  wheel(ro, hipY, spX, headX, thL, shL, thR, shR, fall) {
+    const J = this.J, H = this.H, c = Math.cos(ro.a), s = Math.sin(ro.a), waist = hipY + J.waist - J.hip, sc = Math.cos(spX), sn = Math.sin(spX);
+    let low = 1e9, my = 0, mz = 0;
+    const at = (y, z, r, w) => { low = Math.min(low, y * c - z * s - r * H); my += y * w; mz += z * w; };
+    at(hipY, 0, 0.075, 0.3); at(waist + 0.17 * H * sc, 0.17 * H * sn, 0.075, 0.4);
+    at(waist + 0.245 * H * sc + 0.078 * H * Math.cos(spX + headX), 0.245 * H * sn + 0.078 * H * Math.sin(spX + headX), 0.085, 0.1);
+    for (const [t, k] of [[thL, shL], [thR, shR]]) {
+      const ky = hipY - (J.hip - J.knee) * Math.cos(t), kz = -(J.hip - J.knee) * Math.sin(t);
+      at(ky, kz, 0.04, 0.1); at(ky - (J.knee - J.ankle) * Math.cos(t + k), kz - (J.knee - J.ankle) * Math.sin(t + k), 0.045, 0);
+    }
+    const R = this.bones.root, k = ro.k * (1 - fall);
+    R.rotation.set(lerp(R.rotation.x, ro.a, k > 0 ? 1 : 0), ro.d * k, ro.z * k);
+    R.position.set(0, lerp(R.position.y, -low, k), lerp(R.position.z, -(my * s + mz * c), k));
   }
 }
 

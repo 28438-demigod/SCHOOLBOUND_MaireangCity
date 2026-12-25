@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMat } from '../world/builder.js';
 import { FONT } from '../world/textures.js';
+import { rng } from '../core/util.js';
 
 let vmatC = null;
 export const vmatF = () => vmatC || (vmatC = litMat({ vertexColors: true }, { roughness: 0.38, metalness: 0.25 }));
@@ -522,6 +523,19 @@ export function lightBar(v, y, z) {
   });
 }
 let glowT = null;
+// smoke: a heap of soft round clouds, so that a puff has edges (wreck.js)
+let smokeT = null;
+export function smokeTex() {
+  if (smokeT) return smokeT;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), R = rng(77);
+  for (let i = 0; i < 34; i++) {
+    const a = R.range(0, Math.PI * 2), d = 42 * Math.sqrt(R.range(0, 1)), r = R.range(18, 30) * (1.15 - d / 80), u = 64 + Math.cos(a) * d, v = 64 + Math.sin(a) * d, g = x.createRadialGradient(u, v, 0, u, v, r), k = R.range(0.3, 0.5);
+    g.addColorStop(0, `rgba(255,255,255,${k})`); g.addColorStop(0.55, `rgba(255,255,255,${k * 0.7})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  }
+  return smokeT = new THREE.CanvasTexture(c);
+}
 export function glowTex() {
   if (glowT) return glowT;
   const c = document.createElement('canvas'); c.width = c.height = 64;

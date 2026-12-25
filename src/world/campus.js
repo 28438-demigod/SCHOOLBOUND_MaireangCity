@@ -874,6 +874,7 @@ function buildOutdoorNav(world, h) {
   const east = [[95.5, -30], [95.5, -14], [95.5, 2], [95.5, 16]].map(([x, z], i) => add('wbE' + i, x, z));
   nav.chain([wbN, ...east, wbS]);
   nav.link(wbN, 'drive-32'); nav.link(wbS, 'drive32'); nav.link(wbS, 'deputyYard');
+  const gar = add('garageIn', 94.3, -6.7); nav.link(gar, east[1]); nav.link(gar, east[2]); nav.link(gar, add('garage', 91.6, -6.75)); // (in between the motorbikes, to กีกี้'s and ตูน's)
   // flagpole + west
   const fp = add('flag', -26, -12);
   nav.link(fp, id(-26, -16)); nav.link(fp, id(-26, -4));

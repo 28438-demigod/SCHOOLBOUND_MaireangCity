@@ -792,6 +792,7 @@ export class NPCs {
     for (const n of this.list) {
       if (!n.present) continue;
       if (n.speech) { n.speech.t -= dt; if (n.speech.t <= 0) n.speech = null; }
+      if (n.slip) { const q = n.slip, k = Math.min(dt, q.t); n.pos.x += q.x * k; n.pos.z += q.z * k; G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7); if ((q.t -= dt) <= 0) n.slip = null; } // (out of the way of a blow)
       let speed = 0;
       if (n.state === 'fall') {
         n.fallT -= dt;
@@ -814,6 +815,7 @@ export class NPCs {
           if (n.def.up) { n.model.blend.fall = 0; n.model.hitT = n.def.stagger || 0; } // (on their feet at once: only reeling is seen)
           // back on their feet: square up to the player, or run off
           if (n.after && !n.scripted) this.square(n, n.after);
+          if (n.wrath) this.getEven(n);
           n.after = null;
         }
       } else if (n.state === 'slide') {
@@ -1273,8 +1275,42 @@ export class NPCs {
     if (rv && !(best && best.pos.distanceTo(player.pos) < rv.pos.distanceTo(player.pos))) return this.hitRider(rv, fx, fz, kind === 'kick' || kind === 'stick' ? 5.5 : 4);
     if (!best) return !ring && !!G.vehicles && G.vehicles.wrecks.struck(player, kind, reach); // (against a car, or a motorbike: they can be wrecked)
     if (ring) return G.bout.hit(kind, fx, fz);
+    if (this.evades(best, kind, fx, fz)) return best.def.evade === 'block';
     this.land(player, best, kind, fx, fz);
     return true;
+  }
+  // Two of them often see it coming (user: 30 times in 100, in the street, not in the ring; cast.js `evade`):
+  // ตาต้า is no longer where the blow goes, เมฆ takes it on both arms. It was an attack all the same, and the
+  // answer comes at once. True when nothing came of it.
+  evades(n, kind, fx, fz) {
+    const how = n.def.evade, m = n.model;
+    if (!how || n.scripted || n.out || n.state === 'sit' || n.seat || Math.random() >= EVADE) return false;
+    n.releaseSeat(); n.setPose(null);
+    if (how === 'dodge') { // to the side where there is more room
+      const free = [1, -1].map((s) => { const c = { x: n.pos.x + fz * s * 0.6, z: n.pos.z - fx * s * 0.6 }; return G.physics.resolveCircle(c, 0.3, n.pos.y + 0.45, n.pos.y + 1.7) === 0; }), s = free[0] === free[1] ? (Math.random() < 0.5 ? 1 : -1) : free[0] ? 1 : -1;
+      n.slip = { t: 0.2, x: (fz * s * 0.52 - fx * -0.12) / 0.2, z: (-fx * s * 0.52 - fz * -0.12) / 0.2 };
+      m.dodge = { t: 0, dur: 0.46, side: -s }; G.audio.swing(1.2, false, n.pos);
+    } else { m.block = { t: 0, dur: 0.6 }; n.slip = { t: 0.12, x: fx, z: fz }; G.audio.blow('block', 1.25, n.pos); }
+    m.punch = null; m.hitT = 0; n.stunT = 0; n.hitPending = 0; n.heading = Math.atan2(-fx, -fz);
+    this.blame(n, n.state === 'chase');
+    if (n.state !== 'chase') { if (n.state !== 'brawl') this.square(n); n.fightT = Math.max(n.fightT, 8); n.atkCd = Math.min(n.atkCd, how === 'dodge' ? 0.16 : 0.42); }
+    this.rally(n);
+    if (G.time - (n.wittyT ?? -9) > 1.2) { n.wittyT = G.time; n.say(pickOne(how === 'dodge' ? DODGED : BLOCKED), 1.5); }
+    return true;
+  }
+  // Run over, or rammed off their motorbike, by the player (user): they do not leave it at that. Up again they
+  // say so, run after the vehicle and pull the player out of it when it stops. The staff have their stars (conduct.js).
+  resent(n) {
+    if (!n || n.scripted || n.out || STAFF.includes(n.type) || n.def.star || n.downChase) return;
+    n.wrath = true; n.after = n.def.meek ? null : 'brawl';
+  }
+  getEven(n) {
+    n.wrath = false;
+    if (n.scripted) return;
+    const words = pickOne(RAMMED), near = n.pos.distanceTo(G.player.pos) < 40;
+    n.say(words, 3); if (near) G.hud.subtitle(n.name, words, 2.8);
+    if (n.state === 'brawl') { n.pack = true; n.fightT = 30; n.atkCd = 0.3; }
+    else { n.state = 'pause'; n.waitT = 2.5; n.path = null; n.heading = Math.atan2(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z); } // (ไข่ติด has words, no fists)
   }
   // A blow of the player's reaches somebody: fist, foot, stave or a shot.
   // `k`: a part of the body that hurts more; `pull`: how far a slingshot was drawn, 0 to 1
@@ -1634,7 +1670,7 @@ export class NPCs {
     const isStaff = STAFF.includes(n.type);
     n.sayRandom(isStaff ? 'staffHit' : cause === 'vehicle' ? 'scared' : 'angry');
     n.shoved++;
-    if (cause === 'vehicle') G.conduct && G.conduct.report('hit', n.pos, { victim: n });
+    if (cause === 'vehicle') G.conduct && G.conduct.report('hit', n.pos, isStaff ? { seen: n } : { victim: n }); // (a teacher knows who it was)
   }
 
   // Vehicles hitting people: returns how many went down. `weight`: a car 1, less on two wheels.
@@ -1650,6 +1686,7 @@ export class NPCs {
         if (byPlayer && speed < 4.5) { // steps out of the way; a slow bump is no accident
           const sx = -vz / l, sz = vx / l, sg = (n.pos.x - x) * sx + (n.pos.z - z) * sz < 0 ? -1 : 1, m = r + 0.35 - d;
           n.pos.x += sx * sg * m; n.pos.z += sz * sg * m;
+          if (G.time - (n.nudgeT ?? -99) > 5) { n.nudgeT = G.time; n.sayRandom('scared'); }
           continue;
         }
         if (byPlayer) {
@@ -1659,7 +1696,7 @@ export class NPCs {
           const share = Math.pow(clamp((speed * weight - 2.5) / 10.5, 0, 1.2), 1.4); // (a car: 47 km/h and over)
           this.knock(n, vx / l, vz / l, Math.min(11, speed * 0.62), 'vehicle');
           if (speed > 7) { n.fly = clamp(speed * 0.26, 2, 5.5); n.spin = (Math.random() < 0.5 ? -1 : 1) * Math.min(6, speed * 0.3); }
-          if (this.hurt(n, share * (n.def.boss ? 10 : Math.max(LIFE, n.def.life || LIFE)))) this.finish(n);
+          if (this.hurt(n, share * (n.def.boss ? 10 : Math.max(LIFE, n.def.life || LIFE)))) this.finish(n); else this.resent(n);
         }
         else { n.state = 'fall'; n.fallT = n.def.up ?? 2; n.knockV = new THREE.Vector3(vx / l * 3, 0, vz / l * 3); n.model.set('fall', true); G.audio.blow('kick', 1, n.pos); G.audio.ouch(n, true); }
       }
@@ -1748,6 +1785,9 @@ export class NPCs {
   }
 }
 
+const EVADE = 0.3;
+const DODGED = ['ช้าไป!', 'วืด!', 'หลบทัน!', 'มองออกหมดแล้ว!'], BLOCKED = ['กันได้!', 'แค่นี้หรือ!', 'หมัดเบาจังหู!', 'ไม่เข้าหรอก!'];
+const RAMMED = ['ขับรถประสาไหร! ลงมานี่!', 'ชนแล้วจะหนีหรือ!', 'เจ็บนะหู! มาเคลียร์กันก่อน!', 'ลงจากรถมาเลย!', 'ไม่เห็นคนเดินอยู่หรือ!', 'วันนี้ไม่จบแน่!'];
 const CLOSE = 0.7; // how near somebody who fights runs up to the player: body against body
 const RALLY = ['เฮ้ย! ทำเพื่อนเราทำไม!', 'มาช่วยกันเร็ว!', 'รุมมันเลย!', 'แตะเพื่อนเรา ก็เท่ากับแตะเรา!', 'อย่ามายุ่งกับพวกเรา!'];
 const PATROL_A = ['gateIn', 'drive32', 'drive0', 'court', 'pz30,-16', 'pz2,-28', 'flag', 'pz-26,6', 'westwalk', 'pz2,6', 'pz30,6', 'drive-16', 'drive-32', 'lane1', 'drive-32', 'pz42,-28', 'pz16,-16'];

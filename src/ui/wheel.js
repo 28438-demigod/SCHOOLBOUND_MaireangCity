@@ -80,7 +80,7 @@ export class Wheel {
   update(dt) {
     if (!this.on) return;
     const p = G.player, inp = G.input;
-    if (G.ui.modal || p.vehicle || p.seat || p.down || !p.control || p.mount || p.climb || G.bout.on || G.cutCam || G.mode !== 'play') { this.close(); return; }
+    if (G.ui.modal || p.vehicle || p.seat || p.down || !p.control || p.mount || p.climb || p.roll || G.bout.on || G.cutCam || G.mode !== 'play') { this.close(); return; }
     this.t += dt;
     const lx = inp.look.x, ly = inp.look.y, own = G.arms.owned;
     if (inp.menuPressed('pause') || inp.menuPressed('cancel')) { inp.consume('pause'); inp.consume('cancel'); this.close(); return; }

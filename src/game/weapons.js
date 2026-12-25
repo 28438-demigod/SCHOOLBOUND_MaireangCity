@@ -34,7 +34,7 @@ export class Arms {
   // in the hand right now: nothing while riding, sitting, in the ring or with the hands full
   inHand() {
     const p = G.player, k = G.state.arm;
-    return k !== 'fist' && G.state.weapons.includes(k) && !p.vehicle && !p.seat && !p.down && !p.climb && !p.dismount && !(G.bout && G.bout.on) && !G.cutCam ? k : 'fist';
+    return k !== 'fist' && G.state.weapons.includes(k) && !p.vehicle && !p.seat && !p.down && !p.climb && !p.dismount && !p.roll && !(G.bout && G.bout.on) && !G.cutCam ? k : 'fist';
   }
   use(k) {
     G.state.arm = k;
@@ -44,7 +44,7 @@ export class Arms {
   // ---- shooting. `by`: the pupil who shoots, or null for the player
   fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7, kind = 'sling', head = false, pull = 0 } = {}) {
     const s = this.shots.find((q) => !q.on) || this.shots[0];
-    s.on = true; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head; s.pull = pull;
+    s.on = true; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head; s.pull = pull; s.missed = null;
     s.m.material = kind === 'popgun' ? this.fruit : this.clay; s.m.scale.setScalar(kind === 'popgun' ? 1.5 : 1);
     s.pos.set(from[0], from[1], from[2]);
     d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
@@ -203,10 +203,11 @@ export class Arms {
   atPeople(s, ux, uy, uz, len) {
     let best = null, bt = Infinity, l = Math.hypot(ux, uz) || 1;
     for (const n of G.npcs.list) {
-      if (!n.present || n.state === 'fall' || Math.abs(n.pos.x - s.pos.x) > 3 || Math.abs(n.pos.z - s.pos.z) > 3) continue;
+      if (!n.present || n.state === 'fall' || n === s.missed || Math.abs(n.pos.x - s.pos.x) > 3 || Math.abs(n.pos.z - s.pos.z) > 3) continue;
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
     }
+    if (best && G.npcs.evades(best, s.kind || 'sling', ux / l, uz / l)) { if (best.def.evade === 'block') return true; s.missed = best; return false; } // (it flies on)
     if (best) { const head = s.kind === 'popgun' && (s.to === best ? s.head : s.pos.y + uy * bt > this.headY(best)); if (head) { G.hud.notify('🎯 เข้าหัว! แรง ×2', 'money', 1.4); G.audio.tone(1250, 0.08, { vol: 0.14, type: 'triangle' }); } G.npcs.land(G.player, best, s.kind || 'sling', ux / l, uz / l, head ? WEAPONS.popgun.head : 1, s.pull); return true; }
     const v = G.vehicles.riderAt(s.pos.x - ux * 0.5, s.pos.y - 1.1, s.pos.z - uz * 0.5, ux / l, uz / l, len + 1.4, 0); // somebody riding by
     if (v && this.along(s, ux, uy, uz, len, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0) { const W = WEAPONS[s.kind || 'sling']; G.npcs.hitRider(v, ux / l, uz / l, 3, W.full ? lerp(W.life, W.full.life, s.pull) : W.life); return true; }

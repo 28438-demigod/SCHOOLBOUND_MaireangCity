@@ -85,7 +85,7 @@ export class Friends {
     if (this.riding(n)) return 'ขี่รถอยู่ รอให้จอดก่อนดิ';
     if (this.away(n)) return 'อยู่บ้านแล้วอะ พรุ่งนี้ค่อยว่ากัน';
     if (G.conduct.stars) return 'ครูไล่ตามอยู่ไม่ใช่หรือ หนีให้รอดก่อนเถอะ';
-    if (p.vehicle || p.mount || p.climb || !p.control) return 'จอดรถให้ดีก่อน แล้วค่อยโทรมาท้า';
+    if (p.vehicle || p.mount || p.climb || p.roll || !p.control) return 'จอดรถให้ดีก่อน แล้วค่อยโทรมาท้า';
     if (n.scripted) return 'ตอนนี้ยังไม่ว่าง เดี๋ยวค่อยโทรมาใหม่นะ';
     return null;
   }

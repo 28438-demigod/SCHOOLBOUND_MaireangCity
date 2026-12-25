@@ -1,6 +1,6 @@
-// กีกี้ of ม.5/3 rides round the school on a yellow scooter just for fun (user): from the old pavilions
-// beside the drive to three or four places, back again, and a while later once more. The player may
-// borrow it while it stands there.
+// กีกี้ of ม.5/3 rides round the school on a yellow scooter just for fun (user): from the garage behind
+// อาคารการงาน, where it stands most of the time (user), to three or four places, back again, and a good
+// while later once more. The player may borrow it while it stands there.
 import { G } from '../core/game.js';
 import { damp } from '../core/util.js';
 import { Vehicle } from '../entities/vehicle.js';
@@ -10,7 +10,7 @@ import { Humanoid } from '../entities/humanoid.js';
 import { BIKES } from './roads.js';
 import { Rider, flat } from './rider.js';
 
-const HOME = [68.1, 14.2, Math.PI + 0.2]; // (they stand beside it: `post` in cast.js)
+const HOME = [89.9, -5.7, Math.PI / 2 + 0.04]; // (they stand beside it: `post` in cast.js)
 const STOPS = [[69.6, 46], [91.5, 40], [90.5, -34], [69.4, -58], [69.2, -76], [48, -25], [14, -9], [-24, -8], [66.5, 80]];
 
 export class Joyride extends Rider {
@@ -23,10 +23,10 @@ export class Joyride extends Rider {
     G.vehicles.prized.push(v); // (taken and left somewhere: it stands here again later)
     const m = v.riderModel = new Humanoid(n.def.look, true);
     m.set('ride', true); m.mesh.visible = false; v.group.add(m.mesh);
-    this.rest = 14; this.legs = []; this.pause = 0; this.hi = -99; this.gone = 0;
+    this.rest = 60; this.legs = []; this.pause = 0; this.hi = -99; this.gone = 0;
     G.on('timeSkip', () => { if (this.at) this.settle(); });
   }
-  begin() { if (this.at) this.settle(); this.t = 0; this.rest = 14; }
+  begin() { if (this.at) this.settle(); this.t = 0; this.rest = 60; }
   go(at) { this.at = at; this.t = 0; }
 
   // beside it, with nothing else on
@@ -79,7 +79,7 @@ export class Joyride extends Rider {
   foot() {
     const n = this.n, v = this.v, { side, at } = this.stand;
     v.riderModel.mesh.visible = false; v.parked = true; v.getOn = null; v.speed = 0; v.day = G.clock.day;
-    this.at = null; this.t = 0; this.rest = 45 + Math.random() * 45;
+    this.at = null; this.t = 0; this.rest = 170 + Math.random() * 90;
     n.fallT = 0; n.stunT = 0;
     n.appear(at[0], G.physics.groundAt(at[0], at[1], v.pos.y + 0.6), at[1], v.heading - side * Math.PI / 2);
     n.setPose(null); n.state = 'idle'; n.goalKey = '';
@@ -91,7 +91,7 @@ export class Joyride extends Rider {
   settle() {
     const n = this.n, v = this.v;
     v.route = null; v.getOn = null; v.riderModel.mesh.visible = false; G.audio.engineStop(v.id);
-    this.at = null; this.pause = 0; this.t = 0; this.rest = 45;
+    this.at = null; this.pause = 0; this.t = 0; this.rest = 150;
     if (!v.driver) { v.parked = true; v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v); v.day = G.clock.day; G.vehicles.sync(v, 0); }
     if (n.out) return;
     this.stay();

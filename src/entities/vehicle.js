@@ -12,6 +12,7 @@ import { villagerLook } from './looks.js';
 import { buildModel, bx, letter, vmatF } from './models.js';
 import { Wrecks } from './wreck.js';
 import { calm, follow, loosen, tumble, right, pose, place, tilt, settle } from './chassis.js';
+import { leap, seatOf } from './roll.js';
 
 // feet height that puts a rider of height H on the seat
 const rideY = (spec, H) => spec.seatY + 0.06 - 0.52 * H;
@@ -32,8 +33,8 @@ const SPECS = {
   filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: 17, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
   // กีกี้'s (user): a rounder one, yellow, on which they ride about the school (game/joyride.js)
   giorno: { name: 'จีออโน่ของกีกี้ 5/3', max: 17.5, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', lean: true },
-  // ไข่โอ้ต's (user): an old green two-stroke, 100 km/h and not one more, hidden behind the house over the road
-  crystal: { name: 'คริสตัลเขียวของไข่โอ้ต 6/1', tuned: true, max: 27.8, accel: 8, brake: 13, rev: 2.5, wheelbase: 1.25, steer: 0.62, r: 0.36, len: 0.65, seatY: 0.7, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
+  // ไข่โอ้ต's (user): an old green two-stroke, 100 km/h and not one more, hidden behind the house over the road. smoky: where its white smoke comes out (wreck.js exhaust)
+  crystal: { name: 'คริสตัลเขียวของไข่โอ้ต 6/1', tuned: true, max: 27.8, accel: 8, brake: 13, rev: 2.5, wheelbase: 1.25, steer: 0.62, r: 0.36, len: 0.65, seatY: 0.7, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'crystal', smoky: [-0.16, 0.44, -0.92], lean: true },
   // what the staff drive to school (user). Glass that cannot be seen through: nobody is drawn inside
   yaris: { name: 'โตโยต้า ยาริส', max: 26, accel: 6.4, brake: 14, rev: 4.5, wheelbase: 2.54, steer: 0.58, r: 0.86, len: 1.14, seatY: 0.42, eye: 0.72, camDist: 5.8, wheelR: 0.3, engine: 'car', lean: false, car: true, tinted: true },
   camry: { name: 'โตโยต้า แคมรี่', max: 27.6, accel: 7.2, brake: 15, rev: 4.5, wheelbase: 2.8, steer: 0.55, r: 0.9, len: 1.52, seatY: 0.42, eye: 0.72, camDist: 6.4, wheelR: 0.33, engine: 'car', lean: false, car: true, tinted: true },
@@ -85,6 +86,7 @@ for (const [k, [track, axle, half, nose, top, com, roof]] of Object.entries({
   tuner: [0.79, 1.28, 0.95, 2.18, 1.35, 0.48, [-0.9, 0.5]], jeep: [0.84, 1.36, 0.95, 2.15, 2.0, 0.78, [-1.9, 0.5]], army: [0.92, 2.1, 1.1, 3.4, 2.9, 1.1, [-3.2, 2.7]]
 })) Object.assign(SPECS[k], { track, axle, half, nose, top, com, roof });
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const JACK = 1.05; // seconds it takes to pull somebody off their motorbike, or out of their car
 
 // Where a body is while getting on (u from 0, standing beside, to 1, seated), in
 // the vehicle's frame. side: 1 from its left, -1 from its right.
@@ -165,10 +167,10 @@ export class Vehicles {
 
   spawnAll() {
     const R = this.R;
-    // the pupils' motorbikes in the garage behind อาคารการงาน, no bicycles (user)
+    // the pupils' motorbikes in the garage behind อาคารการงาน, no bicycles (user); between the two rows of them ตูน's and กีกี้'s (user; the scooter: game/joyride.js)
     const colors = ['#c0392b', '#1d3fa8', '#111111', '#e8e8e8', '#c0392b', '#1d3fa8', '#111111'];
     for (let i = 0; i < 9; i++) this.add(new Vehicle('bike', R.pick(colors), 89.9, -29.6 + i * 2.1 + Math.floor(i / 3) * 1.1, Math.PI / 2 + R.range(-0.1, 0.1)));
-    for (let i = 0; i < 4; i++) this.add(new Vehicle('bike', colors[i], 89.9, -5.2 + i * 1.65, Math.PI / 2 + R.range(-0.1, 0.1)));
+    for (let i = 0; i < 4; i++) this.add(new Vehicle('bike', colors[i], 89.9, -3.9 + i * 1.65, Math.PI / 2 + R.range(-0.1, 0.1)));
     this.staffCars();
     this.add(new Vehicle('bike', '#111111', 89.6, 44.6, -Math.PI / 2)); // guard's bike, by the deputy's room
     this.add(new Vehicle('bicycle', '#ffd21f', 74.4, 16.2, 0));    // near 3R station, clear of the way in
@@ -193,8 +195,8 @@ export class Vehicles {
     }
     G.on('timeSkip', () => { for (const v of this.list) if (v.round && !v.ai && !v.driver) this.backToTraffic(v); });
     this.spawnNakob();
-    // ตูน's red bike in the deputy's yard, ดรีม's black one behind the closed toilets (user)
-    this.toonBike = this.add(new Vehicle('chengA', '#cf1420', 97.0, 44.5, -1.95));
+    // ตูน's red bike in the garage, ดรีม's black one behind the closed toilets (user)
+    this.toonBike = this.add(new Vehicle('chengA', '#cf1420', 89.9, -7.9, Math.PI / 2 - 0.05));
     letter(this.toonBike, 'ตูน 6/3', '#ffffff', [[0.22, 0.105, 0.565, -0.2, Math.PI / 2], [0.22, -0.105, 0.565, -0.2, -Math.PI / 2]]);
     this.dreamBike = this.add(new Vehicle('chengB', '#17181c', -70.3, -3.4, 0.35));
     letter(this.dreamBike, 'DREAM', '#e0b84a', [[0.22, 0.105, 0.565, -0.2, Math.PI / 2], [0.22, -0.105, 0.565, -0.2, -Math.PI / 2]]);
@@ -320,7 +322,7 @@ export class Vehicles {
     if (v && (v.route || v.getOn || this.ridden(v))) { if (v.route && v.wait) G.hud.subtitle(v.rider.name, v.wait, 3); return; } // (still driving up, or somebody is getting off it)
     if (v && !v.ai) this.enter(player, v);
     else if (v && v.locked && Math.abs(v.speed) < 1) G.hud.subtitle(...(v === this.toonBike ? ['ตูน 6/3', 'รอจอดก่อนดิ เดี๋ยวให้ลองขับ'] : ['น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ']), 3);
-    else if (v && v.ai && Math.abs(v.speed) < 1) this.enter(player, v, true);
+    else if (v && v.ai && Math.abs(v.speed) < 2.2) this.enter(player, v, true);
     else if (!v && this.nearest(player.pos.x, player.pos.z, 2.8, true)) this.wreckWords();
   }
 
@@ -328,18 +330,12 @@ export class Vehicles {
 
   enter(player, v, jacked = false) {
     if (player.vehicle) return;
-    const side = v.sideOf(player.pos.x, player.pos.z);
-    if (jacked) {
-      // pull the villager off (GTA style): they land on the far side
-      const c = Math.cos(v.heading), s = Math.sin(v.heading);
-      const n = this.unseat(v, -side * c, side * s, 2.4, 'jack', side);
-      G.conduct.report('steal', v.pos, { victim: n });
-      G.hud.subtitle('ชาวบ้าน', 'เฮ้ย! รถพี่นะนั่น!', 2.5);
-    }
+    const side = v.sideOf(player.pos.x, player.pos.z), jack = jacked ? JACK : 0; // (somebody sits in it: they are pulled out of it first, GTA style: jackStep)
     if (!v.borrowed && !v.force && (v.owner === 'student' || (!v.owner && v.parked)) && G.conduct.report('borrow', v.pos, { vehicle: v })) v.borrowed = true;
     // walk up to it, then on or in: the view follows the body (mountStep)
-    const [x, z] = v.toWorld(side * v.spec.stand[0], v.spec.stand[1]), far = Math.hypot(x - player.pos.x, z - player.pos.z), walk = far < 0.15 ? 0 : Math.min(0.75, far / 3);
-    player.mount = { v, side, t: 0, walk, dur: v.spec.mountT, sp: walk ? far / walk : 0, x, z, from: player.pos.clone(), h0: player.heading };
+    const [x, z] = v.toWorld(side * v.spec.stand[0], v.spec.stand[1]), far = Math.hypot(x - player.pos.x, z - player.pos.z), go = far < 0.15 ? 0 : Math.min(0.75, far / 3);
+    player.mount = { v, side, t: 0, go, jack, walk: go + jack, dur: v.spec.mountT, sp: go ? far / go : 0, x, z, from: player.pos.clone(), h0: player.heading, ai: jack ? v.ai : null };
+    if (jack) { G.hud.subtitle('ชาวบ้าน', ['เฮ้ย ๆ ๆ จะทำไหร!', 'ปล่อย! อย่ามาจับ!', 'เฮ้ย! รถพี่นะนิ!'][Math.floor(Math.random() * 3)], 1.6); }
     player.dismount = null;
     player.vehicle = v;
     v.driver = player;
@@ -360,8 +356,8 @@ export class Vehicles {
   mountStep(player, v, dt) {
     const m = player.mount, M = player.model, mesh = M.mesh;
     m.t += dt;
-    if (m.t < m.walk) {
-      const k = m.t / m.walk, dx = m.x - m.from.x, dz = m.z - m.from.z;
+    if (m.t < m.go) {
+      const k = m.t / m.go, dx = m.x - m.from.x, dz = m.z - m.from.z;
       mesh.position.set(m.from.x + dx * k, lerp(m.from.y, v.pos.y, k), m.from.z + dz * k);
       const to = k < 0.7 ? Math.atan2(dx, dz) : v.heading;
       m.h0 = dampAngle(m.h0, to, 14, dt);
@@ -369,7 +365,9 @@ export class Vehicles {
       return;
     }
     m.sp = 0;
-    const u = Math.min(1, (m.t - m.walk) / m.dur), q = mountAt(v.spec, M.H, u, m.side);
+    if (m.t < m.walk) { this.jackStep(player, v, (m.t - m.go) / m.jack, dt); return; }
+    if (m.jack && M.jack) { this.pullOut(player, v); M.jack = player.glance = null; }
+    const u = Math.min(1, (m.t - m.walk) / m.dur), q = mountAt(v.spec, M.H, u, m.side); if (m.jack) q.door = 1 - ss(0.8, 1, u); // (it stands open already)
     M.mount = { u, side: m.side, car: !!v.spec.car };
     const k = ss(0.35, 0.95, u); place(v, q.x, q.y, q.z, mesh.position, k);
     m.h0 = dampAngle(m.h0, v.heading + q.h, u < 0.3 ? 14 : 30, dt);
@@ -378,9 +376,41 @@ export class Vehicles {
     v.fallen *= 1 - ss(0, 0.5, u);
     if (u >= 1) this.mounted(player, v);
   }
+  // Somebody is sitting in it (user: an animation of taking it from them). u from 0 to 1: the door, both
+  // hands on them, a heave, and they come flying out past the player.
+  jackStep(player, v, u, dt) {
+    const m = player.mount, M = player.model, S = v.spec, side = m.side, grab = ss(0.06, 0.34, u), heave = ss(0.4, 0.66, u);
+    M.jack = { u, side, car: !!S.car };
+    if (!m.felt && u > 0.3) { m.felt = true; G.audio.rustle(); player.shake = Math.min(1, player.shake + 0.12); }
+    if (S.car && !m.opened) { m.opened = true; G.audio.door(); }
+    const rm = v.riderModel && v.riderModel.mesh; // they are dragged over towards the player first
+    if (rm && !m.done) { const k = ss(0.34, 0.52, u); rm.position.x = S.seat[0] * (S.car ? 1 : 0) + side * 0.24 * k; rm.rotation.z = -side * 0.5 * k; }
+    if (u > 0.52) this.pullOut(player, v);
+    // squarely in front of them, a step in, and with the heave a step back and round
+    const c = Math.cos(v.heading), s = Math.sin(v.heading), step = side * (-0.1 * grab + 0.3 * heave - 0.2 * ss(0.8, 1, u)), back = -0.12 * heave * (1 - ss(0.8, 1, u));
+    M.mesh.position.set(m.x + step * c + back * s, v.pos.y, m.z - step * s + back * c);
+    m.h0 = dampAngle(m.h0, v.heading - side * (lerp(S.car ? 1.45 : 1.3, 2.5, heave * (1 - ss(0.78, 1, u))) - (S.car ? 0 : 0.85 * ss(0.78, 1, u))), 16, dt);
+    M.mesh.rotation.set(0, m.h0, 0, 'YXZ');
+    if (S.car) v.openDoor(side, ss(0, 0.3, u));
+    player.glance = { yaw: -side * (S.car ? lerp(0.7, 2.6, ss(0.3, 0.54, u)) : lerp(1.5, 2.35, heave)), pitch: -0.26 - 0.24 * heave, k: ss(0.02, 0.24, u) * (1 - ss(0.76, 1, u)) }; // (from inside their head: at whom they pull out)
+  }
+  // out they come; from now on it is the player's, and stolen
+  pullOut(player, v) {
+    const m = player.mount;
+    if (m.done) return;
+    m.done = true;
+    const c = Math.cos(v.heading), s = Math.sin(v.heading), a = m.side * 0.62, b = -0.78;
+    v.ai = m.ai; const n = this.unseat(v, c * a + s * b, -s * a + c * b, 3.1, 'jack', m.side); v.ai = null; m.ai = null;
+    G.audio.swing(1.1); G.audio.climb(); player.shake = Math.min(1, player.shake + 0.2);
+    G.conduct.report('steal', v.pos, { victim: n });
+    if (!n) return;
+    const words = ['เฮ้ย! รถพี่นะนั่น!', 'โอ๊ย! เอารถพี่คืนมา!', 'ขโมยรถ! ช่วยกันที!', 'แล้วพี่จะกลับบ้านพรือ!'][Math.floor(Math.random() * 4)];
+    G.hud.subtitle('ชาวบ้าน', words, 2.5); G.audio.ouch(n);
+    n.after = Math.random() < 0.5 ? 'brawl' : null; // (half of them do not leave it at that)
+  }
   mounted(player, v) {
-    player.mount = null; player.model.mount = null; v.fallen = 0;
-    v.openDoor(1, 0);
+    player.mount = null; player.model.mount = player.model.jack = null; v.fallen = 0;
+    v.openDoor(1, 0); v.cold = 2.6; // (wreck.js exhaust)
     if (v.spec.car) G.audio.door();
     G.audio.engineStop(v.id); if (v.spec.engine) G.audio.engineStart(v.id, v.spec.voice || v.spec.engine, true);
   }
@@ -399,11 +429,12 @@ export class Vehicles {
   exit(player, quick = false) {
     const v = player.vehicle;
     if (!v) return;
-    const bail = Math.abs(v.speed) > 6, u0 = player.mount ? clamp((player.mount.t - player.mount.walk) / player.mount.dur, 0, 1) : 1, side0 = player.mount ? player.mount.side : 0;
-    if (bail) player.damage(Math.abs(v.speed) * 2, 'กระโดดลงจากรถ'); // bail out at speed: tumble
-    player.vehicle = null; player.mount = null; player.model.mount = null; v.openDoor(1, 0);
+    const m = player.mount, u0 = m ? clamp((m.t - m.walk) / m.dur, 0, 1) : 1, side0 = m ? m.side : 0, sp = v.speed, H = player.model.H;
+    const out = !quick && !m && Math.abs(sp) > 4.5 && player.health > 0, seat = out ? seatOf(v, H, rideY(v.spec, H)).clone() : null; // at speed: a leap, and rolling along the ground (roll.js)
+    player.vehicle = null; player.mount = null; player.model.mount = player.model.jack = player.glance = null; v.openDoor(1, 0);
     v.driver = null;
     v.parked = true;
+    if (m && m.ai && !m.done) { v.ai = m.ai; v.parked = false; this.seat(v); v.hitT = Math.max(v.hitT || 0, 1.5); } // (stopped before they were out of it: they keep it)
     if (v.spec.engine) G.audio.engineStop(v.id);
     // the kickstand side of a bike, the driver's door of a car; the other side when there is no room
     const y = v.pos.y, { side, at } = this.beside(v, side0 || (v.spec.car ? -1 : 1));
@@ -414,10 +445,21 @@ export class Vehicles {
     player.model.set('ride', false);
     player.model.mesh.visible = true; // (inside a car it is not drawn: sync)
     if (v.home) v.day = G.clock.day; // (stays where it was left, today)
-    if (quick || bail || Math.abs(v.speed) > 3 || player.health <= 0 || u0 < 0.3) player.vel.set(v.speed * Math.sin(v.heading) * 0.5, 0, v.speed * Math.cos(v.heading) * 0.5);
+    if (out) { leap(player, v, side, sp, seat, Math.max(2, (Math.abs(sp) - 4) * 1.5)); this.abandon(v, side); }
+    else if (quick || Math.abs(v.speed) > 3 || player.health <= 0 || u0 < 0.3) player.vel.set(v.speed * Math.sin(v.heading) * 0.5, 0, v.speed * Math.cos(v.heading) * 0.5);
     else { v.speed = 0; v.steerAng = 0; player.vel.set(0, 0, 0); player.dismount = { v, side, t: (1 - u0) * v.spec.mountT * 0.85, dur: v.spec.mountT * 0.85 }; }
     G.emit('exitVehicle', v);
   }
+  // Left while it still goes: a car runs on with its door open, a motorbike goes down and slides away. Whoever
+  // it hits then was hit by the player.
+  abandon(v, side) {
+    v.strayT = G.time;
+    if (v.spec.car) { v.flap = { side, t: 0 }; G.audio.door(); return; }
+    v.fallSide = side;
+    const [fx, fz] = v.forward(), b = loosen(v), c = Math.cos(v.heading), s = Math.sin(v.heading);
+    b.w.x += fx * side * 1.9; b.w.z += fz * side * 1.9; b.v.x -= c * side * 0.7; b.v.z += s * side * 0.7;
+  }
+  stray(v) { return v.strayT != null && G.time - v.strayT < 9; }
   // Getting off: the same way back, ending where player.pos already is. False when done.
   dismountStep(player, dt) {
     const m = player.dismount, v = m.v, M = player.model, mesh = M.mesh;
@@ -440,7 +482,7 @@ export class Vehicles {
   unseat(v, dx, dz, force, cause, side = 0) {
     const n = v.rider;
     if (!n || !v.riderModel || !v.riderModel.mesh || n.present) return null;
-    const car = v.spec.car, [x, z] = car ? v.toWorld((side ? -side : 1) * 1.5, 0.3) : [v.pos.x, v.pos.z], sp = v.speed, [fx, fz] = v.forward();
+    const car = v.spec.car, [x, z] = car ? v.toWorld((side || 1) * (v.spec.half + 0.3), -0.35) : [v.pos.x, v.pos.z], sp = v.speed, [fx, fz] = v.forward();
     const by = v.route && v.route.by;
     v.ai = v.route = null; v.getOn = null; v.parked = false; v.riderModel.mesh.visible = false; if (by) by.thrown(v);
     n.life = n.life > 0 ? n.life : 10; n.out = false;
@@ -526,11 +568,13 @@ export class Vehicles {
       else if (v.ai) this.traffic(v, dt);
       else if (v.route) (v.route.by || G.force).steer(v, dt);
       else {
-        v.speed = damp(v.speed, 0, 3, dt); if (Math.abs(v.speed) > 0.05 || v.knock || v.air > 0) this.move(v, dt, false);
+        const stray = this.stray(v); v.speed = damp(v.speed, 0, stray && v.spec.car && Math.abs(v.speed) > 2 ? 0.4 : 3, dt); if (stray) v.steerAng = damp(v.steerAng, 0, 1.5, dt); // (nobody brakes it)
+        if (Math.abs(v.speed) > 0.05 || v.knock || v.air > 0) this.move(v, dt, false);
         // taken and left somewhere: back on the road once the player has gone away
         if (v.round && !v.rider.present) { v.goneT = v.pos.distanceTo(player.pos) > 90 ? (v.goneT || 0) + dt : 0; if (v.goneT > 25) this.backToTraffic(v); }
       }
       if (v.fallen > 0 && !v.driver) v.fallen = Math.min(1, v.fallen + dt * 2.6);
+      if (v.flap) { const f = v.flap; f.t += dt; const k = v.driver ? 0 : ss(0, 0.14, f.t) * (1 - ss(1.5, 1.72, f.t)) * (0.86 + 0.14 * Math.sin(f.t * 9)); v.openDoor(f.side, k); if (f.t > 1.72 || v.driver) { v.flap = null; if (!v.driver) G.audio.door(v.pos); } } // (the door it was left by)
       this.sync(v, dt);
     }
     this.wrecks.update(dt);
@@ -579,7 +623,8 @@ export class Vehicles {
     if (ctrl && inp.pressed('horn')) { G.audio.horn(v.spec.car ? 'car' : v.kind === 'bicycle' ? 'bell' : 'bike'); this.honked(v); }
     this.move(v, dt, true);
     // engine sound
-    if (S.engine && pull) G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) * 0.9 + (throttle > 0 ? 0.1 : 0), 1);
+    if (S.engine && pull) G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) * 0.9 + (throttle > 0 ? 0.1 : 0), 1, 0, 1, throttle > 0.05);
+    if (S.smoky && !G.player.mount) this.wrecks.exhaust(v, throttle > 0.05, dt);
     G.state.stats.bikeDist += Math.abs(v.speed) * dt;
     // offences: fast driving inside campus
     const c = G.world.campus;
@@ -633,10 +678,11 @@ export class Vehicles {
     }
     if (hit) v.speed *= Math.pow(0.3, dt);
     if (this.bump(v, isPlayer)) return;
+    const mine = isPlayer || this.stray(v);
     // people
     if (G.npcs && !v.route && Math.abs(v.speed) > 2.5) {
-      const e = v.speed < 0 ? -L : L, hits = G.npcs.hitAt(v.pos.x + fx * e, v.pos.z + fz * e, S.r + 0.2, fx * v.speed, fz * v.speed, Math.abs(v.speed), isPlayer, S.car ? 1 : v.kind === 'bicycle' ? 0.45 : 0.93, v.pos.y);
-      if (hits) { v.speed *= Math.pow(S.car ? 0.6 : v.kind === 'bicycle' ? 0.35 : 0.45, hits); G.player.shake = Math.min(1, G.player.shake + 0.35); } // each one takes a good part of the speed
+      const e = v.speed < 0 ? -L : L, hits = G.npcs.hitAt(v.pos.x + fx * e, v.pos.z + fz * e, S.r + 0.2, fx * v.speed, fz * v.speed, Math.abs(v.speed), mine, S.car ? 1 : v.kind === 'bicycle' ? 0.45 : 0.93, v.pos.y);
+      if (hits) { v.speed *= Math.pow(S.car ? 0.6 : v.kind === 'bicycle' ? 0.35 : 0.45, hits); if (isPlayer || !mine) G.player.shake = Math.min(1, G.player.shake + 0.35); } // each one takes a good part of the speed
     }
     // the ground under the wheels
     const land = follow(v, dt);
@@ -681,13 +727,13 @@ export class Vehicles {
     if (done) { v.hurt = 0; v.takeP = v.pitch; if (v.ai && !v.tip) v.hitT = Math.max(v.hitT || 0, 0.9); if (v.route) (v.route.by || G.force).halt(v); return; }
     if (this.bump(v, mine)) return;
     const [ux, uz] = this.velOf(v), sp = Math.hypot(ux, uz);
-    if (sp > 3 && v.gap < 2) G.npcs.hitAt(v.pos.x, v.pos.z, v.spec.len * 0.7 + v.spec.r * 0.6, ux, uz, sp, mine, v.spec.car ? 1 : 0.8, v.pos.y);
+    if (sp > 3 && v.gap < 2) G.npcs.hitAt(v.pos.x, v.pos.z, v.spec.len * 0.7 + v.spec.r * 0.6, ux, uz, sp, mine || this.stray(v), v.spec.car ? 1 : 0.8, v.pos.y);
     this.bounds(v);
   }
 
   // Against other vehicles. True when that was the end of the ride (thrown off, turned over).
   bump(v, isPlayer) {
-    const S = v.spec, was = v.tum;
+    const S = v.spec, was = v.tum, mine = isPlayer || this.stray(v);
     for (const o of this.list) {
       if (o === v || Math.abs(o.pos.x - v.pos.x) > 6 || Math.abs(o.pos.z - v.pos.z) > 6 || Math.abs(o.pos.y - v.pos.y) > Math.max(S.top, o.spec.top)) continue;
       for (const [ax, az] of this.circles(v)) for (const [bx2, bz2] of this.circles(o)) {
@@ -698,11 +744,11 @@ export class Vehicles {
           if ((v.route && v.route.by && o.driver !== G.player) || (o.route && o.route.by && !isPlayer)) continue; // (ป้าจิ๊บ squeezes past)
           if (!o.driver && !o.route && !o.tip && (!o.ai || o.hitT > 0)) this.nudge(o, -dx / d * push, -dz / d * push);
           // into somebody's motorbike: they come off it
-          if (isPlayer && (o.ai || o.route) && o.rider && !o.spec.car) {
+          if (mine && (o.ai || o.route) && o.rider && !o.spec.car && o.driver !== G.player) {
             const [ox2, oz2] = this.velOf(o), [mx, mz] = this.velOf(v), rx = mx - ox2, rz = mz - oz2, hitV = -(rx * dx + rz * dz) / d;
             if (hitV > 3.5 && Math.hypot(mx, mz) > 3) {
               const f = Math.hypot(rx, rz) || 1, n = this.unseat(o, rx / f, rz / f, Math.min(9, f * 0.7), 'ram');
-              if (n) { G.conduct.report('hit', o.pos, { victim: n }); G.player.shake = Math.min(1, G.player.shake + 0.5); if (Math.random() < 0.6) n.after = 'brawl'; }
+              if (n) { G.conduct.report('hit', o.pos, { victim: n }); if (isPlayer) G.player.shake = Math.min(1, G.player.shake + 0.5); G.npcs.resent(n); }
             }
           }
           this.hit(v, o, dx / d, dz / d, (ax + bx2) / 2, (az + bz2) / 2, isPlayer);
@@ -812,7 +858,7 @@ export class Vehicles {
     return false;
   }
   // its rider in the saddle at once
-  seat(v) { const M = v.riderModel, q = mountAt(v.spec, M.H, 1, 1); M.mount = null; M.blend.ride = M.target.ride = 1; M.mesh.position.set(q.x, q.y, q.z); M.mesh.rotation.y = 0; }
+  seat(v) { const M = v.riderModel, q = mountAt(v.spec, M.H, 1, 1); M.mount = null; M.blend.ride = M.target.ride = 1; M.mesh.position.set(q.x, q.y, q.z); M.mesh.rotation.set(0, 0, 0); }
   traffic(v, dt) {
     const ai = v.ai;
     if (v.hitT > 0) { v.hitT -= dt; v.speed = damp(v.speed, 0, 3, dt); v.steerAng = 0; this.move(v, dt, false); if (v.ai && v.hitT <= 0) this.rejoin(v); return; } // (run into: gathering their wits)
