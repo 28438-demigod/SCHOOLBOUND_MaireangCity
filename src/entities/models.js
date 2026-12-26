@@ -263,9 +263,19 @@ function shapes(kind, color, trim) {
     underbone(P, F, add, color, { k: color === '#e8e8e8' ? '#c0392b' : color === '#111111' ? '#c0392b' : '#e9edf2', rim: '#c9ced6' });
   } else if (kind === 'crystal') { // ไข่โอ้ต's (user): an old two-stroke, green
     underbone(P, F, add, color, { slim: true, wire: true, rim: '#dfe3e8', k: '#ffd21f', k2: '#16301f', spring: '#ffd21f' }); raise = 0.035;
-  } else if (kind === 'yaris') {
-    const o = { L: 2.0, w: 0.865, nose: 0.89, hood: 1.01, belt: 1.01, boot: 1.04, roof: 1.5, A: 1.1, R0: 0.32, R1: -1.36, D: -1.8, ax: 1.27, r: 0.3, rim: trim.rim ? [trim.rim, 0.72, 5, 0.06, '#050506'] : ['#c9ced6', 0.7, 7, 0.036] };
-    car(P, add, color, o); face(P, o, { tall: true }); bx(P, color, 1.0, 0.03, 0.16, 0, 1.475, -1.47, -0.06);
+  } else if (kind === 'civic') { // (user) long and low, its roof runs down to the tail in one line; a bright wing across the grille from lamp to lamp, tail lamps like brackets
+    const o = { L: 2.31, w: 0.9, nose: 0.83, hood: 0.94, belt: 0.95, boot: 1.02, roof: 1.42, A: 1.22, R0: 0.3, R1: -0.86, D: -1.86, ax: 1.35, r: 0.32, taper: [0.84, 0.93, 0.98], lean: 0.17, rim: trim.rim ? [trim.rim, 0.76, 5, 0.075, '#050506'] : ['#b9bec6', 0.75, 5, 0.06, '#1a1c20'] }, dark = !!trim.rim, wing = dark ? '#191b1f' : '#d7dbe1', { L, w } = o;
+    car(P, add, color, o); { const g = 0.83 * w, z = o.R1; hull(P, GLASS, [[z - 0.62, 0.93, 1.03, g * 1.0], [z - 0.45, 0.93, 1.2, g * 1.013, 0.09], [z - 0.02, 0.9, 1.375, g * 1.018, 0.165], [z + 0.2, 0.9, 1.405, g * 1.02, 0.165]], 7); hull(P, K, [[z + 0.05, 0.9, 1.407, g * 1.023, 0.165], [z + 0.11, 0.9, 1.407, g * 1.023, 0.165]], 7); } // (a small window behind the back doors)
+    bx(P, K, w * 1.02, 0.12, 0.1, 0, 0.6, L - 0.05); bx(P, wing, w * 1.16, 0.05, 0.1, 0, 0.695, L - 0.035); bx(P, K, w * 1.1, 0.14, 0.09, 0, 0.36, L - 0.05); bx(P, PLATE, 0.42, 0.11, 0.015, 0, 0.45, L + 0.004); bx(P, K, w * 1.5, 0.03, 0.12, 0, 0.215, L - 0.12);
+    for (const s of [-1, 1]) {
+      egg(P, LAMP, 0.21, 0.046, 0.2, s * w * 0.72, 0.7, L - 0.18, 0.2); egg(P, '#8ea5bb', 0.08, 0.026, 0.09, s * w * 0.7, 0.695, L - 0.045, 0.2); bx(P, wing, 0.36, 0.016, 0.22, s * w * 0.7, 0.747, L - 0.17, 0.2);
+      egg(P, K, 0.14, 0.075, 0.06, s * w * 0.76, 0.38, L - 0.1); egg(P, '#fff3cf', 0.035, 0.035, 0.03, s * w * 0.74, 0.38, L - 0.05);
+      // the brackets: along the top, down the side, and in again
+      bx(P, RED, 0.36, 0.045, 0.06, s * w * 0.6, 0.93, -L + 0.045); bx(P, RED, 0.05, 0.24, 0.1, s * w * 0.815, 0.82, -L + 0.07); bx(P, RED, 0.2, 0.04, 0.05, s * w * 0.72, 0.71, -L + 0.03); bx(P, '#5a0c10', 0.3, 0.13, 0.03, s * w * 0.63, 0.83, -L + 0.045);
+      bx(P, K, 0.2, 0.09, 0.05, s * w * 0.68, 0.4, -L + 0.045); cyl(P, SIL, 0.035, 0.14, s * w * 0.58, 0.26, -L + 0.06, 'z', 12); bx(P, '#0f1013', 0.014, 0.02, 1.9, s * (w - 0.004), 0.72, -0.1);
+    }
+    bx(P, K, w * 1.3, 0.12, 0.07, 0, 0.32, -L + 0.06); bx(P, PLATE, 0.42, 0.11, 0.015, 0, 0.66, -L - 0.002); bx(P, wing, 0.52, 0.022, 0.03, 0, 0.745, -L + 0.004);
+    if (dark) { bx(P, K, 1.18, 0.028, 0.2, 0, 1.135, -2.12, -0.05); for (const s of [-1, 1]) bx(P, K, 0.03, 0.09, 0.12, s * 0.46, 1.085, -2.1); } else bx(P, color, 1.1, 0.03, 0.12, 0, 1.035, -2.2, 0.12); // (a lip on the boot; the grey ones a small wing)
   } else if (kind === 'camry') {
     const o = { L: 2.42, w: 0.915, nose: 0.88, hood: 0.99, belt: 1.0, boot: 1.06, roof: 1.46, A: 1.12, R0: 0.3, R1: -1.0, D: -1.74, ax: 1.4, r: 0.33, rim: ['#b4bac3', 0.72, 10, 0.028], trim: '#c5cad1' };
     car(P, add, color, o); face(P, o, { grille: 0.2, chrome: '#d4d8de' });
@@ -290,23 +300,23 @@ function shapes(kind, color, trim) {
       for (const z of [0.15, -0.15, -0.45, -0.75]) bar(P, SIL, 0.011, [-0.5, 1.45, z], [0.5, 1.45, z]);
       for (const s of [-1, 1]) for (const z of [1.2, -1.2]) { const g = new THREE.TorusGeometry(0.235, 0.02, 6, 28); g.rotateY(Math.PI / 2); g.translate(s * 0.822, 0.285, z); P.push(colored(g, '#efe9da')); }
     }
-  } else if (kind === 'kapo') { // กะป๊อ: a tiny lorry with a roof and two benches behind
-    const cream = '#f1ead2', w = 0.7;
+  } else if (kind === 'kapo') { // กระป๊อ: a tiny lorry, its bed open: low flaps all round and nothing on it (user: no roof, no benches)
+    const cream = '#f1ead2', w = 0.7, B0 = -1.72, B1 = 0.42, bl = B1 - B0, bm = (B0 + B1) / 2;
     hull(P, color, [[0.5, 0.36, 1.16, w], [1.3, 0.36, 1.16, w], [1.54, 0.38, 1.1, w * 0.985], [1.64, 0.46, 0.98, w * 0.93]], 8);
     hull(P, GLASS, [[0.52, 1.0, 1.72, w * 0.965, 0.07], [0.98, 1.0, 1.72, w * 0.965, 0.07], [1.3, 1.0, 1.42, w * 0.95, 0.04], [1.53, 1.0, 1.14, w * 0.94]], 8);
     hull(P, color, [[0.49, 1.62, 1.73, w * 0.88], [0.62, 1.62, 1.77, w * 0.915], [0.98, 1.62, 1.77, w * 0.91], [1.1, 1.62, 1.72, w * 0.86]], 5); hull(P, color, [[0.49, 1.0, 1.74, w * 0.97, 0.07], [0.58, 1.0, 1.74, w * 0.97, 0.07]], 8);
-    bx(P, cream, 1.41, 0.1, 1.05, 0, 0.92, 1.0); bx(P, cream, 1.2, 0.1, 0.05, 0, 0.9, 1.615);
-    bx(P, '#33363b', 1.36, 0.07, 2.2, 0, 0.56, -0.6); bx(P, '#24262a', 0.8, 0.14, 3.1, 0, 0.42, 0);
-    hull(P, cream, [[-1.76, 1.78, 1.86, w * 0.93], [-1.62, 1.77, 1.94, w * 1.02], [0.4, 1.77, 1.95, w * 1.02], [0.62, 1.78, 1.88, w * 0.96]], 5);
+    bx(P, cream, 1.41, 0.1, 1.05, 0, 0.92, 1.0); bx(P, cream, 1.2, 0.1, 0.05, 0, 0.9, 1.634); bx(P, GLASS, 0.86, 0.3, 0.02, 0, 1.4, 0.482);
+    bx(P, '#24262a', 0.8, 0.14, 3.1, 0, 0.42, 0); bx(P, '#4a4e54', 1.38, 0.06, bl, 0, 0.6, bm); for (let i = -3; i < 4; i++) bx(P, '#3b3f45', 0.05, 0.02, bl - 0.08, i * 0.17, 0.638, bm); // the floor and its ribs
+    bx(P, color, 1.4, 0.36, 0.045, 0, 0.8, B1 - 0.02); bx(P, color, 1.4, 0.32, 0.045, 0, 0.78, B0 + 0.02); bx(P, cream, 1.43, 0.035, 0.06, 0, 0.95, B0 + 0.02); bx(P, SIL, 0.24, 0.03, 0.03, 0, 0.8, B0 - 0.01);
+    bar(P, SIL, 0.018, [-0.62, 1.2, B1], [0.62, 1.2, B1]); // (what a ladder leans on, behind the cabin)
     for (const s of [-1, 1]) {
-      bx(P, color, 0.05, 0.46, 2.2, s * 0.675, 0.79, -0.6); bx(P, cream, 0.054, 0.07, 2.2, s * 0.676, 0.93, -0.6); bx(P, '#6b4528', 0.3, 0.05, 2.0, s * 0.49, 0.95, -0.6); bx(P, '#6b4528', 0.04, 0.22, 2.0, s * 0.64, 1.18, -0.6);
-      for (const z of [-1.66, -0.95, -0.2, 0.44]) bar(P, SIL, 0.02, [s * 0.67, 1.0, z], [s * 0.67, 1.8, z]);
-      bar(P, SIL, 0.016, [s * 0.67, 1.36, -1.66], [s * 0.67, 1.36, 0.44]); bar(P, SIL, 0.014, [s * 0.3, 1.72, -1.6], [s * 0.3, 1.72, 0.4]); bar(P, SIL, 0.018, [s * 0.34, 0.5, -1.72], [s * 0.34, 1.78, -1.72]);
+      bx(P, color, 0.045, 0.32, bl, s * 0.68, 0.78, bm); bx(P, cream, 0.06, 0.035, bl + 0.02, s * 0.68, 0.95, bm); for (const z of [B0 + 0.4, bm, B1 - 0.4]) bx(P, SIL, 0.02, 0.05, 0.11, s * 0.706, 0.66, z); for (const z of [B0 + 0.03, B1 - 0.03]) bx(P, K, 0.05, 0.36, 0.05, s * 0.69, 0.79, z);
+      bar(P, SIL, 0.018, [s * 0.62, 0.96, B1], [s * 0.62, 1.2, B1]);
       bar(P, color, 0.03, [s * w * 0.9, 1.12, 1.5], [s * w * 0.86, 1.68, 1.0], 0.026); cyl(P, SIL, 0.105, 0.04, s * 0.45, 0.74, 1.625, 'z', 20); cyl(P, '#fff6dc', 0.088, 0.05, s * 0.45, 0.74, 1.63, 'z', 20); bx(P, AMBER, 0.1, 0.05, 0.05, s * 0.56, 0.58, 1.615);
       egg(P, K, 0.05, 0.09, 0.03, s * 0.82, 1.32, 1.36); bar(P, K, 0.009, [s * 0.68, 1.2, 1.4], [s * 0.8, 1.3, 1.36]); bx(P, K, 0.012, 0.6, 0.012, s * 0.7, 0.72, 0.62); bx(P, K, 0.03, 0.026, 0.13, s * 0.703, 0.84, 0.74);
-      bx(P, RED, 0.09, 0.16, 0.03, s * 0.64, 0.72, -1.715); for (const z of [1.02, -1.0]) { cyl(P, K, 0.28, 0.05, s * 0.682, 0.31, z, 'x', 24); add(steel(0.26, 0.16, '#e8e4d6'), s * 0.625, 0.26, z); }
+      bx(P, RED, 0.14, 0.09, 0.03, s * 0.52, 0.5, B0 + 0.0); bx(P, AMBER, 0.07, 0.09, 0.032, s * 0.63, 0.5, B0 + 0.0); for (const z of [1.02, -1.0]) { cyl(P, K, 0.28, 0.05, s * 0.682, 0.31, z, 'x', 24); add(steel(0.26, 0.16, '#e8e4d6'), s * 0.625, 0.26, z); }
     }
-    bx(P, '#2a2c30', 1.36, 0.1, 0.1, 0, 0.42, 1.66); bx(P, PLATE, 0.4, 0.11, 0.012, 0, 0.44, 1.715); bx(P, '#2a2c30', 1.1, 0.05, 0.3, 0, 0.38, -1.84); bx(P, PLATE, 0.4, 0.11, 0.012, 0, 0.52, -1.72); bx(P, '#2a2c30', 0.9, 0.2, 0.02, 0, 1.9, 0.63);
+    bx(P, '#2a2c30', 1.36, 0.1, 0.1, 0, 0.42, 1.66); bx(P, PLATE, 0.4, 0.11, 0.012, 0, 0.44, 1.715); bx(P, '#2a2c30', 1.34, 0.08, 0.05, 0, 0.5, B0 + 0.02); bx(P, PLATE, 0.36, 0.11, 0.012, 0, 0.5, B0 - 0.012);
   } else if (kind === 'pickup') { // two rows of seats
     truck(P, add, color, { L: 2.5, w: 0.93, nose: 1.04, hood: 1.14, belt: 1.16, roof: 1.78, A: 1.4, R0: 0.72, cab: -0.78, ax: 1.55, r: 0.38, posts: [0.12], rim: trim.rim ? [trim.rim, 0.66, 6, 0.07, '#060607'] : ['#c3c8cf', 0.66, 6, 0.07], trim: trim.rim ? '#26282c' : '#c3c8cf', mirror: trim.rim ? K : null });
   } else if (kind === 'tiger') { // the round older one, a cabin and a half

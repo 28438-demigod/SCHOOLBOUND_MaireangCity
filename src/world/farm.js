@@ -20,6 +20,7 @@ export function farmPlan(smooth) {
   const way = smooth(RAW, 6), at = (lx, lz) => [HALL.x + lx, HALL.z + lz];
   return {
     way, spur: SPUR, gap: GAP, hall: HALL, area: { x0: -50, x1: 74, z0: -146, z1: -99 }, at,
+    repair: { x: -14.4, z: -125.3, r: 2.5 }, // อิฐ's ring in the yard (user; game/repair.js)
     // where they weld (cast.js: the same places)
     walk: [[67.8, -104.3], [59.5, -108.3], [50, -116], [38, -119.4], [25, -117.3], [12, -116.1], [0, -115.9], [-9, -118.4], [-16.4, -122.4]],
     inside: [at(6.7, 4.7), at(2.6, 4.2), at(-1.2, 4.4), at(-1.5, 2.2), at(-5.2, 5.7)],
@@ -167,6 +168,20 @@ export function buildFarm(B, W, { decal, mDirt, mPlaza, mDry }) {
   B.plane(signMat('ระวังแสงเชื่อม', { bg: '#ffd21f', fg: '#15161a', w: 512, h: 256, sub: 'สวมหน้ากากทุกครั้ง ห้ามมองด้วยตาเปล่า', border: '#15161a' }), -3.0, P + 2.35, 0.03, 1.5, 0.75);
   for (const x of [-3.8, 3.8]) { B.box(MT.white, x, P + H - 0.1, d / 2, 1.3, 0.05, 0.12, { cast: false }); B.box(MT.lampOn, x, P + H - 0.15, d / 2, 1.2, 0.04, 0.05, { cast: false }); }
   { const g = new THREE.CircleGeometry(1, 20); g.rotateX(-Math.PI / 2); for (const [x, z, s] of [[-3.4, 2.6, 0.8], [1.2, 6.2, 1.5], [3.9, 2.4, 0.9], [-5.2, 7.3, 1.0]]) B.geo(MT.dumpEarth, g.clone().scale(s, 1, s * 0.7), { lx: x, ly: Y + 0.006 + s * 0.001, lz: z, cast: false }); } // soot on the floor
+
+  // ---- อิฐ's corner in the yard, east of the hall: tools, tyres, an air compressor, a board
+  B.setFrame(-18.9, 0, -127, 0); B.chunkOverride = 'farm';
+  B.box(MT.red, 0, 0.5, 0.55, 0.5, 0.86, 0.78, { cast: true }); B.collider(0, 0.48, 0.55, 0.52, 0.96, 0.8, { tag: 'furn' }); B.box(MT.black, 0, 0.945, 0.55, 0.54, 0.03, 0.82);
+  for (let k = 0; k < 5; k++) { B.box(MT.steel, 0.256, 0.2 + k * 0.155, 0.55, 0.012, 0.022, 0.6, { cast: false }); B.box(MT.black, 0.252, 0.275 + k * 0.155, 0.55, 0.006, 0.006, 0.76, { cast: false }); }
+  for (const x of [-0.18, 0.18]) for (const z of [0.25, 0.85]) B.cylinder(MT.black, x, 0.05, z, 0.05, 0.05, 0.05, 8);
+  for (const [x, z, r, l] of [[-0.08, 0.36, 0.5, 0.24], [0.05, 0.5, 1.2, 0.2], [0.1, 0.72, 0.2, 0.28], [-0.1, 0.78, 1.0, 0.18]]) { B.box(MT.steel, x, 0.97, z, l, 0.016, 0.03, { rot: r, cast: false }); }
+  { const g = new THREE.CylinderGeometry(0.19, 0.19, 0.85, 14); g.rotateX(Math.PI / 2); B.geo(MT.bluePlain, g, { lx: 0, ly: 0.32, lz: -0.85, cast: true }); B.box(MT.black, 0, 0.6, -0.72, 0.24, 0.22, 0.34, { cast: true }); B.cylinder(MT.metal, 0, 0.62, -1.04, 0.1, 0.1, 0.16, 10); B.collider(0, 0.36, -0.85, 0.42, 0.72, 0.95, { tag: 'furn' }); for (const z of [-1.15, -0.55]) B.box(MT.black, 0, 0.06, z, 0.3, 0.12, 0.05); }
+  const tyre = (x, y, z, flat = true) => { const g = new THREE.TorusGeometry(0.235, 0.085, 8, 18); if (flat) g.rotateX(Math.PI / 2); else g.rotateY(0.9); B.geo(MT.black, g, { lx: x, ly: y, lz: z, cast: true }); };
+  for (let k = 0; k < 4; k++) tyre(1.5 + (k % 2) * 0.03, 0.085 + k * 0.17, -1.75); for (let k = 0; k < 2; k++) tyre(2.3, 0.085 + k * 0.17, -1.95); tyre(0.78, 0.31, -1.95, false);
+  B.collider(1.5, 0.34, -1.75, 0.6, 0.68, 0.6, { tag: 'furn' }); B.collider(2.3, 0.17, -1.95, 0.6, 0.34, 0.6, { tag: 'furn' });
+  B.box(MT.red, 0.95, 0.1, 1.05, 0.22, 0.12, 0.62, { rot: 0.4, cast: true }); B.box(MT.steel, 1.12, 0.32, 0.72, 0.03, 0.03, 0.75, { rot: 0.4, cast: false }); // the jack
+  B.geo(MT.black, new THREE.CircleGeometry(0.42, 14).rotateX(-Math.PI / 2), { lx: 3.6, ly: 0.045, lz: 1.2, cast: false });
+  board(-14.2, -129.3, 0, 'อิฐ การช่าง', 'ซ่อมรถทุกคัน 50 บาท ขี่เข้าวงได้เลย', 2.2);
 
   // ---- the beds ----------------------------------------------------------------------
   B.setFrame(BEDS.x, 0, BEDS.z, 0); B.chunkOverride = 'farm';

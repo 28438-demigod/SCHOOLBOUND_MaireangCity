@@ -255,7 +255,7 @@ export class Force {
     r.still = Math.hypot(v.pos.x - x0, v.pos.z - z0) < 1 * dt ? r.still + dt : Math.max(0, r.still - dt); // (held up by something)
     const near = pd < 13 && Math.abs(p.y - v.pos.y) < 3 && G.physics.lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z);
     if (left < 0.6 || r.still > 1.6 || r.t > 32 || (near && r.t > 2)) { this.halt(v); return; }
-    G.audio.engineStart(v.id, S.voice || 'car'); const [loud, side] = G.audio.from(v.pos, 7, 75); G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) + 0.15, loud, side);
+    G.audio.engineStart(v.id, S.voice); const [loud, side] = G.audio.from(v.pos, 7, 75); G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) + 0.15, loud, side);
   }
   halt(v) { const fast = Math.abs(v.speed); v.route = null; v.parked = true; v.speed *= 0.4; G.audio.engineStop(v.id); G.audio.screech(clamp(fast / 8, 0.3, 1), v.pos); }
 

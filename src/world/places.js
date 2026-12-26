@@ -85,7 +85,7 @@ function buddha(B, x, y, z) {
 // ลานเปตอง: six courts of fine gravel between low timber boards, three either
 // side of a narrow white roof with benches (it shows in the satellite image).
 export function petanqueGround(B, spec) {
-  const L = 12, W = 3, gap = 1.8, rot = spec.rot || 0;
+  const L = 12, W = 3, gap = 2.6, rot = spec.rot || 0;
   B.setFrame(spec.x, 0, spec.z, rot);
   B.chunkOverride = 'petanque';
   const R = rng(66), courts = [];
@@ -111,11 +111,17 @@ export function petanqueGround(B, spec) {
     courts.push({ x: wx, z: wz, h: rot + (s > 0 ? Math.PI : 0) });
   });
   // the roof strip and its benches
-  const rl = 13, ph = 2.4;
-  for (const z of [-rl / 2 + 0.4, -rl / 6, rl / 6, rl / 2 - 0.4]) B.box(MT.white, 0, ph / 2, z, 0.12, ph, 0.12, { collide: 'wall', cast: true });
-  for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(1.25, 0.04, rl); g.rotateZ(-s * 0.16); B.geo(MT.roofWhite, g, { lx: s * 0.6, ly: ph + 0.06, lz: 0, cast: true }); }
-  B.box(MT.white, 0, ph - 0.02, 0, 0.1, 0.1, rl - 0.4);
-  for (const z of [-4.2, 0, 4.2]) bench(B, 0, 0, z, Math.PI / 2, 2.2);
+  // (bigger, and the benches longer and deeper: user)
+  const rl = 14, ph = 2.6, rw = 2.05;
+  for (const z of [-rl / 2 + 0.5, -1.72, 1.72, rl / 2 - 0.5]) B.box(MT.white, 0, ph / 2, z, 0.14, ph, 0.14, { collide: 'wall', cast: true });
+  for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(rw, 0.04, rl); g.rotateZ(-s * 0.16); B.geo(MT.roofWhite, g, { lx: s * (rw / 2 - 0.03), ly: ph + 0.06, lz: 0, cast: true }); }
+  B.box(MT.white, 0, ph + 0.12, 0, 0.1, 0.1, rl - 0.4);
+  for (const z of [-rl / 2 + 0.5, -1.72, 1.72, rl / 2 - 0.5]) B.box(MT.white, 0, ph - 0.06, z, rw * 1.7, 0.08, 0.1);
+  for (const z of [-4.7, 0, 4.7]) {
+    B.box(MT.wood, 0, 0.45, z, 0.62, 0.07, 3.1, { cast: true });
+    for (const t of [-1.25, 0, 1.25]) B.box(MT.metal, 0, 0.22, z + t, 0.52, 0.44, 0.07);
+    B.collider(0, 0.24, z, 0.64, 0.48, 3.1, { tag: 'furn' });
+  }
   // name board facing the way in from the plaza
   B.box(MT.metal, 9.2, 0.9, -L / 2 - 0.75, 0.07, 1.8, 0.07, { collide: 'wall' });
   B.box(MT.metal, 6.4, 0.9, -L / 2 - 0.75, 0.07, 1.8, 0.07, { collide: 'wall' });
@@ -387,10 +393,10 @@ export function oldSalas(B, spec) {
 // Four little salas in the gap between the gym and the white building (user): a
 // step, four posts, a low hip roof, benches on three sides round a small table. The
 // two on either side of the gym's door open towards it. `spec.at`: [z, side open, x].
-// `long`: the two beside the pétanque courts: no table, a long bench down either side under
-// a small roof, open in front and behind (user). `red`: red roofs only.
+// `long`: the two beside the pétanque courts: no table, a long, deep bench down either side for
+// five, open in front and behind; bigger than the others (user). `red`: red roofs only.
 export function smallSalas(B, spec) {
-  const { id = 'smallsalas', name = 'ศาลาข้างโรงยิม', rot: turned = 0, long = false, red = false } = spec, [w, d] = long ? [2.5, 3.3] : [2.7, 2.7], y0 = 0.14, eave = long ? 2.1 : 2.2, world = G.world, out = [];
+  const { id = 'smallsalas', name = 'ศาลาข้างโรงยิม', rot: turned = 0, long = false, red = false } = spec, [w, d] = long ? [3.45, 4.7] : [2.7, 2.7], y0 = 0.14, eave = long ? 2.4 : 2.2, world = G.world, out = [];
   const at = spec.at.map(([z, open, x = spec.x]) => [x, z, open]), n = at.length, ct = Math.cos(turned), st = Math.sin(turned);
   // the middle of them all, and how far they reach from it along their own axes
   const mid = [0, 1].map((k) => (Math.min(...at.map((q) => q[k])) + Math.max(...at.map((q) => q[k]))) / 2), far = [(x, z) => x * ct - z * st, (x, z) => x * st + z * ct].map((f) => Math.max(...at.map(([x, z]) => Math.abs(f(x - mid[0], z - mid[1])))));
@@ -407,14 +413,14 @@ export function smallSalas(B, spec) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(MT.white, sx * (w / 2 - 0.13), y0 + eave / 2, sz * (d / 2 - 0.13), 0.16, eave, 0.16, { collide: 'wall', cast: true });
     for (const s of [-1, 1]) { B.box(MT.white, 0, y0 + eave, s * (d / 2 - 0.13), w, 0.14, 0.12); B.box(MT.white, s * (w / 2 - 0.13), y0 + eave, 0, 0.12, 0.14, d); }
     B.geo(i % 2 && !red ? MT.roofBlue : MT.roofRed, long ? gableRoofGeo(d + 0.5, w + 0.5, 0.62, 1.4) : hipRoofGeo(w + 0.6, d + 0.6, 0.85, 1.4), { lx: 0, ly: y0 + eave + 0.06, lz: 0, rot: long ? Math.PI / 2 : 0, cast: true });
-    const seat = (cx, cz, len, rot, face, at) => {
-      B.box(MT.wood, cx, y0 + 0.43, cz, len, 0.06, 0.36, { rot, cast: true });
+    const seat = (cx, cz, len, rot, face, at, deep = 0.36) => {
+      B.box(MT.wood, cx, y0 + 0.43, cz, len, 0.06, deep, { rot, cast: true });
       const c = Math.cos(rot), s = Math.sin(rot);
-      for (const t of [-1, 1]) B.box(MT.white, cx + t * (len / 2 - 0.18) * c, y0 + 0.2, cz - t * (len / 2 - 0.18) * s, 0.12, 0.4, 0.28, { rot });
-      B.collider(cx, y0 + 0.23, cz, len, 0.46, 0.36, { rot, tag: 'furn' });
+      for (const t of long ? [-1, 0, 1] : [-1, 1]) B.box(MT.white, cx + t * (len / 2 - 0.18) * c, y0 + 0.2, cz - t * (len / 2 - 0.18) * s, 0.12, 0.4, deep - 0.08, { rot });
+      B.collider(cx, y0 + 0.23, cz, len, 0.46, deep, { rot, tag: 'furn' });
       for (const q of at) rec.seats.push(seatAt(B, cx + q * c, y0, cz - q * s, face));
     };
-    if (long) for (const s of [-1, 1]) seat(s * (w / 2 - 0.4), 0, d - 0.64, Math.PI / 2, -s * Math.PI / 2, [-0.85, 0, 0.85]);
+    if (long) for (const s of [-1, 1]) seat(s * (w / 2 - 0.52), 0, d - 0.64, Math.PI / 2, -s * Math.PI / 2, [-1.62, -0.81, 0, 0.81, 1.62], 0.52);
     else {
       seat(0, -open * (d / 2 - 0.36), w - 0.62, 0, open > 0 ? 0 : Math.PI, [-0.45, 0.45]);
       for (const s of [-1, 1]) seat(s * (w / 2 - 0.36), open * 0.12, 1.3, Math.PI / 2, -s * Math.PI / 2, [0]);

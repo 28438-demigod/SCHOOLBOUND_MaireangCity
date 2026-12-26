@@ -70,7 +70,7 @@ export class Rider {
     } else if (r.heldAt && flat(v.pos, r.heldAt) > 10) { r.held = 0; r.heldAt = null; } // (past it: a few meetings on the way are no reason to give up)
     const near = this.at === 'ride' && pd < 4.6 && Math.abs(p.y - v.pos.y) < 1 && G.physics.lineOfSight(v.pos.x, v.pos.y + 1.2, v.pos.z, p.x, p.y + 1.2, p.z);
     if (left < 0.9 || near || r.held > 5 || (r.held && left < 9 && this.at === 'ride')) { this.halt(v); return; }
-    G.audio.engineStart(v.id, 'bike'); const [loud, side] = G.audio.from(v.pos, 5, 65); G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) + 0.1, loud * 0.8, side);
+    G.audio.engineStart(v.id, v.spec.voice); const [loud, side] = G.audio.from(v.pos, 5, 65); G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) + 0.1, loud * 0.8, side);
   }
   // rolls into its place, and gets off; true when that is done
   park(dt) {

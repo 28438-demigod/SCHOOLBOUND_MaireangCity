@@ -13,16 +13,33 @@ const MOST = 26; // one-shots sounding at the same time
 // Engines: the loops from idling to full revs with the pitch each was recorded at (sounds.json), the
 // pitch of the engine when idling and at the top, and how fast each gear goes (1 = top speed).
 // shut: another loop, heard instead while the throttle is shut; wait: how long starting it takes.
+// Every make sounds like itself (user): loops of its own, or eq: [kind of filter, pitch, narrowness, dB] laid over
+// them; cvt: a belt instead of gears, the revs jump up to there and the speed follows; pops, valve: how loud the
+// petrol cracks in the pipe when the throttle shuts, and the turbo's valve blows off.
 const VOICES = {
   bike: { two: true, loops: ['bike_idle', 'bike_lo', 'bike_mid', 'bike_hi'], idle: 16, top: 78, gears: [0.24, 0.45, 0.72, 1.1], vol: 0.42, start: 'bike_start' },
   tuned: { two: true, loops: ['bike_idle', 'bike_lo', 'bike_mid', 'bike_top'], idle: 18, top: 96, gears: [0.22, 0.42, 0.68, 1.1], vol: 0.58, start: 'bike_start' },
   // ไข่โอ้ต's Crystal (user): a two-stroke fires at every turn, so it howls an octave above the others; the
   // throttle shut, it gargles. Kicked over, it is given a handful before it settles down
   crystal: { two: true, loops: ['crystal_idle', 'crystal_lo', 'crystal_mid', 'crystal_hi'], shut: 'crystal_off', idle: 23, top: 142, gears: [0.26, 0.47, 0.72, 1.1], vol: 0.6, start: 'crystal_start', wait: 1.55 },
-  moped: { two: true, loops: ['moped'], idle: 42, top: 96, gears: [0.4, 1.1], vol: 0.4 },
-  car: { loops: ['car_idle', 'car_run'], idle: 30, top: 112, gears: [0.17, 0.32, 0.52, 0.76, 1.1], vol: 0.36, start: 'car_start' },
-  racer: { loops: ['car_idle', 'car_run', 'bike_top'], idle: 32, top: 140, gears: [0.2, 0.36, 0.56, 0.78, 1.1], vol: 0.5, start: 'car_start' },
-  diesel: { loops: ['diesel_idle', 'car_run'], idle: 24, top: 85, gears: [0.16, 0.32, 0.54, 0.78, 1.1], vol: 0.42, start: 'diesel_start' }
+  // the two scooters: one deep and even, the other lighter and brighter
+  filano: { two: true, loops: ['scoot_idle', 'scoot_run'], idle: 14, top: 56, cvt: 0.55, vol: 0.4, start: 'bike_start', eq: [['lowpass', 1500, 0.6], ['peaking', 230, 1.2, 4]] },
+  giorno: { two: true, loops: ['scoot_idle', 'scoot_run'], idle: 17, top: 72, cvt: 0.62, vol: 0.38, start: 'bike_start', startRate: 1.12, eq: [['highpass', 130, 0.7], ['peaking', 900, 1.1, 7]] },
+  // Honda: light and smooth, and from the middle of the revs on it screams
+  honda: { loops: ['civic_idle', 'civic_lo', 'civic_hi'], idle: 27, top: 205, gears: [0.17, 0.31, 0.49, 0.72, 1.1], vol: 0.4, start: 'car_start', startRate: 1.14 },
+  // Toyota: hardly to be heard, a soft even hum; the old ones rattle, and miss a beat
+  car: { loops: ['car_idle', 'car_run'], idle: 28, top: 100, gears: [0.19, 0.35, 0.56, 0.8, 1.1], vol: 0.34, start: 'car_start', eq: [['lowpass', 1300, 0.6]] },
+  old: { loops: ['old_idle', 'old_run'], idle: 20, top: 88, gears: [0.24, 0.44, 0.7, 1.1], vol: 0.44, start: 'car_start', startRate: 0.84, wait: 1.1 },
+  // diesels: a new one with its turbo whistling, an old one that hammers, the one from the plantation with a hole in its silencer, the van, the army's lorry
+  diesel: { loops: ['turbo_idle', 'turbo_run'], idle: 24, top: 84, gears: [0.16, 0.3, 0.48, 0.7, 1.1], vol: 0.44, start: 'diesel_start' },
+  hammer: { loops: ['diesel_idle', 'hammer_run'], idle: 21, top: 74, gears: [0.18, 0.36, 0.6, 0.84, 1.1], vol: 0.42, start: 'diesel_start', startRate: 0.94 },
+  farm: { loops: ['diesel_idle', 'hammer_run'], idle: 17, top: 62, gears: [0.22, 0.44, 0.72, 1.1], vol: 0.56, start: 'diesel_start', startRate: 0.82, wait: 1, eq: [['peaking', 320, 0.9, 7], ['highshelf', 1800, 0.7, 4]] },
+  van: { loops: ['diesel_idle', 'turbo_run'], idle: 22, top: 72, gears: [0.18, 0.36, 0.6, 0.84, 1.1], vol: 0.42, start: 'diesel_start', eq: [['lowpass', 1100, 0.7]] },
+  lorry: { loops: ['diesel_idle', 'hammer_run'], idle: 13, top: 46, gears: [0.14, 0.28, 0.44, 0.62, 0.82, 1.1], vol: 0.6, start: 'diesel_start', startRate: 0.7, eq: [['lowshelf', 160, 0.7, 5], ['lowpass', 1500, 0.6]] },
+  // กระป๊อ: two small cylinders, pup-pup-pup
+  kapo: { loops: ['kapo_idle', 'kapo_run'], idle: 16, top: 72, gears: [0.24, 0.46, 0.74, 1.1], vol: 0.44, start: 'car_start', startRate: 1.3 },
+  // ครูบอล's (user: a tuned pipe): it lopes at a standstill, roars, howls right up, cracks and spits when the throttle shuts
+  racer: { loops: ['pipe_idle', 'pipe_lo', 'pipe_hi'], idle: 22, top: 188, gears: [0.19, 0.35, 0.55, 0.78, 1.1], vol: 0.66, start: 'car_start', startRate: 0.92, pops: 0.55, valve: 0.3 }
 };
 for (const V of Object.values(VOICES)) V.loops = V.loops.filter((n) => BANK[n]);
 
@@ -136,11 +153,11 @@ export class Audio {
 
   // A recording, once. False when there is none (yet): then it is synthesised.
   // `at`: where it happens (anything with x, y, z)
-  play(name, vol = 1, { rate = 1, vary = 0.05, delay = 0, at = null, near = 4, far = 45, len = 0, dest = null } = {}) {
+  play(name, vol = 1, { rate = 1, vary = 0.05, delay = 0, at = null, pan = 0, near = 4, far = 45, len = 0, dest = null } = {}) {
     const l = this.smp.get(name), c = this.ctx;
     if (!c || !l) return false;
     if (c.state !== 'running' || this.live >= MOST) return true;
-    const [k, side] = at ? this.from(at, near, far) : [1, 0], v = vol * k * (BANK[name].gain || 1);
+    const [k, side] = at ? this.from(at, near, far) : [1, pan], v = vol * k * (BANK[name].gain || 1);
     if (v < 0.004) return true;
     let i = Math.floor(Math.random() * l.length); if (i === this.last[name]) i = (i + 1) % l.length; // (not the same one twice running)
     this.last[name] = i;
@@ -155,7 +172,8 @@ export class Audio {
     return true;
   }
   // A recording that goes on and on, silent at first; null when there is none (yet).
-  hum(name, dest = this.run) {
+  hum(name, dest) {
+    dest = dest || this.run;
     const l = this.smp.get(name), c = this.ctx;
     if (!c || !l) return null;
     const s = c.createBufferSource(), g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null, L = BANK[name].loop, K = BANK[name].gain || 1;
@@ -346,6 +364,11 @@ export class Audio {
     if (this.play('crash', 0.35 + 0.45 * k, { ...o, rate: 1.12 - 0.2 * k })) { if (glass) this.play('glass', 0.3 * k, { ...o, delay: 0.05 }); return; }
     this.noise(0.12, { vol: 0.25, freq: 250 }); this.noise(0.16, { vol: 0.34 * k, freq: 900, q: 0.6 }); if (glass) this.noise(0.3, { vol: 0.2 * k, freq: 3200, q: 1.4 });
   }
+  // a vehicle blows up
+  boom(at = null) {
+    if (this.play('boom', 1.15, { at, near: 16, far: 260, vary: 0.05 })) return;
+    this.noise(0.9, { vol: 0.5, freq: 160, q: 0.4, type: 'lowpass' }); this.noise(0.3, { vol: 0.35, freq: 900, q: 0.5 }); this.tone(80, 0.7, { vol: 0.4, slide: -50 });
+  }
   // tyres that do not hold
   screech(k = 1, at = null, len = 0.7) { if (!this.play('screech', 0.36 * k, { at, near: 6, far: 60, len, vary: 0.08 })) this.noise(0.35, { vol: 0.12 * k, freq: 1700, q: 3 }); }
 
@@ -399,8 +422,10 @@ export class Audio {
     if (!this.ctx || this.engines.has(id)) return;
     const V = VOICES[voice] || VOICES.bike;
     if (V.loops.length && V.loops.every((n) => this.smp.has(n))) {
+      const eq = (V.eq || []).map(([type, f, q, db = 0]) => { const b = this.ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = db; return b; });
+      eq.forEach((b, i) => b.connect(eq[i + 1] || this.run));
       this.engines.set(id, {
-        V, gear: 0, rev: 0, load: 1, from: this.t + (start && this.play(V.start, 0.42, { vary: 0.02 }) ? V.wait || 0.7 : 0), all: V.loops.map((n) => ({ h: this.hum(n), hz: BANK[n].hz })),
+        V, eq, gear: 0, rev: 0, load: 1, gas: false, pops: 0, popT: 0, from: this.t + (start && this.play(V.start, 0.42, { vary: 0.02, rate: V.startRate || 1 }) ? V.wait || 0.7 : 0), all: V.loops.map((n) => ({ h: this.hum(n, eq[0]), hz: BANK[n].hz })),
         shut: V.shut && this.smp.has(V.shut) ? { h: this.hum(V.shut), hz: BANK[V.shut].hz } : null
       });
       return;
@@ -414,19 +439,20 @@ export class Audio {
     this.engines.set(id, { o1, o2, f, g, two: !!V.two });
   }
   // `k`: the speed (1 = as fast as it goes) and a little more on the throttle; `side`, `dop`: where it is heard, and higher or lower as it comes or goes;
-  // `gas`: whether the throttle is open
+  // `gas`: whether the throttle is open. True when a flame has just come out of the pipe
   engineSet(id, k, vol = 1, side = 0, dop = 1, gas = true) {
     const e = this.engines.get(id);
     if (!e) return;
     const t = this.t;
     if (e.all) {
-      const V = e.V, G = V.gears, top = G.length - 1;
+      const V = e.V, G = V.gears || [1.1], top = G.length - 1;
       if (t < e.from) return;
       e.from = t + 0.04; // (often enough: what is set glides)
       // the revs climb with the speed, drop at every change of gear and climb again
+      const was = e.gear;
       while (e.gear < top && k > G[e.gear]) e.gear++;
       while (e.gear > 0 && k < G[e.gear - 1] * 0.82) e.gear--;
-      const want = clamp(k / G[e.gear], 0, 1.05);
+      const want = V.cvt ? (k < 0.04 ? 0 : clamp(V.cvt * (gas ? 1 : 0.7) + (1 - V.cvt) * k, 0, 1.05)) : clamp(k / G[e.gear], 0, 1.05);
       e.rev = lerp(e.rev, want, 0.45);
       const hz = lerp(V.idle, V.top, e.rev), v0 = clamp(vol, 0, 1) * V.vol * (0.6 + 0.4 * e.rev), L = e.all, S = e.shut;
       e.load = lerp(e.load, gas ? 1 : 0, gas ? 0.5 : 0.25);
@@ -437,7 +463,15 @@ export class Audio {
         const u = hz <= L[i].hz ? (i ? Math.log(hz / L[i - 1].hz) / Math.log(L[i].hz / L[i - 1].hz) : 1) : i < L.length - 1 ? 1 - Math.log(hz / L[i].hz) / Math.log(L[i + 1].hz / L[i].hz) : 1;
         L[i].h.set(u > 0 ? v * Math.sin(Math.min(1, u) * Math.PI / 2) : 0, 0.06, hz / L[i].hz * dop, side);
       }
-      return;
+      let flame = false;
+      if (V.pops) {
+        const shut = e.gas && !gas;
+        if ((shut || e.gear > was) && e.rev > 0.5 && t > (e.valveT || 0)) { e.valveT = t + 0.5; this.play('blowoff', V.valve * vol, { pan: side, vary: 0.06 }); }
+        if (shut && e.rev > 0.42) { e.pops = 2 + Math.floor(Math.random() * 4); e.popT = t + 0.1; } else if (gas) e.pops = e.gear > was && Math.random() < 0.6 ? 1 : 0;
+        if (e.pops > 0 && t >= e.popT) { e.pops--; e.popT = t + 0.12 + Math.random() * 0.36; flame = true; this.play('backfire', V.pops * vol * (0.7 + Math.random() * 0.45), { pan: side, vary: 0.12 }); }
+        e.gas = gas;
+      }
+      return flame;
     }
     const fr = (e.two ? 38 : 30) + k * (e.two ? 120 : 80);
     e.o1.frequency.setTargetAtTime(fr, t, 0.05);
@@ -449,7 +483,7 @@ export class Audio {
     const e = this.engines.get(id);
     if (!e) return;
     this.engines.delete(id);
-    if (e.all) { for (const q of e.shut ? [...e.all, e.shut] : e.all) q.h.stop(0.12); return; }
+    if (e.all) { for (const q of e.shut ? [...e.all, e.shut] : e.all) q.h.stop(0.12); if (e.eq.length) setTimeout(() => e.eq[e.eq.length - 1].disconnect(), 1200); return; }
     e.g.gain.setTargetAtTime(0, this.t, 0.05);
     setTimeout(() => { try { e.o1.stop(); e.o2.stop(); } catch (_) {} }, 300);
   }

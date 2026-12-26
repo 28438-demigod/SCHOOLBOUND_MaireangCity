@@ -20,6 +20,7 @@ export class Interactions {
   update(dt) {
     this.cooldown -= dt;
     const p = G.player;
+    if (p && p.vehicle && p.control && this.riding && (!G.ui.modal || G.ui.modal === 'phone')) { this.current = this.riding(); this.use(this.current); return; } // (in a vehicle: อิฐ's repairs, repair.js)
     if (!p || p.vehicle || p.roll || !p.control || G.ui.modal || (G.bout && G.bout.on)) { this.current = null; return; }
     const px = p.pos.x, py = p.pos.y, pz = p.pos.z;
     const fx = Math.sin(p.heading), fz = Math.cos(p.heading);
@@ -36,11 +37,12 @@ export class Interactions {
     };
     for (const it of this.items) consider(it);
     for (const fn of this.providers) { const arr = fn(px, py, pz, fx, fz); if (arr) for (const c of arr) consider(c); }
-    this.current = best;
-    if (best && this.cooldown <= 0 && G.input.pressed('interact')) {
-      G.input.consume('interact');
-      this.cooldown = 0.3;
-      best.run();
-    }
+    this.current = best; this.use(best);
+  }
+  use(best) {
+    if (!best || this.cooldown > 0 || !G.input.pressed('interact')) return;
+    G.input.consume('interact');
+    this.cooldown = 0.3;
+    best.run();
   }
 }

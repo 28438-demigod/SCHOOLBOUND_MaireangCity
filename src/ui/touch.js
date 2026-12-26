@@ -136,6 +136,7 @@ export class Touch {
     this.dropJoy();
     for (const a of ['forward', 'back', 'left', 'right', 'horn', 'recenter', 'jump', 'action']) G.input.setVirtual(a, false);
     for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
+    { const s = this.btns.interact.style; s.right = `calc(${on ? 238 : 112}px + var(--safe-r))`; s.bottom = `calc(${on ? 118 : 106}px + var(--safe-b))`; } // (clear of the pedals and the horn)
     document.body.classList.toggle('driving', on); // (with the telephone out they move to its left: style.css)
     this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
     for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle', 'weapon']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
@@ -153,12 +154,12 @@ export class Touch {
     if (!p) return;
     if (!!p.vehicle !== this.driving) this.setDriving(!!p.vehicle);
     if (this.driving && G.input.phone !== !!this.aside) this.beside(G.input.phone);
-    const cur = this.driving ? null : G.interact.current;
+    const cur = G.interact.current;
     const ib = this.btns.interact;
     if (cur) {
       ib.classList.remove('hidden');
       const lab = cur.label.replace(/\s*\(F\)/, '');
-      if (ib._l !== lab) { ib.innerHTML = lab.length > 14 ? lab.slice(0, 13) + '…' : lab; ib._l = lab; }
+      const l = cur.icon ? `${cur.icon}<br>${lab}` : lab; if (ib._l !== l) { ib.innerHTML = cur.icon || lab.length <= 14 ? l : lab.slice(0, 13) + '…'; ib._l = l; }
     } else ib.classList.add('hidden');
     if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
     this.btns.vehicle.classList.toggle('hidden', !(G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8)));

@@ -8,7 +8,6 @@ import { el } from '../core/util.js';
 import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP, PALS_LAST, PALS_SNAP } from './banter.js';
 import { PUPILS } from '../entities/npc.js';
 import { boxes } from './bout.js';
-import { MOST } from './friends.js';
 
 const TIME = 9; // seconds the choices stay up
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -116,7 +115,7 @@ export class Talk {
     });
   }
   askIg(n) {
-    if (G.friends.full) { G.audio.back(); G.hud.notify(`📷 ไอจีเต็มแล้ว (${MOST} คน) <small>ลบเพื่อนในมือถือก่อน ถึงจะเพิ่มได้</small>`, 'bad', 4); this.offer(n); return; }
+    if (G.friends.full) { G.audio.back(); G.hud.notify(`📷 ไอจีเต็มแล้ว (${G.friends.most} คน) <small>เปิดมือถือ → ไอจี ซื้อพื้นที่เพิ่ม หรือลบเพื่อนก่อน</small>`, 'bad', 4); this.offer(n); return; }
     this.me(pick(['ขอไอจีหน่อยดิ', 'เล่นไอจีม้าย? ขอหน่อย', 'แลกไอจีกันม้าย']));
     this.then(2.2, () => {
       // a boy always gives it; a girl says no seven times in ten, and that is her answer for the day.

@@ -84,6 +84,7 @@ class NPC {
     this.gestureT = R.range(2, 8);
     this.r = R;
     this.shoved = 0;
+    this.pals = []; // who stands up for them (spawnAll, rally); a villager off their motorbike has nobody
     this.hp = 100; this.fightT = 0; this.atkCd = 0; this.after = null;
     this.lastSay = -99;
     this.patrolI = 0;
@@ -834,7 +835,7 @@ export class NPCs {
         speed = G.vehicles.toBike(n, dt);
         if (!n.present) continue;
       } else if (n.state === 'errand') {
-        speed = G.delivery.step(n, dt);
+        speed = (n.errand || G.delivery).step(n, dt);
         if (!n.present) continue;
       } else if (n.state === 'carry') {
         speed = this.skits.trail(n, dt);
@@ -1272,7 +1273,7 @@ export class NPCs {
     }
     // somebody riding past, or waiting on their motorbike: they are knocked off it
     const rv = !ring && G.vehicles && G.vehicles.riderAt(player.pos.x, player.pos.y, player.pos.z, fx, fz, reach + 0.6);
-    if (rv && !(best && best.pos.distanceTo(player.pos) < rv.pos.distanceTo(player.pos))) return this.hitRider(rv, fx, fz, kind === 'kick' || kind === 'stick' ? 5.5 : 4);
+    if (rv && !(best && best.pos.distanceTo(player.pos) < rv.pos.distanceTo(player.pos))) return this.hitRider(rv, fx, fz, kind === 'kick' || kind === 'stick' ? 5.5 : 4, kind === 'stick' ? WEAPONS.stick.life : 1);
     if (!best) return !ring && !!G.vehicles && G.vehicles.wrecks.struck(player, kind, reach); // (against a car, or a motorbike: they can be wrecked)
     if (ring) return G.bout.hit(kind, fx, fz);
     if (this.evades(best, kind, fx, fz)) return best.def.evade === 'block';
@@ -1372,7 +1373,7 @@ export class NPCs {
     if (!n) return false;
     G.audio.blow('punch', 1, n.pos); G.audio.ouch(n);
     G.state.stats.shoves++;
-    this.blame(n, false); if (this.hurt(n, life)) { this.finish(n); return true; }
+    this.blame(n, false); if (this.hurt(n, life + clamp(Math.abs(v.speed) * 0.12, 0, 1.2))) { this.finish(n); return true; } // (the blow, and the fall)
     n.after = Math.random() < 0.5 ? 'brawl' : 'flee';
     return true;
   }
@@ -1671,6 +1672,21 @@ export class NPCs {
     n.sayRandom(isStaff ? 'staffHit' : cause === 'vehicle' ? 'scared' : 'angry');
     n.shoved++;
     if (cause === 'vehicle') G.conduct && G.conduct.report('hit', n.pos, isStaff ? { seen: n } : { victim: n }); // (a teacher knows who it was)
+  }
+
+  // A vehicle blows up at `at` (wreck.js): those within `reach` are thrown off their feet, the nearest get no
+  // further today; the rest see to it that they get away. `mine`: the player did it.
+  blast(at, reach, mine) {
+    let cries = 3;
+    for (const n of this.list) {
+      if (!n.present || n.out || Math.abs(n.pos.y - at.y) > 3) continue;
+      const dx = n.pos.x - at.x, dz = n.pos.z - at.z, d = Math.hypot(dx, dz) || 0.01, k = 1 - d / reach;
+      if (k <= 0) { if (d < 26 && cries-- > 0 && ['idle', 'walk', 'pause'].includes(n.state)) n.say(pickOne(['ระเบิด!!', 'ว้ากกก! รถระเบิด!', 'หนีเร็ว!']), 2.2); continue; }
+      if (n === G.delivery.n) G.delivery.struck();
+      if (n.state !== 'fall') this.knock(n, dx / d, dz / d, 4 + 6 * k, mine ? 'vehicle' : 'blast');
+      n.fly = 2.4 + 3.4 * k; n.spin = (Math.random() < 0.5 ? -1 : 1) * 4 * k;
+      if (this.hurt(n, k * 1.5 * Math.max(LIFE, n.def.life || LIFE))) this.finish(n); else if (mine) this.resent(n);
+    }
   }
 
   // Vehicles hitting people: returns how many went down. `weight`: a car 1, less on two wheels.

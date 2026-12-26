@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { el, fmtMoney, clamp, drawl } from '../core/util.js';
-import { BOUNDS } from '../world/campus.js';
+import { MAP as BOUNDS } from '../world/campus.js';
 import { DAYS, DAY_COLORS } from '../game/clock.js';
 import { FONT } from '../world/textures.js';
 import { WEAPONS } from '../entities/arms.js';
@@ -158,7 +158,7 @@ export class HUD {
     // interaction prompt
     const cur = G.interact.current, ball = G.sports && !p.vehicle ? G.sports.canUse(p) : null;
     if ((cur || ball) && !G.touch) {
-      this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${{ shoot: 'ชู้ตบาส', kick: 'เตะบอล', bump: 'ตีวอลเลย์', spike: 'ตบวอลเลย์' }[ball]}` : `<kbd>E</kbd> ${cur.label}`;
+      this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${{ shoot: 'ชู้ตบาส', kick: 'เตะบอล', bump: 'ตีวอลเลย์', spike: 'ตบวอลเลย์' }[ball]}` : `<kbd>E</kbd> ${cur.icon ? cur.icon + ' ' : ''}${cur.label}`;
       this.promptEl.classList.remove('hidden');
     } else if (p.lookedAway && !G.touch) {
       this.promptEl.innerHTML = '<kbd>B</kbd> มองไปข้างหน้า';

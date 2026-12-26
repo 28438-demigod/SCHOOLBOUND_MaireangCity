@@ -8,14 +8,15 @@ import { HAIR_CHOICES, HAIR_GOLF, OUTFITS } from '../entities/humanoid.js';
 import { saveGame } from './state.js';
 
 const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-const disc = (r0, r1) => new THREE.RingGeometry(r0, r1, 48).rotateX(-Math.PI / 2);
+const disc = (r0, r1, k = 1) => new THREE.RingGeometry(r0, r1, 48, k).rotateX(-Math.PI / 2);
 
-// a red disc with a white edge and a red rim, `r` metres across the middle
-export function makeRing(scene, x, y, z, r = 1.2) {
+// a red disc with a white edge and a red rim, `r` metres across the middle; `drape`: it follows a yard that slopes
+export function makeRing(scene, x, y, z, r = 1.2, drape = false) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(disc(0.001, r * 0.8), flat(0xff1a1a, 0.55)), new THREE.Mesh(disc(r * 0.8, r * 0.92), flat(0xffffff, 1)), new THREE.Mesh(disc(r * 0.92, r), flat(0xff1a1a, 0.95)));
+  g.add(new THREE.Mesh(disc(0.001, r * 0.8, drape ? 6 : 1), flat(0xff1a1a, 0.55)), new THREE.Mesh(disc(r * 0.8, r * 0.92), flat(0xffffff, 1)), new THREE.Mesh(disc(r * 0.92, r), flat(0xff1a1a, 0.95)));
   g.children.forEach((m, i) => { m.position.y = 0.06 + i * 0.002; /* over the running track, 4.5 cm above its ground */ m.renderOrder = 5; });
   g.position.set(x, G.physics ? G.physics.groundAt(x, z, y + 0.6) : y, z);
+  if (drape) for (const m of g.children) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, G.terrain.h(x + p.getX(i), z + p.getZ(i)) - g.position.y); }
   scene.add(g);
   return g;
 }

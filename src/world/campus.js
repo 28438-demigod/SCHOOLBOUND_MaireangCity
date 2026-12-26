@@ -14,6 +14,7 @@ import {
 import { shrineSala, petanqueGround, dirtyToilet, oldToilet, rubbishHeap, oldSalas, smallSalas, foldingChair } from './places.js';
 import { classroomBlock, hall, shed, openSala, futsalDome, house, waterTower } from './buildings.js';
 import { beamGeo } from './builder.js';
+import { temple, templeClear, templePads, templeTrees } from './temple.js';
 import { watPlan, watPads, watSchool, watTrees } from './watschool.js';
 import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
 import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
@@ -23,6 +24,7 @@ import { hillMaterial } from './sky.js';
 import { Terrain, drapeGeo, terrainSplat } from './terrain.js';
 
 export const BOUNDS = { x0: -150, x1: 376, z0: -160, z1: 175 };
+export const MAP = { ...BOUNDS, x1: 452 }; // what the map shows: on past the end of the road, to the far side of วัดไม้เรียง
 
 // Road centreline from the satellite tracing
 const ROAD_RAW = [
@@ -113,7 +115,7 @@ export const P = {
   backWc: { x: -51.5, z: -50.5, rot: 0 },  // the students' dirty toilet beside the gym; behind it they eat บ๊วยจอมพลัง (user)
   phra: { x: 35.6, z: 12.9, rot: Math.PI / 2 }, // ศาลาพระ, off the end of อาคาร 1 (user; small square in the satellite image)
   petanque: { x: -51, z: 20, rot: 0.2 },   // six courts south of ศรีธรรมโศก and the old toilets (user)
-  petSalas: { id: 'petsalas', name: 'ศาลาข้างลานเปตอง', rot: 0.26, long: true, at: [[16.1, -1, -38.8], [15.1, -1, -35.1]] }, // two pavilions between the courts and the bins; ครูบอล's red car stands in front of them (user; vehicle.js)
+  petSalas: { id: 'petsalas', name: 'ศาลาข้างลานเปตอง', rot: 0.26, long: true, at: [[15.75, -1, -39.15], [14.68, -1, -35.13]] }, // two big pavilions between the courts and the bins; ครูบอล's red car stands in front of them (user; vehicle.js)
   workshop: { x: 80, z: -5, rot: Math.PI / 2 }, // อาคารการงาน, the green single-storey block beside the drive
   // โรงอาหาร: the old blue building beside the futsal dome (user), level with the
   // lower road like the court (user). Its open side faces that road
@@ -639,17 +641,8 @@ export function buildCampus(scene) {
   const wat = watPlan({ roadAt, roadNearest, roadZAt });
   watSchool(B, wat, { decal, mPlaza, mDirt: mGravel, mRoadPlain, roadAt });
 
-  // Wat Mai Riang temple (east)
-  buildTemple(B, 345, 74, -0.1);
-  world.map.labels.push({ x: 345, z: 60, text: 'วัดไม้เรียง' });
-  // figures on pillars along its front
-  for (let i = 0; i < 6; i++) {
-    B.setFrame(334 + i * 4.2, 0, 27.5 - i * 0.5, 0);
-    B.box(MT.concrete, 0, 0.9, 0, 0.62, 2.0, 0.62, { collide: 'wall', cast: true }); B.box(MT.concrete, 0, 1.94, 0, 0.78, 0.1, 0.78, { cast: false });
-    B.cylinder(MT.gold, 0, 2.3, 0, 0.12, 0.2, 0.62, 10, { cast: true }); B.cylinder(MT.gold, 0, 2.75, 0, 0.13, 0.11, 0.3, 10, { cast: true });
-    B.geo(MT.gold, new THREE.SphereGeometry(0.1, 10, 8), { lx: 0, ly: 3.0, lz: 0, cast: true }); B.geo(MT.gold, new THREE.ConeGeometry(0.075, 0.42, 8), { lx: 0, ly: 3.26, lz: 0, cast: false });
-    for (const s of [-1, 1]) B.geo(MT.gold, new THREE.BoxGeometry(0.07, 0.4, 0.07).rotateZ(s * 0.7), { lx: s * 0.2, ly: 2.68, lz: -0.05, cast: false });
-  }
+  // วัดไม้เรียง beyond the lane (user): what is seen of it from outside
+  temple(B, { decal, mPlaza, mRoadPlain, mStone: decalMat('templeDecal', { map: T.concrete(), tile: [2.2, 2.2], color: 0xd9d2c4, rough: 0.98, normalMap: normalOf(T.asphalt(), 2.4), variation: 0.3, varScale: 0.16 }) });
 
   // ---------------------------------------------- the quarry cliff (west) --
   // the laterite quarry face on the hill west of the field (map outline)
@@ -698,7 +691,7 @@ export function buildCampus(scene) {
   const inCampus = (x, z) => x > -84 && x < 114 && z > -102 && z < roadZAt(x) - 7;
   const nearRoad = (x, z) => roadNearest(x, z).dist < 9;
   const quarry = (x, z) => TR.bare(x, z) > 0.22 || TR.slope(x, z) > 0.75;
-  const blocked = (x, z) => inCampus(x, z) || nearRoad(x, z) || quarry(x, z) ||
+  const blocked = (x, z) => inCampus(x, z) || nearRoad(x, z) || quarry(x, z) || (z > roadZAt(x) && templeClear(x, z)) ||
     (x > 124 && x < 372 && z > roadZAt(x) && z < 112) || (x > 259 && x < 298 && z > -13) || nearHouse(x, z);
   const houseList = world.buildings.filter((b) => b.id.startsWith('h') || b.id === 'roadshop');
   function nearHouse(x, z) { return houseList.some((b) => Math.abs(x - b.x) < 9 && Math.abs(z - b.z) < 9); }
@@ -731,7 +724,7 @@ export function buildCampus(scene) {
   }
   // west campus strip (between canteen and fence)
   for (let i = 0; i < 25; i++) veg.add('rubber', R.range(-81, -70), R.range(-90, 15));
-  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg);
+  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg); templeTrees(veg);
   // never let a tree grow through a building (crowns poking into classrooms)
   const insideBuilding = (it) => world.buildings.some((b) => {
     const dx = it.x - b.x, dz = it.z - b.z, c = Math.cos(b.rot || 0), s = Math.sin(b.rot || 0);
@@ -757,7 +750,7 @@ export function buildCampus(scene) {
     const m = 0.6 + it.cr * 0.5;
     if (roadNearest(it.x, it.z).dist < 3.6 + 1.4 + m) return true;
     if (onTrack(it.x, it.z, 1.2 + m) || farmClear(farm, it.x, it.z, m)) return true;
-    return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.dump.poly, world.spots.petanque.poly, world.spots.backwc.poly, station].some((pts) => inPoly(it.x, it.z, pts));
+    return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.dump.poly, world.spots.petanque.poly, world.spots.backwc.poly, station, ...world.spots.temple.polys].some((pts) => inPoly(it.x, it.z, pts));
   };
   veg.items = veg.items.filter((it) => !insideBuilding(it) && !onPaving(it));
   for (const it of veg.items) it.y = TR.h(it.x, it.z) - 0.05;
@@ -866,7 +859,7 @@ function buildOutdoorNav(world, h) {
   const ptE = add('petanque', -36.6, 21); nav.link(ptE, mbW);
   // on the courts themselves: from circle to circle, and through between the benches of the roof strip
   const pt = (lx, lz) => nav.add(...((q) => [q[0], 0, q[1]])(localToWorld(P.petanque.x, P.petanque.z, P.petanque.rot, lx, lz)), null, 'path');
-  const rings = world.spots.petanque.courts.map((c) => nav.add(c.x, 0, c.z, null, 'path')), pass = [-1, 1].map((sx) => [-1.6, 1.6].map((lz) => pt(sx * 2.4, lz)));
+  const rings = world.spots.petanque.courts.map((c) => nav.add(c.x, 0, c.z, null, 'path')), pass = [-1, 1].map((sx) => [-2.45, 2.45].map((lz) => pt(sx * 2.6, lz)));
   for (const s of [0, 1]) { const r = rings.slice(s * 3, s * 3 + 3); nav.chain([...r, r[0]]); for (const a of r) for (const b of pass[s]) nav.link(a, b); nav.link(pass[0][s], pass[1][s]); }
   nav.link(rings[2], nav.id('courtN')); nav.link(rings[4], nav.id('courtN')); nav.link(rings[5], ptE); nav.link(rings[3], mbW); nav.link(rings[5], mbW);
   // the track round อาคารการงาน, past the motorcycle garage
@@ -972,35 +965,6 @@ function buildOutdoorNav(world, h) {
     nav.chain([east2, ...w.path.map((q, i) => add('watr' + i, ...q)), a, e]); nav.link(a, p); nav.link(a, 'roadN4');
   }
   h.drain();
-}
-
-function buildTemple(B, x, z, rot) {
-  B.setFrame(x, 0, z, rot);
-  B.box(MT.white, 0, 0.6, 0, 16, 1.2, 28, { collide: true, tag: 'floor' });
-  B.box(MT.white, 0, 3.6, 0, 12, 4.8, 24, { collide: 'wall' });
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) B.box(MT.white, s * 6.6, 3.6, -11 + i * 4.4, 0.5, 4.8, 0.5, { cast: true });
-  // tiered roof
-  const tiers = [[14.5, 27, 3.2, 6.0], [11, 22, 2.8, 8.4], [7.5, 17, 2.4, 10.4]];
-  tiers.forEach(([w, d, h, y], i) => {
-    const g = new THREE.BufferGeometry();
-    const hw = w / 2, hd = d / 2;
-    const pts = [-hw, 0, -hd, 0, h, -hd, 0, h, hd, -hw, 0, -hd, 0, h, hd, -hw, 0, hd, hw, 0, -hd, hw, 0, hd, 0, h, hd, hw, 0, -hd, 0, h, hd, 0, h, -hd];
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const uv = []; for (let k = 0; k < pts.length / 3; k++) uv.push(pts[k * 3 + 2] / 1.2, (pts[k * 3 + 1] + Math.abs(pts[k * 3])) / 1.2);
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.computeVertexNormals();
-    B.geo(i === 1 ? MT.roofOrange : MT.roofRed, g, { lx: 0, ly: y, lz: 0, cast: true });
-    B.box(MT.gold, 0, y + h + 0.05, 0, 0.25, 0.25, d + 0.4);
-  });
-  for (const s of [-1, 1]) {
-    const ch = new THREE.ConeGeometry(0.25, 1.6, 6);
-    B.geo(MT.gold, ch, { lx: 0, ly: 13.6, lz: s * 8.6 });
-  }
-  // golden pagoda
-  B.cylinder(MT.white, 14, 2, -6, 2.5, 3, 4, 12, { collide: true });
-  const sp = new THREE.ConeGeometry(2.2, 9, 12);
-  B.geo(MT.gold, sp, { lx: 14, ly: 8.5, lz: -6, cast: true });
-  G.world.buildings.push({ id: 'temple', name: 'วัดไม้เรียง', x, z, rot, hx: 8, hz: 14, floors: 1, color: '#d65a2a', rooms: [] });
 }
 
 // Level pads under everything built on campus. The plaza is the datum
@@ -1164,8 +1128,8 @@ function campusPads(TR) {
   pad(P.garage.x, P.garage.z, 18.5, 3.5, P.garage.rot, null, 5);
   pad(96, 37, 14, 17, 0, null, 9); // the deputy director's room + yard
   pad(59, -85, 24, 7, 0, null, 8); // teacher houses
-  pad(345, 74, 10, 16, -0.1, null, 10); // temple
   watPads(TR, slope, { roadZAt }); // โรงเรียนวัดไม้เรียง
+  templePads(TR, slope);
   shopPads(TR, shopPlan({ roadNearest, roadZAt }));
   pad(P.recycle[0], P.recycle[1], 3.2, 2.6, 0, LOW_ROAD, 3);
   // The canteen and the futsal court lie level with the road past them, about two

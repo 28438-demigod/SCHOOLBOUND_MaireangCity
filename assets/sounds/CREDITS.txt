@@ -6,6 +6,11 @@ loudness, some of them slowed down, sped up, laid over one another or made to ru
 that were made from each.
 
 
+Made for this game, from no recording
+------------------------------------
+* worked out from sums: pulses and noise through the resonances of a pipe
+  [backfire, blowoff, civic_hi, civic_idle, civic_lo, hammer_run, kapo_idle, kapo_run, old_idle, old_run, pipe_hi, pipe_idle, pipe_lo, scoot_idle, scoot_run, turbo_idle, turbo_run]
+
 C-Dogs SDL (package cdogs-sdl-data)
 -----------------------------------
 * recordings by CGEffex - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
@@ -35,7 +40,7 @@ Wikimedia Commons
 * "Pulsar2", Ashish j29 - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
   https://commons.wikimedia.org/wiki/File:Pulsar2.ogg  [bike_top]
 * "Moped driving by", stephan - public domain
-  https://commons.wikimedia.org/wiki/File:Moped_driving_by.ogg  [crystal_hi, crystal_idle, crystal_lo, crystal_mid, crystal_off, crystal_start, moped]
+  https://commons.wikimedia.org/wiki/File:Moped_driving_by.ogg  [crystal_hi, crystal_idle, crystal_lo, crystal_mid, crystal_off, crystal_start]
 * "Douzen kids on playground", stephan - public domain
   https://commons.wikimedia.org/wiki/File:Douzen_kids_on_playground.ogg  [cafe, kids]
 
@@ -119,6 +124,9 @@ earshot, by Leon Lin (MIT licence, below) - https://github.com/Leonxlnx/earshot
 * car_horn-honk  [horn_car], made from recordings in the public domain (CC0 1.0): "Recent Car Horn #2" by BigSoundBank; "Horn #12" by BigSoundBank; "Horn #3" by BigSoundBank; "Car horn #4" by BigSoundBank; "Recent car horn #1" by BigSoundBank
 * bicycle_bell-ring  [bicycle], made from recordings in the public domain (CC0 1.0): "Bicycle Bell #3" by BigSoundBank; "Bell Bike #5" by BigSoundBank
 * car_door-slam  [door], made from recordings in the public domain (CC0 1.0): "Car door #1" by Joseph Sardin; "Car door #3" by Joseph Sardin; "Car Door #4" by Joseph Sardin
+* explosion-near  [boom], made from recordings in the public domain (CC0 1.0): "Small Explosion (by lorenzgillner)" by lorenzgillner
+* explosion-big  [boom]
+* impact-car  [boom], made from recordings in the public domain (CC0 1.0): "Car door #1" by Joseph Sardin; "Car door #3" by Joseph Sardin; "Car Door #4" by Joseph Sardin; "rpg-audio/dropLeather" by Kenney; "Bag Drop Soft Surface 2" by BenjaminNelan; "Canvas bag on floor" by BigSoundBank
 * car_trunk-slam  [door, crash], made from recordings in the public domain (CC0 1.0): "Car trunk #1" by Joseph Sardin; "Car trunk #2" by Joseph Sardin
 * metal-drop  [crash], made from recordings in the public domain (CC0 1.0): "Falling sheet steel bar #1" by BigSoundBank
 * glass-break  [glass], made from recordings in the public domain (CC0 1.0): "Broken glass" by BigSoundBank; "Glass breaking_northern87" by northern87

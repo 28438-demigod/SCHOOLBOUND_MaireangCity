@@ -517,7 +517,7 @@ export function buildBody(o, hi = true) {
     [0.585, 0.0840, 0.0535, 0.0530, 2.3], [0.61, 0.0830, 0.0530, 0.0500, 2.3], [0.65, 0.0855, 0.0545, 0.0505, 2.35], [0.70, 0.0925, 0.0580, 0.0545, 2.45], [0.745, 0.0995, 0.0610, 0.0580, 2.5],
     [0.785, 0.1050, 0.0570, 0.0590, 2.4], [0.807, 0.1060, 0.0505, 0.0555, 2.25], [0.823, 0.0930, 0.0440, 0.0495, 2.1], [0.838, 0.0630, 0.0380, 0.0445, 2.05], [0.850, 0.0440, 0.0350, 0.0405, 2], [0.859, 0.0385, 0.0335, 0.0390, 2]
   ]);
-  const knit = o.hoodie || o.cardi || o.open || o.denim || ((o.varsity || o.sport || o.stripes) && o.shirt), untuck = tee || knit || (!o.belt && !o.skirt && !long);
+  const knit = o.hoodie || o.cardi || o.open || o.denim || ((o.varsity || o.sport || o.stripes || o.track) && o.shirt), untuck = tee || knit || (!o.belt && !o.skirt && !long);
   const PV = curve([[0.468, 0.045, 0.034, 0.036, 2.2], [0.48, 0.076, 0.049, 0.057, 2.4], [0.505, 0.0925, 0.0560, 0.0680, 2.45], [0.54, 0.0960, 0.0575, 0.0690, 2.4], [0.575, f ? 0.0890 : 0.0905, 0.0555, 0.0610, 2.3], [0.605, f ? 0.077 : 0.0855, 0.0530, 0.0535, 2.25]]);
   const pelvis = (y, off = 0) => { const q = PV(y), k = f ? 1.03 : 1, g = fat(y); return [y, q[1] * bw * k * hps(y) * wst(y) + off + g * 0.012, q[2] * bd + off + g * 0.036, q[3] * bd * (f ? 1.04 : 1) * Math.sqrt(hps(y)) + off, q[4]]; };
   const trunk = (y, off = 0) => {
@@ -648,6 +648,10 @@ export function buildBody(o, hi = true) {
     const round = (y, h, c) => M.loft([y, y + 0.001, y + h - 0.001, y + h], (v, i) => { const q = sleeve(v), e = i % 3 ? 0.0016 : 0; return [v, q[1] + e, q[2] + e, q[3] + e, 2.1, 0, q[6]]; }, C(12, 7), { cx, color: c, weight: arm }); // a band round the sleeve
     if (o.sport) { round(0.722, 0.026, o.sport[0]); round(0.708, 0.008, o.sport[1]); round(0.501, 0.012, dim(shirt, 0.8)); }
     if (o.stripes) for (const y of [0.512, 0.564, 0.616, 0.668, 0.72, 0.772]) round(y, 0.026, o.stripes);
+    if (o.track) { // the ribbed cuff, and two pipings from the shoulder down the outside of the arm
+      round(0.501, 0.014, dim(shirt, 0.72)); const row = C(15, 8);
+      for (const th of [-0.24, 0.24]) M.grid(row, 2, (i, j) => { const y = lerp(0.517, 0.812, i / (row - 1)), q = sleeve(y), [x, z] = section([y, q[1] + 0.0016, q[2] + 0.0016, q[3] + 0.0016, 2.1], side * Math.PI / 2 + th + (j - 0.5) * 0.2); return [cx + x + q[6], y, z]; }, { out: [side, 0, 0], color: o.track, weight: arm });
+    }
     if (o.denim) { round(0.501, 0.019, dim(shirt, 0.88)); round(0.5205, 0.0016, '#c98f4e'); }
     if (o.under && !long) M.loft([end - 0.014, end - 0.013, end + 0.004], (y) => { const q = sleeve(end); return [y, q[1] - 0.002, q[2] - 0.002, q[3] - 0.002, 2.1]; }, C(12, 7), { cx, color: o.under, weight: arm });
     if (o.collar && !long) M.loft([end - 0.0005, end + 0.001, end + 0.012, end + 0.0135], (y, i) => { const q = sleeve(Math.max(end, y)), e = i % 3 ? 0.0018 : 0; return [y, q[1] + e, q[2] + e, q[3] + e, 2.1]; }, C(12, 7), { cx, color: o.collar, weight: arm });
@@ -718,6 +722,11 @@ export function buildBody(o, hi = true) {
       for (const s of [1, -1]) patch(V, s * 0.056, 0.635, 0.006, 0.042, { rz: s * -0.35, ny: 3, off: 0.003 });
       M.loft([0.836, 0.841, 0.8545, 0.857], (y, i) => ring(y, i % 3 ? 0.0045 : 0.0005), C(18, 9), { color: knit, ...low });
       M.loft([0.845, 0.846, 0.85, 0.851], (y, i) => ring(y, i % 3 ? 0.0056 : 0.004), C(18, 9), { color: V, ...low });
+    } else if (o.track) { // a sports jacket done up: the zip, a high collar, pipings over the shoulders, two pockets
+      patch(dim(knit, 0.6), 0, 0.682, 0.0085, 0.3, { ny: 9, off: 0.0032 }); patch('#c4c9ce', 0, 0.684, 0.0026, 0.296, { ny: 9, off: 0.004 }); patch('#e3e6e9', 0, 0.816, 0.005, 0.014, { off: 0.0052 });
+      for (const s of [1, -1]) { patch(o.track, s * 0.046, 0.648, 0.003, 0.05, { rz: s * -0.3, ny: 3, off: 0.003 }); for (const back of [false, true]) patch(o.track, s * 0.058 * W, 0.782, 0.062 * W, 0.0052, { rz: s * (back ? -0.42 : 0.42), back, nx: 5, off: 0.0032 }); }
+      M.loft([0.834, 0.84, 0.866, 0.871], (y, i) => { const k = i % 3 ? 0.0052 : 0.0006; return [y, 0.041 * lerp(1, bw, 0.5) + k, 0.041 + k, 0.045 + k, 2]; }, C(18, 9), { color: knit, weight: 'spine', tilt: (th) => -0.008 * Math.cos(th) });
+      M.loft([0.8655, 0.8665, 0.8705, 0.8715], (y, i) => { const k = i % 3 ? 0.006 : 0.0045; return [y, 0.041 * lerp(1, bw, 0.5) + k, 0.041 + k, 0.045 + k, 2]; }, C(18, 9), { color: o.track, weight: 'spine', tilt: (th) => -0.008 * Math.cos(th) });
     } else if (o.sport || o.stripes) { // a sweater with a round neck: a chevron over the chest and the back, or stripes all the way down
       const low = { weight: 'spine', tilt: (th) => -0.009 * Math.cos(th) };
       M.loft([0.836, 0.841, 0.8545, 0.857], (y, i) => { const k = i % 3 ? 0.0045 : 0.0005; return [y, 0.041 * lerp(1, bw, 0.5) + k, 0.0405 + k, 0.0445 + k, 2]; }, C(18, 9), { color: o.sport ? o.sport[1] : o.stripes, ...low });

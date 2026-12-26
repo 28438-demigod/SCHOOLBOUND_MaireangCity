@@ -6,6 +6,7 @@ import { G } from '../core/game.js';
 import { fmtMoney, clamp, rng } from '../core/util.js';
 import { runQuiz } from './quiz.js';
 import { makeRing, pulse, Rings } from './rings.js';
+import { Repairs } from './repair.js';
 import { inRoom } from './conduct.js';
 import { saveGame } from './state.js';
 import { PLAYER_CLASS, TRACK_ROUTE } from '../entities/npc.js';
@@ -109,7 +110,7 @@ export class Missions {
     }
     TRAIN.pos[1] = W.spots.coachSeat.y;
     this.trainRing = makeRing(this.scene, ...TRAIN.pos, 1.33);
-    this.rings = new Rings(this.scene);
+    this.rings = new Rings(this.scene); this.repairs = new Repairs(this.scene);
     G.npcs.get('eggoat').onTalk = () => (this.canTrain() ? (this.askTrain(), true) : false);
   }
 
@@ -169,7 +170,7 @@ export class Missions {
         else { this.trainAsked = true; G.conduct.stars || G.conduct.busy ? G.hud.subtitle('ไข่โอ้ต 6/1', 'ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ') : G.hud.subtitle('', 'รอไข่โอ้ต 6/1 กลับมาที่ลู่วิ่งก่อนนะ'); }
       }
     }
-    this.rings.update(blips);
+    this.rings.update(blips); this.repairs.update(dt, blips);
     G.friends.blips(blips); G.delivery.blips(blips);
     { const s = G.npcs.get('peekung'); if (s.present && s.goalKey === 'sell') blips.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, color: '#c9a06a', icon: '🎯' }); }
     // shops as permanent blips

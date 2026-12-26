@@ -1,5 +1,5 @@
-// ไอจี: pupils who gave the player their name for it (talk.js), ten at the most. Ring them up
-// in the phone to ask where they are, or to challenge them to a boxing match (bout.js).
+// ไอจี: pupils who gave the player their name for it (talk.js), ten at the most, and
+// five more for every 100 baht paid in the app. Ring them up in the phone to ask where they are, or to challenge them to a boxing match (bout.js).
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { saveGame } from './state.js';
@@ -12,7 +12,7 @@ function letGo() {
   addEventListener('pointerup', done, { once: true }); addEventListener('pointercancel', done, { once: true });
 }
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-export const MOST = 10; // friends there is room for
+const MOST = 10, MORE = 5, PRICE = 100; // friends there is room for; how many places are sold at a time, and for how much (user)
 const COLORS = ['#ff5f6d', '#ff9a3c', '#c86bff', '#4aa3ff', '#2bb673', '#e8478b', '#7a6cff'];
 const hue = (n) => COLORS[[...n.id].reduce((s, c) => s + c.charCodeAt(0), 0) % COLORS.length];
 const initial = (name) => [...name.replace(/^[เแโใไ]/, '')][0];
@@ -20,13 +20,14 @@ const initial = (name) => [...name.replace(/^[เแโใไ]/, '')][0];
 export class Friends {
   constructor() { this.track = null; }
   has(n) { return G.state.ig.includes(n.id); }
-  get full() { return this.list.length >= MOST; } // (an old save may still name somebody who is no longer in the game)
+  get most() { return MOST + (G.state.igMore || 0); }
+  get full() { return this.list.length >= this.most; } // (an old save may still name somebody who is no longer in the game)
   add(n) {
     if (this.has(n) || this.full) return;
     G.state.ig.push(n.id);
     saveGame(G.state);
     G.audio.message();
-    G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว (${this.list.length}/${MOST}) <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
+    G.hud.notify(`📷 <b>${n.name}</b> อยู่ในไอจีของคุณแล้ว (${this.list.length}/${this.most}) <small>เปิดมือถือ → ไอจี</small>`, 'money', 3.5);
   }
   fav(n) { return G.state.igFav.includes(n.id); }
   // the favourites first, the one added last at the top
@@ -102,7 +103,7 @@ export class Friends {
   // Tap a name to ring them up; hold it down (or right click, or →) for what else can be done.
   page(ui) {
     const { body } = ui, all = this.list;
-    body.innerHTML = `<div class="ig-head"><b>ไอจี</b><small>${`${all.length}/${MOST} คน${all.length ? ' · แตะ = โทร · กดค้าง = ตัวเลือก' : ''}`}</small></div>`;
+    body.innerHTML = `<div class="ig-head"><b>ไอจี</b><small>${`${all.length}/${this.most} คน${all.length ? ' · แตะ = โทร · กดค้าง = ตัวเลือก' : ''}`}</small></div>`;
     const l = el('div', 'plist');
     const rows = all.map((n) => {
       const [dot, text] = this.status(n), e = el('div', 'pitem ig-row', `${this.avatar(n)}<span class="who"><b>${this.fav(n) ? '<i class="fav">⭐</i> ' : ''}${n.name}</b><small>${this.sub(n)} · ${dot} ${text}</small></span><span class="call">📞</span>`);
@@ -118,6 +119,17 @@ export class Friends {
       return e;
     });
     if (!rows.length) l.appendChild(el('div', 'pitem', 'ยังไม่มีเพื่อนในไอจี<br><small>ไปคุยกับเพื่อนนักเรียน แล้วเลือก <b>ขอไอจี</b> ชื่อเขาจะมาอยู่ตรงนี้</small>'));
+    const add = el('div', 'pitem ig-buy');
+    const label = () => { add.classList.remove('sure'); add.innerHTML = `➕ <b>เพิ่มพื้นที่เพื่อน ${MORE} คน</b><span class="price">฿${PRICE}</span>`; };
+    label();
+    add.onclick = () => {
+      const s = G.state;
+      if (s.money < PRICE) { G.audio.fail(); add.innerHTML = `เงินไม่พอ <small>มี ฿${Math.floor(s.money)} ต้องใช้ ฿${PRICE}</small>`; setTimeout(label, 1600); return; }
+      if (!add.classList.contains('sure')) { G.audio.click(); add.classList.add('sure'); add.innerHTML = `กดอีกครั้งเพื่อจ่าย <b>฿${PRICE}</b>`; return; }
+      s.money -= PRICE; s.igMore = (s.igMore || 0) + MORE; saveGame(s); G.audio.cash(); const top = ui.body.scrollTop;
+      G.hud.notify(`📷 เพิ่มพื้นที่เพื่อนแล้ว เป็น <b>${this.most} คน</b>`, 'money', 3); this.page(ui); ui.body.scrollTop = top;
+    };
+    if (this.full) { l.prepend(add); rows.unshift(add); } else { l.appendChild(add); rows.push(add); }
     body.appendChild(l);
     ui.setItems(rows, 'ig');
   }

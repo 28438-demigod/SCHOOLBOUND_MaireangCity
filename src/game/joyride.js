@@ -62,7 +62,7 @@ export class Joyride extends Rider {
   steer(v, dt) {
     if (this.pause > 0) { // one foot on the ground, looking about
       this.pause -= dt; v.steerAng = damp(v.steerAng, 0, 4, dt); v.speed = damp(v.speed, 0, 5, dt); G.vehicles.move(v, dt, false);
-      const [loud, side] = G.audio.from(v.pos, 5, 65); G.audio.engineStart(v.id, 'bike'); G.audio.engineSet(v.id, 0.08, loud * 0.6, side);
+      const [loud, side] = G.audio.from(v.pos, 5, 65); G.audio.engineStart(v.id, v.spec.voice); G.audio.engineSet(v.id, 0.08, loud * 0.6, side);
       return;
     }
     super.steer(v, dt);

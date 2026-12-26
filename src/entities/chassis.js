@@ -13,7 +13,7 @@ const BELLY = 0.2, LIP = 0.42; // under the middle; how high the bumper is, and 
 // Everything that only lasts while it moves
 export function calm(v) {
   v.speed = 0; v.steerAng = 0; v.knock = null; v.hitT = 0; v.fallen = 0; v.vy = 0; v.air = 0;
-  v.tum = v.tip = v.ease = null; v.sway = 0; v.rollOut = 0; v.dip = 0; v.lastSp = 0;
+  v.tum = v.tip = v.ease = null; v.rearing = 0; v.up = false; v.sway = 0; v.rollOut = 0; v.dip = 0; v.lastSp = 0;
   settle(v);
 }
 // put down where it is: as the ground lies there
@@ -72,7 +72,7 @@ function shape(S) {
   const h = S.half * 0.96, n = S.nose * 0.97, l = 0.55 - c, r = h * 0.8, [r0, r1] = S.roof;
   return [[w, -c, a], [-w, -c, a], [w, -c, -a], [-w, -c, -a], [h, l, n], [-h, l, n], [h, l, -n], [-h, l, -n], [r, t, r1], [-r, t, r1], [r, t, r0], [-r, t, r0]];
 }
-const facing = (v, q = q1) => q.setFromEuler(e1.set(-v.pitch, v.heading, v.roll + v.lean));
+const facing = (v, q = q1) => q.setFromEuler(e1.set(-v.pitch - v.rearing, v.heading, v.roll + v.lean));
 // From here on it is a body of its own, moving as it did.
 export function loosen(v) {
   if (v.tum) return v.tum;
@@ -81,7 +81,7 @@ export function loosen(v) {
   else { facing(v, b.q); b.p.copy(v.pos).addScaledVector(v1.set(0, 1, 0).applyQuaternion(b.q), S.com); }
   b.v.set(s * v.speed + (K ? K.x : 0), v.vy, c * v.speed + (K ? K.z : 0));
   b.w.set(-v.turnP, 0, 0).applyQuaternion(b.q); b.w.y += (v.speed / S.wheelbase) * Math.tan(v.steerAng) + (K ? K.w : 0);
-  v.tum = b; v.tumT = 0; v.tip = v.ease = v.knock = null; v.air = 0;
+  v.tum = b; v.tumT = 0; v.tip = v.ease = v.knock = null; v.air = 0; v.rearing = 0; v.up = false;
   if (!S.car && !(v.fallen > 0)) v.fallen = 0.001; // (down, for everybody else)
   return b;
 }
@@ -152,8 +152,10 @@ export function pose(v, dt) {
       v.rollOut = damp(v.rollOut, v.air > 0.1 ? 0 : clamp(v.speed * v.speed / S.wheelbase * Math.tan(v.steerAng) * 0.0045, -0.055, 0.055), 6, dt);
     }
     v.dip = v.dip ? damp(v.dip, 0, 7, dt || 0) : 0;
-    g.quaternion.setFromEuler(e1.set(-v.pitch + v.sway, v.heading, v.roll + v.lean + v.rollOut));
+    if (v.rearing && v.driver !== G.player) v.rearing = damp(v.rearing, 0, 7.5, dt || 0);
+    g.quaternion.setFromEuler(e1.set(-v.pitch + v.sway - v.rearing, v.heading, v.roll + v.lean + v.rollOut));
     g.position.copy(v.pos); g.position.y += 0.12 * v.fallen - v.dip;
+    if (v.rearing) { const s = Math.sin(v.rearing), c = 1 - Math.cos(v.rearing), back = S.wheelR * s - S.axle * c; g.position.y += S.axle * s + S.wheelR * c; g.position.x += Math.sin(v.heading) * back; g.position.z += Math.cos(v.heading) * back; } // (round the axle of the back wheel)
   }
   const E = v.ease;
   if (E) {
