@@ -543,6 +543,7 @@ export class NPCs {
 
   laps(n, from) { return { key: 'laps', type: 'patrol', route: n.laps || (n.laps = TRACK_ROUTE.map((_, i) => TRACK_ROUTE[(i + from) % 12])), run: true }; }
   hangGoal(n, lunch = false) {
+    if (n.def.cheers && !G.clock.phase().period && !(lunch && G.clock.minute < 735)) { const [x, z, h] = n.def.cheers.at; return { key: 'cheers', type: 'spot', x, y: G.terrain.h(x, z), z, h, pose: null }; } // (a clap for whoever runs past: skits.js)
     if (n.def.stroll) return { key: 'stroll', type: 'patrol', route: n.def.stroll }; // (walks about at breaks)
     if (n.def.dogs) { const d = G.world.spots.dogs; return { key: 'dogs', type: 'spot', x: n.hang[0], y: d.y, z: n.hang[1], h: Math.atan2(d.x - n.hang[0], d.z - n.hang[1]), pose: 'crouch' }; }
     if (n.table) { const [r, i] = n.table, q = r.seats[i]; if (!q.taken || q.taken === n) return { key: 'table' + r.id + i, type: 'seat', seat: q, node: q.node ?? r.nodes.center, pose: lunch && (n.def.at || n.lounge) ? 'eat' : n.lounge && n.def.k % 4 === 1 ? 'game' : 'sit' }; } // (game: on their phone)

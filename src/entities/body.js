@@ -338,6 +338,7 @@ function buildHair(M, o, hi, HC, at) {
     if (o.helmet && o.female) curtain(1.15, -0.055, 0.012, 0.011);
     return;
   }
+  if (o.hoodUp) { panel(-0.8, 0.8, 0.05, (th) => 0.012 + 0.006 * Math.cos(th * 3), { jag: 0.007, strand: 3 }); return; } // (what the hood leaves to be seen)
   if (st === 'bald') { shell(H1(line(0.052, -0.004, -0.03)), (a, s) => (s > 0.5 ? -0.007 : 0.0016), { cols: hi ? 22 : 12 }); return; }
   if (st === 'shaved') { shell(H1(line(0.042, 0.0, -0.028)), () => 0.0012, {}); return; }
   if (st === 'thin') { shell(H1(line(0.05, -0.004, -0.03)), (a, s) => (a < 1 ? 0.0028 : top(a, s, 0.0045, 0.0035)), {}); return; }
@@ -884,6 +885,11 @@ export function buildBody(o, hi = true) {
   if (o.hood) {
     dome((a) => lerp(0.028, -0.058, ss(0.6, 1.25, a)), () => 0.016, o.hood);
     for (const s of [1, -1]) { M.ball('#f7f7f4', 0.031, 0.037, 0.02, s * 0.0155, HC + 0.05, HZ + 0.054, 'head', C(10, 7)); M.ball('#111111', 0.009, 0.012, 0.008, s * 0.009, HC + 0.05, HZ + 0.0635, 'head', 6); }
+  }
+  if (o.hoodUp) { // the hood of a sweater over the head, open round the face, with a thick rim and a fold under the chin
+    dome((a) => lerp(0.043, -0.082, ss(0.5, 1.2, a)), (a, k) => lerp(0.0155, 0.02, k) + 0.004 * gauss(a, Math.PI, 0.7), o.hoodUp, { rows: C(10, 5), cols: C(26, 12) });
+    const n = C(18, 9), rim = Array.from({ length: n + 1 }, (_, i) => { const th = (i / n * 2 - 1) * 1.22, a = Math.abs(th); return at(th, lerp(0.043, -0.079, ss(0.5, 1.22, a)), 0.0135).concat(0.0052); });
+    M.tube(rim, C(7, 4), { color: dim(o.hoodUp, 1.35), weight: 'head', tile: TILE.tee });
   }
   if (o.beret) {
     M.grid(C(7, 5), C(19, 11), (i, j) => { const n = C(6, 4), c = C(18, 10), t = j / c * Math.PI * 2, k = i / n, r = Math.cos(k * Math.PI / 2), sag = Math.sin(t) < 0 ? 1.28 : 0.98; return [Math.sin(t) * (0.049 + 0.013 * Math.sin(k * 3)) * r * sag, HC + 0.031 + 0.047 * Math.sin(k * Math.PI / 2) - (Math.sin(t) < 0 ? -Math.sin(t) * 0.02 * Math.sin(k * 2.6) : 0), Math.cos(t) * (0.058 + 0.008 * Math.sin(k * 3)) * r + HZ - 0.004]; }, { wrap: true, color: o.beret, weight: 'head', tile: TILE.tee, uv: () => [0.5, 0.5] });

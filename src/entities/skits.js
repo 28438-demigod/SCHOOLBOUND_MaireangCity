@@ -246,8 +246,19 @@ export class Skits {
   // knocked over, or the clock jumped, in the middle of it
   untrip(n) { if (!n.trip) return; n.trip = null; n.model.climbT = null; n.model.set('air', false); n.model.set('wave', false); }
 
+  // จ๋า at the track: whenever แดน comes past there is a cheer, and แดน answers now and then (cast.js `cheers`)
+  cheer(dt) {
+    const b = this.fan ||= this.mgr.list.find((n) => n.def.cheers), a = b && this.mgr.get(b.def.cheers.who);
+    if (!a || (this.cheerT = (this.cheerT || 0) - dt) > 0) return;
+    if (this.reply) { this.reply = false; this.cheerT = 14; if (a.present && a.state !== 'fall') a.say(pick(['ขอบใจ! อีกรอบเดียว!', 'เห็นแล้ว ๆ!', 'เก็บน้ำไว้ให้ด้วย!']), 2.4); return; }
+    if (b.goalKey !== 'cheers' || b.state !== 'idle' || b.heed || !a.present || a.state === 'fall' || a.pos.distanceTo(b.pos) > 8) return;
+    b.targetHeading = Math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+    b.model.set('wave', true); setTimeout(() => b.model.set('wave', false), 1700);
+    b.say(pick(['แดน สู้ ๆ!', 'แดน! อีกรอบเดียว!', 'ไวกว่าเมื่อวานอีก!', 'น้ำอยู่นี่นะ!']), 2.4); this.reply = true; this.cheerT = 1.6;
+  }
+
   update(dt) {
-    this.carry(dt); this.reeks(dt); this.keepOut(); this.watch(dt);
+    this.carry(dt); this.reeks(dt); this.cheer(dt); this.keepOut(); this.watch(dt);
     const p = G.player, q = Object.values(G.world.spots.drains).find((d) => p.pos.x > d.x0 - 0.1 && p.pos.x < d.x1 + 0.1 && p.pos.z > d.z0 - 0.1 && p.pos.z < d.z1 + 0.1);
     // the player can go down there as well
     if (q && !p.vehicle && p.onGround && p.pos.y < q.y - 0.5 && p.pos.x > q.x0 - 0.1 && p.pos.x < q.x1 + 0.1 && p.pos.z > q.z0 - 0.1 && p.pos.z < q.z1 + 0.1) { if (!this.fell) { this.fell = true; G.audio.thud(); G.hud.notify('ตกท่อ! <b>กดกระโดด</b>เพื่อปีนขึ้น', '', 3.5); } } else if (p.onGround) this.fell = false;
