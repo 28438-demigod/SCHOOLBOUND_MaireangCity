@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
-import { T } from './textures.js';
+import { NightLights } from './nightlights.js';
 import { getMat } from './builder.js';
 
 const COVER = { x0: -160, x1: 340, z0: -150, z1: 190, cell: 0.5 };
@@ -75,16 +75,17 @@ void main(){
 
 const KEYS = [
   // minute of day, top, horizon, sun colour, sun intensity, ambient intensity, fog colour
-  [0, 0x040814, 0x0c1426, 0x334466, 0.0, 0.16, 0x0a1020],
-  [300, 0x08112a, 0x1f2a48, 0x445577, 0.0, 0.2, 0x18203a],
+  // (the nights are lighter than they would be: user)
+  [0, 0x0c1a40, 0x223462, 0x334466, 0.0, 0.46, 0x1c2a4c],
+  [300, 0x0d1c44, 0x26386a, 0x445577, 0.0, 0.46, 0x202e54],
   [345, 0x34507e, 0xf0a070, 0xff9a58, 0.7, 0.42, 0xc49a88],
   [420, 0x3f78c8, 0xc8daee, 0xffe8cc, 2.0, 0.75, 0xb9cde2],
   [720, 0x2f6cc8, 0xcfe1f4, 0xfff6ea, 2.6, 0.9, 0xc4d7ec],
   [990, 0x3a74c6, 0xd6e2ec, 0xffeed6, 2.4, 0.85, 0xcad8e6],
   [1080, 0x3b5a8a, 0xf2a060, 0xff9248, 1.3, 0.6, 0xd2987a],
-  [1125, 0x1b2550, 0x6a4868, 0x884466, 0.12, 0.3, 0x3a3050],
-  [1200, 0x060b1e, 0x121a32, 0x334466, 0.0, 0.16, 0x0c1428],
-  [1440, 0x040814, 0x0c1426, 0x334466, 0.0, 0.16, 0x0a1020]
+  [1125, 0x1b2550, 0x6a4868, 0x884466, 0.12, 0.42, 0x3a3050],
+  [1200, 0x0c1a40, 0x223462, 0x334466, 0.0, 0.44, 0x1c2a4c],
+  [1440, 0x0c1a40, 0x223462, 0x334466, 0.0, 0.46, 0x1c2a4c]
 ];
 
 // The setting "always day": from morning to afternoon the light is that of the clock; for the
@@ -227,20 +228,8 @@ export class Sky {
   }
 
   initLamps() {
-    const gm = new THREE.SpriteMaterial({ map: T.glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false });
-    for (const [x, y, z] of G.world.lamps) {
-      const s = new THREE.Sprite(gm);
-      s.position.set(x, y, z); s.scale.set(3, 3, 1);
-      this.scene.add(s);
-      this.lampSprites.push(s);
-    }
-    this.lampGlowMat = gm;
-    for (const [x, z] of [[0, -10], [67, 20], [-50, -9]]) {
-      const l = new THREE.PointLight(0xffd9a0, 0, 40, 1.6);
-      l.position.set(x, 6, z);
-      this.scene.add(l);
-      this.lampLights.push(l);
-    }
+    this.night = new NightLights(this.scene);
+    this.lampSprites = this.night.sprites; this.lampLights = this.night.lights;
   }
 
   setShadows(enabled, size = 2048) {
@@ -313,7 +302,7 @@ export class Sky {
     U.uCover.value = clamp(this.cover + rainK * 0.6, 0, 1);
     this.dayFactor = 1 - night;
 
-    if (!isDay) { sunI = 0.3; this.sun.color.set(0x8fa6d8); }
+    if (!isDay) { sunI = 0.85 * (1 - rainK * 0.4); this.sun.color.set(0x9db4ea); } // (the moon)
     else this.sun.color.copy(sunC);
     this.sun.intensity = sunI;
     // with an environment map most of the ambient comes from the sky itself
@@ -365,12 +354,11 @@ export class Sky {
     const lampOn = night > 0.5 || rainK > 0.7 ? 1 : 0;
     const lm = getMat('lampOn');
     if (lm) lm.emissiveIntensity = lampOn * 2.5;
-    if (this.lampGlowMat) this.lampGlowMat.opacity = lampOn * 0.8;
-    for (const l of this.lampLights) l.intensity = lampOn * 30;
     // the helicopter's searchlight (game/force.js) borrows the lamp that is furthest away
     const s = this.search;
-    if (s && !this.lent) { this.lent = this.lampLights.reduce((a, l) => (Math.hypot(l.position.x - s.x, l.position.z - s.z) > Math.hypot(a.position.x - s.x, a.position.z - s.z) ? l : a)); this.lent.userData.home = this.lent.position.clone(); this.lent.color.set('#e4edff'); }
-    if (s) { this.lent.position.set(s.x, s.y + 6.5, s.z); this.lent.intensity = 90; } else if (this.lent) { this.lent.position.copy(this.lent.userData.home); this.lent.color.set('#ffd9a0'); this.lent = null; }
+    if (s && !this.lent && this.night) { this.lent = this.lampLights.reduce((a, l) => (Math.hypot(l.position.x - s.x, l.position.z - s.z) > Math.hypot(a.position.x - s.x, a.position.z - s.z) ? l : a)); this.lent.color.set('#e4edff'); }
+    if (s && this.lent) { this.lent.position.set(s.x, s.y + 6.5, s.z); this.lent.intensity = 90; } else if (this.lent) { this.lent.intensity = 0; this.lent.userData.lamp = this.lent.userData.next = -1; this.lent.color.set('#ffd9a0'); this.lent = null; }
+    if (this.night) this.night.update(dt, lampOn, camPos, this.lent);
     const screen = getMat('screen');
     if (screen) screen.emissiveIntensity = 0.6 + night * 0.6;
   }

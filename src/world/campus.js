@@ -669,12 +669,15 @@ export function buildCampus(scene) {
     const south = p.x > 74 && p.x < 262, d = south ? (p.x > 140 ? 11.7 : 7.4) : 6.5;
     const nnx = -p.tz, nnz = p.tx, sg = (nnz > 0 ? -1 : 1) * (south ? -1 : 1);
     const x = p.x + nnx * sg * d, z = p.z + nnz * sg * d;
-    powerPole(B.setFrame(0, 0, 0, 0), x, 0, z, Math.atan2(nnx, nnz)); // (its arm across the road)
+    powerPole(B.setFrame(0, 0, 0, 0), x, 0, z, Math.atan2(nnx, nnz), -sg); // (its arm across the road, a light at the end of it: user)
   }
   // street lamps on the driveway + plaza
   B.setFrame(0, 0, 0, 0);
   for (let z = -30; z <= 55; z += 17) lampPost(B, 72.6, 0, z, Math.PI);
   for (const [x, z] of [[-30, -31], [10, -31], [43, -30], [-32, 10], [43.4, 9.1]]) lampPost(B, x, 0, z, 0, 6);
+  // (user) along the lane to the teachers' houses, and at the dark end behind the light blue building
+  for (const [x, z, r] of [[73, -47, Math.PI], [73, -64, Math.PI], [66.4, -80.6, Math.PI / 2], [49.5, -80.4, Math.PI / 2], [-54.6, -34, Math.PI / 2], [-55.6, 8, 0]]) lampPost(B, x, 0, z, r, 6);
+  { const q = roadNearest(67, roadZAt(67)), sg = q.tx > 0 ? 1 : -1; lampPost(B, q.x - q.tz * sg * 6.2, 0, q.z + q.tx * sg * 6.2, Math.atan2(-q.tx * sg, -q.tz * sg) , 6); } // (opposite the gate)
   // benches around the plaza + trash bins
   for (const [x, z, r] of [[-10, -31.5, 0], [0, -31.5, 0], [44, -15, Math.PI / 2], [44, 0, Math.PI / 2], [-32.5, 20, -Math.PI / 2]]) bench(B, x, 0, z, r, 2.2);
   trashBins(B, 22, 0, -31.5, 0);

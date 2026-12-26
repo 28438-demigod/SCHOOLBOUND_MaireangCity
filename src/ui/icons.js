@@ -59,6 +59,7 @@ export const ICONS = {
   camera: '<path d="M10 17h9l4-7h18l4 7h9a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V22a5 5 0 0 1 5-5z"/><path class="cut k" d="M32 24a11 11 0 1 1-.1 0z"/><circle class="hole" cx="50" cy="25" r="2.400"/>',
   call: '<path d="M18 5l10 13-6 8c3 8 8 13 16 16l8-6 13 10c0 8-6 14-13 14C24 60 4 40 4 18 4 11 10 5 18 5z"/>',
   music: '<path d="M22 12l34-8v39a10 8 0 1 1-6-7V18l-22 5v28a10 8 0 1 1-6-7z"/>',
+  torch: '<path d="M22 5h20c2 0 3 1 3 3v8c0 6-5 8-6 14v26c0 3-2 5-5 5h-4c-3 0-5-2-5-5V30c-1-6-6-8-6-14V8c0-2 1-3 3-3z"/><path class="cut" d="M20 15h24"/><rect class="hole" x="29.500" y="33" width="5" height="9" rx="2.500"/>',
   leaf: '<path d="M56 5c4 26-3 44-23 47-6 1-11-1-14-4l-9 12-6-4 11-14C8 21 29 8 56 5z"/><path class="cut" d="M18 45C28 33 37 23 48 14M29 32l1-12M38 23l10 1"/>',
   save: '<path d="M10 5h35l14 14v35a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5z"/><path class="hole" d="M18 10h24v13H18zM16 34h32v20H16z"/><path d="M34 12h5v9h-5zM21 40h22v3H21zM21 47h22v3H21z"/>',
   // ---- in menus and messages
@@ -88,7 +89,7 @@ export const ICONS = {
 export const pic = (k, cls = '') => ICONS[k] ? `<svg class="ic ${cls}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[k]}</svg>` : k || '';
 
 // Words with the signs of a keyboard in them (menus, messages, the telephone): the same signs, drawn.
-const SIGNS = { '⭐': 'star', '🛵': 'moto', '🏍': 'moto', '🔔': 'bell', '🥊': 'glove', '📷': 'camera', '🏐': 'volleyball', '🏀': 'basketball', '⚽': 'football', '🍛': 'food', '🔧': 'spanner', '📞': 'call', '💡': 'bulb', '🏃': 'run', '🚶': 'run', '❤': 'heart', '♻': 'recycle', '🗑': 'bin', '🕐': 'clock', '🔴': 'hangup', '🔒': 'lock', '🔍': 'search', '📻': 'radio', '📍': 'pin', '💾': 'save', '🍃': 'leaf', '✖': 'close', '✅': 'check', '⬜': 'box', '📚': 'book', '📖': 'book', '💰': 'baht', '👤': 'face', '👕': 'shirt', '👊': 'fist', '🏫': 'school', '🏠': 'home', '🎮': 'pad', '🕹': 'pad', '🗺': 'map', '📱': 'phone', '➕': 'plus', '⚙': 'gear', '🚫': 'ban', '🚨': 'police', '🎥': 'recenter', '👁': 'view', '📢': 'horn' };
+const SIGNS = { '🔦': 'torch', '⭐': 'star', '🛵': 'moto', '🏍': 'moto', '🔔': 'bell', '🥊': 'glove', '📷': 'camera', '🏐': 'volleyball', '🏀': 'basketball', '⚽': 'football', '🍛': 'food', '🔧': 'spanner', '📞': 'call', '💡': 'bulb', '🏃': 'run', '🚶': 'run', '❤': 'heart', '♻': 'recycle', '🗑': 'bin', '🕐': 'clock', '🔴': 'hangup', '🔒': 'lock', '🔍': 'search', '📻': 'radio', '📍': 'pin', '💾': 'save', '🍃': 'leaf', '✖': 'close', '✅': 'check', '⬜': 'box', '📚': 'book', '📖': 'book', '💰': 'baht', '👤': 'face', '👕': 'shirt', '👊': 'fist', '🏫': 'school', '🏠': 'home', '🎮': 'pad', '🕹': 'pad', '🗺': 'map', '📱': 'phone', '➕': 'plus', '⚙': 'gear', '🚫': 'ban', '🚨': 'police', '🎥': 'recenter', '👁': 'view', '📢': 'horn' };
 const TINT = ['heart', 'star', 'hangup', 'leaf'], DOTS = { '🟢': '#4fd16a', '🟠': '#ff9f3d', '⚪': '#c9cfdb', '⚫': '#3a3f4b', '🟤': '#9a6a43' };
 const SIGN = new RegExp(`(${[...Object.keys(SIGNS), ...Object.keys(DOTS)].join('|')})\\uFE0F?`, 'gu');
 export const art = (html) => typeof html === 'string' ? html.replace(SIGN, (_, c) => { const k = SIGNS[c]; return k ? pic(k, 'in' + (TINT.includes(k) ? ' ' + k : '')) : `<i class="dot" style="background:${DOTS[c]}"></i>`; }) : html;

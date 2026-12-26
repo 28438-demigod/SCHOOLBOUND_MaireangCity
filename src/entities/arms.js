@@ -76,6 +76,8 @@ const PARTS = {
     A.push(box(c, 0, 0, 0.12, 0.014, 0.034, 0.36), box(d, 0.0075, 0, 0.12, 0.002, 0.016, 0.24), box(d, -0.0075, 0, 0.12, 0.002, 0.016, 0.24));
     for (const s of [1, -1]) A.push(box(c, 0, s * 0.032, 0.342, 0.018, 0.026, 0.085, { x: s * -0.16 }), box(c, 0, s * 0.026, 0.3, 0.018, 0.04, 0.04));
     const g = new THREE.TorusGeometry(0.029, 0.0125, 8, 18); g.rotateY(Math.PI / 2); g.translate(0, 0, -0.085); A.push(paint(g, c)); return A; },
+  // the phone held out as a torch: its back to the front, the little lamp at the corner
+  phonelight: () => [box('#15161a', 0, -0.075, 0.03, 0.074, 0.012, 0.15), box('#2a2d34', 0, -0.082, 0.03, 0.07, 0.003, 0.146), box('#0b0b0d', 0.018, -0.085, 0.085, 0.024, 0.004, 0.026), box('#ffffff', -0.012, -0.086, 0.09, 0.014, 0.005, 0.014)],
   // a clipboard with the business of the pupils' council
   board: () => [box('#7a5230', -0.012, -0.12, 0.02, 0.008, 0.3, 0.215), box('#f6f6f1', -0.018, -0.13, 0.02, 0.004, 0.26, 0.19), box('#c9ced6', -0.02, 0.012, 0.02, 0.012, 0.022, 0.08), ...[0, 1, 2, 3, 4, 5].map((i) => box('#8a93a6', -0.0205, -0.04 - i * 0.034, 0.02, 0.001, 0.005, 0.15))],
   // rolled up, with a curved handle

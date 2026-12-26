@@ -1,5 +1,6 @@
 // Modal UI: GTA-style list menus (shops), phone, pause, settings, big map,
 // generic info panels. Keyboard / mouse / touch / gamepad friendly.
+import { torch } from '../world/nightlights.js';
 import { G } from '../core/game.js';
 import { el, fmtMoney, fmtTime } from '../core/util.js';
 import { DAYS, TIMETABLE, SCHEDULE, SUBJECT_ROOM } from '../game/clock.js';
@@ -314,6 +315,7 @@ export class UI {
       { id: 'dial', ico: 'call', name: 'โทร', bg: '#2fae62' },
       { id: 'music', ico: 'music', name: 'วิทยุ', bg: '#9b59b6' },
       { id: 'collect', ico: 'leaf', name: 'ใบยางทองคำ', bg: '#e8b630' },
+      { id: 'torch', ico: 'torch', name: 'ไฟฉาย', bg: '#f5b400' },
       { id: 'save', ico: 'save', name: 'เซฟเกม', bg: '#34495e' },
       { id: 'settings', ico: 'gear', name: 'ตั้งค่า', bg: '#7f8c8d' }
     ];
@@ -323,7 +325,7 @@ export class UI {
       body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>${G.touch ? '' : '<div class="phone-hint">เล่นไปเดินไปขับรถไปได้: WASD เดิน/ขับ · ลูกศรเลือก · ลากเมาส์หันมอง</div>'}`;
       const grid = el('div', 'apps');
       items = APPS.map((a, i) => {
-        const e = el('div', 'app' + (i === sel ? ' sel' : ''), `<div class="ico" style="background:${a.bg}">${pic(a.ico)}</div>${a.name}`);
+        const e = el('div', 'app' + (i === sel ? ' sel' : ''), `<div class="ico" style="background:${a.bg}">${pic(a.ico)}</div>${a.name}${a.id === 'torch' && G.torch ? ' <b>เปิด</b>' : ''}`);
         e.onclick = () => { sel = i; openApp(a.id); };
         grid.appendChild(e);
         return e;
@@ -346,6 +348,7 @@ export class UI {
     const radio = (on) => { G.radioOn = on; if (on) G.audio.startMusic(Math.floor(Math.random() * 99), 'radio'); else G.audio.stopMusic(); };
     this.leaveRadio = () => { if (G.radioOn && !G.radioKeep) radio(false); };
     const openApp = (id) => {
+      if (id === 'torch') { torch(); home(); return; }
       G.audio.click();
       cur = id;
       if (id === 'map') { this.close(true); this.openMap(); return; }

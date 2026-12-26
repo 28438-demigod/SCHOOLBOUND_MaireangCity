@@ -31,6 +31,7 @@ const KEYMAP = {
   opt5: ['Digit5', 'Numpad5'],
   opt6: ['Digit6', 'Numpad6'],
   weapon: ['KeyX'],
+  torch: ['KeyL'],
   navL: ['ArrowLeft'], navR: ['ArrowRight'] // in the phone
 };
 // With the phone out the letters walk and the arrows move about its screen.

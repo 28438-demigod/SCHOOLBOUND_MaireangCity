@@ -28,7 +28,7 @@ export class Loose {
   cone(x, y, z, rot, col) { this.light.push(this.cones[this.cones.push({ x, y, z, rot, col, up: 0.2, body: null }) - 1]); }
   stake(x, y, z, rot) { const o = { x, y, z, rot, up: STAKE, stake: true, body: null }; o.col = G.physics.add({ x, z, hx: 0.08, hz: 0.08, rot, minY: y - 0.2, maxY: y + 0.9, tag: 'furn', walkable: false, solid: true }); this.stakes.push(o); this.light.push(o); }
   post(x, y, z, rot, h, col, lamp) { const p = { x, y, z, rot, h, col, lamp, body: null }; col.post = p; this.posts.push(p); }
-  pole(x, y, z, rot, col) { const p = { x, y, z, rot, col, lean: [0, 0], to: [0, 0], v: [0, 0] }; col.pole = p; this.poles.push(p); }
+  pole(x, y, z, rot, col, light = 0) { const p = { x, y, z, rot, col, light, lean: [0, 0], to: [0, 0], v: [0, 0] }; col.pole = p; this.poles.push(p); }
 
   build(scene, MT) {
     const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = n; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
@@ -48,6 +48,9 @@ export class Loose {
     this.stumps = inst(st, MT.metal, this.posts.length);
     // a power pole, from its foot
     this.poleMesh = inst(mergeGeometries([tube(0.1, 0.16, 9, 4.5, 6), box(0.12, 0.12, 1.6, 0, ARM, 0)]), MT.concrete, this.poles.length);
+    // the street light on it: a bent pipe, the housing, its glass (user)
+    { const pipe = new THREE.CylinderGeometry(0.03, 0.035, 2.35, 6); pipe.rotateX(Math.PI / 2 - 0.22); pipe.translate(0, 6.95, 1.2);
+      this.poleArm = inst(mergeGeometries([pipe, box(0.24, 0.1, 0.62, 0, 7.2, 2.6)]), MT.metal, this.poles.length); this.poleGlass = inst(box(0.19, 0.05, 0.5, 0, 7.135, 2.62), MT.lampOn, this.poles.length); }
     this.wire = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x222222 }));
     this.spans = [];
     for (let i = 1; i < this.poles.length; i++) { const a = this.poles[i - 1], b = this.poles[i]; if (Math.hypot(a.x - b.x, a.z - b.z) <= 60) this.spans.push([a, b]); }
@@ -74,7 +77,10 @@ export class Loose {
       return;
     }
     i = this.poles.indexOf(o);
-    if (i >= 0) this.put(this.poleMesh, i, p4.set(o.x, o.y, o.z), this.leaning(o, q4));
+    if (i >= 0) {
+      this.put(this.poleMesh, i, p4.set(o.x, o.y, o.z), this.leaning(o, q4));
+      const s = o.light ? a4.set(1, 1, o.light).clone() : NONE; this.put(this.poleArm, i, p4, this.leaning(o, q4), s); this.put(this.poleGlass, i, p4, q4, s);
+    }
   }
   leaning(o, q) { const [a, b] = o.lean, l = Math.hypot(a, b); q.setFromAxisAngle(UP, o.rot); return l > 1e-5 ? q.premultiply(new THREE.Quaternion().setFromAxisAngle(a4.set(b / l, 0, -a / l), l)) : q; }
   hang(spans) {

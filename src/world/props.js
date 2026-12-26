@@ -418,7 +418,12 @@ export function lampPost(B, x, y, z, rot = 0, h = 6) {
   G.loose.post(...at, B.frame.rot + rot, h, B.collider(x, y + h / 2, z, 0.144, h, 0.144), G.world.lamps.length - 1);
 }
 // `rot`: the way its arm points (local z)
-export function powerPole(B, x, y, z, rot = 0) { G.loose.pole(...B.toWorld(x, y, z), B.frame.rot + rot, B.collider(x, y + 4.5, z, 0.256, 9, 0.256)); }
+// `light`: 1 or -1, on which end of its arm a street light hangs out over the road (0: none)
+export function powerPole(B, x, y, z, rot = 0, light = 0) {
+  const at = B.toWorld(x, y, z), r = B.frame.rot + rot;
+  if (light) G.world.lamps.push([at[0] + Math.sin(r) * light * 2.75, at[1] + 7.05, at[2] + Math.cos(r) * light * 2.75, 1]); // (the last: a strong one, high over dark asphalt)
+  G.loose.pole(...at, r, B.collider(x, y + 4.5, z, 0.256, 9, 0.256), light);
+}
 
 export function spiritHouse(B, x, y, z, rot = 0) {
   B.cylinder(MT.white, x, y + 0.65, z, 0.12, 0.14, 1.3, 8, { collide: true });

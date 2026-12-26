@@ -1,5 +1,6 @@
 // The player: 171 cm student. True first-person body (head hidden) with an
 // optional third-person camera (V). Movement, stamina, falls, sitting.
+import { torch } from '../world/nightlights.js';
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
@@ -145,6 +146,7 @@ export class Player {
       G.hud.setVisible(true);
       G.hud && G.hud.notify(this.mode === 'fp' ? 'มุมมองบุคคลที่ 1' : 'มุมมองบุคคลที่ 3');
     }
+    if (inp.pressed('torch') && this.control && (!G.ui.modal || phone)) torch();
     if (inp.wheelDelta && this.mode === 'tp') this.tpDist = clamp(this.tpDist + inp.wheelDelta * 0.4, 1.6, 7);
 
     // health comes back by itself as far as 70; the rest takes something to eat (activities.js)
@@ -472,8 +474,9 @@ export class Player {
 
   updateModel(dt, speed) {
     const m = this.model, arm = G.arms ? G.arms.inHand() : 'fist';
-    m.arm = this.tool || (arm === 'fist' ? null : arm); m.inView = this.mode === 'fp';
-    m.set('armed', !!m.arm && this.mode === 'fp' && !this.sprinting);
+    const light = G.torch && !this.tool && arm === 'fist' && !(this.atk && this.atk.guardT > 0) && !this.seat && !this.vehicle && !(G.bout && G.bout.on); // (the phone held out in front, its light on)
+    m.arm = this.tool || (light ? 'phonelight' : arm === 'fist' ? null : arm); m.inView = this.mode === 'fp';
+    m.set('armed', !!m.arm && !this.tool && (light || this.mode === 'fp') && !this.sprinting);
     if (!m.arm) m.set('aim', false);
     m.update(dt, speed);
     m.mesh.position.copy(this.pos);
