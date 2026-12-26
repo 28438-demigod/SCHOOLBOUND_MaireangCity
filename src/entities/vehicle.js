@@ -586,6 +586,7 @@ export class Vehicles {
       if (v.flap) { const f = v.flap; f.t += dt; const k = v.driver ? 0 : ss(0, 0.14, f.t) * (1 - ss(1.5, 1.72, f.t)) * (0.86 + 0.14 * Math.sin(f.t * 9)); v.openDoor(f.side, k); if (f.t > 1.72 || v.driver) { v.flap = null; if (!v.driver) G.audio.door(v.pos); } } // (the door it was left by)
       this.sync(v, dt);
     }
+    if (!player.vehicle) G.audio.roll(0, 0);
     this.hauls.update(dt);
     this.wrecks.update(dt);
     this.passing(dt);
@@ -604,7 +605,7 @@ export class Vehicles {
       const [fx, fz] = v.forward(), dx = A.ear.x - v.pos.x, dz = A.ear.z - v.pos.z, to = (fx * dx + fz * dz) / Math.max(1, Math.hypot(dx, dz)) * v.speed;
       v.heard = true;
       A.engineStart(v.id, v.spec.voice);
-      A.engineSet(v.id, Math.abs(v.speed) / v.spec.max, k, side, 1 + clamp(to / 340, -0.06, 0.06)); // (higher as it comes, lower as it goes)
+      A.engineSet(v.id, Math.abs(v.speed) / v.spec.max, k * (v.spec.car ? 0.8 : 1), side, 1 + clamp(to / 340, -0.06, 0.06)); // (higher as it comes, lower as it goes)
     });
   }
 
@@ -642,6 +643,7 @@ export class Vehicles {
     this.move(v, dt, true);
     // engine sound
     if (S.engine && pull && G.audio.engineSet(v.id, clamp(Math.abs(v.speed) / S.max, 0, 1) * 0.9 + (throttle > 0 ? 0.1 : 0) + v.rearing * 0.12, 1, 0, 1, throttle > 0.05)) this.wrecks.flame(v);
+    G.audio.roll(v.air > 0.1 ? 0 : Math.abs(v.speed), S.car ? 1 : S.engine ? 0.45 : 0.2);
     if (S.smoky && !G.player.mount) this.wrecks.exhaust(v, throttle > 0.05, dt);
     G.state.stats.bikeDist += Math.abs(v.speed) * dt;
     // offences: fast driving inside campus

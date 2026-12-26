@@ -9,7 +9,7 @@ that were made from each.
 Made for this game, from no recording
 ------------------------------------
 * worked out from sums: pulses and noise through the resonances of a pipe
-  [backfire, blowoff, civic_hi, civic_idle, civic_lo, hammer_run, kapo_idle, kapo_run, old_idle, old_run, pipe_hi, pipe_idle, pipe_lo, scoot_idle, scoot_run, turbo_idle, turbo_run]
+  [backfire, blowoff, car_hi, car_idle, car_lo, car_mid, civic_hi, civic_idle, civic_lo, civic_mid, hammer_idle, hammer_run, kapo_idle, kapo_lo, kapo_run, old_idle, old_lo, old_run, pipe_hi, pipe_idle, pipe_lo, pipe_mid, road, scoot_idle, scoot_run, turbo_idle, turbo_lo, turbo_run]
 
 C-Dogs SDL (package cdogs-sdl-data)
 -----------------------------------
@@ -50,8 +50,6 @@ OpenSFX, the sounds of OpenTTD (source package openttd-opensfx 1.0.3)
   https://github.com/OpenTTD/OpenSFX  [horn_bike]
 * "Crash". Original 'crash.wav' by 'sagetyrtle'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
   https://github.com/OpenTTD/OpenSFX  [crash]
-* "Old bus start". Original 't_start1.mp3' by 'roscoetoon'. Edited by Janis Lukss - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
-  https://github.com/OpenTTD/OpenSFX  [diesel_idle]
 * "Truck/old bus start, pull away". Original 'file0375.mp3' by 'saphix'. Edited by 'Wuzzy' - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
   https://github.com/OpenTTD/OpenSFX  [diesel_start]
 * "Applause". Original 'Approx 850 - Enthusiast Audience.wav' by 'lonemonk'. Edited by 'Wuzzy' - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
@@ -63,8 +61,6 @@ OpenSFX, the sounds of OpenTTD (source package openttd-opensfx 1.0.3)
 
 SuperTuxKart (package supertuxkart-data)
 ----------------------------------------
-* "Car Accelerating", SnapJunkie - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
-  http://soundbible.com/1456-Car-Accelerating.html  [car_run]
 * "10 Second Applause", Mike Koenig - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
   http://soundbible.com/989-10-Second-Applause.html  [clap]
 * "exotic-birds", James "swiftoid" Swift - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
@@ -131,7 +127,7 @@ earshot, by Leon Lin (MIT licence, below) - https://github.com/Leonxlnx/earshot
 * metal-drop  [crash], made from recordings in the public domain (CC0 1.0): "Falling sheet steel bar #1" by BigSoundBank
 * glass-break  [glass], made from recordings in the public domain (CC0 1.0): "Broken glass" by BigSoundBank; "Glass breaking_northern87" by northern87
 * tyres-screech  [screech], made from recordings in the public domain (CC0 1.0): "Screeching tires #2" by BigSoundBank
-* car_engine-start  [car_start, car_idle], made from recordings in the public domain (CC0 1.0): "Big diesel engine" by BigSoundBank; "Car, Starting and Departure" by BigSoundBank; "Small gasoline engine" by BigSoundBank
+* car_engine-start  [car_start], made from recordings in the public domain (CC0 1.0): "Big diesel engine" by BigSoundBank; "Car, Starting and Departure" by BigSoundBank; "Small gasoline engine" by BigSoundBank
 * helicopter-rotor  [heli], made from recordings in the public domain (CC0 1.0): "Helicopter #2" by BigSoundBank
 * splash-plunge  [splash], made from recordings in the public domain (CC0 1.0): "Tiny Splash (by dslrguide)" by dslrguide; "Splash-eau-goudron1.wav (by rombart)" by rombart
 * drink-pour  [drink], made from recordings in the public domain (CC0 1.0): "Glass of Soda" by BigSoundBank; "Hot Water in Mug #2" by BigSoundBank; "Cold water in mug #1" by BigSoundBank
