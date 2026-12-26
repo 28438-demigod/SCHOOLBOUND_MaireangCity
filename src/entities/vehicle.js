@@ -12,7 +12,7 @@ import { villagerLook } from './looks.js';
 import { buildModel, bx, letter, vmatF } from './models.js';
 import { Wrecks } from './wreck.js';
 import { calm, follow, loosen, tumble, right, pose, place, tilt, settle } from './chassis.js';
-import { look, inside } from './lane.js';
+import { look, inside, apart } from './lane.js';
 import { leap, seatOf, toss } from './roll.js';
 import { Hauls } from './haul.js';
 
@@ -946,7 +946,8 @@ export class Vehicles {
     const yaw = Math.atan(clamp(go / Math.max(0.02, Math.abs(v.speed) * dt), -1, 1)) * (v.speed < 0 ? -0.5 : 1) * clamp(Math.abs(v.speed), 0, 1);
     const lane = ai.lane + (ai.off || 0), x = p.x + lx * lane, z = p.z + lz * lane;
     v.pos.x = damp(v.pos.x, x, 6, dt); v.pos.z = damp(v.pos.z, z, 6, dt);
-    if (deep < inside(this, v) - 0.004 && inside(this, v) > 0.06) { v.pos.x = x0; v.pos.z = z0; ai.s = s0; ai.off = off0; v.speed = 0; } // (never into another one)
+    if (deep > 0.06) { const q = apart(this, v, ai.dir, p.tx, p.tz); if (q) { ai.s += q.s * dt; ai.off = (ai.off || 0) + q.off * dt; v.pos.x += (p.tx * q.s + p.tz * q.off * ai.dir) * dt; v.pos.z += (p.tz * q.s - p.tx * q.off * ai.dir) * dt; } }
+    if (deep < 0.3 && deep < inside(this, v) - 0.004 && inside(this, v) > 0.06) { v.pos.x = x0; v.pos.z = z0; ai.s = s0; ai.off = off0; v.speed = 0; } // (never into another one)
     v.heading = dampAngle(v.heading, Math.atan2(tx, tz) + yaw, ai.turnT > 0 ? 1.7 : 5, dt);
     v.pos.y = G.terrain.h(v.pos.x, v.pos.z) + 0.05;
     { const A = v.spec.axle, sx = Math.sin(v.heading) * A, sz = Math.cos(v.heading) * A, T = G.terrain; v.pitch = damp(v.pitch, Math.atan((T.h(v.pos.x + sx, v.pos.z + sz) - T.h(v.pos.x - sx, v.pos.z - sz)) / (2 * A)), 10, dt); v.roll = 0; v.vy = 0; v.air = 0; }

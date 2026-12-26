@@ -68,7 +68,8 @@ export function look(all, v, dt) {
   } else { ai.back = false; if (D < 0.6 || out.lat !== ai.lane) out.want = S.car ? 5 : 6.5; } // (past it with care)
   ai.heldT = stuck && !ai.back && v.speed < 0.4 ? (ai.heldT || 0) + dt : Math.max(0, (ai.heldT || 0) - dt * 2);
   if (ai.heldT > 2 && !(all.jamT > G.time) && ai.block && v.pos.distanceTo(G.player.pos) < 22 && !(v.rider && v.rider.present)) { all.jamT = G.time + 14; G.hud.subtitle(v === all.van ? 'น้ากบรถตู้' : v === all.toonBike ? 'ตูน 6/3' : 'ชาวบ้าน', WORDS[Math.floor(Math.random() * WORDS.length)], 2.4); }
-  if (ai.heldT > (ai.most || (ai.most = 9 + Math.random() * 7)) && (!behind(all, v, 0.6) || ai.heldT > 25)) turn(v);
+  if (inside(all, v) > 0.3) { out.want = 2; ai.back = false; } // (right in one: off and away)
+  else if (ai.heldT > (ai.most || (ai.most = 9 + Math.random() * 7)) && (!behind(all, v, 0.6) || ai.heldT > 25)) turn(v);
   else if (ai.heldT > 18 && v.round && v.pos.distanceTo(G.player.pos) > 90) { ai.heldT = 0; ai.gone = true; } // (a jam nobody sees: somewhere else on the road)
   return out;
 }
@@ -91,4 +92,13 @@ export function inside(all, v) {
     for (const [a, b] of all.circles(v)) for (const [c, d] of all.circles(o)) m = Math.max(m, v.spec.r + o.spec.r - Math.hypot(a - c, b - d));
   }
   return m;
+}
+// The way out of one that it is in all the same (put down on top of it): { s, off } metres a second, or null
+export function apart(all, v, dir, tx, tz) {
+  let m = 0.05, x = 0, z = 0;
+  for (const o of all.list) {
+    if (o === v || Math.abs(o.pos.x - v.pos.x) > 6 || Math.abs(o.pos.z - v.pos.z) > 6 || Math.abs(o.pos.y - v.pos.y) > 1.5) continue;
+    for (const [a, b] of all.circles(v)) for (const [c, d] of all.circles(o)) { const l = Math.hypot(a - c, b - d), k = v.spec.r + o.spec.r - l; if (k > m) { m = k; x = l ? (a - c) / l : 1; z = l ? (b - d) / l : 0; } }
+  }
+  return x || z ? { s: (x * tx + z * tz) * 1.5, off: (x * tz - z * tx) * dir * 1.5 } : null;
 }
