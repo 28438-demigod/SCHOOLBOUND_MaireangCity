@@ -217,6 +217,11 @@ function hall(B) {
   for (let i = 0; i < 2; i++) { B.box(MT.concrete, room + 0.4 + 3.5 * (w / 2 - room - 0.8) / n, P - 0.15 - (i + 1) * 0.16 - 0.3, d / 2 + 0.2 + i * 0.4, 2.6, 0.7, 0.42, { collide: true, tag: 'floor' }); B.box(MT.concrete, w / 2 + 0.2 + i * 0.4, P - 0.15 - (i + 1) * 0.16 - 0.3, 0, 0.42, 0.7, 2.6, { collide: true, tag: 'floor' }); }
   B.box(MT.wood, room + 4, P + 0.25, 0, 6, 0.5, 6.4, { collide: true, tag: 'floor', cast: false }); // where the monks sit
   B.box(MT.templeRed, room + 4, P + 0.52, 0, 5.8, 0.04, 6.2, { cast: false });
+  { // หลวงพ่อ sits at its edge (user: game/oddities.js): a cushion, a pillow behind, flowers and candles
+    const e = room + 7; B.box(MT.templeGold, e - 0.42, P + 0.57, 0, 0.8, 0.07, 0.8, { cast: false }); B.box(MT.templeRed, e - 1.0, P + 0.78, 0, 0.3, 0.46, 0.8, { cast: false });
+    for (const s of [-1, 1]) { B.cylinder(MT.templeGold, e - 0.35, P + 0.68, s * 0.85, 0.07, 0.11, 0.28, 12, { cast: false }); for (let i = 0; i < 5; i++) B.geo(i % 2 ? MT.white : MT.pink, new THREE.SphereGeometry(0.042, 8, 6), { lx: e - 0.35 + Math.cos(i * 1.26) * 0.07, ly: P + 0.87 + (i % 2) * 0.05, lz: s * 0.85 + Math.sin(i * 1.26) * 0.07, cast: false }); B.cylinder(MT.yellow, e - 0.3, P + 0.66, s * 1.2, 0.02, 0.02, 0.24, 8, { cast: false }); }
+    const at = B.toWorld(e - 0.1, P, 0); G.world.spots.monk = { x: at[0], y: at[1], z: at[2], h: Math.PI / 2, taken: null, before: B.toWorld(e + 1.35, P, 0) };
+  }
   // the roof: a skirt all round, hipped at the corners, and the gable over it
   const t = MT.templeOld, e = P + H - 0.25, W2 = w / 2 + 1.3, D2 = d / 2 + 1.3, w1 = w / 2 - 3.2, d1 = 4.4, y1 = e + 1.75, ring = [[-W2, -D2], [W2, -D2], [W2, D2], [-W2, D2]], inner = [[-w1, -d1], [w1, -d1], [w1, d1], [-w1, d1]], pos = [], uvs = [];
   for (let i = 0; i < 4; i++) {

@@ -12,6 +12,7 @@ import { pointInPoly } from '../entities/player.js';
 import { isStaff } from '../entities/npc.js';
 
 export const OFFENCES = {
+  pee: { stars: 1, points: 8, label: 'ฉี่ใส่คอมแอร์ท่านรอง' },
   fight: { label: 'ชกต่อยเพื่อน', stars: 1, points: 4 },
   extort: { label: 'ไถตังเพื่อน', stars: 1, points: 6 },
   hitTeacher: { label: 'ทำร้ายครู', stars: 1, points: 12 },
@@ -53,6 +54,10 @@ export class Conduct {
   level() { const k = this.staffOut().out; return k >= OUT[3] ? 3 : k >= OUT[2] ? 2 : 1; }
   setStars(k) {
     const before = this.stars;
+    if (k > before && k <= 3 && this.merit === G.clock.day) { // (they have paid their respects at the temple that day: oddities.js)
+      this.merit = null; k--; G.hud.notify('🙏 บุญที่ไหว้หลวงพ่อไว้ช่วยแล้ว ดาวครูหายไป 1 ดวง', 'good', 4);
+      if (k <= before) { if (!k) this.forget(); return; }
+    }
     this.stars = clamp(k, 0, 5);
     if (this.stars <= before) return;
     this.unseen = 0;
@@ -63,6 +68,11 @@ export class Conduct {
     if (this.stars === 3) G.hud.notify('<b>ครูรู้ที่อยู่ของเราตลอดแล้ว!</b> วิ่งให้ไว', 'bad', 4);
     if (this.stars === 4) { G.audio.siren(); G.hud.banner('ตำรวจมาแล้ว!', 'ครูหมดสภาพเกือบทั้งโรงเรียน ซ้อน้ำยกตำรวจมาทั้งโรงพัก', { fail: true, time: 4 }); G.audio.fail(); }
     if (this.stars === 5) { G.hud.banner('ทหารมาแล้ว!', 'ซ้อน้ำหมดสภาพ เสี่ยหนูพาทหาร หน่วยจู่โจม และเฮลิคอปเตอร์มาเอง', { fail: true, time: 4 }); G.audio.fail(); }
+  }
+  // หลวงพ่อ takes one off (oddities.js)
+  mercy() {
+    if (this.stars > 1) { this.stars--; this.unseen = 0; } else this.clear(false);
+    G.hud.notify(`🙏 ดาวครูลดลง 1 ดวง${this.stars ? '' : ' ครูเลิกตามแล้ว'}`, 'good', 4);
   }
   // somebody has been knocked out cold (npc.js finish)
   beaten(n) {

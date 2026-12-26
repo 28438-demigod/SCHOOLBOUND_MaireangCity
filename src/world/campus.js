@@ -491,6 +491,12 @@ export function buildCampus(scene) {
     id: 'b7', name: 'ห้องท่านรองชำนาญ', ...P.deputy, floors: 1, wall: 'pink', roofMat: MT.roofWhite, colMat: MT.white, corW: 2.2, roomD: 6, mapColor: '#e3c0b3',
     rooms: [[{ w: 9, name: 'ห้องท่านรองชำนาญ', type: 'director', id: 'deputy', ac: true, bigSign: ['ห้องท่านรองชำนาญ', 'รองผู้อำนวยการโรงเรียน'] }]]
   });
+  { // the compressor of the deputy's air conditioner, on the blank wall towards the road (user: oddities.js)
+    B.setFrame(P.deputy.x, 0, P.deputy.z, P.deputy.rot);
+    const x = -4.72, z = 1.7; acUnit(B, x, 0.66, z, -Math.PI / 2); B.collider(x, 0.5, z, 0.36, 1.0, 0.9, { walkable: false });
+    for (const s of [-0.36, 0.36]) B.box(MT.metal, x, 0.17, z + s, 0.3, 0.34, 0.05, { cast: false }); B.box(MT.white, -4.54, 1.75, z + 0.36, 0.07, 1.9, 0.07, { cast: false }); B.box(MT.white, -4.54, 0.86, z + 0.38, 0.12, 0.07, 0.07, { cast: false });
+    world.spots.comp = { at: B.toWorld(-5.5, 0, z), stand: B.toWorld(-5.42, 0.02, z), fan: B.toWorld(x - 0.152, 0.66, z + 0.08), h: P.deputy.rot + Math.PI / 2 };
+  }
   shrineSala(B, { id: 'phra2', name: 'ศาลาพระ', ...P.phra2 });
   waterTower(B, -58, -40, 'mushroom');
   shrineSala(B, { id: 'phra', name: 'ศาลาพระ', ...P.phra });
@@ -627,6 +633,9 @@ export function buildCampus(scene) {
 
   buildFarm(B, farm, { decal, mDirt, mPlaza, mDry });
   lookout(B, { mDirt }, catmull);
+  { // boards to dance on, behind the closed toilets
+    const x = -67.35, z = 1.0; B.setFrame(x, 0, z, 0.15); for (let i = 0; i < 4; i++) B.box(i % 2 ? MT.wood : MT.woodDark, 0, 0.03, -3.75 + i * 2.5, 1.5, 0.05, 2.46, { cast: false }); B.setFrame(0, 0, 0, 0);
+  }
   home(B, { mDirt }, catmull); // the player's own house (user)
 
   // houses along the road

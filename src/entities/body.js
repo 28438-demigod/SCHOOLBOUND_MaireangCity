@@ -280,7 +280,7 @@ function buildHead(M, o, hi, HC) {
 // Hair is a shell over the skull: it starts at a hairline (a height for each
 // angle), has its own thickness everywhere, and ends in a real edge.
 function buildHair(M, o, hi, HC, at) {
-  const hat = o.cap || o.beret; // hair lies flat under a hat
+  const hat = o.cap || o.beret || o.fedora; // hair lies flat under a hat
   const st = o.hairStyle, W = 'head', col = mix(mix(o.hair, '#6b5648', 0.16), '#c9c5bf', (o.grey || 0) * 0.4), R = rng(Math.round(o.height * 1000) + 5);
   const jit = Array.from({ length: 400 }, () => R() - 0.5), noise = (i, j) => jit[(i * 31 + j * 7) % 400];
   // light lies on hair in a ring round the crown
@@ -577,9 +577,10 @@ export function buildBody(o, hi = true) {
     };
     const shorts = o.pantsStyle === 'shorts' && !o.skirt, trous = !o.skirt && !shorts;
     if (trous) {
-      const pr = scale(trouser, fit * thin);
-      half(hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.37, 0.33, 0.31, 0.295, 0.28, 0.265, 0.245, 0.2, 0.15, 0.1, 0.065, 0.04] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.325, 0.285, 0.245, 0.14, 0.04], pr, o.tiger ? TILE.tiger : cloth || TILE.trouser, 0.04);
-      M.loft([0.04, 0.05], (y, i) => { const q = pr(0.04); return i ? [y, 0.012, 0.014, 0.014, 2] : q; }, C(14, 7), { cx, color: dim(o.pants, 0.4), weight: 'shin' + L });
+      const pr = scale(trouser, fit * thin), hemY = o.crop || 0.04;
+      if (o.crop) M.loft([0.13, 0.1, 0.07, 0.04], scale(bare, thin * 1.03), C(12, 7), { cx, color: o.socks, weight: 'shin' + L });
+      half((hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.37, 0.33, 0.31, 0.295, 0.28, 0.265, 0.245, 0.2, 0.15, 0.1, 0.065, hemY] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.325, 0.285, 0.245, 0.14, hemY]).filter((y) => y >= hemY), pr, o.tiger ? TILE.tiger : cloth || TILE.trouser, 0.04);
+      M.loft([hemY, hemY + 0.01], (y, i) => { const q = pr(hemY); return i ? [y, 0.012, 0.014, 0.014, 2] : q; }, C(14, 7), { cx, color: dim(o.pants, 0.4), weight: 'shin' + L });
     } else {
       const pr = scale(bare, thin * Math.sqrt(W) * (shorts ? slim * 1.04 : 1)), topY = shorts ? 0.43 : 0.36;
       const sw = scale(curve([[0.355, 0.0510, 0.0530, 0.0560, 2.3], [0.44, 0.0485, 0.0505, 0.0550, 2.3], [0.505, 0.0480, 0.0520, 0.0590, 2.3], [0.535, 0.0480, 0.0540, 0.0620, 2.3]]), Math.pow(W, 0.9) * thin);
@@ -813,6 +814,7 @@ export function buildBody(o, hi = true) {
     for (const back of [false, true]) { patch(o.sash, 0, 0.73, 0.062, 0.25, { rz: -0.47, back, nx: 5, ny: 12, off: 0.0055 }); patch('#e0b84a', 0.0285, 0.7145, 0.008, 0.25, { rz: -0.47, back, nx: 2, ny: 10, off: 0.007 }); }
     M.loft([0.604, 0.606, 0.626, 0.628], (y, i) => { const q = trunk(y, i % 3 ? 0.006 : 0.002); return q; }, C(20, 10), { color: '#e0b84a', weight: waistW });
   }
+  if (o.robe) for (const back of [false, true]) patch(o.robe, 0.004, 0.722, 0.088, 0.27, { rz: -0.47, back, nx: 6, ny: 12, off: 0.0062 }); // the folded cloth over a monk's left shoulder
   if (o.apron) {
     const a = (y) => { const q = trunk(clamp(y, hem, 0.85)), p = pelvis(clamp(y, 0.5, 0.6)); return Math.max(q[2], y < 0.62 ? p[2] : 0) + 0.008 + (0.6 - Math.min(0.6, y)) * 0.1; };
     M.grid(hi ? 15 : 7, 7, (i, j) => { const y = lerp(0.40, 0.8, i / (hi ? 14 : 6)), w = y > 0.62 ? 0.055 : 0.088, x = (j / 6 * 2 - 1) * w; return [x, y, a(y) * Math.pow(Math.max(0.05, 1 - Math.pow(Math.abs(x) / 0.112, 2.4)), 0.42)]; }, { out: [0, 0, 1], tile: TILE.tee, color: o.apron, weight: (p) => { const k = ss(0.52, 0.42, p[1]), l = ss(-0.04, 0.04, p[0]); return p[1] < 0.52 ? ['hips', 1 - k, 'thighL', k * l, 'thighR', k * (1 - l)] : waistW(p); }, uv: (i, j) => [j / 6, i / 6] });
@@ -895,6 +897,12 @@ export function buildBody(o, hi = true) {
     M.grid(C(7, 5), C(19, 11), (i, j) => { const n = C(6, 4), c = C(18, 10), t = j / c * Math.PI * 2, k = i / n, r = Math.cos(k * Math.PI / 2), sag = Math.sin(t) < 0 ? 1.28 : 0.98; return [Math.sin(t) * (0.049 + 0.013 * Math.sin(k * 3)) * r * sag, HC + 0.031 + 0.047 * Math.sin(k * Math.PI / 2) - (Math.sin(t) < 0 ? -Math.sin(t) * 0.02 * Math.sin(k * 2.6) : 0), Math.cos(t) * (0.058 + 0.008 * Math.sin(k * 3)) * r + HZ - 0.004]; }, { wrap: true, color: o.beret, weight: 'head', tile: TILE.tee, uv: () => [0.5, 0.5] });
     M.loft([HC + 0.024, HC + 0.034], () => [0, 0.0505, 0.0525, 0.0635, 2.2, HZ], C(18, 10), { color: dim(o.beret, 0.55), weight: 'head' });
     M.box('#e0b84a', 0.015, 0.016, 0.004, 0.022, HC + 0.045, HZ + 0.0515, 'head', { rx: -0.25, ry: 0.35 });
+  }
+  if (o.fedora) { // a soft hat with a pinched crown, a band and a brim
+    const n = C(24, 12), dk = dim(o.fedora, 0.7);
+    M.loft([HC + 0.024, HC + 0.03, HC + 0.062, HC + 0.083, HC + 0.088], (y, i) => { const k = [1.02, 1.03, 0.95, 0.84, 0.6][i]; return [0, 0.0535 * k, 0.062 * k, 0.066 * k, 2.2, HZ]; }, n, { color: o.fedora, weight: 'head', capHi: true });
+    M.loft([HC + 0.031, HC + 0.032, HC + 0.045, HC + 0.046], (y, i) => { const k = i % 3 ? 1.05 : 1; return [0, 0.0535 * k, 0.062 * k, 0.066 * k, 2.2, HZ]; }, n, { color: o.hatBand || dk, weight: 'head' });
+    for (const under of [0, 1]) M.grid(4, n + 1, (i, j) => { const t = j / n * Math.PI * 2 * (under ? -1 : 1), k = 1 + i / 3 * 0.62, up = 0.007 * (i / 3) ** 2 * (1 + Math.cos(2 * t) * -0.9) - 0.006 * (i / 3); return [Math.sin(t) * 0.0535 * k, HC + 0.029 + up - under * 0.0015, Math.cos(t) * 0.064 * k + HZ]; }, { out: [0, under ? -1 : 1, 0], color: under ? dk : o.fedora, weight: 'head', wrap: true });
   }
   if (o.cap) {
     dome((a) => 0.026 - 0.006 * ss(1, 2, a), (a, s) => lerp(0.0085, 0.0145, s), o.cap);

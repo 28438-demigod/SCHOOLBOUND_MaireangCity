@@ -450,6 +450,7 @@ export class NPCs {
       if (min < 360 || min > 1230) return hideGoal('home', 'roadshopIn');
       return spot('shop', rs.keeper[0], rs.keeper[1], rs.keeper[2], rs.h + Math.PI);
     }
+    if (n.def.holy) return { key: 'monk', type: 'seat', seat: G.world.spots.monk, node: null };
     if (n.def.star) return hideGoal('gone', 'roadE'); // police and soldiers: only there while they are after the player
     if (n.def.guru) return min < 360 || min > 1140 ? hideGoal('home', n.def.from) : spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]);
     if (t === 'roamer') {
@@ -903,6 +904,7 @@ export class NPCs {
         if (d2 > 3600) n.model.slim();
         n.model.lookUp = damp(n.model.lookUp || 0, n.talkT > 0 || n.state === 'brawl' ? 1 : 0, 6, dt);
         if (n.def.nervous) this.skits.nervous(n, dt);
+        if (n.def.moonwalk && G.activities && G.activities.odd) speed = G.activities.odd.dance(n, dt) || speed;
         if (n.def.trains && (n.goalKey === 'laps') !== (n.wears === 'run') && (d2 > 900 || this.behind(n))) this.dress(n); // changes for running, and back, where the player does not see it
         if (d2 < 90 * 90 || Math.abs(n.model.target.sit - n.model.blend.sit) > 0.05) n.model.update(dt, speed); // (far away: only until they have sat down or stood up)
         n.mesh.position.copy(n.pos);
@@ -1267,7 +1269,7 @@ export class NPCs {
     const reach = kind === 'stick' ? WEAPONS.stick.reach : kind === 'kick' ? 1.7 : 1.5;
     let best = null, bs = -Infinity;
     for (const n of this.list) {
-      if (!n.present || n.state === 'fall' || (ring && n !== ring)) continue;
+      if (!n.present || n.state === 'fall' || (ring && n !== ring) || n.def.holy) continue; // (nobody lifts a hand against หลวงพ่อ)
       const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z;
       const d = Math.hypot(dx, dz);
       if (d > reach || Math.abs(n.pos.y - player.pos.y) > 1) continue;
@@ -1391,6 +1393,7 @@ export class NPCs {
   }
   // one blow less to take; true when that was the last. A minute's peace and they have recovered.
   hurt(n, k = 1) {
+    if (n.def.holy) return false;
     if (G.time - n.hurtAt > 60) n.life = n.def.life || LIFE;
     n.hurtAt = G.time; n.life -= k;
     if (n.scripted) n.life = Math.max(1, n.life); // a mission needs them
@@ -1659,6 +1662,7 @@ export class NPCs {
   calm(n) { n.began = n.pack = false; n.way = null; n.ring = 0; n.model.arm = n.def.look.arm || null; for (const k of ['aim', 'armed']) n.model.set(k, false); n.state = 'idle'; n.goalKey = ''; n.path = null; n.model.set('guard', false); n.hitPending = 0; }
 
   knock(n, dx, dz, force, cause) {
+    if (n.def.holy) return;
     if (n === this.follower) this.unfollow();
     n.releaseSeat(); n.setPose(null); this.skits.untrip(n);
     const chasing = n.state === 'chase';
@@ -1701,7 +1705,7 @@ export class NPCs {
     if (speed < 2.5) return 0;
     let hits = 0;
     for (const n of this.list) {
-      if (!n.present || n.state === 'fall') continue;
+      if (!n.present || n.state === 'fall' || n.def.holy) continue;
       const d = Math.hypot(n.pos.x - x, n.pos.z - z);
       if (d < r + 0.3 && Math.abs(n.pos.y - y) < 2) {
         const l = Math.hypot(vx, vz) || 1;

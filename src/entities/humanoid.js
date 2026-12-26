@@ -82,7 +82,7 @@ export class Humanoid {
     this.mesh = mesh;
     if (o.headScale) bones.head.scale.setScalar(o.headScale);
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, weld: 0, squat: 0, grind: 0, carry: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, weld: 0, squat: 0, grind: 0, carry: 0, wai: 0, pee: 0, moon: 0 };
     this.back = 1; // -1: walking backwards
     if (o.gear) { this.gear = armMesh(o.gear); bones.spine.add(this.gear); } // carried on a strap
     this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0; this.roll = this.jack = this.dodge = this.block = null;
@@ -220,6 +220,26 @@ export class Humanoid {
       aL = lerp(aL, -0.5 + j, game); aR = lerp(aR, -0.5 + j, game); fL = lerp(fL, -1.5 + Math.sin(this.t * 11) * 0.02, game); fR = lerp(fR, -1.5 + Math.sin(this.t * 13) * 0.02, game);
       zL = lerp(zL, -0.12, game); zR = lerp(zR, 0.12, game); inL = -0.36 * game; inR = 0.36 * game;
       headX = lerp(headX, 0.42, game); spX = lerp(spX, 0.14, game);
+    }
+    // a wai: the palms together under the chin, the head bent over them
+    const wai = this.blend.wai;
+    if (wai > 0.01) {
+      aL = lerp(aL, -0.4, wai); aR = lerp(aR, -0.4, wai); fL = lerp(fL, -2.32, wai); fR = lerp(fR, -2.32, wai); zL = lerp(zL, -0.03, wai); zR = lerp(zR, 0.03, wai); inL = lerp(inL, -0.47, wai); inR = lerp(inR, 0.47, wai);
+      spX = lerp(spX, 0.22, wai); headX = lerp(headX, 0.4, wai);
+    }
+    // standing at the wall, both hands in front (oddities.js)
+    const pee = this.blend.pee;
+    if (pee > 0.01) {
+      aL = lerp(aL, -0.12, pee); aR = lerp(aR, -0.12, pee); fL = lerp(fL, -0.72, pee); fR = lerp(fR, -0.72, pee); zL = lerp(zL, 0.02, pee); zR = lerp(zR, -0.02, pee); inL = lerp(inL, -0.62, pee); inR = lerp(inR, 0.62, pee);
+      spX = lerp(spX, -0.1 + Math.sin(this.t * 2.3) * 0.02, pee); headX = lerp(headX, 0.2 - 0.45 * Math.max(0, Math.sin(this.t * 0.9)), pee);
+    }
+    // the moonwalk: the free foot up on its toes, the other flat, one hand at the brim of the hat
+    const moon = this.blend.moon;
+    if (moon > 0.01) {
+      thL = lerp(thL, s * 0.34 - 0.3 * Math.max(0, Math.sin(ph - 1.2)), moon); thR = lerp(thR, -s * 0.34 - 0.3 * Math.max(0, Math.sin(ph + Math.PI - 1.2)), moon);
+      shL = lerp(shL, 0.95 * Math.max(0, Math.sin(ph - 1.2)), moon); shR = lerp(shR, 0.95 * Math.max(0, Math.sin(ph + Math.PI - 1.2)), moon);
+      aR = lerp(aR, -1.28, moon); fR = lerp(fR, -2.26, moon); zR = lerp(zR, -0.34, moon); inR = lerp(inR, 0.29, moon); aL = lerp(aL, -s * 0.42, moon); fL = lerp(fL, -0.35, moon); zL = lerp(zL, 0.16, moon);
+      spX = lerp(spX, 0.14, moon); headX = lerp(headX, 0.3, moon);
     }
     // carrying one end of something heavy: both arms out in front, a little back in the back
     const carry = this.blend.carry;

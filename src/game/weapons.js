@@ -204,7 +204,7 @@ export class Arms {
   atPeople(s, ux, uy, uz, len) {
     let best = null, bt = Infinity, l = Math.hypot(ux, uz) || 1;
     for (const n of G.npcs.list) {
-      if (!n.present || n.state === 'fall' || n === s.missed || Math.abs(n.pos.x - s.pos.x) > 3 || Math.abs(n.pos.z - s.pos.z) > 3) continue;
+      if (!n.present || n.state === 'fall' || n.def.holy || n === s.missed || Math.abs(n.pos.x - s.pos.x) > 3 || Math.abs(n.pos.z - s.pos.z) > 3) continue;
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
     }

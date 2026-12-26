@@ -101,13 +101,14 @@ export class Rings {
     G.ui.layer.prepend(pad);
   }
 
-  wardrobe() {
-    const p = G.player, [x, y, z] = this.items[0].pos, door = G.world.nav.nodes[G.world.rooms.get('toiletM').nodes.corr];
-    const h = Math.atan2(door.x - x, door.z - z), ux = Math.sin(h), uz = Math.cos(h);
+  // `own`: the one in the player's house
+  wardrobe(own = null) {
+    const p = G.player, [x, y, z] = own ? own.pos : this.items[0].pos, door = G.world.nav.nodes[G.world.rooms.get('toiletM').nodes.corr];
+    const h = own ? own.h : Math.atan2(door.x - x, door.z - z), ux = Math.sin(h), uz = Math.cos(h);
     p.spawn(x - ux * 0.25, y, z - uz * 0.25, h);
     const done = this.pose([x + ux * 1.15, y + 1.45, z + uz * 1.15], [x - ux * 0.25, y + 0.98, z - uz * 0.25]);
-    p.stamina = 100;
-    G.audio.splash(); G.audio.zip();
+    if (!own) { p.stamina = 100; G.audio.splash(); }
+    G.audio.zip();
     const shop = new Map(OUTFIT_SHOP), setOf = (id) => OUTFITS[id].set || id, has = (id) => G.state.outfitsOwned.includes(setOf(id));
     this.tryOn({
       title: 'เปลี่ยนชุด', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`, field: 'outfit', ok: 'ใส่ชุดนี้', done,

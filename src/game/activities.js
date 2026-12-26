@@ -1,6 +1,7 @@
 // Everyday school life: shops + food, seats + attending class, recycling,
 // golden-leaf collectibles, outfits, nurse, going home, flag + fans.
 import * as THREE from 'three';
+import { Oddities } from './oddities.js';
 import { litMat } from '../world/builder.js';
 import { G } from '../core/game.js';
 import { fmtMoney, rng, clamp } from '../core/util.js';
@@ -68,7 +69,7 @@ export class Activities {
     const home = W.spots.home, free = () => !G.player.seat && !G.conduct.stars && !G.conduct.busy && !G.missions.active, night = () => !G.clock.always && (G.clock.minute >= 1080 || G.clock.minute < 330);
     I.add({ x: home.at[0], y: home.at[1], z: home.at[2], r: 1.2, dy: 1, any: true, priority: 2, label: 'นอนถึงเช้า (เซฟ)', when: () => night() && free(), run: () => this.sleep(home, true) });
     I.add({ x: home.at[0], y: home.at[1], z: home.at[2], r: 1.2, dy: 1, any: true, priority: 2, label: 'งีบหลับ (2 ชั่วโมง)', when: () => !night() && free(), run: () => this.sleep(home, false, 120) });
-    I.add({ x: home.wardrobe[0], y: home.wardrobe[1], z: home.wardrobe[2], r: 0.95, dy: 1, any: true, priority: 2, label: 'เปลี่ยนชุด', when: () => !G.player.seat, run: () => G.missions.rings.wardrobe() });
+    I.add({ x: home.wardrobe[0], y: home.wardrobe[1], z: home.wardrobe[2], r: 0.95, dy: 1, any: true, priority: 2, label: 'เปลี่ยนชุด', when: () => !G.player.seat, run: () => G.missions.rings.wardrobe({ pos: home.wardrobe, h: 0 }) });
     // ---------- ศาลาพระ: once a day
     for (const ph of [W.spots.phra, W.spots.phra2]) I.add({ x: ph.front[0], y: ph.front[1], z: ph.front[2], r: 1.9, label: 'ไหว้พระ', when: () => !G.conduct.stars && this.prayed !== G.clock.day, run: () => {
       this.prayed = G.clock.day;
@@ -139,6 +140,7 @@ export class Activities {
     // ---------- going home at the gate
     I.add({ x: 66.5, y: 0, z: 80, r: 3, label: 'กลับบ้าน (เซฟ + ข้ามไปวันพรุ่งนี้)', when: () => (G.clock.minute >= 920 || G.clock.minute < 360 || G.clock.weekend) && !G.missions.active, run: () => this.goHome() });
 
+    this.odd = new Oddities(this.scene);
     this.spawnLitter();
     this.spawnLeaves();
     this.buildFlag();
@@ -501,6 +503,7 @@ export class Activities {
       this.flag.rotation.y = -0.6;
     }
     this.updateFans(dt);
+    this.odd.update(dt);
     if (G.clock.over && !this.forced && !this.asleep && p.control && !p.down && !p.dismount && !p.climb && !p.roll && !G.ui.modal && !G.missions.active && !G.conduct.busy && !G.conduct.stars && !G.bout.on) this.nextMorning();
     // the night belongs to the player (user: a house to sleep in): a word at ten o'clock, and only at
     // two in the morning do their eyes fall shut wherever they are

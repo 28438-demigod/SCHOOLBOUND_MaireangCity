@@ -32,6 +32,11 @@ export class Talk {
   // ---- the choices
   offer(n) {
     const pal = isPal(n);
+    if (n.def.moonwalk && !G.conduct.stars) {
+      this.drop(); this.n = n; n.heed = true;
+      this.show([['ขัดสีผิว (เปลี่ยนสีผิว)', () => { this.drop(); G.activities.odd.skin(); }], ['เต้นต่อเลย', () => this.drop()]]);
+      return;
+    }
     if ((!pal && !isTeacher(n)) || G.conduct.stars || (n.scripted && n !== G.npcs.follower)) return;
     this.drop();
     this.n = n; n.heed = true;
