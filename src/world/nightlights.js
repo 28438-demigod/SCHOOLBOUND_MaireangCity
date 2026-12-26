@@ -5,10 +5,9 @@
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp } from '../core/util.js';
-import { drapeGeo } from './terrain.js';
 import { T as TEX } from './textures.js';
 
-const COUNT = 3, WARM = '#ffd9a0', FAR = 48;
+const COUNT = 3, WARM = '#ffd9a0', FAR = 48, POWER = [24, 48, 5]; // (a lamp on a post; a strong one over the road; one in a room)
 const a = new THREE.Vector3();
 
 // the torch in the phone, on or off: the app (ui/menus.js) or a key (player.js)
@@ -18,7 +17,7 @@ export class NightLights {
   constructor(scene) {
     this.lamps = G.world.lamps; this.sprites = []; this.t = 0; this.on = 0;
     this.glowMat = new THREE.SpriteMaterial({ map: TEX.glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false });
-    for (const [x, y, z] of this.lamps) { const s = new THREE.Sprite(this.glowMat); s.position.set(x, y, z); s.scale.set(3, 3, 1); scene.add(s); this.sprites.push(s); }
+    for (const [x, y, z, k] of this.lamps) { const s = new THREE.Sprite(this.glowMat), w = k === 2 ? 0.8 : 3; s.position.set(x, y, z); s.scale.set(w, w, 1); scene.add(s); this.sprites.push(s); }
     this.lights = Array.from({ length: COUNT }, () => { const l = new THREE.PointLight(WARM, 0, 40, 1.6); l.position.set(0, -80, 0); l.userData.lamp = -1; scene.add(l); return l; });
     this.torch = new THREE.SpotLight('#fff3da', 0, 46, 0.52, 0.6, 1.15); this.torch.castShadow = false; this.torch.position.set(0, -80, 0);
     scene.add(this.torch, this.torch.target);
@@ -26,17 +25,18 @@ export class NightLights {
   }
   // What a lamp does to the ground under it: the picture that is there, brighter (dst x src + dst), a little warm
   pools(scene) {
-    const T = G.terrain, P = [], U = [], R = 11;
-    for (const [x, y, z, big] of this.lamps) {
-      if (y - T.h(x, z) > 9) continue;
-      const g = drapeGeo(new THREE.CircleGeometry(R, 24).rotateX(-Math.PI / 2).translate(x, 0, z), T, 0.2, 4), q = g.index ? g.toNonIndexed() : g, p = q.attributes.position;
-      for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); U.push((p.getX(i) - x) / R * 0.5 + 0.5, (p.getZ(i) - z) / R * 0.5 + 0.5, big ? 1.9 : 1); }
+    const T = G.terrain, P = [], U = [], I = [], R = 11, N = 14, C = 2 * R / N; // (an even net, so that no seams show)
+    for (const [x, y, z, k] of this.lamps) {
+      if (k === 2 || y - T.h(x, z) > 9) continue;
+      const o = P.length / 3;
+      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const u = i * C - R, v = j * C - R; P.push(x + u, T.h(x + u, z + v) + 0.2, z + v); U.push(u / R, v / R, k ? 1.9 : 1); }
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (Math.hypot(Math.min(Math.abs(i - N / 2), Math.abs(i + 1 - N / 2)), Math.min(Math.abs(j - N / 2), Math.abs(j + 1 - N / 2))) * C > R) continue; const a = o + j * (N + 1) + i; I.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(U, 3));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(U, 3)); g.setIndex(I);
     this.poolMat = new THREE.ShaderMaterial({
-      uniforms: { k: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false, fog: false,
+      uniforms: { k: { value: 0 } }, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
-      vertexShader: 'attribute vec3 at; varying vec3 vUv; void main(){ vUv = vec3(at.xy * 2.0 - 1.0, at.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: 'attribute vec3 at; varying vec3 vUv; void main(){ vUv = at; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform float k; varying vec3 vUv; void main(){ float d = 1.0 - min(1.0, length(vUv.xy)); gl_FragColor = vec4(vec3(1.0, 0.84, 0.58) * k * vUv.z * d * d * (3.0 - 2.0 * d), 1.0); }'
     });
     this.pool = new THREE.Mesh(g, this.poolMat); this.pool.renderOrder = 3; this.pool.frustumCulled = false; this.pool.visible = false;
@@ -58,8 +58,8 @@ export class NightLights {
     for (const l of this.lights) { // out at the old one before it comes on at the next, so that nothing jumps
       if (l === lent) continue;
       const u = l.userData, stay = u.lamp === u.next && u.lamp >= 0 && on;
-      l.intensity = stay ? damp(l.intensity, this.lamps[u.lamp][3] ? 48 : 24, 5, dt) : damp(l.intensity, 0, 9, dt);
-      if (!stay && l.intensity < 0.6) { l.intensity = 0; u.lamp = u.next ?? -1; if (u.lamp >= 0) { const p = this.lamps[u.lamp]; l.position.set(p[0], p[1] - 0.25, p[2]); } }
+      l.intensity = stay ? damp(l.intensity, POWER[this.lamps[u.lamp][3] || 0], 5, dt) : damp(l.intensity, 0, 9, dt);
+      if (!stay && l.intensity < 0.6) { l.intensity = 0; u.lamp = u.next ?? -1; if (u.lamp >= 0) { const p = this.lamps[u.lamp]; l.position.set(p[0], p[1] - (p[3] === 2 ? 0 : 0.25), p[2]); } }
     }
     this.beam(dt);
   }

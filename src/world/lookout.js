@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { rng } from '../core/util.js';
 import { G } from '../core/game.js';
-import { litMat, ribbonGeo } from './builder.js';
+import { M, ribbonGeo } from './builder.js';
 import { drapeGeo } from './terrain.js';
 
 export const TOP = [-99, -10];
@@ -18,7 +18,7 @@ export function lookout(B, { mDirt }, smooth) {
   const TR = G.terrain, R = rng(4949), [X, Z] = TOP;
   B.setFrame(0, 0, 0, 0); B.chunkOverride = 'lookout';
   B.geo(mDirt, drapeGeo(ribbonGeo(smooth(PATH, 6), 1.5, 4, 0), TR, 0.03, 1), { cast: false, noDrape: true });
-  const stone = litMat({ color: 0x9a8a74 }, { roughness: 0.95 }), bamboo = litMat({ color: 0xc2a25a }, { roughness: 0.7 });
+  const stone = M('hillStone', { color: 0x9a8a74, rough: 0.95 }), bamboo = M('hillCane', { color: 0xc2a25a, rough: 0.7 });
   const rock = (x, z, a, b, c, rot) => { // a sunken boulder, uneven all round
     const g = new THREE.SphereGeometry(1, 16, 11), q = g.attributes.position, k = R.range(0, 9);
     for (let i = 0; i < q.count; i++) { const px = q.getX(i), py = q.getY(i), pz = q.getZ(i), w = 1 + 0.12 * Math.sin(px * 3.1 + k) * Math.cos(pz * 2.7 - k) + 0.08 * Math.sin(py * 5 + k * 2); q.setXYZ(i, px * w * a, py * w * b, pz * w * c); }

@@ -17,6 +17,7 @@ import { beamGeo } from './builder.js';
 import { temple, templeClear, templePads, templeTrees } from './temple.js';
 import { watPlan, watPads, watSchool, watTrees } from './watschool.js';
 import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
+import { home, homeClear, homePads } from './home.js';
 import { lookout, lookoutPads, lookoutClear, PATH as HILL } from './lookout.js';
 import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
 import { roadsidePlan, roadsidePads, roadsideClear, roadside, roadsideTrees, onTrack as onTrackUp } from './roadside.js';
@@ -188,7 +189,7 @@ export function buildCampus(scene) {
   TR.setValley(ROAD, 5, 14, 58, [-90, -30, 150, 220]);
   TR.setRoad(ROAD, 5.5, 9);
   campusPads(TR);
-  const farm = farmPlan(catmull); farmPads(TR, farm); lookoutPads(TR); // แปลงเกษตร, the top of the hill
+  const farm = farmPlan(catmull); farmPads(TR, farm); lookoutPads(TR); homePads(TR); // แปลงเกษตร, the top of the hill
   const side = roadsidePlan({ roadNearest, roadZAt }); roadsidePads(TR, side);
   TR.finalize();
   setTerrainTexture(TR.texture(), TR.texRect);
@@ -626,6 +627,7 @@ export function buildCampus(scene) {
 
   buildFarm(B, farm, { decal, mDirt, mPlaza, mDry });
   lookout(B, { mDirt }, catmull);
+  home(B, { mDirt }, catmull); // the player's own house (user)
 
   // houses along the road
   const houseSpots = [[-40, 1, 0], [-10, 1, 1], [20, 1, 0], [112, 1, 1], [-75, 1, 0], [-110, 1, 1], [-140, 1, 0], [-95, -1, 1], [130, -1, 0], [150, -1, 1]];
@@ -676,7 +678,7 @@ export function buildCampus(scene) {
   for (let z = -30; z <= 55; z += 17) lampPost(B, 72.6, 0, z, Math.PI);
   for (const [x, z] of [[-30, -31], [10, -31], [43, -30], [-32, 10], [43.4, 9.1]]) lampPost(B, x, 0, z, 0, 6);
   // (user) along the lane to the teachers' houses, and at the dark end behind the light blue building
-  for (const [x, z, r] of [[73, -47, Math.PI], [73, -64, Math.PI], [66.4, -80.6, Math.PI / 2], [49.5, -80.4, Math.PI / 2], [-54.6, -34, Math.PI / 2], [-55.6, 8, 0]]) lampPost(B, x, 0, z, r, 6);
+  for (const [x, z, r] of [[73, -47, Math.PI], [73, -64, Math.PI], [66.4, -80.6, Math.PI / 2], [49.5, -80.4, Math.PI / 2], [34.6, -76.6, -Math.PI / 2], [-54.6, -34, Math.PI / 2], [-55.6, 8, 0]]) lampPost(B, x, 0, z, r, 6);
   { const q = roadNearest(67, roadZAt(67)), sg = q.tx > 0 ? 1 : -1; lampPost(B, q.x - q.tz * sg * 6.2, 0, q.z + q.tx * sg * 6.2, Math.atan2(-q.tx * sg, -q.tz * sg) , 6); } // (opposite the gate)
   // benches around the plaza + trash bins
   for (const [x, z, r] of [[-10, -31.5, 0], [0, -31.5, 0], [44, -15, Math.PI / 2], [44, 0, Math.PI / 2], [-32.5, 20, -Math.PI / 2]]) bench(B, x, 0, z, r, 2.2);
@@ -762,7 +764,7 @@ export function buildCampus(scene) {
   const onPaving = (it) => {
     const m = 0.6 + it.cr * 0.5;
     if (roadNearest(it.x, it.z).dist < 3.6 + 1.4 + m) return true;
-    if (onTrack(it.x, it.z, 1.2 + m) || lookoutClear(it.x, it.z) || farmClear(farm, it.x, it.z, m) || onTrackUp(it.x, it.z, m * 0.6)) return true;
+    if (onTrack(it.x, it.z, 1.2 + m) || lookoutClear(it.x, it.z) || homeClear(it.x, it.z, m) || farmClear(farm, it.x, it.z, m) || onTrackUp(it.x, it.z, m * 0.6)) return true;
     return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.dump.poly, world.spots.petanque.poly, world.spots.backwc.poly, station, ...Object.values(side.polys), ...world.spots.temple.polys].some((pts) => inPoly(it.x, it.z, pts));
   };
   veg.items = veg.items.filter((it) => !insideBuilding(it) && !onPaving(it));
@@ -801,7 +803,7 @@ function buildOutdoorNav(world, h) {
   nav.chain(dr);
   nav.link(h.gIn, dr[0]);
   // lane north to teacher houses
-  const ln = [add('lane1', 69.7, -60), add('lane2', 69, -78), add('houses', 56, -78)];
+  const ln = [add('lane1', 69.7, -60), add('lane2', 69, -78), add('houses', 56, -78), add('home1', 42, -78), add('home2', 32.5, -78.4)]; nav.link('home2', 'homeDoor');
   nav.chain([dr[dr.length - 1], ...ln]);
   { // on through the fence to แปลงเกษตร, and round to the main road
     const F = world.spots.farm, way = F.walk.map(([x, z], i) => add('farm' + i, x, z)), hall = F.inside.map(([x, z], i) => add('farmhall' + i, x, z)), out = F.out.map(([x, z], i) => add('vroad' + i, x, z));

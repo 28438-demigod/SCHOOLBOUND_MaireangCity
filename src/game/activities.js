@@ -64,6 +64,11 @@ export class Activities {
     // ---------- a bed in the nurse's room: sleep eight hours away
     for (const b of nurse.beds) I.add({ x: b.at[0], y: b.at[1], z: b.at[2], r: 1.15, dy: 1, any: true, priority: 2, label: 'นอนบนเตียง (ข้ามไป 8 ชั่วโมง)',
       when: () => !G.player.seat && !G.conduct.stars && !G.conduct.busy && !G.missions.active, run: () => this.sleep(b) });
+    // ---------- the player's own house (user): the bed, until the morning; the wardrobe
+    const home = W.spots.home, free = () => !G.player.seat && !G.conduct.stars && !G.conduct.busy && !G.missions.active, night = () => !G.clock.always && (G.clock.minute >= 1080 || G.clock.minute < 330);
+    I.add({ x: home.at[0], y: home.at[1], z: home.at[2], r: 1.2, dy: 1, any: true, priority: 2, label: 'นอนถึงเช้า (เซฟ)', when: () => night() && free(), run: () => this.sleep(home, true) });
+    I.add({ x: home.at[0], y: home.at[1], z: home.at[2], r: 1.2, dy: 1, any: true, priority: 2, label: 'งีบหลับ (2 ชั่วโมง)', when: () => !night() && free(), run: () => this.sleep(home, false, 120) });
+    I.add({ x: home.wardrobe[0], y: home.wardrobe[1], z: home.wardrobe[2], r: 0.95, dy: 1, any: true, priority: 2, label: 'เปลี่ยนชุด', when: () => !G.player.seat, run: () => G.missions.rings.wardrobe() });
     // ---------- ศาลาพระ: once a day
     for (const ph of [W.spots.phra, W.spots.phra2]) I.add({ x: ph.front[0], y: ph.front[1], z: ph.front[2], r: 1.9, label: 'ไหว้พระ', when: () => !G.conduct.stars && this.prayed !== G.clock.day, run: () => {
       this.prayed = G.clock.day;
@@ -287,9 +292,10 @@ export class Activities {
     return { woken, slept };
   }
 
-  // Eight hours on the nurse's bed: the screen goes dark while the clock runs on
-  // (over midnight too, but never past the line-up), then the player gets up beside the same bed.
-  sleep(b) {
+  // On the nurse's bed (eight hours) or in the player's own (`till`: until half past six): the screen
+  // goes dark while the clock runs on (over midnight too, but never past the line-up), then the player
+  // gets up beside the same bed.
+  sleep(b, till = false, minutes = 480) {
     const p = G.player;
     if (this.asleep) return;
     this.asleep = true;
@@ -298,17 +304,19 @@ export class Activities {
     p.model.set('fall', true); p.down = true;
     G.hud.fade(true);
     setTimeout(() => {
-      const day = G.clock.day;
-      const { woken } = this.sleepFor(480);
+      const c = G.clock, day = c.day;
+      const { woken, slept } = this.sleepFor(till ? (390 - c.minute + 1440) % 1440 : minutes);
       p.model.set('fall', false); p.down = false;
-      if (!woken) p.spawn(b.at[0], b.at[1], b.at[2], b.h + Math.PI);
+      if (!woken) p.spawn(b.at[0], b.at[1], b.at[2], b.h + (b.turn ?? Math.PI));
       p.health = 100; p.stamina = 100;
       p.control = true;
-      this.asleep = false;
+      this.asleep = false; this.late = false;
       G.hud.fade(false);
-      if (!woken) G.hud.notify(`😴 หลับไป 8 ชั่วโมง ตอนนี้ ${G.clock.hhmm} น.${G.clock.day !== day ? ' วัน' + G.clock.dayName : ''} · แรงเต็ม เลือดเต็ม`);
+      if (till) { G.ui.doSave(); this.morning(); }
+      else if (!woken) G.hud.notify(`😴 หลับไป ${Math.round(slept / 60)} ชั่วโมง ตอนนี้ ${c.hhmm} น.${c.day !== day ? ' วัน' + c.dayName : ''} · แรงเต็ม เลือดเต็ม`);
     }, 1500);
   }
+  morning() { const d = G.clock; G.hud.banner(`วัน${d.dayName}`, d.weekend ? 'วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้' : 'เช้าวันใหม่ — เข้าแถว 07:45 น. ที่หน้าเสาธง'); }
 
   // Always day: the hours at school are over, so the next school day begins, with the player
   // where they are. It waits for the end of a mission, a fight in the ring or a chase.
@@ -328,20 +336,21 @@ export class Activities {
   }
 
   // ------------------------------------------------------- going home --
+  // Home from the gate, or asleep on their feet at two in the morning: they wake up in their own house
   goHome() {
-    const p = G.player;
+    const p = G.player, b = G.world.spots.home, c = G.clock;
     G.hud.fade(true);
     p.control = false;
     setTimeout(() => {
-      if (G.clock.always) G.clock.toMorning(); else G.clock.skipTo(G.clock.weekend && G.clock.dow === 5 ? 420 : 410, true);
-      p.spawn(66.5, 0, 86, Math.PI);
-      p.health = 100; p.stamina = 100;
+      if (p.seat) p.stand();
+      if (c.always) c.toMorning(); else c.skipTo(c.weekend && c.dow === 5 ? 420 : 410, c.minute >= 390);
+      p.spawn(b.at[0], b.at[1], b.at[2], b.h + b.turn);
+      p.health = 100; p.stamina = 100; this.late = false;
       G.conduct.clear(false);
       G.ui.doSave();
       G.hud.fade(false);
       p.control = true;
-      const d = G.clock;
-      G.hud.banner(`วัน${d.dayName}`, d.weekend ? 'วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้' : 'เช้าวันใหม่ที่ ม.ป. — เข้าแถว 07:45 นะ', { time: 3.5 });
+      this.morning();
     }, 1200);
   }
 
@@ -493,11 +502,16 @@ export class Activities {
     }
     this.updateFans(dt);
     if (G.clock.over && !this.forced && !this.asleep && p.control && !p.down && !p.dismount && !p.climb && !p.roll && !G.ui.modal && !G.missions.active && !G.conduct.busy && !G.conduct.stars && !G.bout.on) this.nextMorning();
-    // forced home late at night
-    const m = G.clock.minute;
-    if (m >= 1320 && !this.forced && !this.asleep && !G.missions.active && !G.conduct.busy && this.roomAt(p.pos)?.id !== 'nurse') { // (sleeping in the nurse's room is allowed)
-      this.forced = true;
-      G.hud.notify('ดึกแล้ว! ได้เวลากลับบ้านนอน 😴');
+    // the night belongs to the player (user: a house to sleep in): a word at ten o'clock, and only at
+    // two in the morning do their eyes fall shut wherever they are
+    const m = G.clock.minute, was = this.lastM ?? m; this.lastM = m;
+    if (!G.clock.always && m >= was && m - was < 5) {
+      if (was < 1320 && m >= 1320) G.hud.notify('🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>', '', 6);
+      if (was < 120 && m >= 120) this.late = true;
+    } else if (m !== was) this.late = false;
+    if (this.late && !this.forced && !this.asleep && p.control && !p.vehicle && !G.ui.modal && !G.missions.active && !G.conduct.busy) {
+      this.forced = true; this.late = false;
+      G.hud.notify('ตีสองแล้ว ง่วงจนหลับ 😴');
       this.goHome();
       setTimeout(() => { this.forced = false; }, 5000);
     }
