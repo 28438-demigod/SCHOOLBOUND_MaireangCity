@@ -17,6 +17,7 @@ import { beamGeo } from './builder.js';
 import { temple, templeClear, templePads, templeTrees } from './temple.js';
 import { watPlan, watPads, watSchool, watTrees } from './watschool.js';
 import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
+import { lookout, lookoutPads, lookoutClear, PATH as HILL } from './lookout.js';
 import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
 import { roadsidePlan, roadsidePads, roadsideClear, roadside, roadsideTrees, onTrack as onTrackUp } from './roadside.js';
 import { Loose } from './loose.js';
@@ -187,7 +188,7 @@ export function buildCampus(scene) {
   TR.setValley(ROAD, 5, 14, 58, [-90, -30, 150, 220]);
   TR.setRoad(ROAD, 5.5, 9);
   campusPads(TR);
-  const farm = farmPlan(catmull); farmPads(TR, farm); // แปลงเกษตร
+  const farm = farmPlan(catmull); farmPads(TR, farm); lookoutPads(TR); // แปลงเกษตร, the top of the hill
   const side = roadsidePlan({ roadNearest, roadZAt }); roadsidePads(TR, side);
   TR.finalize();
   setTerrainTexture(TR.texture(), TR.texRect);
@@ -624,6 +625,7 @@ export function buildCampus(scene) {
   world.spots.roadShop = rs;
 
   buildFarm(B, farm, { decal, mDirt, mPlaza, mDry });
+  lookout(B, { mDirt }, catmull);
 
   // houses along the road
   const houseSpots = [[-40, 1, 0], [-10, 1, 1], [20, 1, 0], [112, 1, 1], [-75, 1, 0], [-110, 1, 1], [-140, 1, 0], [-95, -1, 1], [130, -1, 0], [150, -1, 1]];
@@ -757,7 +759,7 @@ export function buildCampus(scene) {
   const onPaving = (it) => {
     const m = 0.6 + it.cr * 0.5;
     if (roadNearest(it.x, it.z).dist < 3.6 + 1.4 + m) return true;
-    if (onTrack(it.x, it.z, 1.2 + m) || farmClear(farm, it.x, it.z, m) || onTrackUp(it.x, it.z, m * 0.6)) return true;
+    if (onTrack(it.x, it.z, 1.2 + m) || lookoutClear(it.x, it.z) || farmClear(farm, it.x, it.z, m) || onTrackUp(it.x, it.z, m * 0.6)) return true;
     return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.dump.poly, world.spots.petanque.poly, world.spots.backwc.poly, station, ...Object.values(side.polys), ...world.spots.temple.polys].some((pts) => inPoly(it.x, it.z, pts));
   };
   veg.items = veg.items.filter((it) => !insideBuilding(it) && !onPaving(it));
@@ -801,6 +803,9 @@ function buildOutdoorNav(world, h) {
   { // on through the fence to แปลงเกษตร, and round to the main road
     const F = world.spots.farm, way = F.walk.map(([x, z], i) => add('farm' + i, x, z)), hall = F.inside.map(([x, z], i) => add('farmhall' + i, x, z)), out = F.out.map(([x, z], i) => add('vroad' + i, x, z));
     nav.chain([ln[1], add('laneN', 69.3, -96), ...way, hall[0], hall[1], hall[2], hall[3]]); nav.link(hall[2], hall[4]); nav.chain([...out, way[0]]);
+  }
+  { // up the hill to the lookout
+    const up = HILL.map(([x, z], i) => add('hill' + i, x, z)); nav.chain(up); nav.link(up[0], nav.nearest(HILL[0][0] + 6, 0, HILL[0][1] + 3)); const top = add('hillTop', -98.4, -9.6), room = world.rooms.get('lookout'); nav.link(up[up.length - 1], top); room.nodes = { corr: top, door: top, center: top }; for (const s of room.seats) s.node = top;
   }
   // the yard in front of the deputy director's room
   const yard = add('deputyYard', 92, 39.5);

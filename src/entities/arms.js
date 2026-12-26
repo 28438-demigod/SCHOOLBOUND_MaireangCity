@@ -71,6 +71,11 @@ const PARTS = {
     return [paint(g, '#1b1e23'), paint(side, '#101216'), box('#30343b', 0, 0.022, 0.128, 0.098, 0.062, 0.012), box('#0f3d2a', 0, 0.022, 0.1345, 0.08, 0.044, 0.004), box('#30343b', 0, 0.104, 0.0, 0.2, 0.016, 0.02), ...[-1, 1].map((s) => box('#30343b', s * 0.105, 0.02, 0.0, 0.012, 0.03, 0.05))]; },
   pen: () => { const y = (c, y0, y1, r0, r1 = r0) => { const g = new THREE.CylinderGeometry(r1, r0, Math.abs(y1 - y0), 12); g.translate(0, (y0 + y1) / 2, 0); return paint(g, c); };
     return [y('#1d55c4', -0.11, 0.07, 0.0095), y('#e9edf2', -0.118, -0.11, 0.0098), y('#c9ced6', -0.15, -0.118, 0.0035, 0.009), y('#15161a', -0.156, -0.15, 0.0016, 0.003), y('#e9edf2', 0.07, 0.078, 0.0098), y('#1b1c20', 0.078, 0.1, 0.0055), box('#dfe3e8', 0.0115, 0.045, 0, 0.003, 0.055, 0.006)]; },
+  // อิฐ's big spanner: an open jaw at one end and a ring at the other, chrome
+  wrench: () => { const c = '#c3cad2', d = '#8e969f', A = [];
+    A.push(box(c, 0, 0, 0.12, 0.014, 0.034, 0.36), box(d, 0.0075, 0, 0.12, 0.002, 0.016, 0.24), box(d, -0.0075, 0, 0.12, 0.002, 0.016, 0.24));
+    for (const s of [1, -1]) A.push(box(c, 0, s * 0.032, 0.342, 0.018, 0.026, 0.085, { x: s * -0.16 }), box(c, 0, s * 0.026, 0.3, 0.018, 0.04, 0.04));
+    const g = new THREE.TorusGeometry(0.029, 0.0125, 8, 18); g.rotateY(Math.PI / 2); g.translate(0, 0, -0.085); A.push(paint(g, c)); return A; },
   // a clipboard with the business of the pupils' council
   board: () => [box('#7a5230', -0.012, -0.12, 0.02, 0.008, 0.3, 0.215), box('#f6f6f1', -0.018, -0.13, 0.02, 0.004, 0.26, 0.19), box('#c9ced6', -0.02, 0.012, 0.02, 0.012, 0.022, 0.08), ...[0, 1, 2, 3, 4, 5].map((i) => box('#8a93a6', -0.0205, -0.04 - i * 0.034, 0.02, 0.001, 0.005, 0.15))],
   // rolled up, with a curved handle

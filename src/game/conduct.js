@@ -13,6 +13,7 @@ import { isStaff } from '../entities/npc.js';
 
 export const OFFENCES = {
   fight: { label: 'ชกต่อยเพื่อน', stars: 1, points: 4 },
+  extort: { label: 'ไถตังเพื่อน', stars: 1, points: 6 },
   hitTeacher: { label: 'ทำร้ายครู', stars: 1, points: 12 },
   resist: { label: 'สู้กับครู', stars: 1, points: 3 },
   hitAdult: { label: 'ทำร้ายผู้อื่น', stars: 1, points: 8 },

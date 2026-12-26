@@ -52,7 +52,7 @@ export class Bout {
     const p = G.player, n = this.n;
     const r = this.ring, d1 = G.npcs.get('d1'); // (at once: the screen is black for a moment while it happens)
     this.on = true; this.hp = 100; this.foe = 100; this.t = TIME; this.count = 3.6; this.down = null; this.cheerT = 1;
-    this.power = (n.def.power && !n.def.pen ? n.def.power : 1) * (n.def.squad ? 1.1 : 1);
+    this.power = (n.def.power && !n.def.pen && n.def.holds !== 'wrench' ? n.def.power : 1) * (n.def.squad ? 1.1 : 1);
     this.tough = n.def.tough ? n.def.tough : n.def.temper ? 1.15 : n.def.look.female || n.def.look.build < 0.95 ? 0.85 : 1; // how much it takes
     this.hadHealth = p.health;
     G.hud.waypoint = null;

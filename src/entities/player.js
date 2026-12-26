@@ -472,7 +472,7 @@ export class Player {
 
   updateModel(dt, speed) {
     const m = this.model, arm = G.arms ? G.arms.inHand() : 'fist';
-    m.arm = arm === 'fist' ? null : arm; m.inView = this.mode === 'fp';
+    m.arm = this.tool || (arm === 'fist' ? null : arm); m.inView = this.mode === 'fp';
     m.set('armed', !!m.arm && this.mode === 'fp' && !this.sprinting);
     if (!m.arm) m.set('aim', false);
     m.update(dt, speed);

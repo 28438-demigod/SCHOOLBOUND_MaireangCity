@@ -8,7 +8,12 @@ import { el } from '../core/util.js';
 import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP, PALS_LAST, PALS_SNAP } from './banter.js';
 import { PUPILS } from '../entities/npc.js';
 import { boxes } from './bout.js';
+import { saveGame } from './state.js';
 
+// Whoever never gives anything away: they go for the player at once, every time (user)
+const HARD = new Set(['spy', 'mo', 'wia', 'mek', 'jo', 'ta', 'kiki', 'boss53', 'thee', 'kaptan23', 'toekp', 'tle']);
+const hard = (n) => n.type === 'athlete' || !!n.def.shooter || HARD.has(n.id) || (n.def.day === 'petanque' && !n.def.look.female);
+const COURSE = 200, LESSON = 400; // baht: น้องแว่น's course, อิฐ's lesson
 const TIME = 9; // seconds the choices stay up
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -37,7 +42,7 @@ export class Talk {
   }
   show(opts) {
     this.opts = opts; this.t = TIME;
-    const keys = G.touch ? null : G.input.lastDevice === 'pad' ? ['◀', '▶', '▼', '▲'] : ['1', '2', '3', '4'];
+    const keys = G.touch ? null : G.input.lastDevice === 'pad' ? ['◀', '▶', '▼', '▲', 'RB', 'LB'] : ['1', '2', '3', '4', '5', '6'];
     this.root.innerHTML = '';
     this.opts.forEach(([label], i) => {
       const b = el('div', 't', (keys ? `<kbd>${keys[i]}</kbd>` : '') + label);
@@ -57,6 +62,9 @@ export class Talk {
     o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
     if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
     if (boxes(n)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
+    if (n.def.guru && !G.state.darkPsy) o.unshift([`เรียนจิตวิทยาสายดาร์ก (${COURSE} บาท)`, () => this.course(n)]);
+    if (n.id === 'it') { if (!G.state.canMend) o.unshift([`เรียนวิธีซ่อมรถ (${LESSON} บาท)`, () => this.lesson(n)]); }
+    else if (G.state.darkPsy && !n.def.guru && n.type !== 'barber' && n.state !== 'drain' && n.gaveDay !== G.clock.day) o.push(['ไถตัง', () => this.shake(n)]);
     return o;
   }
   hide() { this.opts = []; this.left = null; this.root.classList.add('hidden'); document.body.classList.remove('talking'); }
@@ -83,6 +91,65 @@ export class Talk {
     if (n.state === 'idle') { n.model.set('point', true); setTimeout(() => n.model.set('point', false), 900); }
   }
   then(sec, run) { this.next = { t: sec, run }; }
+
+  // ---- things to learn (user), paid for at once
+  pay(k, n, poor) {
+    const st = G.state;
+    if (st.money >= k) { st.money -= k; G.audio.cash(); return true; }
+    G.audio.fail(); this.they(poor, 3); this.then(2.2, () => this.offer(n)); return false;
+  }
+  course(n) {
+    this.me('ขอเรียนจิตวิทยาสายดาร์กหน่อย', 1.8);
+    this.then(1.8, () => {
+      if (!this.pay(COURSE, n, 'สองร้อย ไม่มีก็ไม่สอน เห็นม้าย... นี่แหละบทที่หนึ่ง')) return;
+      this.they('ดี... บทแรก สบตาให้นิ่ง ยืนให้ชิด แล้วเงียบ', 3.2);
+      this.then(3.2, () => {
+        this.they('บทสอง พูดเบา ๆ ว่า "ขอยืมหน่อยดิ" แต่ในใจคือไม่คืน', 3.4);
+        this.then(3.4, () => {
+          this.they('จบหลักสูตร แต่จำไว้ ครึ่งนึงเขากลัว อีกครึ่งนึงเขาต่อย', 3.4);
+          G.state.darkPsy = true; saveGame(G.state); G.audio.success();
+          G.hud.notify('🧠 เรียนจบ <b>จิตวิทยาสายดาร์ก</b> แล้ว <small>ลองไปคุยกับนักเรียนดูสิ</small>', 'good', 5);
+          this.then(2.6, () => this.drop());
+        });
+      });
+    });
+  }
+  lesson(n) {
+    this.me('อิฐ สอนซ่อมรถหน่อยดิ', 1.8);
+    this.then(1.8, () => {
+      if (!this.pay(LESSON, n, 'ค่าสอนสี่ร้อยนะ ไปหามาก่อน เดี๋ยวอิฐรอ')) return;
+      this.they('ได้! ดูมืออิฐนะ หมุนตามเข็มแน่น ทวนเข็มหลวม', 3.2);
+      this.then(3.2, () => {
+        this.they('หัวเทียน สายพาน น้ำมันเครื่อง... ถ้าเคาะแล้วดังกุก ๆ แปลว่าหาย', 3.4);
+        this.then(3.4, () => {
+          this.they('เป็นละ! เอาประแจตัวเล็กไปเลย ค่าอะไหล่คันละเจ็ดสิบห้า', 3.4);
+          G.state.canMend = true; saveGame(G.state); G.audio.success();
+          G.hud.notify('🔧 <b>ซ่อมรถเป็นแล้ว!</b> จอดตรงไหนก็ซ่อมเองได้ คันละ 75 บาท', 'good', 5);
+          this.then(2.6, () => this.drop());
+        });
+      });
+    });
+  }
+  // Money or a fight, one as often as the other; with some of them always a fight. Their friends
+  // come too (npc.js rally), and a teacher who sees it does not just stand there.
+  shake(n) {
+    this.me(pick(['ขอยืมตังหน่อยดิ... ไม่คืนนะ', 'มีตังเท่าไหร่ แบ่งมาหน่อย', 'เอ้า ค่าผ่านทาง จ่ายมา', 'วันนี้ได้ค่าขนมมาเท่าไหร่ ไหนดูดิ']), 1.9);
+    this.then(1.9, () => {
+      const pays = !hard(n) && Math.random() < 0.5, at = n.pos;
+      if (pays) {
+        const k = 5 + Math.floor(Math.random() * 16);
+        n.gaveDay = G.clock.day; G.state.money += k;
+        this.they(pick([`เอาไปเลย ๆ มีแค่${k}บาทนี่แหละ`, 'ค่าน้ำเรานะนั่น... เอาไปเถอะ', 'อะ ๆ เอาไป อย่ายืนใกล้ดิ', 'เออ ๆ ให้ก็ได้ วันหลังไม่ให้แล้วนะ']), 2.8);
+        this.drop(); G.audio.cash(); G.hud.notify(`+฿${k} จาก<b>${n.name}</b>`, 'money', 3);
+        saveGame(G.state);
+      } else {
+        this.drop();
+        n.say(pick(['ไถใครไม่ไถ มาไถเรา!', 'อยากได้ตังนัก เอาหมัดไปก่อน!', 'ฝันไปเถอะ! มานี่เลย!', 'มึงเอาจริงดิ? ได้!']), 2.4); G.hud.subtitle(n.name, n.speech.text, 2.2);
+        G.npcs.provoke(n, 0.35); G.npcs.rally(n);
+      }
+      G.conduct.report('extort', at, { victim: n });
+    });
+  }
 
   // ---- pupils
   pullUp(n) { // a hand for whoever is down in a drain (skits.js)
@@ -194,7 +261,7 @@ export class Talk {
     this.t -= dt;
     this.n.talkT = Math.max(this.n.talkT, 0.3);
     this.bar.style.transform = `scaleX(${Math.max(0, this.t / TIME)})`;
-    for (const i of [0, 1, 2, 3]) if (G.input.pressed('opt' + (i + 1))) { this.choose(i); return; }
+    for (const i of [0, 1, 2, 3, 4, 5]) if (G.input.pressed('opt' + (i + 1))) { this.choose(i); return; }
     if (this.t <= 0) this.drop();
   }
 }

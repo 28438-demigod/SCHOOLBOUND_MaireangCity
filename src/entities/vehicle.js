@@ -232,7 +232,7 @@ export class Vehicles {
     this.outing(this.outings.at(-1), true);
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
-      if (!v) { const w = this.nearest(px, pz, 2.6, true); return w && [{ x: w.pos.x, y: w.pos.y, z: w.pos.z, r: 2.6, any: true, label: 'รถพังแล้ว', run: () => this.wreckWords() }]; }
+      if (!v) { const w = this.nearest(px, pz, 2.6, true); return w && [{ x: w.pos.x, y: w.pos.y, z: w.pos.z, r: 2.6, any: true, ...(G.missions && G.missions.repairs.self(w) || { label: 'รถพังแล้ว', run: () => this.wreckWords() }) }]; }
       if (v.ai || v.route || v.getOn || this.ridden(v)) return null;
       return [{ x: v.pos.x, y: v.pos.y, z: v.pos.z, r: 2.6, any: true, label: 'ขึ้น' + v.name, run: () => this.enter(G.player, v) }];
     });

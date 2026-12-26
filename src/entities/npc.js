@@ -451,6 +451,7 @@ export class NPCs {
       return spot('shop', rs.keeper[0], rs.keeper[1], rs.keeper[2], rs.h + Math.PI);
     }
     if (n.def.star) return hideGoal('gone', 'roadE'); // police and soldiers: only there while they are after the player
+    if (n.def.guru) return min < 360 || min > 1140 ? hideGoal('home', n.def.from) : spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]);
     if (t === 'roamer') {
       if (weekend || min < 425 || min > 1015) return hideGoal('home', 'roadW');
       return { key: 'roam', type: 'patrol', route: n.def.route || ROAM[n.def.loop] };
@@ -1587,7 +1588,7 @@ export class NPCs {
 
   // a student squaring up to the player, or running away from them
   fightStep(n, dt) {
-    const p = G.player, pen = n.def.pen, v = p.vehicle, tgt = v ? v.pos : p.pos;
+    const p = G.player, pen = n.def.pen, iron = n.model.arm === 'wrench', v = p.vehicle, tgt = v ? v.pos : p.pos; // (iron: อิฐ's spanner)
     if (n.grip) { n.fightT = Math.max(n.fightT, 6); return 0; } // (has hold of the player: haul.js)
     n.fightT -= dt;
     const dx = tgt.x - n.pos.x, dz = tgt.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
@@ -1597,7 +1598,7 @@ export class NPCs {
     let sp = 0, ux = 0, uz = 0, pace = 0;
     if (n.state === 'flee') { sp = 3.7; [ux, uz] = this.runner.away(n, tgt, dt); }
     else {
-      n.model.set('guard', !pen); n.model.set('armed', !!pen);
+      n.model.set('guard', !pen && !iron); n.model.set('armed', !!pen || iron);
       const run = (n.def.squad ? 4.9 : pen ? 5.7 : n.def.touchy ? 4.4 : n.def.power && !n.def.pace ? 4.2 : n.pack ? 4.6 : 3.4) * (n.def.pace || 1), hold = v ? 1.5 : CLOSE + (n.ring || 0) * 0.6;
       // running all the way in, until they stand right up against the player (user), a fist or the pen
       // already on its way; round walls and corners as well
@@ -1609,18 +1610,18 @@ export class NPCs {
       n.atkCd = Math.max(n.atkCd - dt, p.roll && p.roll.toss ? 0.4 : -9); // (lets them get up first)
       if (!n.sees) { n.hitPending = 0; return pace; }
       if (v) G.vehicles.hauls.try(n, dt, d, p.control && p.health > 0, pickOne(['ลงมานี่เลย!', 'มึงลงมาเลย!', 'ลงมาเคลียร์กันก่อน!'])); // out of a vehicle that has stopped
-      else if (!v && d < (pen ? 1.9 : 1.3) && n.atkCd <= 0 && Math.abs(p.pos.y - n.pos.y) < 1 && (!this.crowd || this.fistT <= 0)) {
+      else if (!v && d < (pen ? 1.9 : iron ? 1.45 : 1.3) && n.atkCd <= 0 && Math.abs(p.pos.y - n.pos.y) < 1 && (!this.crowd || this.fistT <= 0)) {
         this.fistT = 0.62;
         const haste = n.def.haste || 1, quick = Math.max(1, haste / 2); // (very fast hands: one after the other, and each blow is shorter)
         n.atkCd = ((n.def.squad ? 1.2 : 0.9) + Math.random() * 0.7) / haste + (haste > 1 ? Math.max(-dt, n.atkCd) : 0);
         // a stab takes a moment to wind up: only running gets the player out of it, or a blow first
-        n.model.punch = pen ? { kind: 'stab', side: 1, t: 0, dur: 0.8 } : { kind: 'punch', side: haste > 1 ? (n.side = -(n.side || 1)) : Math.random() < 0.5 ? 1 : -1, t: 0, dur: 0.34 / quick };
-        n.hitPending = pen ? 0.4 : 0.12 / quick;
-        if (pen) n.atkCd = 1.7 + Math.random() * 0.6;
+        n.model.punch = pen ? { kind: 'stab', side: 1, t: 0, dur: 0.8 } : iron ? { kind: 'swing', side: 1, t: 0, dur: 0.62 } : { kind: 'punch', side: haste > 1 ? (n.side = -(n.side || 1)) : Math.random() < 0.5 ? 1 : -1, t: 0, dur: 0.34 / quick };
+        n.hitPending = pen ? 0.4 : iron ? 0.36 : 0.12 / quick;
+        if (pen) n.atkCd = 1.7 + Math.random() * 0.6; else if (iron) { n.atkCd += 0.35; G.audio.swing(0.7, true); }
       }
       if (n.hitPending > 0) {
         n.hitPending -= dt;
-        if (n.hitPending <= 0 && d < 1.45 && !v) { p.damage((5 + Math.random() * 4) * (n.def.power || 1), pen ? 'โดนปากกาจิ้ม' : 'โดนต่อย'); if (n.def.hit && Math.random() < 0.5) n.say(pickOne(n.def.hit)); }
+        if (n.hitPending <= 0 && d < (iron ? 1.6 : 1.45) && !v) { p.damage((5 + Math.random() * 4) * (n.def.power || 1), pen ? 'โดนปากกาจิ้ม' : iron ? 'โดนประแจฟาด' : 'โดนต่อย'); if (iron) G.audio.blow('stick', 0.8, p.pos); if (n.def.hit && Math.random() < 0.5) n.say(pickOne(n.def.hit)); }
       }
     }
     if (!sp) return pace;

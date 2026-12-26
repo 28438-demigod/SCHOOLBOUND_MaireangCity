@@ -6,7 +6,7 @@ import { clamp, dampAngle } from '../core/util.js';
 import { makeRing, pulse } from './rings.js';
 import { saveGame } from './state.js';
 
-export const PRICE = 50;
+export const PRICE = 50, OWN = 75; // baht: อิฐ, and the parts when the player does it (learned from อิฐ: talk.js)
 const WORK = 3.6; // seconds of spanners and hammers
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -17,7 +17,8 @@ export class Repairs {
     this.ring = makeRing(scene, q.x, G.terrain.h(q.x, q.z), q.z, q.r, true);
     this.job = null; this.told = null; this.cur = null;
     G.interact.riding = () => this.offer();
-    G.on('timeSkip', () => this.stop());
+    G.on('timeSkip', () => { this.stop(); this.give(); });
+    this.mine = null; // the player at work on one
   }
   get open() { const n = this.n, p = n.def.post; return !!this.job || (n.present && !n.out && ['idle', 'walk', 'pause'].includes(n.state) && n.goalKey === 'stay:post' && !n.scripted && Math.hypot(n.pos.x - p[0], n.pos.z - p[1]) < 7); }
   inside(v) { return Math.hypot(v.pos.x - this.at.x, v.pos.z - this.at.z) < this.at.r + 0.3 && Math.abs(v.pos.y - this.ring.position.y) < 1.5; }
@@ -25,9 +26,9 @@ export class Repairs {
   // what the button says to somebody riding in the ring (interact.js); null: nothing
   offer() {
     const v = G.player.vehicle;
-    if (!v || !this.inside(v)) { this.told = null; return null; }
+    if (!v || !this.inside(v) || !this.open) { this.told = null; return this.self(v); }
     if ((this.job && !this.job.home) || !this.open || G.player.mount || v.tum || v.tip || Math.abs(v.speed) > 3 || G.conduct.stars > 3) return null;
-    if (v.broken) return null;
+    if (v.broken) return this.self(v);
     if (v.cond > 99.5 && !v.dented) {
       if (this.told !== v) { this.told = v; this.say(pick(['คันนี้ยังดีอยู่เลย ไม่ต้องซ่อม เก็บเงินไว้กินหนมเถอะ', 'ฟังเสียงก็รู้ เครื่องยังดี ไปขี่ให้พังก่อนค่อยมา'])); }
       return null;
@@ -38,6 +39,36 @@ export class Repairs {
   }
   say(t) { this.n.say(t, 3); G.hud.subtitle(this.n.name, t, 3); }
 
+  // ---- the player does it (user): anywhere, standing still; get off, kneel down beside it, and a few seconds
+  self(v) {
+    const p = G.player;
+    if (!G.state.canMend || !v || this.mine || p.mount || v.tum || v.tip || v.hold || Math.abs(v.speed) > 1.5 || !(v.cond < 99.5 || v.dented || v.broken)) return null;
+    if (!this.cur || this.cur.v !== v || !this.cur.own) this.cur = { v, own: true, label: `ซ่อมเอง ${OWN} บาท`, icon: 'spanner', run: () => this.begin(v) };
+    return this.cur;
+  }
+  begin(v) {
+    const p = G.player;
+    if (this.mine) return;
+    if (G.state.money < OWN) { G.audio.fail(); G.hud.notify(`🔧 ค่าอะไหล่ <b>${OWN} บาท</b> เงินไม่พอ`, 'bad', 3); return; }
+    if (p.vehicle) G.vehicles.exit(p, true);
+    const q = this.spot(v, p); p.vel.set(0, 0, 0); p.pos.x = q.x; p.pos.z = q.z; G.physics.resolveCircle(p.pos, 0.3, p.pos.y + 0.45, p.pos.y + 1.7);
+    p.crouching = false; p.sprinting = false; p.heading = q.face; p.control = false; p.tool = 'wrench'; p.model.set('squat', true); p.model.set('weld', true); v.speed = 0; v.hold = true;
+    this.mine = { v, t: 0, next: 0.3, health: p.health };
+    G.audio.arm();
+  }
+  work(dt) {
+    const m = this.mine, p = G.player, v = m.v; m.t += dt;
+    if (p.health < m.health - 0.5 || G.conduct.busy || p.vehicle || p.down || G.vehicles.list.indexOf(v) < 0 || Math.hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) > v.spec.nose + 1.4) { this.give(); G.hud.notify('ซ่อมไม่เสร็จ ยังไม่เสียเงิน', 'bad', 2.5); return; } // (hit, or it was pushed away)
+    if ((m.next -= dt) <= 0) { m.next = 0.16 + Math.random() * 0.3; m.n = (m.n || 0) + 1; G.audio.chip(p.pos, true, 0.7 + Math.random() * 0.5); }
+    if (m.t < WORK) return;
+    G.state.money -= OWN; this.give(); G.vehicles.wrecks.mend(v); v.cond = 100;
+    G.audio.success(); G.hud.notify(`🔧 ซ่อม<b>${v.name}</b>เสร็จแล้ว <small>−฿${OWN}</small>`, 'good', 3); saveGame(G.state);
+  }
+  give() { // up again, tools away
+    const m = this.mine, p = G.player; if (!m) return;
+    this.mine = null; m.v.hold = false; p.tool = null; p.model.set('squat', false); p.model.set('weld', false); if (!G.conduct.busy) p.control = true;
+  }
+
   start(v) {
     const st = G.state, n = this.n;
     if (st.money < PRICE) { G.audio.fail(); this.say('เงินไม่พอนิ ห้าสิบบาทเอง ไปหามาก่อนนะ'); return; }
@@ -47,8 +78,8 @@ export class Repairs {
     this.say(pick(['ดับเครื่องแป๊บนึง', 'รอแป๊บ เดี๋ยวจัดให้', 'น็อตหลวมทั้งคันเลยนิ']));
   }
   // where to stand: at its side or its end, wherever อิฐ is nearest to
-  spot(v) {
-    const n = this.n, S = v.spec, c = Math.cos(v.heading), s = Math.sin(v.heading), dx = n.pos.x - v.pos.x, dz = n.pos.z - v.pos.z, a = dx * c - dz * s, b = dx * s + dz * c, m = 0.42;
+  spot(v, n = this.n) {
+    const S = v.spec, c = Math.cos(v.heading), s = Math.sin(v.heading), dx = n.pos.x - v.pos.x, dz = n.pos.z - v.pos.z, a = dx * c - dz * s, b = dx * s + dz * c, m = 0.42;
     let x = clamp(a, -S.half, S.half), z = clamp(b, -S.nose, S.nose);
     if (S.half - Math.abs(a) > S.nose - Math.abs(b) || Math.abs(b) > S.nose) z = (b < 0 ? -1 : 1) * (S.nose + m); else x = (a < 0 ? -1 : 1) * (S.half + m);
     const w = v.toWorld(x, z), e = v.toWorld(clamp(x, -S.half * 0.6, S.half * 0.6), clamp(z, -S.nose * 0.6, S.nose * 0.6));
@@ -76,6 +107,7 @@ export class Repairs {
     const n = this.n, j = this.job, open = this.open;
     this.ring.visible = open;
     if (open) { pulse(this.ring); blips.push({ x: this.at.x, y: this.ring.position.y, z: this.at.z, color: '#ff4a4a', icon: 'spanner' }); }
+    if (this.mine) this.work(dt);
     if (!j) return;
     j.t += dt;
     if (j.home) { if (n.state !== 'errand') this.stop(); return; }

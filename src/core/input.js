@@ -28,6 +28,8 @@ const KEYMAP = {
   opt2: ['Digit2', 'Numpad2'],
   opt3: ['Digit3', 'Numpad3'],
   opt4: ['Digit4', 'Numpad4'],
+  opt5: ['Digit5', 'Numpad5'],
+  opt6: ['Digit6', 'Numpad6'],
   weapon: ['KeyX'],
   navL: ['ArrowLeft'], navR: ['ArrowRight'] // in the phone
 };
@@ -134,6 +136,8 @@ export class Input {
     if (b(15)) { held.add('opt2'); held.add('navR'); }
     if (b(13)) held.add('opt3');
     if (b(12)) held.add('opt4');
+    if (b(5)) held.add('opt5');
+    if (b(4)) held.add('opt6');
     if (b(4)) held.add('weapon');
     this.pad = {
       held,
