@@ -56,6 +56,16 @@ function frondCanvas() {
   return c;
 }
 
+// a banana leaf: broad, with a pale rib and tears at its edge
+function bananaCanvas() {
+  const W = 128, H = 256, c = document.createElement('canvas'), x = (c.width = W, c.height = H, c.getContext('2d')), rr = rng(6);
+  const half = (t) => (W / 2 - 5) * Math.min(1, Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.6));
+  for (let y = 2; y < H - 6; y += 2) { const t = 1 - y / H, w = half(t); for (const s of [-1, 1]) { const g = Math.round(rr.range(188, 232)); x.strokeStyle = `rgb(${Math.round(g * 0.82)},${g},${Math.round(g * 0.6)})`; x.lineWidth = 2.6; x.beginPath(); x.moveTo(W / 2, y + 5); x.lineTo(W / 2 + s * w, y - 3); x.stroke(); } }
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 15; i++) { const s = i % 2 ? 1 : -1, y = rr.range(24, H - 40); x.beginPath(); x.moveTo(W / 2 + s * rr.range(16, 34), y + 5); x.lineTo(W / 2 + s * W / 2, y - 8); x.lineTo(W / 2 + s * W / 2, y - 2); x.fill(); }
+  x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgb(226,226,160)'; x.lineWidth = 5; x.beginPath(); x.moveTo(W / 2, H); x.lineTo(W / 2, 6); x.stroke();
+  return c;
+}
+
 // The smaller pictures of a texture are made here, not by the browser: each keeps the colour of the leaves alone
 // (no dark rim) and as much of the card covered as the full one. Otherwise the leaves go after a few metres: hedges
 // were dots, and the plantations bare poles.
@@ -202,9 +212,10 @@ const TYPES = {
   round: { trunkH: [2.4, 3.4], trunkR: [0.2, 0.32], canopy: 'blob', cR: [3.0, 4.5], cH: [2.6, 3.6], color: [0.25, 0.48, 0.18], trunkCol: [0.42, 0.32, 0.24] },
   ashoka: { trunkH: [1.5, 1.8], trunkR: [0.12, 0.15], canopy: 'blob', cR: [0.95, 1.15], cH: [3.2, 3.8], color: [0.2, 0.42, 0.17], trunkCol: [0.4, 0.33, 0.26] },
   palm: { trunkH: [7, 10], trunkR: [0.14, 0.2], canopy: 'frond', cR: [1, 1.2], cH: [1, 1.2], color: [0.32, 0.55, 0.2], trunkCol: [0.55, 0.48, 0.38] },
+  areca: { trunkH: [8, 11.5], trunkR: [0.055, 0.075], canopy: 'frond', cR: [0.5, 0.62], cH: [0.7, 0.9], color: [0.24, 0.45, 0.17], trunkCol: [0.72, 0.7, 0.62] }, // (หมาก)
   bush: { trunkH: [0, 0], trunkR: [0, 0], canopy: 'blob', cR: [0.7, 1.3], cH: [0.6, 1.0], color: [0.33, 0.58, 0.2], trunkCol: [0, 0, 0] },
   orchard: { trunkH: [1.6, 2.2], trunkR: [0.16, 0.22], canopy: 'blob', cR: [2.0, 2.8], cH: [2.2, 3.0], color: [0.2, 0.4, 0.16], trunkCol: [0.4, 0.3, 0.22] },
-  banana: { trunkH: [1.8, 2.4], trunkR: [0.12, 0.15], canopy: 'frond', cR: [0.6, 0.8], cH: [0.8, 1.0], color: [0.45, 0.65, 0.25], trunkCol: [0.45, 0.55, 0.3] }
+  banana: { trunkH: [1.8, 2.4], trunkR: [0.12, 0.15], canopy: 'leaf', cR: [0.85, 1.1], cH: [0.9, 1.1], color: [0.4, 0.62, 0.2], trunkCol: [0.95, 1.05, 0.6] }
 };
 
 export class Vegetation {
@@ -242,13 +253,14 @@ export class Vegetation {
     const rubberMat = foliageMaterial(cardTexture(leafCanvas('rubber')), 0.14);
     const smallMat = foliageMaterial(cardTexture(leafCanvas('small')), 0.05);
     const frondMat = foliageMaterial(cardTexture(frondCanvas()), 0.18);
-    this.mats = [leafMat, rubberMat, smallMat, frondMat];
+    const broadMat = foliageMaterial(cardTexture(bananaCanvas()), 0.14);
+    this.mats = [leafMat, rubberMat, smallMat, frondMat, broadMat];
     const trunkGeo = new THREE.CylinderGeometry(0.7, 1, 1, 7, 1, true); trunkGeo.translate(0, 0.5, 0);
     const blobGeo = canopyGeo(nCards, { size: 1.15 });
     const blobLow = canopyGeo(Math.round(nCards * 0.7), { size: 1.25 });
     const bushGeo = canopyGeo(Math.round(nCards * 0.8), { size: 1.0, flat: 0.25 });
     const tierGeo = canopyGeo(Math.round(nCards * 1.6), { tiers: [[1.0, 0], [0.8, 1.05], [0.55, 2.0], [0.3, 2.8]], size: 0.85 });
-    const fGeo = frondStripGeo();
+    const fGeo = frondStripGeo(), bGeo = frondStripGeo(8, 1.75, 0.62, 0.62, 0.95);
     const CH = 90;
     const groups = new Map();
     const push = (key, geo, mat, m, color, cast) => {
@@ -298,11 +310,11 @@ export class Vegetation {
         p.y = topY - 0.05; sc.set(it.tr * 0.62, it.ch * 2.75, it.tr * 0.62); // (the stem goes on through the storeys)
         m.compose(p, q, sc);
         push('trunk' + ck, trunkGeo, trunkMat, m, new THREE.Color(...t.trunkCol).multiplyScalar(it.tint), true);
-      } else if (t.canopy === 'frond') {
+      } else if (t.canopy === 'frond' || t.canopy === 'leaf') {
         q.setFromEuler(e.set(0, it.rot, 0));
         p.set(topX, topY, topZ); sc.set(it.cr, it.ch, it.cr);
         m.compose(p, q, sc);
-        push('frond' + ck, fGeo, frondMat, m, col, true);
+        if (t.canopy === 'leaf') push('leaf' + ck, bGeo, broadMat, m, col, true); else push('frond' + ck, fGeo, frondMat, m, col, true);
       }
     }
     const meshes = [];

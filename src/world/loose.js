@@ -1,5 +1,6 @@
 // Things by the way that give when a vehicle runs into them (user): traffic cones fly off, the
-// posts of the street lights snap at the foot and come down, the concrete power poles only lean,
+// the black and white posts at the edge of the road go too, the posts of the street lights snap at
+// the foot and come down, the concrete power poles only lean,
 // wires and all. The next day everything stands in its place again.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -10,7 +11,7 @@ import { litMat } from './builder.js';
 
 const UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), NONE = new THREE.Vector3(0, 0, 0);
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), a4 = new THREE.Vector3();
-const STUMP = 0.32, ARM = 8.4, SAG = 0.9, WIRE = 8; // (metres, and pieces of wire between two poles)
+const STUMP = 0.32, ARM = 8.4, SAG = 0.9, WIRE = 8, LINES = [[ARM, 0.6, SAG], [ARM, -0.6, SAG], [6.5, 0.14, 1.15], [6.2, -0.14, 1.3]], STAKE = 0.42; // (metres, and pieces of wire between two poles)
 
 function painted(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
@@ -21,10 +22,11 @@ function painted(geo, color) {
 const ground = (x, z, y) => G.physics.groundAt(x, z, y + 0.4, 0.02);
 
 export class Loose {
-  constructor() { this.cones = []; this.posts = []; this.poles = []; this.day = 0; this.moving = new Set(); }
+  constructor() { this.cones = []; this.posts = []; this.poles = []; this.stakes = []; this.light = []; this.day = 0; this.moving = new Set(); }
 
   // ---- put there while the world is built (props.js, campus.js)
-  cone(x, y, z, rot, col) { this.cones.push({ x, y, z, rot, col, body: null }); }
+  cone(x, y, z, rot, col) { this.light.push(this.cones[this.cones.push({ x, y, z, rot, col, up: 0.2, body: null }) - 1]); }
+  stake(x, y, z, rot) { const o = { x, y, z, rot, up: STAKE, stake: true, body: null }; o.col = G.physics.add({ x, z, hx: 0.08, hz: 0.08, rot, minY: y - 0.2, maxY: y + 0.9, tag: 'furn', walkable: false, solid: true }); this.stakes.push(o); this.light.push(o); }
   post(x, y, z, rot, h, col, lamp) { const p = { x, y, z, rot, h, col, lamp, body: null }; col.post = p; this.posts.push(p); }
   pole(x, y, z, rot, col) { const p = { x, y, z, rot, col, lean: [0, 0], to: [0, 0], v: [0, 0] }; col.pole = p; this.poles.push(p); }
 
@@ -35,6 +37,8 @@ export class Loose {
     const or = '#f26a1b', C = [painted(box(0.36, 0.035, 0.36, 0, 0.0175, 0), or), painted(tube(0.093, 0.13, 0.24, 0.155, 14), or), painted(tube(0.065, 0.093, 0.1, 0.325, 14), '#f3f3ee'), painted(tube(0.028, 0.065, 0.18, 0.465, 14), or)];
     const cg = mergeGeometries(C); cg.translate(0, -0.2, 0);
     this.coneMesh = inst(cg, litMat({ vertexColors: true }, { roughness: 0.6 }), this.cones.length);
+    // a post at the edge of the road: white, a black band, a white head
+    { const k = [painted(box(0.15, 0.62, 0.15, 0, 0.23, 0), '#efefe9'), painted(box(0.153, 0.17, 0.153, 0, 0.62, 0), '#1b1c1e'), painted(box(0.15, 0.16, 0.15, 0, 0.785, 0), '#efefe9'), painted(tube(0.02, 0.1, 0.05, 0.885, 4).rotateY(Math.PI / 4), '#efefe9')], g = mergeGeometries(k); g.translate(0, -STAKE, 0); this.stakeMesh = inst(g, litMat({ vertexColors: true }, { roughness: 0.75 }), this.stakes.length); }
     // a street light, from the middle of its post; the glass of the lamp is by itself, to go out
     const h = this.posts.length ? this.posts[0].h : 6;
     const post = mergeGeometries([tube(0.06, 0.09, h, 0, 6), box(0.8, 0.06, 0.06, 0.35, h / 2 - 0.05, 0), box(0.38, 0.09, 0.18, 0.75, h / 2 - 0.15, 0)]);
@@ -47,9 +51,9 @@ export class Loose {
     this.wire = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x222222 }));
     this.spans = [];
     for (let i = 1; i < this.poles.length; i++) { const a = this.poles[i - 1], b = this.poles[i]; if (Math.hypot(a.x - b.x, a.z - b.z) <= 60) this.spans.push([a, b]); }
-    this.wire.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.spans.length * 2 * WIRE * 6), 3));
+    this.wire.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.spans.length * LINES.length * WIRE * 6), 3));
     this.wire.frustumCulled = false; scene.add(this.wire);
-    for (const c of this.cones) this.show(c);
+    for (const c of this.light) this.show(c);
     for (const p of this.posts) this.show(p);
     for (const p of this.poles) this.show(p);
     this.hang(this.spans);
@@ -59,8 +63,8 @@ export class Loose {
   // ---- drawing
   put(mesh, i, p, q, s = ONE) { mesh.setMatrixAt(i, m4.compose(p, q, s)); mesh.instanceMatrix.needsUpdate = true; }
   show(o) {
-    let i = this.cones.indexOf(o);
-    if (i >= 0) { if (o.body) this.put(this.coneMesh, i, o.body.p, o.body.q); else this.put(this.coneMesh, i, p4.set(o.x, o.y + 0.2, o.z), q4.setFromAxisAngle(UP, o.rot)); return; }
+    let i = (o.stake ? this.stakes : this.cones).indexOf(o);
+    if (i >= 0) { const M = o.stake ? this.stakeMesh : this.coneMesh; if (o.body) this.put(M, i, o.body.p, o.body.q); else this.put(M, i, p4.set(o.x, o.y + o.up, o.z), q4.setFromAxisAngle(UP, o.rot)); return; }
     i = this.posts.indexOf(o);
     if (i >= 0) {
       const p = o.body ? o.body.p : p4.set(o.x, o.y + o.h / 2, o.z), q = o.body ? o.body.q : q4.setFromAxisAngle(UP, o.rot);
@@ -74,10 +78,10 @@ export class Loose {
   }
   leaning(o, q) { const [a, b] = o.lean, l = Math.hypot(a, b); q.setFromAxisAngle(UP, o.rot); return l > 1e-5 ? q.premultiply(new THREE.Quaternion().setFromAxisAngle(a4.set(b / l, 0, -a / l), l)) : q; }
   hang(spans) {
-    const at = this.wire.geometry.attributes.position, end = (o, s) => a4.set(0, ARM, s * 0.6).applyQuaternion(this.leaning(o, q4)).add(p4.set(o.x, o.y, o.z)).toArray();
+    const at = this.wire.geometry.attributes.position, end = (o, y, z) => a4.set(0, y, z).applyQuaternion(this.leaning(o, q4)).add(p4.set(o.x, o.y, o.z)).toArray();
     for (const S of spans) {
-      let k = this.spans.indexOf(S) * 2 * WIRE * 2;
-      for (const s of [-1, 1]) { const a = end(S[0], s), b = end(S[1], s), pt = (t) => at.setXYZ(k++, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * SAG, a[2] + (b[2] - a[2]) * t); for (let i = 0; i < WIRE; i++) { pt(i / WIRE); pt((i + 1) / WIRE); } }
+      let k = this.spans.indexOf(S) * LINES.length * WIRE * 2;
+      for (const [y, z, sag] of LINES) { const a = end(S[0], y, z), b = end(S[1], y, z), pt = (t) => at.setXYZ(k++, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t); for (let i = 0; i < WIRE; i++) { pt(i / WIRE); pt((i + 1) / WIRE); } }
     }
     at.needsUpdate = true;
   }
@@ -87,10 +91,10 @@ export class Loose {
     const S = v.spec, sp = Math.hypot(vx, vz), c = Math.cos(v.heading), s = Math.sin(v.heading), y = v.pos.y;
     if (sp < 0.8) return false;
     const into = (x, z, r) => { const dx = x - v.pos.x, dz = z - v.pos.z, a = dx * c - dz * s, b = dx * s + dz * c; return Math.abs(a) < S.half + r && Math.abs(b) < S.nose + r + sp * 0.02 && dx * vx + dz * vz > 0; };
-    for (const o of this.cones) {
-      const x = o.body ? o.body.p.x : o.x, z = o.body ? o.body.p.z : o.z, h = o.body ? o.body.p.y - 0.2 : o.y;
+    for (const o of this.light) {
+      const x = o.body ? o.body.p.x : o.x, z = o.body ? o.body.p.z : o.z, h = o.body ? o.body.p.y - o.up : o.y;
       if (Math.abs(x - v.pos.x) > 4.5 || Math.abs(z - v.pos.z) > 4.5 || Math.abs(h - y) > 1 || (o.body && G.time - o.hitAt < 0.25) || !into(x, z, 0.16)) continue;
-      this.fling(o, vx, vz, S.car ? 1 : 0.8); if (!S.car) v.speed *= 0.93;
+      this.fling(o, vx, vz, (S.car ? 1 : 0.8) * (o.stake ? 0.6 : 1)); v.speed *= o.stake ? (S.car ? 0.93 : 0.75) : S.car ? 1 : 0.93;
     }
     let broke = false;
     for (const o of this.posts) {
@@ -106,12 +110,12 @@ export class Loose {
   }
   fling(o, vx, vz, k = 1) {
     const sp = Math.hypot(vx, vz), r = () => Math.random() - 0.5;
-    if (!o.body) { o.body = new Body([[0.18, -0.2, 0.18], [-0.18, -0.2, 0.18], [0.18, -0.2, -0.18], [-0.18, -0.2, -0.18], [0.09, 0.1, 0], [-0.09, 0.1, 0], [0, 0.1, 0.09], [0, 0.1, -0.09], [0, 0.35, 0]], [0.17, 0.26, 0.17], { bounce: 0.42, grip: 0.5 }); o.body.p.set(o.x, o.y + 0.2, o.z); o.body.q.setFromAxisAngle(UP, o.rot); o.col.solid = false; }
+    if (!o.body) { o.body = o.stake ? new Body([-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [[a * 0.075, -STAKE, b * 0.075], [a * 0.075, 0.45, b * 0.075]])), [0.1, 0.44, 0.1], { bounce: 0.18, grip: 0.7 }) : new Body([[0.18, -0.2, 0.18], [-0.18, -0.2, 0.18], [0.18, -0.2, -0.18], [-0.18, -0.2, -0.18], [0.09, 0.1, 0], [-0.09, 0.1, 0], [0, 0.1, 0.09], [0, 0.1, -0.09], [0, 0.35, 0]], [0.17, 0.26, 0.17], { bounce: 0.42, grip: 0.5 }); o.body.p.set(o.x, o.y + o.up, o.z); o.body.q.setFromAxisAngle(UP, o.rot); o.col.solid = false; }
     const b = o.body, f = k * (0.95 + Math.random() * 0.35), up = Math.min(6, 1.9 + sp * 0.28) * (0.8 + Math.random() * 0.4);
     b.v.set(vx * f + r() * sp * 0.35, up, vz * f + r() * sp * 0.35);
     b.w.set(vz * 0.9 + r() * 6, r() * 8, -vx * 0.9 + r() * 6); if (b.w.length() > 13) b.w.setLength(13);
     b.still = 0; o.hitAt = G.time; this.moving.add(o);
-    G.audio.play('kick', clamp(sp / 14, 0.15, 0.55), { rate: 1.25, at: b.p, near: 5, far: 45 });
+    G.audio.play(o.stake ? 'chip' : 'kick', clamp(sp / 14, 0.15, 0.55), { rate: o.stake ? 0.9 : 1.25, at: b.p, near: 5, far: 45 });
   }
   // the post breaks at its foot: the car takes the lower end along, the top comes over
   snap(o, vx, vz) {
@@ -141,7 +145,7 @@ export class Loose {
   update(dt) {
     const p = G.player;
     if (G.clock.day !== this.day && (this.tidy = (this.tidy || 0) - dt) <= 0) { this.tidy = 1; if (this.away(p)) this.restore(); }
-    if (p && !p.vehicle && !p.seat) for (const o of this.cones) { // a foot against one that lies about
+    if (p && !p.vehicle && !p.seat) for (const o of this.light) { // a foot against one that lies about
       const b = o.body;
       if (b && Math.abs(b.p.x - p.pos.x) < 0.4 && Math.abs(b.p.z - p.pos.z) < 0.4 && Math.abs(b.p.y - p.pos.y) < 0.6 && Math.hypot(p.vel.x, p.vel.z) > 1.2 && G.time - o.hitAt > 0.4) { b.v.set(p.vel.x * 0.9, 1.4, p.vel.z * 0.9); b.w.set(p.vel.z * 1.6, 0, -p.vel.x * 1.6); b.still = 0; o.hitAt = G.time; this.moving.add(o); G.audio.play('kick', 0.16, { rate: 1.4, at: b.p }); }
     }
@@ -166,11 +170,11 @@ export class Loose {
   // ---- put right again
   away(p) { // nobody is there to see it
     const at = p.vehicle ? p.vehicle.pos : p.pos, near = (o) => Math.hypot(o.x - at.x, o.z - at.z) < 70 || (o.body && Math.hypot(o.body.p.x - at.x, o.body.p.z - at.z) < 70);
-    return ![...this.cones.filter((o) => o.body), ...this.posts.filter((o) => o.body), ...this.poles.filter((o) => o.to[0] || o.to[1])].some(near);
+    return ![...this.light.filter((o) => o.body), ...this.posts.filter((o) => o.body), ...this.poles.filter((o) => o.to[0] || o.to[1])].some(near);
   }
   restore() {
     this.day = G.clock.day; this.moving.clear();
-    for (const o of [...this.cones, ...this.posts]) if (o.body) { o.body = null; o.col.solid = true; this.show(o); }
+    for (const o of [...this.light, ...this.posts]) if (o.body) { o.body = null; o.col.solid = true; this.show(o); }
     for (const o of this.poles) if (o.to[0] || o.to[1] || o.lean[0] || o.lean[1]) { o.lean = [0, 0]; o.to = [0, 0]; o.v = [0, 0]; this.show(o); }
     this.hang(this.spans);
   }

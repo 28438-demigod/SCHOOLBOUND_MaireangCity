@@ -18,6 +18,7 @@ import { temple, templeClear, templePads, templeTrees } from './temple.js';
 import { watPlan, watPads, watSchool, watTrees } from './watschool.js';
 import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
 import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
+import { roadsidePlan, roadsidePads, roadsideClear, roadside, roadsideTrees, onTrack as onTrackUp } from './roadside.js';
 import { Loose } from './loose.js';
 import { Vegetation } from './trees.js';
 import { hillMaterial } from './sky.js';
@@ -187,6 +188,7 @@ export function buildCampus(scene) {
   TR.setRoad(ROAD, 5.5, 9);
   campusPads(TR);
   const farm = farmPlan(catmull); farmPads(TR, farm); // แปลงเกษตร
+  const side = roadsidePlan({ roadNearest, roadZAt }); roadsidePads(TR, side);
   TR.finalize();
   setTerrainTexture(TR.texture(), TR.texRect);
   B.drape = true;
@@ -243,7 +245,7 @@ export function buildCampus(scene) {
   const lane = [[67.93, -62], [72.05, -62], [71.5, -98], [66, -98]];
   decal(lane, mDirt, 0.025, 5);
   world.map.polys.push({ pts: lane, color: '#b59b74' });
-  const parking = [[84, 22], [108, 22], [108, 51], [84, 52]];
+  const parking = [[84, 22], [108, 22], ...[108, 102, 96, 90].map((x) => [x, wallZAt(x) - 0.35]), [84, 52]]; // (as far as the front wall)
   decal(parking, mPlaza, 0.03, 4);
   world.map.polys.push({ pts: parking, color: '#c9c6bd' });
   // dry patch west (towards the quarry)
@@ -484,7 +486,7 @@ export function buildCampus(scene) {
   // ห้องท่านรองชำนาญ: his office near the fence, where ลุงยาม rests too, with a
   // second ศาลาพระ in front (user)
   const deputy = classroomBlock(B, {
-    id: 'b7', name: 'ห้องท่านรองชำนาญ', ...P.deputy, floors: 1, wall: 'cream', roofMat: MT.roofBlue, colMat: MT.white, corW: 2.2, roomD: 6, mapColor: '#f1e7c8',
+    id: 'b7', name: 'ห้องท่านรองชำนาญ', ...P.deputy, floors: 1, wall: 'pink', roofMat: MT.roofWhite, colMat: MT.white, corW: 2.2, roomD: 6, mapColor: '#e3c0b3',
     rooms: [[{ w: 9, name: 'ห้องท่านรองชำนาญ', type: 'director', id: 'deputy', ac: true, bigSign: ['ห้องท่านรองชำนาญ', 'รองผู้อำนวยการโรงเรียน'] }]]
   });
   shrineSala(B, { id: 'phra2', name: 'ศาลาพระ', ...P.phra2 });
@@ -608,8 +610,8 @@ export function buildCampus(scene) {
   fenceRun(B, fx0, fz0, farm.gap[0], fz0, 0, 'wire'); fenceRun(B, farm.gap[1], fz0, fx1, fz0, 0, 'wire'); // (open where the lane goes through to แปลงเกษตร)
   fenceRun(B, fx1, fz0, fx1, wallZAt(fx1), 0, 'wire');
   for (const pts of [[[fx0, wallZAt(fx0)], [fx0, fz0], [farm.gap[0], fz0]], [[farm.gap[1], fz0], [fx1, fz0], [fx1, wallZAt(fx1)]]]) world.map.lines.push({ pts, width: 0.6, color: '#ffffff' });
-  world.map.lines.push({ pts: fencePts.filter((p) => p[0] < 59), width: 0.8, color: '#ffd21f' });
-  world.map.lines.push({ pts: fencePts.filter((p) => p[0] > 74), width: 0.8, color: '#ffd21f' });
+  world.map.lines.push({ pts: fencePts.filter((p) => p[0] < 59), width: 0.8, color: '#a85a44' });
+  world.map.lines.push({ pts: fencePts.filter((p) => p[0] > 74), width: 0.8, color: '#a85a44' });
   world.campus = { x0: fx0, x1: fx1, z0: fz0, zAt: wallZAt, farm: farm.area };
 
   // ------------------------------------------------- teacher housing ----
@@ -630,12 +632,15 @@ export function buildCampus(scene) {
     const nnx = -s.tz, nnz = s.tx;
     const sg = (nnz > 0 ? 1 : -1) * side;
     const d = 14 + R.range(0, 6);
-    house(B, {
+    const spec = {
       id: 'h' + i, x: s.x + nnx * sg * d, z: s.z + nnz * sg * d, rot: Math.atan2(-s.tz, s.tx) + (sg > 0 ? 0 : Math.PI),
       w: R.range(6, 9), d: R.range(5, 7), stilts: k === 1, wallMat: R.pick([MT.creamWin, MT.whiteWin, MT.blueWin]), roofMat: R.pick([MT.roofRed, MT.roofBlue, MT.roofGray]),
       chunk: 'houses' + (i % 3), sign: i === 2 ? 'ร้านซ่อมรถ' : i === 5 ? 'ร้านก๋วยเตี๋ยว' : null
-    });
+    };
+    if (i < 8 && i !== 3) house(B, spec); // (east of the school stand the real ones: roadside.js)
   });
+  // what stands between the two schools (user: after Google Street View)
+  roadside(B, side, { decal, mDirt, mPlaza, mRoadPlain, mWhite, mGravel: decalMat('stonyDecal'), near: gOut, pink: deputy });
 
   // โรงเรียนวัดไม้เรียง (across the road, south-east): shut, with ครูหมี at the gate (user)
   const wat = watPlan({ roadAt, roadNearest, roadZAt });
@@ -654,11 +659,14 @@ export function buildCampus(scene) {
   for (let s = 10; s < L; s += 38) {
     let p = roadAt(s);
     if (p.x > 53 && p.x < 82) p = roadAt(s + 82 - p.x); // (not in the middle of the gateway)
-    if (p.x > 145 && p.x < 160) p = roadAt(s + 161 - p.x); // (nor in the mouth of the small road to แปลงเกษตร)
+    if (p.x > 116 && p.x < 137) p = roadAt(s + 137.5 - p.x); // (nor before the west gate of โรงเรียนวัดไม้เรียง)
     if (p.x > 271 && p.x < 292) p = roadAt(s + 269.5 - p.x); // (nor in the way up to ป้าจิ๊บ's: it stands to the left of the awning)
     if (p.x < BOUNDS.x0 - 40 || p.x > BOUNDS.x1 + 40) continue;
-    const nnx = -p.tz, nnz = p.tx, sg = nnz > 0 ? -1 : 1;
-    const x = p.x + nnx * sg * 6.5, z = p.z + nnz * sg * 6.5;
+    if (p.x > 90 && p.x < 104) p = roadAt(s + 104 - p.x); // (nor before the shelter)
+    // between the two schools they stand on the south side, behind the wall of โรงเรียนวัดไม้เรียง (Street View)
+    const south = p.x > 74 && p.x < 262, d = south ? (p.x > 140 ? 11.7 : 7.4) : 6.5;
+    const nnx = -p.tz, nnz = p.tx, sg = (nnz > 0 ? -1 : 1) * (south ? -1 : 1);
+    const x = p.x + nnx * sg * d, z = p.z + nnz * sg * d;
     powerPole(B.setFrame(0, 0, 0, 0), x, 0, z, Math.atan2(nnx, nnz)); // (its arm across the road)
   }
   // street lamps on the driveway + plaza
@@ -692,7 +700,7 @@ export function buildCampus(scene) {
   const nearRoad = (x, z) => roadNearest(x, z).dist < 9;
   const quarry = (x, z) => TR.bare(x, z) > 0.22 || TR.slope(x, z) > 0.75;
   const blocked = (x, z) => inCampus(x, z) || nearRoad(x, z) || quarry(x, z) || (z > roadZAt(x) && templeClear(x, z)) ||
-    (x > 124 && x < 372 && z > roadZAt(x) && z < 112) || (x > 259 && x < 298 && z > -13) || nearHouse(x, z);
+    (x > 124 && x < 372 && z > roadZAt(x) && z < 112) || (x > 259 && x < 298 && z > -13) || roadsideClear(side, x, z, 1) || nearHouse(x, z);
   const houseList = world.buildings.filter((b) => b.id.startsWith('h') || b.id === 'roadshop');
   function nearHouse(x, z) { return houseList.some((b) => Math.abs(x - b.x) < 9 && Math.abs(z - b.z) < 9); }
   // rubber plantations around the school
@@ -724,7 +732,7 @@ export function buildCampus(scene) {
   }
   // west campus strip (between canteen and fence)
   for (let i = 0; i < 25; i++) veg.add('rubber', R.range(-81, -70), R.range(-90, 15));
-  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg); templeTrees(veg);
+  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg); templeTrees(veg); roadsideTrees(veg, side);
   // never let a tree grow through a building (crowns poking into classrooms)
   const insideBuilding = (it) => world.buildings.some((b) => {
     const dx = it.x - b.x, dz = it.z - b.z, c = Math.cos(b.rot || 0), s = Math.sin(b.rot || 0);
@@ -749,8 +757,8 @@ export function buildCampus(scene) {
   const onPaving = (it) => {
     const m = 0.6 + it.cr * 0.5;
     if (roadNearest(it.x, it.z).dist < 3.6 + 1.4 + m) return true;
-    if (onTrack(it.x, it.z, 1.2 + m) || farmClear(farm, it.x, it.z, m)) return true;
-    return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.dump.poly, world.spots.petanque.poly, world.spots.backwc.poly, station, ...world.spots.temple.polys].some((pts) => inPoly(it.x, it.z, pts));
+    if (onTrack(it.x, it.z, 1.2 + m) || farmClear(farm, it.x, it.z, m) || onTrackUp(it.x, it.z, m * 0.6)) return true;
+    return [plaza, drive, ramp, lane, parking, footwalk, canteenYard, garageLane, world.spots.dump.poly, world.spots.petanque.poly, world.spots.backwc.poly, station, ...Object.values(side.polys), ...world.spots.temple.polys].some((pts) => inPoly(it.x, it.z, pts));
   };
   veg.items = veg.items.filter((it) => !insideBuilding(it) && !onPaving(it));
   for (const it of veg.items) it.y = TR.h(it.x, it.z) - 0.05;

@@ -240,6 +240,8 @@ export class Vehicles {
     // น้องกิต's, beside ครูบอล's: two dolls on the bonnet, two on the roof
     const kit = this.kitCar = park('corolla', '#efe3c2', -33.2, 6.1, Math.PI / 2 + 0.13, { name: 'รถเก๋าของน้องกิต', trim: { id: 'kit', dolls: true, low: '#8a5a34' } });
     letter(kit, 'น้องกิต', '#d6336c', [[0.95, 0.812, 0.74, -0.25, Math.PI / 2], [0.95, -0.812, 0.74, -0.25, -Math.PI / 2], [0.7, 0, 0.8, -2.08, Math.PI]]);
+    // before the houses along the main road (roadside.js; Street View)
+    park('vios', '#7a1f24', 231.4, -4.6, 0.1, { name: 'โตโยต้า วีออส สีแดงเลือดหมู' }); park('pickup', '#17181b', 268.6, 2.4, 0, { name: 'กระบะสีดำ', trim: black });
     // the green กระป๊อ by the rubbish, and ไข่โอ้ต's Crystal, hidden behind the house over the road
     park('kapo', '#2e9a4c', 68, 20.4, Math.PI, { name: 'รถกระป๊อสีเขียว' });
     this.crystal = park('crystal', '#1f8f3e', 30.3, 126.2, -1.2); Object.assign(this.crystal, { keeper: 'eggoat', words: 'เฮ้ย! ไปเจอคริสตัลเราได้ไง! ขี่ดี ๆ นะ' });

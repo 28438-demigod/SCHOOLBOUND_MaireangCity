@@ -270,7 +270,7 @@ export function watSchool(B, W, { decal, mPlaza, mDirt, mRoadPlain, roadAt }) {
   const z = roadAt(W.cross), zr = Math.atan2(-z.tz, z.tx), sign = walkSign(); B.setFrame(z.x, 0, z.z, zr);
   for (let k = -4; k <= 4; k++) B.box(MT.white, 0, 0.055, k * 0.92, 3.2, 0.01, 0.46, { cast: false });
   for (const s of [-1, 1]) { B.cylinder(MT.metal, s * -3.4, 1.35, s * 6.1, 0.035, 0.035, 2.7, 7, { cast: true }); B.plane(sign, s * -3.4, 2.35, s * 6.1, 0.72, 0.72, { rot: Math.PI / 2 }); }
-  for (const x of [166, 190, 214, 238, 262]) { const p = W.path[0] && roadAt(W.cross - (294 - x) * 1.02); B.setFrame(p.x - p.tz * 6, 0, p.z + p.tx * 6, 0); B.box(MT.white, 0, 0.35, 0, 0.15, 0.8, 0.15, { cast: false }); B.box(MT.black, 0, 0.6, 0, 0.16, 0.12, 0.16, { cast: false }); }
+  for (const x of [166, 190, 214, 238, 262]) { const p = W.path[0] && roadAt(W.cross - (294 - x) * 1.02); G.loose.stake(...B.setFrame(0, 0, 0, 0).toWorld(p.x - p.tz * 5.3, 0, p.z + p.tx * 5.3), Math.atan2(-p.tz, p.tx)); }
   B.setFrame(0, 0, 0, 0);
   map.lines.push({ pts: [[z.x, z.z - 4.4], [z.x, z.z + 4.4]], width: 2.6, color: '#ffffff' });
   map.labels.push({ x: 226, z: 60, text: 'โรงเรียนวัดไม้เรียง' });

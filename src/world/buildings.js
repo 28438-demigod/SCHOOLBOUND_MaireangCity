@@ -17,6 +17,7 @@ import { WEAPONS, AMMO } from '../entities/arms.js';
 const WALLS = {
   lime: ['limeWin', 'limePlain', 'limeVent'],
   cream: ['creamWin', 'creamPlain', 'creamPlain'],
+  pink: ['pinkWin', 'pinkPlain', 'pinkPlain'],
   white: ['whiteWin', 'white', 'white'],
   sky: ['skyWin', 'skyPlain', 'skyVent'],
   blue: ['blueWin', 'bluePlain', 'bluePlain']

@@ -83,6 +83,24 @@ export function initMaterials() {
     turquoise: M('turquoise', { color: 0x2bb3b1, map: T.plaster(), tile: [2, 2], ...PL }),
     roofAsb: M('roofAsb', { color: 0x8e8f8b, map: T.roof(), tile: [0.7, 0.7], side: THREE.DoubleSide, rough: 0.85, metal: 0.05, normalMap: normalOf(T.roof(), 4), normalAlways: true }),
     roofOld: M('roofOld', { color: 0x5d504a, map: T.roof(), tile: [0.7, 0.7], side: THREE.DoubleSide, rough: 0.9, metal: 0.02, normalMap: normalOf(T.roof(), 4), normalAlways: true }), // (ป้าจิ๊บ's: foodshop.js)
+    // along the main road (roadside.js)
+    brick: M('brick', { color: 0xd9c6be, map: T.brick(), tile: [0.9, 0.6], rough: 0.92, normalMap: normalOf(T.brick(), 2.5) }),
+    brickCap: M('brickCap', { color: 0x9a6350, map: T.plaster(), tile: [2, 2], ...PL }),
+    lilac: M('lilac', { color: 0xcdb9e6, map: T.plaster(), tile: [2, 2], ...PL }),
+    pinkWin: M('pinkWin', { color: 0xe3c0b3, map: T.facade('window'), tile: [4, 3.2], ...FAC }),
+    pinkPlain: M('pinkPlain', { color: 0xe3c0b3, map: T.plaster(), tile: [2, 2], ...PL }),
+    roofSlate: M('roofSlate', { color: 0x565b66, map: T.tileRoof(), tile: [1.2, 1.2], side: THREE.DoubleSide, rough: 0.7, normalMap: normalOf(T.tileRoof(), 3), normalAlways: true }),
+    kioskGreen: M('kioskGreen', { color: 0x4fae63, map: T.cladding(), tile: [0.8, 3], rough: 0.55 }),
+    kioskCloth: M('kioskCloth', { color: 0x1f8f6a, rough: 0.9, side: THREE.DoubleSide }),
+    lilacDark: M('lilacDark', { color: 0x8f4f9f, map: T.plaster(), tile: [2, 2], ...PL }),
+    stoneWall: M('stoneWall', { color: 0xd3cfc4, map: T.plaster(), tile: [2, 2], ...PL }),
+    roofSoot: M('roofSoot', { color: 0x4b4a49, map: T.roof(), tile: [0.7, 0.7], side: THREE.DoubleSide, rough: 0.9, metal: 0.02, normalMap: normalOf(T.roof(), 4), normalAlways: true }),
+    woodOld: M('woodOld', { color: 0xffffff, map: T.wood([136, 118, 100]), tile: [1.6, 0.9], rough: 0.85 }),
+    awningBlue: M('awningBlue', { color: 0x3f7fc6, map: T.roof(), tile: [0.7, 0.7], side: THREE.DoubleSide, rough: 0.6 }),
+    umbrellaRed: M('umbrellaRed', { color: 0xc9483f, rough: 0.75, side: THREE.DoubleSide }),
+    jarClay: M('jarClay', { color: 0xc9b393, rough: 0.7, side: THREE.DoubleSide }),
+    croton: M('croton', { color: 0xa83a2a, rough: 0.8 }),
+    beacon: M('beacon', { color: 0xd8261c, emissive: 0xff2a1c, emissiveIntensity: 0.9, keep: true }),
     awningRed: M('awningRed', { color: 0xb5433c, rough: 0.9, side: THREE.DoubleSide }),
     tarpBlack: M('tarpBlack', { color: 0x23262a, rough: 0.6, side: THREE.DoubleSide }),
     umbrella: M('umbrellaBlue', { color: 0x2a5fc4, rough: 0.75, side: THREE.DoubleSide }),
@@ -536,15 +554,16 @@ export function fenceRun(B, x0, z0, x1, z1, y = 0, kind = 'wire') {
   const len = Math.hypot(x1 - x0, z1 - z0);
   const rot = Math.atan2(-(z1 - z0), x1 - x0);
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  if (kind === 'wall') {
-    B.box(MT.white, cx, y + 0.5, cz, len, 1.0, 0.2, { rot, collide: 'wall' });
-    B.box(MT.bluePlain, cx, y + 1.25, cz, len, 0.5, 0.18, { rot });
-    B.box(MT.yellowPlain, cx, y + 1.55, cz, len, 0.1, 0.24, { rot });
+  if (kind === 'wall') { // the front of the school: a foot and posts of brick, dark steel bars between (Street View)
+    B.box(MT.brick, cx, y + 0.1, cz, len, 0.9, 0.2, { rot, collide: 'wall' });
+    B.box(MT.brickCap, cx, y + 0.58, cz, len, 0.07, 0.27, { rot });
     B.collider(cx, y + 1.0, cz, len, 2.0, 0.24, { rot, walkable: false });
-    const n = Math.floor(len / 3);
+    const n = Math.max(1, Math.floor(len / 3)), step = len / n, bars = Math.round(step / 0.24);
+    for (const h of [0.78, 1.5]) B.box(MT.black, cx, y + h, cz, len, 0.06, 0.05, { rot });
+    for (let i = 0; i < n * bars; i++) { const t = (i + 0.5) / (n * bars); B.box(MT.black, x0 + (x1 - x0) * t, y + 1.1, z0 + (z1 - z0) * t, 0.03, 0.98, 0.03, { rot, cast: false }); }
     for (let i = 0; i <= n; i++) {
-      const t = i / Math.max(1, n);
-      B.box(MT.white, x0 + (x1 - x0) * t, y + 0.85, z0 + (z1 - z0) * t, 0.3, 1.7, 0.3, { rot });
+      const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+      B.box(MT.brick, x, y + 0.7, z, 0.42, 2.0, 0.42, { rot }); B.box(MT.brickCap, x, y + 1.74, z, 0.52, 0.09, 0.52, { rot });
     }
   } else {
     // post by post, so that the wires and what stops you go up and down with the ground

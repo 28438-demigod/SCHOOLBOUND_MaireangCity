@@ -268,8 +268,14 @@ export const T = {
     speckle(x, 256, 512, [82, 82, 86], 0.4, 0.15, 21);
     x.fillStyle = '#e8e8e0';
     x.fillRect(6, 0, 5, 512); x.fillRect(245, 0, 5, 512);
-    x.fillStyle = '#f0f0e6';
-    x.fillRect(125, 0, 6, 300);
+    x.fillStyle = '#e39a35'; // (an unbroken orange line down the middle, as on the real road)
+    x.fillRect(125, 0, 6, 512);
+    return texFromCanvas(c);
+  }),
+  brick: () => cached('brick', () => {
+    const c = canvas(256, 256), x = c.getContext('2d'), r = rng(57);
+    x.fillStyle = '#b59a86'; x.fillRect(0, 0, 256, 256);
+    for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { const k = r.range(0.82, 1.12); x.fillStyle = `rgb(${Math.round(158 * k)},${Math.round(88 * k)},${Math.round(66 * k)})`; x.fillRect(i * 64 + (j % 2) * 32 + 2, j * 32 + 2, 60, 28); }
     return texFromCanvas(c);
   }),
   track: () => cached('track', () => {
