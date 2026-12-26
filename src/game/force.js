@@ -317,8 +317,8 @@ export class Force {
   // on the radar
   blips() {
     const o = [];
-    for (const v of this.cars) if (v.route || (v.hot && this.star)) o.push({ x: v.pos.x, z: v.pos.z, color: v.kind === 'police' ? (Math.floor(G.time * 4) % 2 ? '#ff5a5a' : '#6b8bff') : '#8fa05c', icon: '🚓' });
-    if (this.heli && this.heli.on) o.push({ x: this.heli.pos.x, z: this.heli.pos.z, color: '#ff8a5a', icon: '🚁' });
+    for (const v of this.cars) if (v.route || (v.hot && this.star)) o.push({ x: v.pos.x, z: v.pos.z, color: v.kind === 'police' ? (Math.floor(G.time * 4) % 2 ? '#ff5a5a' : '#6b8bff') : '#8fa05c', icon: 'police' });
+    if (this.heli && this.heli.on) o.push({ x: this.heli.pos.x, z: this.heli.pos.z, color: '#ff8a5a', icon: 'helicopter' });
     return o;
   }
 }

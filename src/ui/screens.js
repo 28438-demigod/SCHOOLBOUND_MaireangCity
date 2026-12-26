@@ -1,6 +1,7 @@
 // Full-screen flows: loading, title, character creator.
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
+import { pic } from './icons.js';
 import { SKIN, HAIR_CHOICES } from '../entities/humanoid.js';
 
 // The game's logo (artwork by the project's author), with a text fallback.
@@ -30,8 +31,8 @@ export function showLoading(root) {
   root.appendChild(s);
   const bar = s.querySelector('.loadbar i'), tip = s.querySelector('.tip');
   let ti = Math.floor(Math.random() * TIPS.length);
-  tip.textContent = '💡 ' + TIPS[ti];
-  const iv = setInterval(() => { ti = (ti + 1) % TIPS.length; tip.textContent = '💡 ' + TIPS[ti]; }, 3500);
+  tip.innerHTML = pic('bulb', 'in') + ' ' + TIPS[ti];
+  const iv = setInterval(() => { ti = (ti + 1) % TIPS.length; tip.innerHTML = pic('bulb', 'in') + ' ' + TIPS[ti]; }, 3500);
   return {
     set(p, text) { bar.style.width = Math.round(p * 100) + '%'; if (text) tip.textContent = text; },
     done() { clearInterval(iv); s.remove(); }

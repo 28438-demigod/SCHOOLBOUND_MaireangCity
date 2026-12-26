@@ -7,6 +7,7 @@ import { MAP as BOUNDS } from '../world/campus.js';
 import { DAYS, DAY_COLORS } from '../game/clock.js';
 import { FONT } from '../world/textures.js';
 import { WEAPONS } from '../entities/arms.js';
+import { ICONS, pic, paint, art } from './icons.js';
 
 const MAP_SCALE = 2; // px per metre for the pre-rendered map
 const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -142, z1: 100 };
@@ -81,11 +82,11 @@ export class HUD {
   objective(html) {
     if (!html) { this.objEl.classList.add('hidden'); this.objText = ''; return; }
     this.objText = html;
-    this.objEl.innerHTML = html;
+    this.objEl.innerHTML = art(html);
     this.objEl.classList.remove('hidden');
   }
   subtitle(who, text, time = 3.5) {
-    this.subEl.innerHTML = (who ? `<span class="who">${who}:</span> ` : '') + text;
+    this.subEl.innerHTML = (who ? `<span class="who">${who}:</span> ` : '') + art(text);
     this.subEl.classList.remove('hidden');
     this.subT = time;
     // whoever says it has the white bubble over their head as well, as long as the words stand below
@@ -101,7 +102,7 @@ export class HUD {
     }
   }
   banner(big, small = '', { fail = false, time = 3 } = {}) {
-    this.bannerEl.innerHTML = `<div class="big${fail ? ' fail' : ''}">${big}</div>${small ? `<div class="small outline">${small}</div>` : ''}`;
+    this.bannerEl.innerHTML = `<div class="big${fail ? ' fail' : ''}">${art(big)}</div>${small ? `<div class="small outline">${art(small)}</div>` : ''}`;
     this.bannerEl.classList.remove('hidden');
     this.bannerEl.style.animation = 'none'; void this.bannerEl.offsetWidth; this.bannerEl.style.animation = '';
     this.bannerT = time;
@@ -145,7 +146,7 @@ export class HUD {
     this.starsEl.classList.toggle('flash', c.stars > 0 && !c.seen);
     this.starsEl.style.visibility = c.stars > 0 ? 'visible' : 'hidden';
     this.conductEl.textContent = `ความประพฤติ ${st.conduct}/100`;
-    const arm = G.arms.inHand(), load = WEAPONS[arm].load, armHtml = arm === 'fist' ? '' : `${WEAPONS[arm].icon} ${load ? `<b${st[load] ? '' : ' class="no"'}>${st[load]}</b>` : WEAPONS[arm].name}`;
+    const arm = G.arms.inHand(), load = WEAPONS[arm].load, armHtml = arm === 'fist' ? '' : `${pic(WEAPONS[arm].icon, 'in')} ${load ? `<b${st[load] ? '' : ' class="no"'}>${st[load]}</b>` : WEAPONS[arm].name}`;
     if (armHtml !== this._arm) { this._arm = armHtml; this.armEl.innerHTML = armHtml; this.armEl.classList.toggle('hidden', !armHtml); }
     this.hpBar.firstChild.style.width = p.health + '%';
     this.hpBar.classList.toggle('low', p.health < 25);
@@ -158,7 +159,7 @@ export class HUD {
     // interaction prompt
     const cur = G.interact.current, ball = G.sports && !p.vehicle ? G.sports.canUse(p) : null;
     if ((cur || ball) && !G.touch) {
-      this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${{ shoot: 'ชู้ตบาส', kick: 'เตะบอล', bump: 'ตีวอลเลย์', spike: 'ตบวอลเลย์' }[ball]}` : `<kbd>E</kbd> ${cur.icon ? cur.icon + ' ' : ''}${cur.label}`;
+      this.promptEl.innerHTML = ball === 'shoot' || !cur ? `<kbd>คลิกซ้าย</kbd> ${{ shoot: 'ชู้ตบาส', kick: 'เตะบอล', bump: 'ตีวอลเลย์', spike: 'ตบวอลเลย์' }[ball]}` : `<kbd>E</kbd> ${cur.icon ? pic(cur.icon, 'in') + ' ' : ''}${cur.label}`;
       this.promptEl.classList.remove('hidden');
     } else if (p.lookedAway && !G.touch) {
       this.promptEl.innerHTML = '<kbd>B</kbd> มองไปข้างหน้า';
@@ -169,7 +170,7 @@ export class HUD {
 
     // speedometer
     if (p.vehicle) {
-      this.speedo.innerHTML = `${Math.round(Math.abs(p.vehicle.speed) * 3.6)}<small>กม./ชม. · ${p.vehicle.broken ? '🔧 พังแล้ว' : p.vehicle.cond < 99 ? '🔧 สภาพ ' + Math.ceil(p.vehicle.cond) + '%' : p.vehicle.name}</small>`;
+      this.speedo.innerHTML = `${Math.round(Math.abs(p.vehicle.speed) * 3.6)}<small>กม./ชม. · ${p.vehicle.broken ? pic('spanner', 'in') + ' พังแล้ว' : p.vehicle.cond < 99 ? pic('spanner', 'in') + ' สภาพ ' + Math.ceil(p.vehicle.cond) + '%' : p.vehicle.name}</small>`;
       this.speedo.classList.remove('hidden');
     } else this.speedo.classList.add('hidden');
 
@@ -346,11 +347,11 @@ export class HUD {
   drawBlip(g, x, y, b, arrow = '') {
     g.save();
     g.translate(x, y);
-    const r = b.big ? 10 : 9;
+    const drawn = !!ICONS[b.icon], r = drawn ? 11 : b.big ? 10 : 9;
     g.fillStyle = b.color || '#ffd21f'; g.strokeStyle = '#000'; g.lineWidth = 2;
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = '#000'; g.font = `bold ${b.icon && b.icon.length > 1 ? 11 : 14}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(b.icon || '', 0, 1);
+    if (drawn) paint(g, b.icon, 0, 0, 16, '#0b1024', b.color || '#ffd21f'); else g.fillText(b.icon || '', 0, 1);
     if (arrow) { g.fillStyle = '#fff'; g.font = `bold 12px ${FONT}`; g.fillText(arrow, r + 4, -r + 2); }
     g.restore();
   }

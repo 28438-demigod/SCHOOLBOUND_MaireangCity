@@ -33,7 +33,7 @@ export class Repairs {
       return null;
     }
     if (this.told !== v) { this.told = v; this.say(pick(['โห ไปโดนไหรมา จอดเลย ห้าสิบบาทเหมือนใหม่', 'จอดตรงวงเลย เดี๋ยวอิฐจัดให้ ห้าสิบบาท'])); }
-    if (!this.cur || this.cur.v !== v) this.cur = { v, label: `ซ่อมรถ ${PRICE} บาท`, icon: '🔧', run: () => this.start(v) };
+    if (!this.cur || this.cur.v !== v) this.cur = { v, label: `ซ่อมรถ ${PRICE} บาท`, icon: 'spanner', run: () => this.start(v) };
     return this.cur;
   }
   say(t) { this.n.say(t, 3); G.hud.subtitle(this.n.name, t, 3); }
@@ -75,7 +75,7 @@ export class Repairs {
   update(dt, blips) {
     const n = this.n, j = this.job, open = this.open;
     this.ring.visible = open;
-    if (open) { pulse(this.ring); blips.push({ x: this.at.x, y: this.ring.position.y, z: this.at.z, color: '#ff4a4a', icon: '🔧' }); }
+    if (open) { pulse(this.ring); blips.push({ x: this.at.x, y: this.ring.position.y, z: this.at.z, color: '#ff4a4a', icon: 'spanner' }); }
     if (!j) return;
     j.t += dt;
     if (j.home) { if (n.state !== 'errand') this.stop(); return; }

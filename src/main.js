@@ -281,7 +281,7 @@ function startGame(state, isNew) {
     saveGame(G.state);
     // free to go anywhere from the first step; the story waits beside the guard
     G.hud.banner('ยินดีต้อนรับสู่ ม.ป.', `วัน${G.clock.dayName} ${G.clock.hhmm} · ไปไหนก็ได้ตามใจ`, { time: 4 });
-    G.hud.subtitle('', '🏃 บนแผนที่ = ซ้อมวิ่งกับไข่โอ้ต 6/1 · ★ ข้างลุงยาม = เนื้อเรื่องวันแรก (ไม่ทำก็ได้)', 9);
+    G.hud.subtitle('', '🏃 วงแดงบนแผนที่ = ซ้อมวิ่งกับไข่โอ้ต 6/1 · ★ ข้างลุงยาม = เนื้อเรื่องวันแรก (ไม่ทำก็ได้)', 9);
   } else {
     G.hud.banner(`วัน${G.clock.dayName} ${G.clock.hhmm}`, `ยินดีต้อนรับกลับ ${G.state.name}`, { time: 3 });
   }

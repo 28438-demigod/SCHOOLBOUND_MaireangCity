@@ -29,8 +29,8 @@ export class Rings {
   constructor(scene) {
     const W = G.world, wc = W.rooms.get('toiletM').center, b = W.spots.barber;
     this.items = [
-      { id: 'wardrobe', pos: wc, r: 0.55, icon: '👕', color: '#ff4a4a', open: () => true, run: () => this.wardrobe() },
-      { id: 'barber', pos: b.ring, r: 0.75, icon: '💈', color: '#ff4a4a', open: () => { const n = G.npcs.get('golf'); return n.present && n.state === 'sit' && n.goalKey === 'barber'; }, run: () => this.barber() }
+      { id: 'wardrobe', pos: wc, r: 0.55, icon: 'shirt', color: '#ff4a4a', open: () => true, run: () => this.wardrobe() },
+      { id: 'barber', pos: b.ring, r: 0.75, icon: 'scissors', color: '#ff4a4a', open: () => { const n = G.npcs.get('golf'); return n.present && n.state === 'sit' && n.goalKey === 'barber'; }, run: () => this.barber() }
     ];
     for (const it of this.items) { it.mesh = makeRing(scene, ...it.pos, it.r); it.pos = it.mesh.position.toArray(); }
   }

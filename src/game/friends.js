@@ -1,5 +1,6 @@
 // ไอจี: pupils who gave the player their name for it (talk.js), ten at the most, and
 // five more for every 100 baht paid in the app. Ring them up in the phone to ask where they are, or to challenge them to a boxing match (bout.js).
+import { pic } from '../ui/icons.js';
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { saveGame } from './state.js';
@@ -120,7 +121,7 @@ export class Friends {
     });
     if (!rows.length) l.appendChild(el('div', 'pitem', 'ยังไม่มีเพื่อนในไอจี<br><small>ไปคุยกับเพื่อนนักเรียน แล้วเลือก <b>ขอไอจี</b> ชื่อเขาจะมาอยู่ตรงนี้</small>'));
     const add = el('div', 'pitem ig-buy');
-    const label = () => { add.classList.remove('sure'); add.innerHTML = `➕ <b>เพิ่มพื้นที่เพื่อน ${MORE} คน</b><span class="price">฿${PRICE}</span>`; };
+    const label = () => { add.classList.remove('sure'); add.innerHTML = `${pic('plus', 'in')} <b>เพิ่มพื้นที่เพื่อน ${MORE} คน</b><span class="price">฿${PRICE}</span>`; };
     label();
     add.onclick = () => {
       const s = G.state;

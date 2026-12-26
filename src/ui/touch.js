@@ -4,6 +4,14 @@
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
 import { WEAPONS } from '../entities/arms.js';
+import { pic } from './icons.js';
+
+// the picture on a button and the word under it
+const face = (icon, word = '') => pic(icon) + (word === '' ? '' : `<span>${word}</span>`);
+// what kind of thing the yellow button does, by its words (interact.js), where the thing has no picture of its own
+const KINDS = [[/^(คุย|ทัก|ถาม|เรียก|สั่ง)/, 'talk'], [/^นั่งกิน|^กิน/, 'food'], [/^(นั่ง|นอน)/, 'sit'], [/^(ลุก|เลิกเรียน)/, 'up'], [/เรียนคาบ|อ่าน|หนังสือ/, 'book'], [/^(ซื้อ|ขาย|จ่าย)/, 'baht'], [/ขยะ/, 'recycle'], [/กลับบ้าน|เข้า|ออก|ประตู/, 'getoff']];
+const ride = (v) => v.spec.car ? 'car' : v.spec.engine ? 'moto' : 'bicycle';
+const kind = (c) => c.icon || (/^(ขึ้น|ขับ|ขี่|ปั่น)/.test(c.label) && G.vehicles.nearest(G.player.pos.x, G.player.pos.z, 3.5) ? ride(G.vehicles.nearest(G.player.pos.x, G.player.pos.z, 3.5)) : '') || (KINDS.find(([re]) => re.test(c.label)) || [, 'hand'])[1];
 
 export class Touch {
   constructor(root) {
@@ -74,10 +82,33 @@ export class Touch {
     addEventListener('touchend', endJoy);
     addEventListener('touchcancel', endJoy);
 
+    // A second finger gets no click and no scrolling from the browser while another one is down, so with the
+    // stick held (or a pedal) the telephone opened and nothing in it answered (user). It is done here instead.
+    const extra = new Map(), scroller = (q) => { for (; q && q !== document.body; q = q.parentElement) if (q.scrollHeight > q.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(q).overflowY)) return q; return null; };
+    addEventListener('touchstart', (e) => {
+      if (e.touches.length < 2) return;
+      for (const tt of e.changedTouches) { const q = tt.target; if (!q.closest || !q.closest('.modal-layer')) continue; const box = scroller(q); extra.set(tt.identifier, { q, x: tt.clientX, y: tt.clientY, box, top: box ? box.scrollTop : 0, moved: false }); }
+    }, { passive: true, capture: true });
+    addEventListener('touchmove', (e) => {
+      for (const tt of e.changedTouches) {
+        const s = extra.get(tt.identifier); if (!s) continue;
+        const dy = tt.clientY - s.y; if (!s.moved && Math.hypot(tt.clientX - s.x, dy) > 9) s.moved = true;
+        if (s.moved && s.box) s.box.scrollTop = s.top - dy;
+      }
+    }, { passive: true, capture: true });
+    addEventListener('touchend', (e) => {
+      for (const tt of e.changedTouches) {
+        const s = extra.get(tt.identifier); if (!s) continue;
+        extra.delete(tt.identifier); if (e.cancelable) e.preventDefault(); // (one click, not two)
+        if (!s.moved && s.q.isConnected) { if (/^(INPUT|TEXTAREA|SELECT)$/.test(s.q.tagName)) s.q.focus(); s.q.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: tt.clientX, clientY: tt.clientY })); }
+      }
+    }, { passive: false, capture: true });
+    addEventListener('touchcancel', (e) => { for (const tt of e.changedTouches) extra.delete(tt.identifier); }, { capture: true });
+
     // buttons
     this.btns = {};
     const btn = (id, label, action, x, y, cls = '', mode = 'hold', side = 'right') => {
-      const b = el('div', 'tc-btn ' + cls, label);
+      const b = el('div', 'tc-btn ' + cls, face(...label));
       b.style[side] = `calc(${x}px + var(--safe-${side[0]}))`;
       if (y < 0) b.style.top = `calc(${-y}px + var(--safe-t))`; else b.style.bottom = `calc(${y}px + var(--safe-b))`;
       t.appendChild(b);
@@ -101,26 +132,26 @@ export class Touch {
       this.btns[id] = b;
       return b;
     };
-    btn('jump', 'กระโดด', 'jump', 24, 30, 'big');
-    btn('action', '👊<br>ต่อย', 'action', 112, 22);
-    btn('sprint', 'วิ่ง', 'sprint', 28, 122, '', 'toggle');
-    btn('interact', 'E', 'interact', 112, 106, 'ctx big');
-    btn('vehicle', 'ขึ้นรถ', 'vehicle', 196, 158, 'sm');
-    btn('crouch', 'ย่อ', 'crouch', 196, 96, 'sm');
-    btn('weapon', '👊<br>อาวุธ', 'weapon', 216, 24, 'arms', 'wheel'); // opens the wheel (ui/wheel.js)
+    btn('jump', ['jump', 'กระโดด'], 'jump', 24, 30, 'big');
+    btn('action', ['fist', 'ต่อย'], 'action', 112, 22, 'hit');
+    btn('sprint', ['run', 'วิ่ง'], 'sprint', 28, 122, '', 'toggle');
+    btn('interact', ['hand', 'E'], 'interact', 112, 106, 'ctx big');
+    btn('vehicle', ['car', 'ขึ้นรถ'], 'vehicle', 196, 158, 'sm');
+    btn('crouch', ['crouch', 'ย่อ'], 'crouch', 196, 96, 'sm');
+    btn('weapon', ['fist', 'อาวุธ'], 'weapon', 216, 24, 'arms', 'wheel'); // opens the wheel (ui/wheel.js)
     // driving
-    btn('left', '◀', 'left', 22, 34, 'drive', 'hold', 'left');
-    btn('right', '▶', 'right', 124, 34, 'drive', 'hold', 'left');
-    btn('gas', 'เร่ง', 'forward', 22, 30, 'drive gas');
-    btn('brake', 'เบรก', 'back', 124, 24, 'drive brake');
-    btn('getoff', 'ลงรถ', 'vehicle', 30, 134);
-    btn('horn', '📢<br>แตร', 'horn', 128, 126);
-    btn('recenter', '🎥<br>มองหน้า', 'recenter', 226, 40, 'ctx'); // only while looking away from the road
+    btn('left', ['left'], 'left', 22, 34, 'drive', 'hold', 'left');
+    btn('right', ['right'], 'right', 124, 34, 'drive', 'hold', 'left');
+    btn('gas', ['gas', 'เร่ง'], 'forward', 22, 30, 'drive gas');
+    btn('brake', ['brake', 'เบรก'], 'back', 124, 24, 'drive brake');
+    btn('getoff', ['getoff', 'ลงรถ'], 'vehicle', 30, 134);
+    btn('horn', ['horn', 'แตร'], 'horn', 128, 126);
+    btn('recenter', ['recenter', 'มองหน้า'], 'recenter', 226, 40, 'ctx'); // only while looking away from the road
     // small system buttons sit left of the clock/money block
-    btn('camera', '👁', 'camera', 196, -8, 'sm');
-    btn('map', '🗺', 'map', 246, -8, 'sm');
-    btn('phone', '📱', 'phone', 296, -8, 'sm');
-    btn('pause', '⏸', 'pause', 346, -8, 'sm');
+    btn('camera', ['view'], 'camera', 196, -8, 'sm top');
+    btn('map', ['map'], 'map', 246, -8, 'sm top');
+    btn('phone', ['phone'], 'phone', 296, -8, 'sm top');
+    btn('pause', ['pause'], 'pause', 346, -8, 'sm top');
     this.setDriving(false);
   }
 
@@ -159,16 +190,18 @@ export class Touch {
     if (cur) {
       ib.classList.remove('hidden');
       const lab = cur.label.replace(/\s*\(F\)/, '');
-      const l = cur.icon ? `${cur.icon}<br>${lab}` : lab; if (ib._l !== l) { ib.innerHTML = cur.icon || lab.length <= 14 ? l : lab.slice(0, 13) + '…'; ib._l = l; }
+      this.put('interact', kind(cur), lab.length <= 22 ? lab : lab.slice(0, 21) + '…');
     } else ib.classList.add('hidden');
     if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
-    this.btns.vehicle.classList.toggle('hidden', !(G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8)));
-    this.btns.jump.innerHTML = p.seat ? 'ลุก' : 'กระโดด';
-    const act = { shoot: '🏀<br>ชู้ต', kick: '⚽<br>เตะ', bump: '🏐<br>ตี', spike: '🏐<br>ตบ' }[G.sports && G.sports.canUse(p)] || { stick: '🏏<br>ฟาด', sling: '🎯<br>ยิง', popgun: '🎋<br>ยิง' }[G.arms.inHand()] || '👊<br>ต่อย';
-    const arm = G.arms.inHand(), load = WEAPONS[arm].load, wl = `${WEAPONS[arm].icon}<br>${load ? `<b${G.state[load] ? '' : ' class="no"'}>${G.state[load]}</b>` : 'อาวุธ'}`;
+    const near = G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8);
+    this.btns.vehicle.classList.toggle('hidden', !near);
+    if (near) this.put('vehicle', ride(near), 'ขึ้นรถ');
+    this.put('jump', ...(p.seat ? ['up', 'ลุก'] : ['jump', 'กระโดด']));
+    const arm = G.arms.inHand(), load = WEAPONS[arm].load;
+    this.put('action', ...({ shoot: ['basketball', 'ชู้ต'], kick: ['football', 'เตะ'], bump: ['volleyball', 'ตี'], spike: ['volleyball', 'ตบ'] }[G.sports && G.sports.canUse(p)] || { stick: ['stick', 'ฟาด'], sling: ['aim', 'ยิง'], popgun: ['aim', 'ยิง'] }[arm] || ['fist', 'ต่อย']));
+    this.put('weapon', WEAPONS[arm].icon, load ? `<b${G.state[load] ? '' : ' class="no"'}>${G.state[load]}</b>` : 'อาวุธ');
     this.btns.weapon.classList.toggle('hidden', G.bout.on || !!p.seat);
-    if (this.btns.weapon._l !== wl) { this.btns.weapon.innerHTML = wl; this.btns.weapon._l = wl; }
-    if (this.btns.action._l !== act) { this.btns.action.innerHTML = act; this.btns.action._l = act; }
   }
+  put(id, icon, word) { const b = this.btns[id], l = icon + '|' + word; if (b._l !== l) { b._l = l; b.innerHTML = face(icon, word); } }
   setVisible(v) { this.root.style.display = v ? '' : 'none'; }
 }

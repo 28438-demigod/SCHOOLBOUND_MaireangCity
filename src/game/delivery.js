@@ -248,7 +248,7 @@ export class Delivery extends Rider {
       else if (this.load && this.t > 110) { this.drop(true, 'ป้าจิ๊บหาไม่เจอ เลยกลับร้านไปแล้ว'); this.go('back'); }
     }
   }
-  blips(out) { if (this.at && this.at !== 'cook') { const q = this.place; out.push({ x: q.x, y: q.y, z: q.z, color: '#4fce86', icon: '🛵' }); } }
+  blips(out) { if (this.at && this.at !== 'cook') { const q = this.place; out.push({ x: q.x, y: q.y, z: q.z, color: '#4fce86', icon: 'moto' }); } }
 
   // ---- in the phone (menus.js): whom to ring up, and the call
   page(ui) {

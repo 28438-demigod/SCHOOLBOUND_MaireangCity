@@ -250,23 +250,45 @@ html, body {
   position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
   background: rgba(255,255,255,.55); box-shadow: 0 2px 8px rgba(0,0,0,.4);
 }
+.ic { width: 1em; height: 1em; display: block; fill: currentColor; overflow: visible; flex: none; --cut: #10131c; }
+.ic.in { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.25em; }
+.ic.heart { color: #ff6b78; } .ic.star { color: var(--yellow); } .ic.hangup { color: #ff6b6b; } .ic.leaf { color: #ffd257; }
+.btn .ic.in { --cut: rgba(8,14,34,.85); }
+.dot { display: inline-block; width: .68em; height: .68em; border-radius: 50%; vertical-align: -.02em; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.batt { display: inline-block; width: 18px; height: 9px; border: 1.5px solid #fff; border-radius: 2.5px; background: linear-gradient(90deg, #6fe07a 72%, transparent 72%); vertical-align: -1px; }
+.ic .b, .ic .cut, .ic .line { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.ic .b { stroke-width: 7.5; }
+.ic .b.w { stroke-width: 5; }
+.ic .b.t { stroke-width: 5.5; }
+.ic .j { stroke: currentColor; stroke-width: 6; stroke-linejoin: round; }
+.ic .line { stroke-width: 4; }
+.ic .cut { stroke: var(--cut); stroke-width: 3; }
+.ic .cut.c, .ic .cut.k { stroke-width: 4.5; }
+.ic .hole { fill: var(--cut); }
+/* dark glass with a pale rim, and a white picture on it; held down it lights up in the yellow of the logo */
 .tc-btn {
-  position: absolute; width: 64px; height: 64px; border-radius: 50%;
-  background: rgba(0,0,0,.42); border: 3px solid rgba(255,255,255,.55);
-  display: flex; align-items: center; justify-content: center; text-align: center;
-  font-size: 13px; font-weight: 800; color: #fff; line-height: 1.05;
+  position: absolute; width: 64px; height: 64px; border-radius: 50%; --ic: 31px; --cut: #182038;
+  background: radial-gradient(circle at 50% 28%, rgba(74,92,142,.62), rgba(12,18,38,.62) 68%); border: 2px solid rgba(255,255,255,.5);
+  box-shadow: inset 0 0 0 3px rgba(8,12,26,.42), 0 3px 9px rgba(0,0,0,.34);
+  display: flex; flex-direction: column; gap: 1px; align-items: center; justify-content: center; text-align: center;
+  font-size: 11px; font-weight: 800; color: #fff; line-height: 1.05; text-shadow: 0 1px 2px rgba(0,0,0,.8);
 }
-.tc-btn.active { background: rgba(255,210,31,.55); border-color: var(--yellow); color: #000; }
-.tc-btn.big { width: 78px; height: 78px; font-size: 14px; }
-.tc-btn.sm { width: 50px; height: 50px; font-size: 11px; }
-#touch .tc-btn.drive { width: 90px; height: 90px; font-size: 16px; border-radius: 24px; }
-#touch .tc-btn.gas { background: rgba(34,140,70,.6); }
-#touch .tc-btn.brake { background: rgba(180,40,35,.6); }
-#touch .tc-btn.drive.active { background: rgba(255,210,31,.7); }
-.tc-btn.ctx { background: rgba(19,56,168,.75); border-color: var(--yellow); }
+.tc-btn .ic { width: var(--ic); height: var(--ic); filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); }
+.tc-btn.active, .tc-btn.on { background: radial-gradient(circle at 50% 28%, #ffe88a, #ffc91c 70%); border-color: #fff; color: #14204a; --cut: #ffd94a; text-shadow: none; transform: scale(.95); }
+.tc-btn.active .ic, .tc-btn.on .ic { filter: none; }
+.tc-btn.big { width: 78px; height: 78px; --ic: 40px; font-size: 12px; }
+.tc-btn.sm { width: 50px; height: 50px; --ic: 25px; font-size: 9.5px; }
+.tc-btn.sm.top { border-radius: 14px; }
+.tc-btn.hit { background: radial-gradient(circle at 50% 28%, rgba(196,70,58,.72), rgba(82,16,20,.68) 70%); --cut: #6d1d20; }
+#touch .tc-btn.drive { width: 90px; height: 90px; --ic: 44px; font-size: 13px; border-radius: 26px; }
+#touch .tc-btn.gas { background: linear-gradient(rgba(52,170,92,.74), rgba(14,82,42,.72)); --cut: #14623a; }
+#touch .tc-btn.brake { background: linear-gradient(rgba(204,66,56,.74), rgba(104,18,22,.72)); --cut: #7c2024; }
+#touch .tc-btn.drive.active { background: linear-gradient(#ffe88a, #ffc91c); --cut: #ffd94a; }
+.tc-btn.ctx { background: radial-gradient(circle at 50% 28%, rgba(52,98,226,.9), rgba(14,36,120,.86) 70%); border-color: var(--yellow); --cut: #1d3f9e; }
 /* what one can do here: the one button that must not be overlooked */
-#touch .tc-btn.ctx.big { width: 84px; height: 84px; background: rgba(255,210,31,.95); border: 4px solid #fff; color: #10205a; text-shadow: none; font-size: 14px; }
-#touch .tc-btn.ctx.big.active { background: #fff; border-color: var(--yellow); }
+#touch .tc-btn.ctx.big { width: 84px; height: 84px; --ic: 34px; padding: 0 5px; background: radial-gradient(circle at 50% 26%, #ffec9c, #ffcf24 64%, #f2b100); border: 3px solid #fff; color: #10205a; --cut: #ffd94a; text-shadow: none; font-size: 11.5px; line-height: 1.02; }
+#touch .tc-btn.ctx.big .ic { filter: none; }
+#touch .tc-btn.ctx.big.active { background: #fff; border-color: var(--yellow); --cut: #fff; }
 
 /* ---------- phone ---------- */
 .phone {
@@ -291,7 +313,7 @@ body.phoning .subtitle { left: calc((100% - 330px - var(--safe-r)) / 2); max-wid
 .app { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; text-align: center; }
 .app .ico {
   width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
-  font-size: 28px; box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  font-size: 31px; color: #fff; --cut: rgba(18,24,44,.78); box-shadow: 0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);
 }
 .app.sel .ico { outline: 3px solid var(--yellow); }
 .plist { display: flex; flex-direction: column; gap: 6px; }
@@ -350,10 +372,11 @@ body.phoning .subtitle { left: calc((100% - 330px - var(--safe-r)) / 2); max-wid
   .phone { height: 92vh; width: 270px; }
   .notify-stack { top: calc(112px + var(--safe-t)); }
   .timer { top: calc(92px + var(--safe-t)); font-size: 20px; }
-  .tc-btn { width: 54px; height: 54px; font-size: 11px; }
-  .tc-btn.big { width: 66px; height: 66px; }
-  .tc-btn.sm { width: 42px; height: 42px; font-size: 10px; }
-  #touch .tc-btn.ctx.big { width: 76px; height: 76px; font-size: 12.5px; }
+  .tc-btn { width: 54px; height: 54px; --ic: 27px; font-size: 10px; }
+  .tc-btn.big { width: 66px; height: 66px; --ic: 34px; font-size: 11px; }
+  .tc-btn.sm { width: 42px; height: 42px; --ic: 21px; font-size: 9px; }
+  .tc-btn.sm.top { --ic: 24px; }
+  #touch .tc-btn.ctx.big { width: 76px; height: 76px; --ic: 29px; font-size: 11px; }
   .speedo { right: calc(150px + var(--safe-r)); font-size: 22px; }
 }
 /* ---------- additions ---------- */
@@ -403,7 +426,6 @@ body.touch .speedo { right: auto; left: 50%; transform: translateX(-50%); bottom
 .btn.quiz-a.dim { opacity: .45; }
 .quiz-bar { height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; }
 .quiz-bar i { display: block; height: 100%; width: 100%; background: var(--yellow); }
-.tc-btn.on { background: rgba(255,210,31,.55); border-color: var(--yellow); color: #000; }
 #creator { background: linear-gradient(90deg, rgba(6,11,30,0) 0%, rgba(6,11,30,0) 40%, rgba(6,11,30,.75) 75%); }
 .creator-preview { background: transparent; border: 0; }
 @media (max-height: 460px) {
@@ -502,7 +524,7 @@ body.touch .menu.side .mfoot { display: none; }
 .crosshair.aim.draw { --s: calc(26px - 12px * var(--pull, 0)); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-color: var(--yellow); }
 .crosshair.aim.full { border-color: #ff5a3c; border-width: 3px; }
 /* the button that opens the wheel, and the wheel */
-.tc-btn.arms { width: 52px; height: 52px; font-size: 11px; border-color: rgba(255,255,255,.8); }
+.tc-btn.arms { width: 52px; height: 52px; --ic: 27px; font-size: 10.5px; border-color: rgba(255,255,255,.8); }
 .tc-btn.arms b.no { color: #ff6b6b; }
 body.wheeling .banner, body.wheeling .subtitle { opacity: 0 !important; }
 .wheel { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,.5), rgba(0,0,0,.28) 60%, rgba(0,0,0,.12)); pointer-events: auto; touch-action: none; animation: wheelin .13s ease-out; }

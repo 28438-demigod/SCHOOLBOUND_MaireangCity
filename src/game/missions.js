@@ -42,40 +42,40 @@ const phaseIn = (c, ...ids) => ids.includes(c.phase().id);
 // --------------------------------------------------------------- defs ---
 export const DEFS = [
   {
-    id: 'first_day', title: 'วันแรกที่ ม.ป.', icon: '★', desc: 'เนื้อเรื่องเสริม: วันแรกของนักเรียนใหม่ ม.4/1 (ไม่ทำก็ได้)', where: 'ข้างลุงยามที่ประตูโรงเรียน', whenText: '06:00–14:30 (วันเรียน)', story: true,
+    id: 'first_day', title: 'วันแรกที่ ม.ป.', icon: 'star', desc: 'เนื้อเรื่องเสริม: วันแรกของนักเรียนใหม่ ม.4/1 (ไม่ทำก็ได้)', where: 'ข้างลุงยามที่ประตูโรงเรียน', whenText: '06:00–14:30 (วันเรียน)', story: true,
     pos: [72.8, 0, 62], when: (c) => isSchoolDay(c) && c.minute >= 360 && c.minute < 870,
     run: tutorial
   },
   {
-    id: 'lunch', title: 'ข้าวเที่ยงหรอยจังหู', icon: '🍛', desc: 'พาเพื่อนไปกินข้าวที่โรงอาหาร', where: 'หน้าโรงอาหาร', whenText: 'พักเที่ยง 11:50–12:50 (วันเรียน)',
+    id: 'lunch', title: 'ข้าวเที่ยงหรอยจังหู', icon: 'food', desc: 'พาเพื่อนไปกินข้าวที่โรงอาหาร', where: 'หน้าโรงอาหาร', whenText: 'พักเที่ยง 11:50–12:50 (วันเรียน)',
     pos: [CP.canteen.x + 9.4, -2.1, CP.canteen.z], when: (c) => isSchoolDay(c) && c.minute >= 705 && c.minute < 765, reward: 40, run: lunchMission
   },
   {
-    id: 'notebook', title: 'สมุดการบ้านหาย', icon: '📒', desc: 'ช่วยครูตาตามหาสมุดการบ้าน', where: 'ห้องวิชาการ (อาคาร 1 ชั้น 2)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
+    id: 'notebook', title: 'สมุดการบ้านหาย', icon: 'book', desc: 'ช่วยครูตาตามหาสมุดการบ้าน', where: 'ห้องวิชาการ (อาคาร 1 ชั้น 2)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
     pos: null, room: 'academic', when: (c) => isSchoolDay(c) && phaseIn(c, 'morning', 'break', 'lunch', 'after'), reward: 50, run: notebookMission
   },
   {
-    id: 'recycle', title: '3R รักษ์โลก', icon: '♻', desc: 'เก็บขยะ 8 ชิ้นไปธนาคารขยะ', where: 'ธนาคารขยะ 3R', whenText: '07:00–18:00',
+    id: 'recycle', title: '3R รักษ์โลก', icon: 'recycle', desc: 'เก็บขยะ 8 ชิ้นไปธนาคารขยะ', where: 'ธนาคารขยะ 3R', whenText: '07:00–18:00',
     pos: [CP.recycle[0], 0.12, CP.recycle[1] - 3], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, run: recycleMission
   },
   {
-    id: 'snack', title: 'ภารกิจลับ: ขนมร้านป้าจิ๊บ', icon: '🤫', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1 (อาคารขาว ชั้น 3)', whenText: 'ระหว่างคาบเรียน 2–6',
+    id: 'snack', title: 'ภารกิจลับ: ขนมร้านป้าจิ๊บ', icon: 'sneak', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1 (อาคารขาว ชั้น 3)', whenText: 'ระหว่างคาบเรียน 2–6',
     pos: null, room: 'm41', when: (c) => isSchoolDay(c) && phaseIn(c, 'p2', 'p3', 'p4', 'p5', 'p6') && c.minute < c.phase().end - 12, reward: 80, run: snackMission
   },
   {
-    id: 'penalty', title: 'ดวลจุดโทษกับครูด้วง', icon: '⚽', desc: 'ยิงจุดโทษให้เข้า 3 ใน 5 ลูก', where: 'สนามฟุตบอล', whenText: 'หลังเลิกเรียน / วันหยุด',
+    id: 'penalty', title: 'ดวลจุดโทษกับครูด้วง', icon: 'football', desc: 'ยิงจุดโทษให้เข้า 3 ใน 5 ลูก', where: 'สนามฟุตบอล', whenText: 'หลังเลิกเรียน / วันหยุด',
     pos: null, when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1090, reward: 70, run: penaltyMission
   },
   {
-    id: 'hoops', title: 'ชู้ตบาสท้าเพื่อน', icon: '🏀', desc: 'ชู้ตลงห่วง 5 ลูกใน 60 วินาที', where: 'แป้นบาส ลานคอนกรีต', whenText: 'พัก / พักเที่ยง / หลังเลิกเรียน',
+    id: 'hoops', title: 'ชู้ตบาสท้าเพื่อน', icon: 'basketball', desc: 'ชู้ตลงห่วง 5 ลูกใน 60 วินาที', where: 'แป้นบาส ลานคอนกรีต', whenText: 'พัก / พักเที่ยง / หลังเลิกเรียน',
     pos: [CP.hoopCourt.x - 6.5, 0.05, CP.hoopCourt.z + 1], when: (c) => !c.isSchoolTime() && c.minute > 420 && c.minute < 1100, reward: 100, run: hoopsMission
   },
   {
-    id: 'race', title: 'จักรยานรอบลู่', icon: '🚲', desc: 'ปั่นจักรยาน 2 รอบลู่ให้ทันเวลา', where: 'ลู่วิ่งข้างสนาม', whenText: 'หลังเลิกเรียน / วันหยุด',
+    id: 'race', title: 'จักรยานรอบลู่', icon: 'bicycle', desc: 'ปั่นจักรยาน 2 รอบลู่ให้ทันเวลา', where: 'ลู่วิ่งข้างสนาม', whenText: 'หลังเลิกเรียน / วันหยุด',
     pos: [40, 0.05, 27], when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1100, reward: 80, run: raceMission
   },
   {
-    id: 'letter', title: 'จดหมายด่วนถึงลุงยาม', icon: '✉', desc: 'นำจดหมายจากฝ่ายทะเบียนไปให้ลุงยามให้ทันเวลา', where: 'ห้องพักครู (ตึกฟ้า ชั้น 2)', whenText: '08:00–16:00 วันเรียน',
+    id: 'letter', title: 'จดหมายด่วนถึงลุงยาม', icon: 'mail', desc: 'นำจดหมายจากฝ่ายทะเบียนไปให้ลุงยามให้ทันเวลา', where: 'ห้องพักครู (ตึกฟ้า ชั้น 2)', whenText: '08:00–16:00 วันเรียน',
     pos: null, room: 'office', atDoor: true, when: (c) => isSchoolDay(c) && c.minute >= 480 && c.minute < 960, reward: 40, run: letterMission
   }
 ];
@@ -122,9 +122,9 @@ export class Missions {
   excused(type) { return this.excuseSet.has(type); }
 
   phoneList() {
-    const train = { title: '🏃 ' + TRAIN.title, desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต 6/1 ริมลู่วิ่ง', when: '05:30–20:00 ทุกวัน', done: false, pos: TRAIN.pos };
+    const train = { title: TRAIN.title, icon: 'run', desc: 'วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ', where: 'วงแดงข้างไข่โอ้ต 6/1 ริมลู่วิ่ง', when: '05:30–20:00 ทุกวัน', done: false, pos: TRAIN.pos };
     return [train, ...this.defs.filter((d) => !d.story || !this.isDone(d.id)).map((d) => ({
-      title: (d.icon ? d.icon + ' ' : '') + d.title, desc: d.desc + (d.reward ? ` · รางวัล ${fmtMoney(d.reward)}` : ''), where: d.where, when: d.whenText,
+      title: d.title, icon: d.icon, desc: d.desc + (d.reward ? ` · รางวัล ${fmtMoney(d.reward)}` : ''), where: d.where, when: d.whenText,
       done: this.isDone(d.id), pos: d.pos
     }))];
   }
@@ -164,7 +164,7 @@ export class Missions {
     if (open) pulse(this.trainRing);
     if (away > 2.8) this.trainAsked = false;
     if (open) {
-      blips.push({ x: TRAIN.pos[0], y: TRAIN.pos[1], z: TRAIN.pos[2], color: '#ff4a4a', icon: '🏃' });
+      blips.push({ x: TRAIN.pos[0], y: TRAIN.pos[1], z: TRAIN.pos[2], color: '#ff4a4a', icon: 'run' });
       if (!this.trainAsked && this.cooldown <= 0 && away < 1.35 && Math.abs(p.pos.y - TRAIN.pos[1]) < 1.2 && p.control && !p.vehicle && !p.seat && !G.ui.modal) {
         if (can) this.askTrain();
         else { this.trainAsked = true; G.conduct.stars || G.conduct.busy ? G.hud.subtitle('ไข่โอ้ต 6/1', 'ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ') : G.hud.subtitle('', 'รอไข่โอ้ต 6/1 กลับมาที่ลู่วิ่งก่อนนะ'); }
@@ -172,11 +172,11 @@ export class Missions {
     }
     this.rings.update(blips); this.repairs.update(dt, blips);
     G.friends.blips(blips); G.delivery.blips(blips);
-    { const s = G.npcs.get('peekung'); if (s.present && s.goalKey === 'sell') blips.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, color: '#c9a06a', icon: '🎯' }); }
+    { const s = G.npcs.get('peekung'); if (s.present && s.goalKey === 'sell') blips.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, color: '#c9a06a', icon: 'sling' }); }
     // shops as permanent blips
-    blips.push({ x: CP.canteen.x, z: CP.canteen.z, color: '#ff8a3d', icon: '🍛' });
-    blips.push({ x: G.world.spots.roadShop.counter[0], z: G.world.spots.roadShop.counter[2], color: '#6fe07a', icon: '฿' });
-    blips.push({ x: 70, z: 14, color: '#3aa655', icon: '♻' });
+    blips.push({ x: CP.canteen.x, z: CP.canteen.z, color: '#ff8a3d', icon: 'food' });
+    blips.push({ x: G.world.spots.roadShop.counter[0], z: G.world.spots.roadShop.counter[2], color: '#6fe07a', icon: 'baht' });
+    blips.push({ x: 70, z: 14, color: '#3aa655', icon: 'recycle' });
     G.hud.blips = blips;
     if (!this.active) return;
     for (const w of [...this.waiters]) {

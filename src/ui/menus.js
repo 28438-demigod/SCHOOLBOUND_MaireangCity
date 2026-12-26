@@ -5,6 +5,7 @@ import { el, fmtMoney, fmtTime } from '../core/util.js';
 import { DAYS, TIMETABLE, SCHEDULE, SUBJECT_ROOM } from '../game/clock.js';
 import { saveGame, saveSettings } from '../game/state.js';
 import CREDITS from '../core/credits.json';
+import { pic, art } from './icons.js';
 
 const LICENCES = { 'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/', 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC0 1.0': 'https://creativecommons.org/publicdomain/zero/1.0/' };
 const plain = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'), link = (url, s) => `<a href="${url}" target="_blank" rel="noopener">${plain(s)}</a>`;
@@ -86,7 +87,7 @@ export class UI {
     const render = () => {
       rows.forEach((r, i) => r.classList.toggle('sel', i === sel));
       const it = items[sel];
-      desc.innerHTML = it ? (it.desc || '') : '';
+      desc.innerHTML = it ? art(it.desc || '') : '';
       if (okBtn && it) { okBtn.textContent = it.disabled ? 'เงินไม่พอ' : it.price ? 'ซื้อ ' + fmtMoney(it.price) : ok; okBtn.classList.toggle('dim', !!it.disabled); }
       rows[sel] && rows[sel].scrollIntoView({ block: 'nearest' });
       if (onFocus && sel !== seen) onFocus(items[sel]);
@@ -147,7 +148,7 @@ export class UI {
     p.innerHTML = `<h2>หยุดเกมชั่วคราว</h2><p style="opacity:.8">${G.state.name} · ${DAYS[G.clock.dow]} ${G.clock.hhmm} · ${fmtMoney(G.state.money)}</p>`;
     const grid = el('div', 'pause-grid');
     const items = [
-      ['▶ เล่นต่อ', () => this.close()],
+      [pic('play', 'in') + ' เล่นต่อ', () => this.close()],
       ...(G.missions.active ? [[G.missions.active.def.training ? '✖ เลิกซ้อม' : '✖ ยกเลิกภารกิจ', () => { this.close(); G.missions.fail('ยกเลิกแล้ว เริ่มใหม่ได้ทุกเมื่อ'); }]] : []),
       ['⚙ ตั้งค่า', () => this.openSettings(() => this.openPause())],
       ['🎮 วิธีเล่น', () => this.openHelp(() => this.openPause())],
@@ -224,8 +225,8 @@ export class UI {
       <b>วิ่ง</b> กดครั้งเดียววิ่งตลอด ปล่อยจอยก็ยังอยู่โหมดวิ่ง กดซ้ำเพื่อเดิน (หยุดยืน นั่ง หรือขี่รถ แรงจะฟื้น) · <b>กระโดด</b> (กดใส่กำแพง/รั้วเพื่อปีนข้าม) · <b>ย่อ</b><br>
       <b>E</b> ปุ่มกลางขวา = คุย/ซื้อ/นั่ง/ใช้ของ (ขึ้นตามสถานการณ์)<br>
       <b>รถ</b> ขึ้น/ลงรถ (ขับด้วยปุ่ม ◀ ▶ ซ้าย, <b>เร่ง</b> <b>เบรก</b> ขวา เบรกค้าง = ถอย หันกล้องไปทางอื่นแล้วกด 🎥 เพื่อมองข้างหน้า) · <b>👊 ต่อย</b> กดต่อเนื่อง = ต่อย-ต่อย-เตะ (คนล้มอยู่ = กระทืบ, ใกล้บอล = เตะบอล) · <b>👁</b> สลับมุมกล้อง<br>
-      <b>👊 อาวุธ</b> เปิดวงล้อ แตะเลือกหมัดหรืออาวุธที่มี (หนังสติ๊ก: กด <b>ยิง</b> ค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผง: กดทีเดียว)<br>
-      <b>📱</b> โทรศัพท์ · <b>🗺</b> หรือแตะมินิแมป = แผนที่ · <b>⏸</b> หยุดเกม</div>` : `
+      <b>${pic('fist', 'in')} อาวุธ</b> เปิดวงล้อ แตะเลือกหมัดหรืออาวุธที่มี (หนังสติ๊ก: กด <b>ยิง</b> ค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผง: กดทีเดียว)<br>
+      <b>${pic('phone', 'in')}</b> โทรศัพท์ · <b>${pic('map', 'in')}</b> หรือแตะมินิแมป = แผนที่ · <b>${pic('pause', 'in')}</b> หยุดเกม</div>` : `
       <div class="keys-table">
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่งเร็ว · <kbd>Space</kbd> กระโดด / ปีนข้าม / เบรกมือ · <kbd>C</kbd> ย่อตัว<br>
       <kbd>เมาส์</kbd> หันกล้อง · <kbd>คลิกซ้าย</kbd>/<kbd>R</kbd> ต่อย (ต่อย-ต่อย-เตะ คนล้มอยู่ = กระทืบ) / เตะบอล · <kbd>E</kbd> คุย/ซื้อ/นั่ง/ใช้ของ<br>
@@ -274,7 +275,7 @@ export class UI {
     const at = [G.player.vehicle ? G.player.vehicle.pos : G.player.pos, G.hud.objTarget, G.hud.waypoint].filter(Boolean);
     G.hud.mapFar = at.some((q) => Math.abs(q.x) > 110 || Math.abs(q.z) > 98);
     const zoom = el('button', 'btn small zoom');
-    const zl = () => { zoom.textContent = G.hud.mapFar ? '🔍 ในโรงเรียน' : '🔍 ดูทั้งหมด'; };
+    const zl = () => { zoom.innerHTML = art(G.hud.mapFar ? '🔍 ในโรงเรียน' : '🔍 ดูทั้งหมด'); };
     zoom.onclick = () => { G.hud.mapFar = !G.hud.mapFar; zl(); G.audio.click(); };
     zl();
     wrap.append(legend, zoom, close);
@@ -296,7 +297,7 @@ export class UI {
   openPhone(app = null) {
     const node = el('div', 'phone');
     const screen = el('div', 'phone-screen');
-    const status = el('div', 'phone-status', `<span>${G.clock.hhmm}</span><span>ม.ป. 4G ▂▄▆█ 🔋</span>`);
+    const status = el('div', 'phone-status', `<span>${G.clock.hhmm}</span><span>ม.ป. 4G ▂▄▆█ <i class="batt"></i></span>`);
     const body = el('div', 'phone-body');
     const nav = el('div', 'phone-nav');
     const bBack = el('button', '', '◀ กลับ'), bHome = el('button', '', '⬤'), bClose = el('button', '', '✕ ปิด');
@@ -305,16 +306,16 @@ export class UI {
     node.appendChild(screen);
     let sel = 0, cur = null, items = [];
     const APPS = [
-      { id: 'missions', ico: '📋', name: 'ภารกิจ', bg: '#ffd21f' },
-      { id: 'map', ico: '🗺️', name: 'แผนที่', bg: '#3cba54' },
-      { id: 'timetable', ico: '🗓️', name: 'ตารางเรียน', bg: '#4aa3ff' },
-      { id: 'stats', ico: '📊', name: 'สถิติ', bg: '#e85d75' },
-      { id: 'ig', ico: '📷', name: 'ไอจี', bg: 'linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)' },
-      { id: 'dial', ico: '📞', name: 'โทร', bg: '#2fae62' },
-      { id: 'music', ico: '🎵', name: 'วิทยุ', bg: '#9b59b6' },
-      { id: 'collect', ico: '🍃', name: 'ใบยางทองคำ', bg: '#e8b630' },
-      { id: 'save', ico: '💾', name: 'เซฟเกม', bg: '#34495e' },
-      { id: 'settings', ico: '⚙️', name: 'ตั้งค่า', bg: '#7f8c8d' }
+      { id: 'missions', ico: 'tasks', name: 'ภารกิจ', bg: '#ffd21f' },
+      { id: 'map', ico: 'map', name: 'แผนที่', bg: '#3cba54' },
+      { id: 'timetable', ico: 'calendar', name: 'ตารางเรียน', bg: '#4aa3ff' },
+      { id: 'stats', ico: 'chart', name: 'สถิติ', bg: '#e85d75' },
+      { id: 'ig', ico: 'camera', name: 'ไอจี', bg: 'linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)' },
+      { id: 'dial', ico: 'call', name: 'โทร', bg: '#2fae62' },
+      { id: 'music', ico: 'music', name: 'วิทยุ', bg: '#9b59b6' },
+      { id: 'collect', ico: 'leaf', name: 'ใบยางทองคำ', bg: '#e8b630' },
+      { id: 'save', ico: 'save', name: 'เซฟเกม', bg: '#34495e' },
+      { id: 'settings', ico: 'gear', name: 'ตั้งค่า', bg: '#7f8c8d' }
     ];
     const home = () => {
       if (cur === 'music') this.leaveRadio();
@@ -322,7 +323,7 @@ export class UI {
       body.innerHTML = `<div class="phone-title">สวัสดี ${G.state.name}</div>${G.touch ? '' : '<div class="phone-hint">เล่นไปเดินไปขับรถไปได้: WASD เดิน/ขับ · ลูกศรเลือก · ลากเมาส์หันมอง</div>'}`;
       const grid = el('div', 'apps');
       items = APPS.map((a, i) => {
-        const e = el('div', 'app' + (i === sel ? ' sel' : ''), `<div class="ico" style="background:${a.bg}">${a.ico}</div>${a.name}`);
+        const e = el('div', 'app' + (i === sel ? ' sel' : ''), `<div class="ico" style="background:${a.bg}">${pic(a.ico)}</div>${a.name}`);
         e.onclick = () => { sel = i; openApp(a.id); };
         grid.appendChild(e);
         return e;
@@ -350,7 +351,7 @@ export class UI {
       if (id === 'map') { this.close(true); this.openMap(); return; }
       if (id === 'missions') {
         list('ภารกิจ', G.missions.phoneList().map((m) => ({
-          done: m.done, html: `<b>${m.title}</b>${m.done ? ' ✔' : ''}<br>${m.desc}<br><small>📍 ${m.where} · 🕐 ${m.when}</small>`,
+          done: m.done, html: `${m.icon ? pic(m.icon, 'in') + ' ' : ''}<b>${m.title}</b>${m.done ? ' ✔' : ''}<br>${m.desc}<br><small>📍 ${m.where} · 🕐 ${m.when}</small>`,
           onClick: () => { if (m.pos) { G.hud.waypoint = { x: m.pos[0], z: m.pos[2], y: m.pos[1] }; G.hud.routeT = 0; G.hud.notify('ปักหมุดไปที่ ' + m.title); } }
         })));
       } else if (id === 'timetable') {
