@@ -41,7 +41,7 @@ export class Runner {
   // vehicles standing about near there; not the one the player sits in
   around(a, b) {
     const x0 = Math.min(a.x, b.x) - 8, x1 = Math.max(a.x, b.x) + 8, z0 = Math.min(a.z, b.z) - 8, z1 = Math.max(a.z, b.z) + 8, own = b.round ? null : G.player.vehicle;
-    this.cars = G.vehicles ? G.vehicles.list.filter((v) => v !== own && v.spec.nose > 1.2 && Math.abs(v.speed) < 2 && v.pos.x > x0 && v.pos.x < x1 && v.pos.z > z0 && v.pos.z < z1).map((v) => ({ x: v.pos.x, y: v.pos.y, z: v.pos.z, c: Math.cos(v.heading), s: Math.sin(v.heading), hx: v.spec.half + 0.3, hz: v.spec.nose + 0.3 })) : [];
+    this.cars = G.vehicles ? G.vehicles.list.filter((v) => v !== own && Math.abs(v.speed) < 2 && v.pos.x > x0 && v.pos.x < x1 && v.pos.z > z0 && v.pos.z < z1).map((v) => ({ x: v.pos.x, y: v.pos.y, z: v.pos.z, c: Math.cos(v.heading), s: Math.sin(v.heading), hx: v.spec.half + (v.spec.nose > 1.2 ? 0.3 : 0.16), hz: v.spec.nose + (v.spec.nose > 1.2 ? 0.3 : 0.16) })) : [];
   }
   open(x, y, z) {
     for (const c of this.cars) { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hx && Math.abs(dx * c.s + dz * c.c) < c.hz && Math.abs(y - c.y) < 1.8) return false; }
@@ -274,7 +274,9 @@ export class Runner {
     const prev = w.pts[w.i - 1];
     if (w.over && !w.i && Math.hypot(q.x - a.x, q.z - a.z) < 2.2) { w.i++; w.on = !!(w.pts[1] && w.pts[1].path); return this.leap(n, dt, q); }
     if (q.path && ((prev && prev.path && w.on) || (w.over && !w.i))) { // along the graph
-      const left = this.npcs.stepToward(n, q.x, q.y, q.z, speed, dt);
+      n.standing = false;
+      const left = this.npcs.by.walk(n, q, speed, dt); // (not through a vehicle that stands on it)
+      if (n.standing) return 0;
       if (left < 0.3) { n.segFrom = a.clone(); w.i++; w.on = true; n.wedge = 0; this.skip(n, w); }
       return speed;
     }

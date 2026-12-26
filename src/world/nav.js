@@ -58,7 +58,8 @@ export class NavGraph {
     }
   }
 
-  path(from, to) {
+  // shut(a, b): may not go from one to the other just now
+  path(from, to, shut = null) {
     if (from < 0 || to < 0) return null;
     if (from === to) return [from];
     const N = this.nodes.length;
@@ -87,6 +88,7 @@ export class NavGraph {
       for (const nb of this.adj[cur]) {
         if (closed[nb]) continue;
         const nn = this.nodes[nb];
+        if (shut && shut(cn, nn)) continue;
         const cost = g[cur] + Math.hypot(nn.x - cn.x, nn.z - cn.z) + Math.abs(nn.y - cn.y) * 1.5;
         if (cost < g[nb]) {
           g[nb] = cost; came[nb] = cur; f[nb] = cost + h(nb);

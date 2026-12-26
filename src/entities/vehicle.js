@@ -12,6 +12,7 @@ import { villagerLook } from './looks.js';
 import { buildModel, bx, letter, vmatF } from './models.js';
 import { Wrecks } from './wreck.js';
 import { calm, follow, loosen, tumble, right, pose, place, tilt, settle } from './chassis.js';
+import { look, inside } from './lane.js';
 import { leap, seatOf, toss } from './roll.js';
 import { Hauls } from './haul.js';
 
@@ -255,8 +256,8 @@ export class Vehicles {
     letter(kit, 'น้องกิต', '#d6336c', [[0.95, 0.812, 0.74, -0.25, Math.PI / 2], [0.95, -0.812, 0.74, -0.25, -Math.PI / 2], [0.7, 0, 0.8, -2.08, Math.PI]]);
     // before the houses along the main road (roadside.js; Street View)
     park('vios', '#7a1f24', 231.4, -4.6, 0.1, { name: 'โตโยต้า วีออส สีแดงเลือดหมู' }); park('pickup', '#17181b', 268.6, 2.4, 0, { name: 'กระบะสีดำ', trim: black });
-    // the green กระป๊อ by the rubbish, and ไข่โอ้ต's Crystal, hidden behind the white house over the road (user)
-    park('kapo', '#2e9a4c', 68, 20.4, Math.PI, { name: 'รถกระป๊อสีเขียว' });
+    // the green กระป๊อ on the grass by the rubbish station, clear of the lane, and ไข่โอ้ต's Crystal, hidden behind the white house over the road (user)
+    park('kapo', '#2e9a4c', 65.1, 24.0, Math.PI, { name: 'รถกระป๊อสีเขียว' });
     this.crystal = park('crystal', '#1f8f3e', 70.8, 105.2, 1.1); Object.assign(this.crystal, { keeper: 'eggoat', words: 'เฮ้ย! ไปเจอคริสตัลเราได้ไง! ขี่ดี ๆ นะ' });
   }
 
@@ -583,6 +584,7 @@ export class Vehicles {
     this.nakobT = (this.nakobT || 0) - dt;
     if (this.nakobT <= 0) { this.nakobT = 2; for (const o of this.outings) this.outing(o); for (const v of this.prized) this.carHome(v); }
     for (const v of this.list) {
+      v.restT = Math.abs(v.speed) < 0.7 && !v.tum && !v.knock ? (v.restT ?? 99) + dt : 0; // (how long it has been standing)
       if (v.tum) this.tumbling(v, dt);
       else if (v.tip && (v.driver || v.ai || v.pos.distanceTo(player.pos) > 90)) { // on its side or its roof: somebody inside gets it up again
         v.tip.t += dt; if (v.driver === player) this.carry(v);
@@ -912,6 +914,8 @@ export class Vehicles {
     // obstacle check ahead
     const [fx, fz] = v.forward();
     let want = ai.cruise;
+    const way = look(this, v, dt); // round whatever stands in the road
+    if (ai.gone) { this.backToTraffic(v); return; }
     const player = G.player;
     const checkObs = (x, z, rad) => {
       const dx = x - v.pos.x, dz = z - v.pos.z, ahead = dx * fx + dz * fz;
@@ -919,11 +923,14 @@ export class Vehicles {
       if (ahead > 0 && ahead < 14 && lat < rad) want = Math.min(want, Math.max(0, (ahead - 4) * 1.2));
     };
     const pp = player.vehicle ? player.vehicle.pos : player.pos;
-    checkObs(pp.x, pp.z, 1.8);
-    for (const o of this.list) if (o !== v && (o.ai || o.driver || o.route)) { checkObs(o.pos.x, o.pos.z, 1.6); if (o.route) checkObs(o.pos.x + Math.sin(o.heading) * o.speed * 0.9, o.pos.z + Math.cos(o.heading) * o.speed * 0.9, 1.8); } // (and whoever is about to cross)
+    if (!player.vehicle) checkObs(pp.x, pp.z, 1.4); else if (!(way.skip && way.skip.includes(player.vehicle))) checkObs(pp.x, pp.z, 1.8);
+    for (const o of this.list) if (o !== v && !(way.skip && way.skip.includes(o)) && (o.ai || o.driver || o.route)) { checkObs(o.pos.x, o.pos.z, 1.6); if (o.route) checkObs(o.pos.x + Math.sin(o.heading) * o.speed * 0.9, o.pos.z + Math.cos(o.heading) * o.speed * 0.9, 1.8); } // (and whoever is about to cross)
     for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - v.pos.x) < 15 && Math.abs(n.pos.z - v.pos.z) < 15) checkObs(n.pos.x, n.pos.z, 1.4);
+    want = Math.min(want, way.want);
+    if (ai.turnT > 0) { ai.turnT -= dt; want = Math.min(want, 2.6); way.slope = 1; }
     if (want < 1 && ai.cruise > 0) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 1.5) { ai.waitT = -4; G.audio.horn(v.spec.car ? 'car' : 'bike', v.pos); } }
     v.speed = damp(v.speed, want, want < v.speed ? 3 : 1.2, dt);
+    const s0 = ai.s, off0 = ai.off || 0, x0 = v.pos.x, z0 = v.pos.z, deep = inside(this, v);
     ai.s += v.speed * dt * ai.dir;
     if (ai.s > this.roadMax || ai.s < this.roadMin) {
       // turn around off-screen-ish at the closed ends
@@ -934,10 +941,13 @@ export class Vehicles {
     const tx = p.tx * ai.dir, tz = p.tz * ai.dir;
     // left-hand traffic: lane on the left of the travel direction
     const lx = tz, lz = -tx;
-    if (ai.off) { ai.off = Math.abs(ai.off) < 0.05 ? 0 : damp(ai.off, 0, 0.7 * clamp(v.speed / 4, 0, 1), dt); }
+    const side = way.lat - ai.lane - off0, go = Math.sign(side) * Math.min(Math.abs(side), way.slope * Math.abs(v.speed) * dt, Math.abs(side) * 3 * dt + 0.002);
+    ai.off = Math.abs(off0 + go) < 0.01 && way.lat === ai.lane ? 0 : off0 + go;
+    const yaw = Math.atan(clamp(go / Math.max(0.02, Math.abs(v.speed) * dt), -1, 1)) * (v.speed < 0 ? -0.5 : 1) * clamp(Math.abs(v.speed), 0, 1);
     const lane = ai.lane + (ai.off || 0), x = p.x + lx * lane, z = p.z + lz * lane;
     v.pos.x = damp(v.pos.x, x, 6, dt); v.pos.z = damp(v.pos.z, z, 6, dt);
-    v.heading = dampAngle(v.heading, Math.atan2(tx, tz), 5, dt);
+    if (deep < inside(this, v) - 0.004 && inside(this, v) > 0.06) { v.pos.x = x0; v.pos.z = z0; ai.s = s0; ai.off = off0; v.speed = 0; } // (never into another one)
+    v.heading = dampAngle(v.heading, Math.atan2(tx, tz) + yaw, ai.turnT > 0 ? 1.7 : 5, dt);
     v.pos.y = G.terrain.h(v.pos.x, v.pos.z) + 0.05;
     { const A = v.spec.axle, sx = Math.sin(v.heading) * A, sz = Math.cos(v.heading) * A, T = G.terrain; v.pitch = damp(v.pitch, Math.atan((T.h(v.pos.x + sx, v.pos.z + sz) - T.h(v.pos.x - sx, v.pos.z - sz)) / (2 * A)), 10, dt); v.roll = 0; v.vy = 0; v.air = 0; }
     v.steerAng = 0;

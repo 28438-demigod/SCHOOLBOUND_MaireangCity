@@ -10,6 +10,7 @@ import { BUMPED, DEALS } from '../game/banter.js';
 import { Skits } from './skits.js';
 import { Welders } from './welders.js';
 import { Runner } from './runner.js';
+import { PassBy } from './passby.js';
 
 // --------------------------------------------------------------- content --
 export const LINES = {
@@ -144,7 +145,7 @@ export class NPCs {
     this.chatterT = 4;
     this.decideT = 0;
     this.pursuers = [];
-    this.runner = new Runner(this);
+    this.by = new PassBy(this); this.runner = new Runner(this);
     this.fistT = 0; this.crowd = false; // (updatePack)
     this.R = rng(777);
   }
@@ -792,6 +793,7 @@ export class NPCs {
     this.updatePursuit(dt);
     this.updatePack(dt);
 
+    this.by.frame();
     const cam = G.camera.position;
     this.makeT = (this.makeT || 0) - dt;
     const near = { low: 7, medium: 11 }[G.quality] || 15; // metres within which people get the full model
@@ -855,13 +857,17 @@ export class NPCs {
         if (n.pathI < n.path.length) { const nd = nav.nodes[n.path[n.pathI]]; tx = nd.x; ty = nd.y; tz = nd.z; }
         else { tx = n.target.x; ty = n.target.y; tz = n.target.z; }
         if (run && n.goal.lane) { const [ox, oz] = G.world.spots.trackOut(tx, tz); tx += ox * n.goal.lane; tz += oz * n.goal.lane; }
-        const left = this.stepToward(n, tx, ty, tz, sp, dt);
-        speed = sp;
+        const at = n.aim && n.aim.x === tx && n.aim.z === tz ? n.aim : (n.aim = { x: tx, y: ty, z: tz });
+        n.standing = false;
+        const left = this.by.walk(n, at, sp, dt); // (round vehicles in the way)
+        speed = n.standing ? 0 : sp;
         if (left < 0.25) {
           n.segFrom = n.pos.clone();
           if (n.pathI < n.path.length) n.pathI++;
           else {
+            const x = n.pos.x, z = n.pos.z;
             this.arrive(n);
+            if (n.shut && n.state === 'idle' && n.present) { n.shoved = { x: n.pos.x, y: n.pos.y, z: n.pos.z, key: n.goalKey }; n.pos.x = x; n.pos.z = z; } // (a vehicle stands on their place: beside it)
             if ((run || n.def.nonstop && n.state === 'pause') && n.goal.type === 'patrol') { this.computePath(n); n.pathI = 1; } // runners do not stop at the marks, nor does ประธานต้นอ้อ (user: so that they fall in the drain often)
           }
         }
@@ -869,6 +875,7 @@ export class NPCs {
         if (!n.heed) n.waitT -= dt;
         if (n.goal && n.goal.face != null) n.heading = dampAngle(n.heading, n.goal.face, 4, dt);
         if (n.waitT <= 0) this.requestPath(n);
+      } else if (n.state === 'idle' && n.shoved && !n.scripted && !(n.talkT > 0) && !n.heed) { n.standing = false; speed = this.by.back(n, dt);
       } else if (n.state === 'idle' || n.state === 'sit') {
         // the gate guard alternates between watching the campus and the road
         if (n.type === 'guard' && n.goal && n.goal.key === 'gate' && !n.scripted) {
@@ -892,6 +899,7 @@ export class NPCs {
       }
       if (n.def.carry && this.skits.holds(n)) this.skits.hold(n, dt);
       if (n.leap && G.time - n.leap.at > 0.05) this.runner.land(n); // (knocked down in the middle of it)
+      this.by.push(n, dt);
       // knocked, pushed or thrown somewhere else: stand on the ground there
       if (!n.leap && n.state !== 'sit' && n.state !== 'walk' && n.state !== 'rope' && n.state !== 'drain' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
       // visuals
