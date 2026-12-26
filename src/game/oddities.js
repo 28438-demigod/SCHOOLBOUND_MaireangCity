@@ -23,7 +23,7 @@ export class Oddities {
     this.drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.016, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf2e27a, transparent: true, opacity: 0.85 }), DROPS); this.drops.frustumCulled = false; this.drops.visible = false; scene.add(this.drops);
     const map = smokeTex(); this.steam = Array.from({ length: 7 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); return s; });
     this.act = null; this.wai = null;
-    const I = G.interact, free = () => { const p = G.player; return !this.act && !this.wai && !p.seat && !G.missions.active; };
+    const I = G.interact, free = () => { const p = G.player; return !this.act && !this.wai && !p.seat && !p.vehicle && !p.down && !G.conduct.busy && !G.missions.active; };
     I.add({ x: c.at[0], y: c.at[1], z: c.at[2], r: 1.3, dy: 1, any: true, priority: 2, label: 'ฉี่ใส่คอมแอร์', when: () => free() && !G.conduct.stars && this.broken !== G.clock.day, run: () => this.pee() });
     const m = G.world.spots.monk;
     I.add({ x: m.before[0], y: m.before[1], z: m.before[2], r: 1.9, dy: 1.2, any: true, priority: 3, label: 'ไหว้หลวงพ่อ', when: () => free() && !!this.monk && this.monk.present, run: () => this.bow() });
@@ -34,7 +34,7 @@ export class Oddities {
     const p = G.player, n = this.monk, C = G.conduct, day = G.clock.day;
     p.heading = p.yaw = Math.atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z); p.control = false; p.vel.set(0, 0, 0);
     p.model.set('wai', true);
-    this.wai = { t: 0, done: false, run: () => {
+    this.wai = { t: 0, done: false, health: p.health, run: () => {
       const line = BLESS[Math.floor(Math.random() * BLESS.length)];
       n.say(line, 3.5); G.hud.subtitle(n.name, line, 3.5);
       if (G.state.monkDay === day) return;
@@ -43,11 +43,16 @@ export class Oddities {
     } };
   }
 
+  // broken off: a blow, a fall, or taken away
+  stopped(a) { const p = G.player; return p.health < a.health - 0.5 || p.down || G.conduct.busy; }
+  give(mode) { const p = G.player; p.model.set(mode, false); if (!G.conduct.busy) p.control = true; }
+
   // ---- the moonwalk: gliding backwards along the boards, a turn on the spot at the end, and back
   dance(n, dt) {
-    if (n.state !== 'idle' || n.goalKey !== 'stay:post' || !n.present) { n.model.set('moon', false); return 0; }
+    if (n.state !== 'idle' || n.goalKey !== 'stay:post' || !n.present) { n.model.set('moon', false); this.on = false; return 0; }
     if (n.heed || n.talkT > 0) { n.model.set('moon', false); return 0; }
     const [x, z, h] = n.def.post, sx = Math.sin(h), sz = Math.cos(h);
+    if (!this.on) { this.on = true; this.spin = 0; this.moonU = clamp((n.pos.x - x) * sx + (n.pos.z - z) * sz, -LEN / 2, LEN / 2); } // back on the boards: from where they stand
     n.targetHeading = null;
     if (this.spin > 0) { // two turns, then up on the toes for a moment
       this.spin = Math.max(0, this.spin - dt); n.model.set('moon', false);
@@ -71,7 +76,7 @@ export class Oddities {
   // ---- the compressor. Seen from behind, a thin stream, and then it coughs and steams
   pee() {
     const p = G.player, c = this.comp;
-    this.act = { t: 0, mode: p.mode, coughed: false };
+    this.act = { t: 0, mode: p.mode, coughed: false, health: p.health };
     p.spawn(c.stand[0], c.stand[1], c.stand[2], c.h); p.mode = 'tp'; p.yaw = c.h + 0.35; p.pitch = -0.12; p.control = false; p.vel.set(0, 0, 0);
     p.model.set('pee', true); G.audio.zip();
   }
@@ -84,17 +89,18 @@ export class Oddities {
       m4.makeScale(s, s * 1.6, s); m4.setPosition(p.pos.x + fx * (0.13 + (far - 0.13) * q) + fz * w, y0 + (0.35 * q - (y0 - c.fan[1] + 0.35) * q * q), p.pos.z + fz * (0.13 + (far - 0.13) * q) - fx * w); this.drops.setMatrixAt(i, m4);
     }
     this.drops.instanceMatrix.needsUpdate = true;
+    if (this.stopped(a)) { this.act = null; this.drops.visible = false; p.mode = a.mode; this.give('pee'); return; }
     if (on && (a.snd = (a.snd || 0) - dt) <= 0) { a.snd = 0.11; G.audio.noise(0.13, { vol: 0.05 + Math.random() * 0.03, freq: 2600 + Math.random() * 900, q: 1.2 }); }
     if (t > 2.2 && !a.coughed) { a.coughed = true; this.broken = G.clock.day; this.steamT = 0; G.audio.play('ping', 0.5, { rate: 0.6, at: { x: c.fan[0], y: c.fan[1], z: c.fan[2] }, near: 5, far: 40 }); G.audio.noise(1.2, { vol: 0.2, freq: 3200, q: 0.6, attack: 0.05 }); G.hud.notify('💨 แอร์ท่านรองดังกึก ๆ แล้วเงียบไปเลย'); }
     if (t < 0.7 + WET + 0.7) return;
-    p.model.set('pee', false); p.mode = a.mode; p.control = true; this.act = null; this.drops.visible = false; G.audio.zip();
+    this.give('pee'); p.mode = a.mode; this.act = null; this.drops.visible = false; G.audio.zip();
     const d = G.npcs.get('dep');
     if (!G.conduct.report('pee', p.pos) && d && d.present && d.pos.distanceTo(p.pos) < 16) { const s = 'เอ๊ะ แอร์ทำไมลมร้อน... แล้วกลิ่นอะไรเนี่ย'; d.say(s, 3.5); G.hud.subtitle(d.name, s, 3.5); }
   }
 
   update(dt) {
     const p = G.player, c = this.comp;
-    if (this.wai) { const w = this.wai; w.t += dt; if (w.t > 1.3 && !w.done) { w.done = true; w.run(); } if (w.t > 2.3) { p.model.set('wai', false); p.control = true; this.wai = null; } }
+    if (this.wai) { const w = this.wai; w.t += dt; if (w.t > 1.3 && !w.done) { w.done = true; w.run(); } if (w.t > 2.3 || this.stopped(w)) { this.give('wai'); this.wai = null; } }
     if (this.act) this.peeing(dt);
     const ok = this.broken !== G.clock.day; this.fanV += ((ok ? 14 : 0) - this.fanV) * Math.min(1, dt * 0.9);
     this.fan.rotation.z += this.fanV * dt;
