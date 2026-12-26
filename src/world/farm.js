@@ -181,7 +181,7 @@ export function buildFarm(B, W, { decal, mDirt, mPlaza, mDry }) {
   B.collider(1.5, 0.34, -1.75, 0.6, 0.68, 0.6, { tag: 'furn' }); B.collider(2.3, 0.17, -1.95, 0.6, 0.34, 0.6, { tag: 'furn' });
   B.box(MT.red, 0.95, 0.1, 1.05, 0.22, 0.12, 0.62, { rot: 0.4, cast: true }); B.box(MT.steel, 1.12, 0.32, 0.72, 0.03, 0.03, 0.75, { rot: 0.4, cast: false }); // the jack
   B.geo(MT.black, new THREE.CircleGeometry(0.42, 14).rotateX(-Math.PI / 2), { lx: 3.6, ly: 0.045, lz: 1.2, cast: false });
-  board(-14.2, -129.3, 0, 'อิฐ การช่าง', 'ซ่อมรถทุกคัน 50 บาท ขี่เข้าวงได้เลย', 2.2);
+  board(-14.2, -129.3, 0, 'อิฐ การช่าง 6/3', 'ซ่อมรถทุกคัน 50 บาท ขี่เข้าวงได้เลย', 2.2);
 
   // ---- the beds ----------------------------------------------------------------------
   B.setFrame(BEDS.x, 0, BEDS.z, 0); B.chunkOverride = 'farm';

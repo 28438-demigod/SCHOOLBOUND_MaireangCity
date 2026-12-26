@@ -7,6 +7,7 @@ import { G } from '../core/game.js';
 import { clamp, lerp, rng } from '../core/util.js';
 import { dent, burn, glowTex, smokeTex } from './models.js';
 import { place, loosen } from './chassis.js';
+import { toss } from './roll.js';
 
 const SMOKY = 45, BLACK = 18, FIRE = 14, FUSE = 3.2; // (condition, condition, seconds, seconds)
 const TOUGH = 2.2; // how much more they take than they used to (user: they broke down too soon)
@@ -90,8 +91,8 @@ export class Wrecks {
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; this.cloud(this.fumes, x, v.pos.y + 0.3, z, { color: '#a89a82', dur: 1.3, vy: 0.4, r0: 0.8, r1: 3 * size, a: 0.5, v: [Math.sin(a) * 6 * size, Math.cos(a) * 6 * size] }, 0.4); }
     const d = P.pos.distanceTo(v.pos); P.shake = Math.min(1, P.shake + clamp(1.25 - d / 42, 0, 1));
     // the player: thrown out of it, or thrown back
-    if (inside) { this.all.exit(P, true); P.vel.set((Math.random() - 0.5) * 6, 6.5, (Math.random() - 0.5) * 6); P.onGround = false; P.damage(80, 'รถระเบิด'); }
-    else if (d < reach && !P.vehicle) { const k = 1 - d / reach, dx = (P.pos.x - v.pos.x) / (d || 1), dz = (P.pos.z - v.pos.z) / (d || 1); P.vel.set(dx * (3 + 8 * k), 2.5 + 4.5 * k, dz * (3 + 8 * k)); P.onGround = false; P.damage(8 + 62 * k, 'รถระเบิด'); }
+    if (inside) { this.all.exit(P, true); toss(P, { from: { x: P.pos.x, y: P.pos.y + 0.6, z: P.pos.z }, vx: (Math.random() - 0.5) * 9, vy: 6.5, vz: (Math.random() - 0.5) * 9, v }); P.damage(80, 'รถระเบิด'); }
+    else if (d < reach && !P.vehicle) { const k = 1 - d / reach, dx = (P.pos.x - v.pos.x) / (d || 1), dz = (P.pos.z - v.pos.z) / (d || 1); P.vel.set(dx * (3 + 8 * k), 2.5 + 4.5 * k, dz * (3 + 8 * k)); P.onGround = false; if (k > 0.2 && P.control && !P.seat && !P.climb && !P.dismount) toss(P, { from: P.pos, vx: P.vel.x, vy: P.vel.y, vz: P.vel.z }); P.damage(8 + 62 * k, 'รถระเบิด'); }
     G.npcs.blast(v.pos, reach, blame);
     // itself: up in the air, and over; the others near it are shoved away, and take their share
     const b = loosen(v), r = () => Math.random() - 0.5; b.v.y = Math.max(b.v.y, 0) + (S.car ? 5.2 : 4.2); b.v.x += r() * 2; b.v.z += r() * 2; b.w.x += r() * 5; b.w.z += r() * 6; b.w.y += r() * 3;

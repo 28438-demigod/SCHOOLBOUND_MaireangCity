@@ -1025,7 +1025,18 @@ function dressGreenBuilding(B, bld) {
       seats: [-1, 1].flatMap((s) => [-0.45, 0.45].map((k) => { const [sx, sy, sz] = B.toWorld(q + k, top, z + s * 0.64); return { x: sx, y: sy, z: sz, h: (s > 0 ? Math.PI : 0) + bld.rot, taken: null, node: side[s > 0 ? 1 : 0] }; }))
     });
   }
-  for (const q of [11, 15.4, 19.6, 24.8, 29, 40.6, 45]) marbleTable(B, op.rx1 + q, top, zBack + 2.5);
+  const stones = [11, 15.4, 19.6, 24.8, 29, 40.6, 45].map((q) => op.rx1 + q), z = zBack + 2.5;
+  for (const q of stones) marbleTable(B, q, top, z);
+  { // anybody can sit down at them, and at the two wooden ones (user)
+    const y = B.frameGround(), seat = (lx, lz, h) => { const [sx, sy, sz] = B.toWorld(lx, top, lz); return { x: sx, y: sy, z: sz, h: h + bld.rot, taken: null }; };
+    const a = op.rx1 + 1, b = stones[6] + 1.6, [x, , zz] = B.toWorld((a + b) / 2, 0, z), near = W.rooms.get('b1table').nodes.door, name = 'โต๊ะหินหน้าอาคารเขียว';
+    W.rooms.set('b1stone', {
+      id: 'b1stone', name, label: name, type: 'yard', building: bld.id, buildingName: bld.name || 'อาคาร 1', floor: 0, teacher: null, nodes: { corr: near, door: near, center: near }, center: B.toWorld((a + b) / 2, top, z + 1.35),
+      bounds: { x, z: zz, hx: (b - a) / 2, hz: 1.7, rot: bld.rot, y0: y, y1: y + 2.4 },
+      seats: [...[2.6, 6.2].flatMap((q) => [-1, 1].flatMap((s) => [-0.45, 0.45].map((k) => seat(op.rx1 + q + k, z + s * 0.64, s > 0 ? Math.PI : 0)))),
+        ...stones.flatMap((q) => [[0.95, 0], [-0.95, 0], [0, 0.95], [0, -0.95]].map(([dx, dz]) => seat(q + dx, z + dz, Math.atan2(-dx, -dz))))]
+    });
+  }
   B.chunkOverride = null;
 }
 

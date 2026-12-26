@@ -278,7 +278,7 @@ export class NPCs {
   // (idles: these two only, while their classes go on.)
   // a class with nothing on this period: every other one for those who sit out `often` (cast.js)
   off(ci, period) { return (period + G.clock.day) % 2 === 0 && this.list.some((n) => n.def.often && n.def.cls === ci); }
-  // is there anybody in this class who goes to lessons? (the two of ม.1/2 carry their tank all day)
+  // is there anybody in this class who goes to lessons?
   learns(ci) { return (this._learns ||= CLASSES.map((_, c) => c === PLAYER_CLASS || this.list.some((n) => n.type === 'student' && n.def.cls === c && !['day', 'post', 'route', 'carry'].some((k) => n.def[k]))))[ci]; }
   peClass(period) {
     const clock = G.clock;
@@ -628,7 +628,7 @@ export class NPCs {
     if (g.type === 'wander') {
       let x, z, y = 0;
       if (g.area === 'petanque') { // to throw from one of the circles, or beside one to look on
-        const q = this.R.pick(G.world.spots.petanque.courts), a = n.def.bowls ? 0 : this.R.pick([-1.15, 1.15]), b = n.def.bowls ? 0 : -0.5;
+        const all = G.world.spots.petanque.courts, busy = n.def.bowls ? this.list.filter((o) => o !== n && o.def.bowls && o.present).map((o) => o.court) : [], q = n.court = this.R.pick(all.filter((c) => !busy.includes(c))), a = n.def.bowls ? 0 : this.R.pick([-1.15, 1.15]), b = n.def.bowls ? 0 : -0.5;
         x = q.x + Math.cos(q.h) * a + Math.sin(q.h) * b; z = q.z - Math.sin(q.h) * a + Math.cos(q.h) * b; g.face = q.h - Math.sign(a) * 0.35;
       } else if (g.area === 'field') { const c = g.center; x = c[0] + this.R.range(-22, 22); z = c[2] + this.R.range(-10, 10); y = 0.05; }
       else { x = this.R.range(-28, 40); z = this.R.range(-30, 4); y = 0.03; }
@@ -1175,6 +1175,7 @@ export class NPCs {
   // each with a wind-up that can be dodged. Nobody is caught by a touch: the
   // player's health has to run out first (player.damage → conduct.caught).
   chaseStep(n, dt) {
+    if (n.grip) return 0; // (has hold of the player: haul.js)
     if (n.stunT > 0) { n.stunT -= dt; return 0; }
     const p = G.player;
     const tgt = p.vehicle ? p.vehicle.pos : p.pos;
@@ -1194,22 +1195,22 @@ export class NPCs {
     n.canSee = los;
     const hold = p.vehicle ? 1.5 : CLOSE + (n.ring || 0) * 0.6; // right up to the player at a run (user)
     const open = p.control && p.health > 0 && !G.cutCam && !G.conduct.busy; // not in a talk or cutscene
-    const swinging = n.swingT > 0, to = los ? tgt : this.hunted(n, tgt);
+    const door = p.vehicle && los && !p.hauled ? G.vehicles.hauls.door(n) : null; // (to the door they sit behind)
+    const swinging = n.swingT > 0, to = door || (los ? tgt : this.hunted(n, tgt));
     if (swinging) n.swingT -= dt;
     let pace = 0;
     if (!to) return this.peer(n, dt);
-    if (open || !los) pace = this.runner.go(n, to, speed * (swinging ? 0.5 : 1), dt, { hold: to === tgt ? hold : 0.3, lead: los && !swinging ? this.pace(p) : null });
+    if (open || !los) pace = this.runner.go(n, to, speed * (swinging ? 0.5 : 1), dt, { hold: to === tgt ? hold : door ? 0.12 : 0.3, lead: los && !swinging && !door ? this.pace(p) : null });
     if (los) {
       if (d < 3) n.heading = dampAngle(n.heading, Math.atan2(dx, dz), swinging ? 3 : 12, dt);
       const armed = !!(n.def.look.stick || n.def.look.arm);
       n.model.set('guard', !armed && d < 4); n.model.set('armed', !!n.def.look.arm && d < 8);
       // in a stopped vehicle: pulled out first
       if (p.vehicle) {
-        n.pullT = d < 1.9 && !p.mount && Math.abs(p.vehicle.speed) < 1.5 ? (n.pullT || 0) + dt : 0;
-        if (n.pullT > 1.1 && open) { n.pullT = 0; n.say('ลงมาจากรถเดี๋ยวนี้!'); G.vehicles.exit(p); n.atkCd = 1.2; }
+        G.vehicles.hauls.try(n, dt, d, open, pickOne(['ลงมาจากรถเดี๋ยวนี้!', 'ลงมา! ดับเครื่อง!']));
         return pace;
       }
-      n.atkCd -= dt;
+      n.atkCd = Math.max(n.atkCd - dt, p.roll && p.roll.toss ? 0.4 : -9); // (lets them get up first)
       const inReach = d < 1.45 && Math.abs(dy) < 1.1;
       if (open && !swinging && n.atkCd <= 0 && d < 1.25 && Math.abs(dy) < 1.1 && this.fistT <= 0) {
         const stick = armed;
@@ -1584,6 +1585,7 @@ export class NPCs {
   // a student squaring up to the player, or running away from them
   fightStep(n, dt) {
     const p = G.player, pen = n.def.pen, v = p.vehicle, tgt = v ? v.pos : p.pos;
+    if (n.grip) { n.fightT = Math.max(n.fightT, 6); return 0; } // (has hold of the player: haul.js)
     n.fightT -= dt;
     const dx = tgt.x - n.pos.x, dz = tgt.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
     if (n.fightT <= 0 || (v && !(n.pack && n.state === 'brawl')) || d > (n.def.squad ? 130 : n.pack ? 85 : n.def.shooter ? 45 : pen || n.def.touchy ? 40 : 25) || p.health <= 0 || (G.conduct && G.conduct.busy)) { this.calm(n); return 0; }
@@ -1596,14 +1598,14 @@ export class NPCs {
       const run = (n.def.squad ? 4.9 : pen ? 5.7 : n.def.touchy ? 4.4 : n.def.power && !n.def.pace ? 4.2 : n.pack ? 4.6 : 3.4) * (n.def.pace || 1), hold = v ? 1.5 : CLOSE + (n.ring || 0) * 0.6;
       // running all the way in, until they stand right up against the player (user), a fist or the pen
       // already on its way; round walls and corners as well
-      pace = this.runner.go(n, tgt, run, dt, { hold, lead: this.pace(p) });
+      const door = v && n.sees && !p.hauled ? G.vehicles.hauls.door(n) : null;
+      pace = this.runner.go(n, door || tgt, run, dt, { hold: door ? 0.12 : hold, lead: door ? null : this.pace(p) });
       if (d < 3) n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 12, dt);
       n.seeT = (n.seeT || 0) - dt;
       if (n.seeT <= 0) { n.seeT = 0.2; n.sees = d < 4 && Math.abs(tgt.y - n.pos.y) < 1.2 && G.physics.lineOfSight(n.pos.x, n.pos.y + 1.1, n.pos.z, tgt.x, tgt.y + 1, tgt.z); }
-      n.atkCd -= dt;
+      n.atkCd = Math.max(n.atkCd - dt, p.roll && p.roll.toss ? 0.4 : -9); // (lets them get up first)
       if (!n.sees) { n.hitPending = 0; return pace; }
-      if (v) n.pullT = d < 2.1 && !p.mount && Math.abs(v.speed) < 1.5 ? (n.pullT || 0) + dt : 0; // out of a vehicle that has stopped
-      if (v && n.pullT > 1.1 && p.control) { n.pullT = 0; n.say('ลงมานี่เลย!'); G.vehicles.exit(p); n.atkCd = 1; }
+      if (v) G.vehicles.hauls.try(n, dt, d, p.control && p.health > 0, pickOne(['ลงมานี่เลย!', 'มึงลงมาเลย!', 'ลงมาเคลียร์กันก่อน!'])); // out of a vehicle that has stopped
       else if (!v && d < (pen ? 1.9 : 1.3) && n.atkCd <= 0 && Math.abs(p.pos.y - n.pos.y) < 1 && (!this.crowd || this.fistT <= 0)) {
         this.fistT = 0.62;
         const haste = n.def.haste || 1, quick = Math.max(1, haste / 2); // (very fast hands: one after the other, and each blow is shorter)

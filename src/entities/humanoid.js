@@ -433,6 +433,11 @@ export class Humanoid {
       thL = lerp(lerp(thL, 0.25, e), -2.05, q); shL = lerp(lerp(shL, 0.75, e), 2.25, q); thR = lerp(lerp(thR, -0.55, e), -1.8, q); shR = lerp(lerp(shR, 1.15, e), 2.1, q);
       aL = lerp(lerp(aL, -2.3, e), -0.42, q); fL = lerp(lerp(fL, -0.4, e), -1.0, q); zL = lerp(lerp(zL, 0.35, e), 0.3, q); inL = lerp(inL, -0.5, q); // (round the knees)
       aR = lerp(lerp(aR, -2.0, e), -0.3, q); fR = lerp(lerp(fR, -0.6, e), -1.15, q); zR = lerp(lerp(zR, -0.45, e), -0.3, q); inR = lerp(inR, 0.5, q);
+      if (ro.loose) { // thrown, and nobody at the controls: every limb goes its own way
+        const w = ro.loose * (1 - q * 0.45), g = ro.a, f = this.t * 7;
+        thL += w * 0.62 * Math.sin(g + 0.6); thR += w * 0.62 * Math.sin(g * 1.15 + 2.9); shL += w * 0.5 * (1 + Math.sin(f)); shR += w * 0.5 * (1 + Math.sin(f * 0.8 + 2));
+        aL += w * 1.0 * Math.sin(f * 0.9 + 1); aR += w * 1.0 * Math.sin(f + 3.4); zL += w * (0.75 + 0.4 * Math.sin(f * 1.2)); zR -= w * (0.75 + 0.4 * Math.sin(f * 1.1 + 2)); fL -= w * 0.5; fR -= w * 0.35; spY += w * 0.35 * Math.sin(f * 0.6);
+      }
       spX = lerp(lerp(spX, 0.2, e), 0.78, q) + up * 0.3; headX = lerp(lerp(headX, -0.4, e), 0.62, q) - up * 0.25; spY = lerp(spY, 0, q); zL += up * 0.3; zR -= up * 0.3;
     }
 

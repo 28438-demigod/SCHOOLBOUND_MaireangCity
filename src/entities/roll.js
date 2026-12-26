@@ -1,6 +1,7 @@
 // Out of a vehicle that still goes fast (user: rolling like in GTA San Andreas): a leap to the
 // side, head over heels along the ground for as long as it takes to slow down, and up again.
-// player.roll while it lasts; how the body looks in it: humanoid.js (`roll`).
+// player.roll while it lasts; how the body looks in it: humanoid.js (`roll`). Thrown off a motorbike in
+// a crash, or dragged out of a car (haul.js), it is no leap: `toss`, limbs flying, until it lies there.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, angleDiff } from '../core/util.js';
@@ -34,6 +35,7 @@ function bumpInto(p, n) {
 export function rollStep(p, dt) {
   const r = p.roll, M = p.model.roll, P = G.physics;
   r.t += dt;
+  if (r.toss) return tossStep(p, r, M, P, dt);
   const air = r.t < r.air, u = clamp(r.t / r.air, 0, 1);
   // over the ground, in steps too short to pass through a wall
   for (let left = Math.hypot(p.vel.x, p.vel.z) * dt, n = Math.max(1, Math.ceil(left / 0.24)), i = 0; i < n; i++) {
@@ -86,6 +88,83 @@ export function rollStep(p, dt) {
   p.camFx = { pitch: -0.42 * (1 - Math.cos(r.a)) * r.low, roll: r.side * 0.42 * Math.sin(r.a) * r.low };
   return true;
 }
+
+// The body is thrown (user: in a crash the motorbike flew away and the rider just stood there). from: where it
+// is now; (vx, vy, vz) metres a second; hurt: what the fall costs, `why` in words; v: what it comes off.
+export function toss(p, { from, vx, vy, vz, hurt = 0, why = '', v = null }) {
+  if (p.health <= 0 || p.down) return;
+  const l = Math.hypot(vx, vz), h = l > 0.5 ? Math.atan2(vx, vz) : p.heading;
+  p.pos.set(from.x, from.y, from.z); p.vel.set(vx, 0, vz);
+  p.heading = h; p.onGround = false; p.crouching = p.sprinting = false; p.minVy = 0; p.dismount = null;
+  p.roll = { toss: true, v, t: 0, vy, a: 0, w: clamp(l * 0.55, 3.4, 9), dir: 1, hits: 0, wild: Math.random() * 9, side: Math.random() < 0.5 ? -1 : 1, lie: 0, up: 0, low: 0, hurt, why, x: 0, y: 0, z: 0, blend: 0.28 };
+  p.model.roll = { a: 0, tuck: 0, dive: 0, k: 0, d: 0, z: 0, loose: 0 };
+  p.model.landDip = 0; p.model.set('air', false);
+  G.audio.swing(1.1);
+}
+const FLAT = Math.PI / 2, STAY = 0.42, PUSH = 0.85; // lying on the face; seconds it stays there, and to get up from it
+function tossStep(p, r, M, P, dt) {
+  const y0 = p.pos.y, V = p.vel;
+  let speed = Math.hypot(V.x, V.z);
+  for (let n = Math.max(1, Math.ceil(speed * dt / 0.24)), i = 0; i < n; i++) {
+    p.pos.x += V.x * dt / n; p.pos.z += V.z * dt / n;
+    if (P.resolveCircle(p.pos, 0.3, p.pos.y + 0.4, p.pos.y + 0.95) > 0) { // against a wall: back it comes, and down
+      const q = P.lastNormal, hard = -(V.x * q.x + V.z * q.z);
+      if (hard > 0) {
+        V.x = (V.x + q.x * hard * 1.42) * 0.72; V.z = (V.z + q.z * hard * 1.42) * 0.72;
+        if (hard > 2.5) { G.audio.thud(null, clamp(hard / 9, 0.4, 1)); p.shake = Math.min(1, p.shake + hard / 16); G.vehicles.wrecks.dust(p.pos.x, p.pos.y + 0.4, p.pos.z, 0.5); r.hurt += Math.min(9, (hard - 2.5) * 0.7); r.w *= 0.75; }
+      }
+    }
+  }
+  const g = P.groundAt(p.pos.x, p.pos.z, p.pos.y + 0.5);
+  // over the bonnet of a car it flies; lower down it is stopped by it
+  if (p.pos.y - g < 0.4 && r.t > 0.12) {
+    const x = p.pos.x, z = p.pos.z; G.vehicles.pushCircle(p.pos, 0.3, p.pos.y);
+    const dx = p.pos.x - x, dz = p.pos.z - z, l = Math.hypot(dx, dz);
+    if (l > 1e-3) { const k = Math.min(0, (V.x * dx + V.z * dz) / l); V.x -= dx / l * k * 1.2; V.z -= dz / l * k * 1.2; P.resolveCircle(p.pos, 0.3, p.pos.y + 0.45, p.pos.y + 1.05); }
+  }
+  // up, down, a bounce or two
+  r.vy -= 17 * dt; p.pos.y += r.vy * dt;
+  let down = false;
+  if (r.vy > 0) p.pos.y = Math.max(p.pos.y, g);
+  else if (p.pos.y <= g) {
+    const fall = -r.vy; p.pos.y = Math.max(g - 0.05, Math.min(g, y0 + 6 * dt)); down = true;
+    if ((fall > 2.2 || !r.hits) && !r.lie) {
+      G.audio.thud(null, clamp(0.3 + fall / 10, 0.4, 1)); p.shake = Math.min(1, p.shake + 0.12 + fall / 26); G.vehicles.wrecks.dust(p.pos.x, g, p.pos.z, clamp(0.35 + speed / 16, 0.4, 1));
+      if (!r.hits) { V.x *= 0.8; V.z *= 0.8; if (r.hurt > 0) p.damage(Math.min(r.hurt / 2, p.health - 1), r.why); } // (the rest when it lies still: nobody faints in mid-air)
+      if (fall > 11.5) p.damage((fall - 11.5) * 14, 'ตกจากที่สูง');
+      r.hits++;
+    }
+    r.vy = fall > 3.4 && r.hits < 4 && !r.lie ? fall * 0.32 : 0;
+    speed = Math.hypot(V.x, V.z);
+    const drag = (3.2 + (r.lie ? 4 : 0.75) * speed) * dt, k = speed > drag ? 1 - drag / speed : 0; V.x *= k; V.z *= k; speed *= k;
+  }
+  // over and over, forwards or backwards as it goes, and on to its face or its back
+  const h = p.heading, along = V.x * Math.sin(h) + V.z * Math.cos(h);
+  if (!r.lie) {
+    if (Math.abs(along) > 1) r.dir = along < 0 ? -1 : 1;
+    if (down) r.w = damp(r.w, clamp(speed / 0.5, 3.6, 10.5), 6, dt);
+    const was = r.a; r.a += r.dir * r.w * dt;
+    const full = Math.round((r.a - r.dir * FLAT) / TURN) * TURN + r.dir * FLAT; // where it would lie flat
+    if (r.hits && down && (was - full) * r.dir < 0 && (r.a - full) * r.dir >= 0) { if (speed < 3.4 || r.t > 4.5) { r.a = full; r.lie = 1e-4; r.end = full - r.dir * FLAT; G.audio.thud(null, 0.35); G.audio.rustle(); } else if (speed > 2) { G.audio.thud(null, clamp(speed / 18, 0.14, 0.5)); G.vehicles.wrecks.dust(p.pos.x, p.pos.y, p.pos.z, clamp(speed / 16, 0.25, 0.7)); } }
+    const l = clamp(0.35 + speed / 9, 0.4, 1);
+    M.loose = damp(M.loose, l, 10, dt); M.dive = damp(M.dive, down ? 0.35 : 0.7, 7, dt); M.tuck = damp(M.tuck, down ? 0.42 : 0.16, 7, dt); M.k = Math.min(1, M.k + dt / 0.16);
+    M.d = damp(M.d, r.side * 0.5 * Math.sin(r.t * 5 + r.wild), 6, dt); M.z = damp(M.z, r.side * 0.42 * Math.sin(r.t * 3.4 + r.wild * 2), 6, dt); // (never straight over)
+  } else if (r.lie < STAY || !down) {
+    if (down) r.lie += dt; M.loose = damp(M.loose, 0, 9, dt); M.tuck = damp(M.tuck, 0.06, 9, dt); M.dive = damp(M.dive, 0.3, 8, dt); M.d = damp(M.d, 0, 8, dt); M.z = damp(M.z, 0, 8, dt);
+    if (r.lie >= STAY) { p.damage(r.hits ? r.hurt / 2 : r.hurt, r.why); if (p.health <= 0) return true; }
+  } else {
+    // hands on the ground, the knees come under it, and up
+    r.up += dt; const w = clamp(r.up / PUSH, 0, 1), k = ss(0.05, 0.72, w);
+    r.a = lerpTo(r.end + r.dir * FLAT, r.end, k); M.loose = M.d = M.z = 0; M.dive = 0.3 * (1 - ss(0, 0.35, w)); M.tuck = Math.max(0.06 * (1 - w), 0.92 * ss(0.05, 0.5, w) * (1 - ss(0.56, 0.98, w))); M.rise = Math.sin(Math.PI * w); M.k = 1 - ss(0.86, 1, w);
+    if (w >= 1) { endRoll(p); return false; }
+  }
+  M.a = r.a % TURN; r.low = damp(r.low, r.up > 0.35 ? 0 : 1, r.up ? 5 : 8, dt);
+  if (p.mode === 'tp' && r.t < 0.9 && p.pitch > -0.24) p.pitch = damp(p.pitch, -0.24, 7, dt); // from a little above: over a car in between
+  const m = p.model.mesh; m.position.copy(p.pos); m.rotation.set(0, h, 0); m.visible = p.mode !== 'fp' || !!G.cutCam;
+  const c = r.lie ? 1 : Math.cos(r.a); p.camFx = { pitch: -0.4 * (1 - c) * r.low * (r.up ? 0 : 1), roll: r.side * (r.lie ? 0.5 * r.low : 0.45 * Math.sin(r.a) * r.low) };
+  return true;
+}
+const lerpTo = (a, b, k) => a + (b - a) * k;
 
 // it is over: on the feet, or knocked out, or put somewhere else
 export function endRoll(p) {

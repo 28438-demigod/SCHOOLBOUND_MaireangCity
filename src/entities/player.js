@@ -39,7 +39,7 @@ export class Player {
     this.staminaLock = 0;
     this.mode = 'tp';
     this.tpDist = 3.2;
-    this.vehicle = null;
+    this.vehicle = null; this.hauled = null; // (being dragged out of it: haul.js)
     this.seat = null;
     this.control = true;
     this.bobPhase = 0; this.bob = 0;
@@ -152,7 +152,7 @@ export class Player {
 
     if (this.vehicle || this.seat) { this.sprinting = false; this.catchBreath(dt); }
     if (this.vehicle) {
-      this.model.set('ride', !this.mount);
+      this.model.set('ride', !this.mount && !(this.hauled && this.hauled.free));
       this.model.set('sit', false); this.model.set('air', false);
       this.updateModel(dt, this.mount ? this.mount.sp : 0);
       return;
@@ -510,7 +510,7 @@ export class Player {
     const sh = this.shake * 0.05;
     const v = this.vehicle, mo = this.mount, ro = this.roll, off = this.dismount;
     // getting on or off, the view goes along with the body: 0 on foot, 1 in the seat
-    const ek = mo ? smooth01(mo.t / (mo.walk + mo.dur)) : off ? 1 - smooth01(off.t / off.dur) : ro ? 1 - smooth01(ro.t / 0.6) : v ? 1 : 0;
+    const ek = mo ? smooth01(mo.t / (mo.walk + mo.dur)) : off ? 1 - smooth01(off.t / off.dur) : ro ? (ro.toss && !ro.v ? 0 : 1 - smooth01(ro.t / (ro.blend || 0.6))) : v ? 1 : 0;
     let yaw = this.yaw;
     if (v) {
       if (this.recentering) {
@@ -538,7 +538,7 @@ export class Player {
         ex = tmpV.x + fx * k; ey = tmpV.y + 0.1; ez = tmpV.z + fz * k;
         // riding, a little over one's own head; driving, out over the bonnet, since nobody can see through these windscreens
         if (on) {
-          const E = on.spec.view, q = !E ? ek : mo ? smooth01(Math.max(0, mo.t - mo.walk) / (mo.dur * 0.55)) : off ? 1 - smooth01(off.t / (off.dur * 0.6)) : 1;
+          const E = on.spec.view, q = !E ? ek : mo ? smooth01(Math.max(0, mo.t - mo.walk) / (mo.dur * 0.55)) : off ? 1 - smooth01(off.t / (off.dur * 0.6)) : this.hauled ? 1 - smooth01(this.hauled.t / 0.4) : 1;
           if (E) { place(on, 0, E[0], E[1], tmpV); ex = lerp(ex, tmpV.x, q); ey = lerp(ey, tmpV.y, q); ez = lerp(ez, tmpV.z, q); } else { ey += 0.18 * q; ex -= fx * 0.2 * q; ez -= fz * 0.2 * q; }
           if (on.tum || on.tip || on.ease) ey = Math.max(ey, G.physics.groundAt(ex, ez, ey + 0.6) + 0.2);
         }
