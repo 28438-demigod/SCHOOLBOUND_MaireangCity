@@ -17,11 +17,13 @@ import { leap, seatOf } from './roll.js';
 // feet height that puts a rider of height H on the seat
 const rideY = (spec, H) => spec.seatY + 0.06 - 0.52 * H;
 
+// (user) what is not tuned: cars go up to 100 km/h, motorbikes to 80; how soon they get there is each one's own (accel)
+const CAR = 100 / 3.6, BIKE = 80 / 3.6;
 const SPECS = {
-  bike: { name: 'เวฟ 110i', max: 17, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'bike', lean: true },
+  bike: { name: 'เวฟ 110i', max: BIKE, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'bike', lean: true },
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
-  pickup: { name: 'รถกระบะ', max: 24, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },
-  van: { name: 'รถตู้', max: 23, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', voice: 'van', lean: false, car: true },
+  pickup: { name: 'รถกระบะ', max: CAR, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },
+  van: { name: 'รถตู้', max: CAR, accel: 4.8, brake: 12, rev: 4, wheelbase: 3.1, steer: 0.55, r: 1.0, len: 1.75, seatY: 1.05, eye: 0.62, camDist: 7.4, wheelR: 0.36, engine: 'car', voice: 'van', lean: false, car: true },
   // tuned ones (user) are a class of their own: they pull hard nearly up to their highest speed, and get there (`tuned`, Vehicles.control)
   redbike: { name: 'มอไซค์แต่งน้ากบ', tuned: true, max: 32, accel: 9.6, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   // ครูบอล's: low, wide and loud, 150 km/h (user). Its film is so dark that nobody is seen inside
@@ -30,23 +32,23 @@ const SPECS = {
   chengA: { name: 'มอไซค์แต่งของตูน 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   chengB: { name: 'มอไซค์แต่งของดรีม 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   // ป้าจิ๊บ's (user): a round automatic with a flat floor and chrome trim, green, on which she brings the food (game/delivery.js)
-  filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: 17, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', voice: 'filano', lean: true },
+  filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: BIKE, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', voice: 'filano', lean: true },
   // กีกี้'s (user): a rounder one, yellow, on which they ride about the school (game/joyride.js)
-  giorno: { name: 'จีออโน่ของกีกี้ 5/3', max: 17.5, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', voice: 'giorno', lean: true },
+  giorno: { name: 'จีออโน่ของกีกี้ 5/3', max: BIKE, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', voice: 'giorno', lean: true },
   // ไข่โอ้ต's (user): an old green two-stroke, 100 km/h and not one more, hidden behind the house over the road. smoky: where its white smoke comes out (wreck.js exhaust)
   crystal: { name: 'คริสตัลเขียวของไข่โอ้ต 6/1', tuned: true, max: 27.8, accel: 8, brake: 13, rev: 2.5, wheelbase: 1.25, steer: 0.62, r: 0.36, len: 0.65, seatY: 0.7, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'crystal', smoky: [-0.16, 0.44, -0.92], lean: true },
   // what the staff drive to school (user). Glass that cannot be seen through: nobody is drawn inside
-  civic: { name: 'ฮอนด้า ซีวิค', max: 28.6, accel: 7.6, brake: 15, rev: 4.5, wheelbase: 2.7, steer: 0.57, r: 0.88, len: 1.42, seatY: 0.4, eye: 0.7, camDist: 6.2, wheelR: 0.32, engine: 'car', voice: 'honda', lean: false, car: true, tinted: true },
-  camry: { name: 'โตโยต้า แคมรี่', max: 27.6, accel: 7.2, brake: 15, rev: 4.5, wheelbase: 2.8, steer: 0.55, r: 0.9, len: 1.52, seatY: 0.42, eye: 0.72, camDist: 6.4, wheelR: 0.33, engine: 'car', voice: 'car', lean: false, car: true, tinted: true },
-  vios: { name: 'โตโยต้า วีออส', max: 26, accel: 6.2, brake: 14, rev: 4.5, wheelbase: 2.56, steer: 0.57, r: 0.86, len: 1.34, seatY: 0.42, eye: 0.72, camDist: 6, wheelR: 0.3, engine: 'car', voice: 'car', lean: false, car: true, tinted: true },
-  corolla: { name: 'โตโยต้ารุ่นเก่า', max: 21, accel: 4.6, brake: 10, rev: 4, wheelbase: 2.4, steer: 0.55, r: 0.8, len: 1.3, seatY: 0.4, eye: 0.7, camDist: 5.8, wheelR: 0.285, engine: 'car', voice: 'old', lean: false, car: true, tinted: true },
-  tiger: { name: 'กระบะไทเกอร์', max: 23, accel: 5.2, brake: 11.5, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.88, len: 1.56, seatY: 0.72, eye: 0.62, camDist: 6.5, wheelR: 0.35, engine: 'car', voice: 'hammer', lean: false, car: true, tinted: true },
-  palm: { name: 'กระบะสวนปาล์ม', max: 19, accel: 3.9, brake: 9.5, rev: 3.5, wheelbase: 3.04, steer: 0.55, r: 0.89, len: 1.6, seatY: 0.72, eye: 0.62, camDist: 6.8, wheelR: 0.36, engine: 'car', voice: 'farm', lean: false, car: true, tinted: true },
-  kapo: { name: 'รถกระป๊อ', max: 13.5, accel: 3.6, brake: 9, rev: 3, wheelbase: 2.02, steer: 0.66, r: 0.7, len: 1.02, seatY: 0.62, eye: 0.72, camDist: 5.8, wheelR: 0.26, engine: 'car', voice: 'kapo', lean: false, car: true, tinted: true },
+  civic: { name: 'ฮอนด้า ซีวิค', max: CAR, accel: 7.6, brake: 15, rev: 4.5, wheelbase: 2.7, steer: 0.57, r: 0.88, len: 1.42, seatY: 0.4, eye: 0.7, camDist: 6.2, wheelR: 0.32, engine: 'car', voice: 'honda', lean: false, car: true, tinted: true },
+  camry: { name: 'โตโยต้า แคมรี่', max: CAR, accel: 7.2, brake: 15, rev: 4.5, wheelbase: 2.8, steer: 0.55, r: 0.9, len: 1.52, seatY: 0.42, eye: 0.72, camDist: 6.4, wheelR: 0.33, engine: 'car', voice: 'car', lean: false, car: true, tinted: true },
+  vios: { name: 'โตโยต้า วีออส', max: CAR, accel: 6.2, brake: 14, rev: 4.5, wheelbase: 2.56, steer: 0.57, r: 0.86, len: 1.34, seatY: 0.42, eye: 0.72, camDist: 6, wheelR: 0.3, engine: 'car', voice: 'car', lean: false, car: true, tinted: true },
+  corolla: { name: 'โตโยต้ารุ่นเก่า', max: CAR, accel: 4.6, brake: 10, rev: 4, wheelbase: 2.4, steer: 0.55, r: 0.8, len: 1.3, seatY: 0.4, eye: 0.7, camDist: 5.8, wheelR: 0.285, engine: 'car', voice: 'old', lean: false, car: true, tinted: true },
+  tiger: { name: 'กระบะไทเกอร์', max: CAR, accel: 5.2, brake: 11.5, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.88, len: 1.56, seatY: 0.72, eye: 0.62, camDist: 6.5, wheelR: 0.35, engine: 'car', voice: 'hammer', lean: false, car: true, tinted: true },
+  palm: { name: 'กระบะสวนปาล์ม', max: CAR, accel: 3.9, brake: 9.5, rev: 3.5, wheelbase: 3.04, steer: 0.55, r: 0.89, len: 1.6, seatY: 0.72, eye: 0.62, camDist: 6.8, wheelR: 0.36, engine: 'car', voice: 'farm', lean: false, car: true, tinted: true },
+  kapo: { name: 'รถกระป๊อ', max: CAR, accel: 3.6, brake: 9, rev: 3, wheelbase: 2.02, steer: 0.66, r: 0.7, len: 1.02, seatY: 0.62, eye: 0.72, camDist: 5.8, wheelR: 0.26, engine: 'car', voice: 'kapo', lean: false, car: true, tinted: true },
   // what the police and the army come in (game/force.js)
-  police: { name: 'รถตำรวจ', max: 27, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
-  jeep: { name: 'รถทหาร', max: 24, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', voice: 'hammer', lean: false, car: true },
-  army: { name: 'รถบรรทุกทหาร', max: 19, accel: 4.4, brake: 11, rev: 4, wheelbase: 3.7, steer: 0.6, r: 1.1, len: 2.2, seatY: 1.35, eye: 0.7, camDist: 9, wheelR: 0.5, engine: 'car', voice: 'lorry', lean: false, car: true }
+  police: { name: 'รถตำรวจ', max: CAR, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
+  jeep: { name: 'รถทหาร', max: CAR, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', voice: 'hammer', lean: false, car: true },
+  army: { name: 'รถบรรทุกทหาร', max: CAR, accel: 4.4, brake: 11, rev: 4, wheelbase: 3.7, steer: 0.6, r: 1.1, len: 2.2, seatY: 1.35, eye: 0.7, camDist: 9, wheelR: 0.5, engine: 'car', voice: 'lorry', lean: false, car: true }
 };
 
 // The seat, and where one stands to get in or on (x: left of the vehicle, z: ahead).
@@ -617,13 +619,15 @@ export class Vehicles {
     if (throttle > 0.05) {
       if (v.speed < -0.3) v.speed += S.brake * dt;
       else if (S.tuned) v.speed += S.accel * pull * boost * throttle * dt * (1 - Math.pow(Math.max(0, v.speed) / top, 3));
-      else v.speed += S.accel * pull * throttle * dt * (1 - Math.max(0, v.speed) / (top * boost));
+      else if (S.engine) v.speed += S.accel * pull * boost * throttle * dt * (1 - Math.pow(Math.min(1, Math.max(0, v.speed) / (top * 1.04)), 2)); // (sprint: harder, not faster)
+      else v.speed += S.accel * throttle * dt * (1 - Math.max(0, v.speed) / (top * boost));
     } else if (throttle < -0.05) {
       if (v.speed > 0.3) v.speed -= S.brake * dt * -throttle;
       else v.speed = Math.max(-S.rev, v.speed - S.accel * 0.6 * dt);
     } else v.speed = damp(v.speed, 0, v.air > 0.1 ? 0.05 : Math.abs(v.speed) < 0.7 ? 5 : pull ? 0.6 : 1.5, dt);
     // uphill it labours, downhill it runs
     if (v.air < 0.1 && (Math.abs(throttle) > 0.05 || Math.abs(v.speed) > 0.7)) v.speed -= Math.sin(v.pitch) * (S.engine ? 6.5 : 2) * dt;
+    if (S.engine && !S.tuned && v.speed > S.max) v.speed = Math.max(S.max, v.speed - 5 * dt); // (and not beyond it, not even downhill)
     if (v.hold || (ctrl && inp.held('jump'))) v.speed = damp(v.speed, 0, v.hold ? 7 : 3.5, dt); // handbrake
     // held over, it turns tighter still (user), little by little
     const turn = Math.abs(steerIn) > 0.6 ? Math.sign(steerIn) : 0;
