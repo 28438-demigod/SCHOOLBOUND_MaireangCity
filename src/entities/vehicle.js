@@ -202,7 +202,7 @@ export class Vehicles {
     // ตูน's red bike and ดรีม's black one, side by side in the garage (user)
     this.toonBike = this.add(new Vehicle('chengA', '#cf1420', 89.9, -7.9, Math.PI / 2 - 0.05));
     letter(this.toonBike, 'ตูน 6/3', '#ffffff', [[0.22, 0.105, 0.565, -0.2, Math.PI / 2], [0.22, -0.105, 0.565, -0.2, -Math.PI / 2]]);
-    this.dreamBike = this.add(new Vehicle('chengB', '#17181c', 89.9, -10.4, Math.PI / 2 + 0.05));
+    this.dreamBike = this.add(new Vehicle('chengB', '#17181c', 89.9, -10.6, Math.PI / 2 + 0.05));
     letter(this.dreamBike, 'DREAM', '#e0b84a', [[0.22, 0.105, 0.565, -0.2, Math.PI / 2], [0.22, -0.105, 0.565, -0.2, -Math.PI / 2]]);
     { const n = G.npcs.get('toonb'), v = this.toonBike; v.rider = n; v.crew = v.riderModel = new Humanoid(n.def.look, true); v.crew.set('ride', true); v.crew.mesh.visible = false; v.crew.mesh.position.set(0, rideY(v.spec, v.crew.H), -0.15); v.group.add(v.crew.mesh); }
     // ครูบอล's car, in front of the pavilions by the pétanque courts (user)
