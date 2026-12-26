@@ -171,9 +171,9 @@ export class Vehicles {
 
   spawnAll() {
     const R = this.R;
-    // the pupils' motorbikes in the garage behind อาคารการงาน, no bicycles (user); between the two rows of them ตูน's and กีกี้'s (user; the scooter: game/joyride.js)
+    // the pupils' motorbikes in the garage behind อาคารการงาน, no bicycles (user); between the two rows of them ดรีม's, ตูน's and กีกี้'s (user; the scooter: game/joyride.js)
     const colors = ['#c0392b', '#1d3fa8', '#111111', '#e8e8e8', '#c0392b', '#1d3fa8', '#111111'];
-    for (let i = 0; i < 9; i++) this.add(new Vehicle('bike', R.pick(colors), 89.9, -29.6 + i * 2.1 + Math.floor(i / 3) * 1.1, Math.PI / 2 + R.range(-0.1, 0.1)));
+    for (let i = 0; i < 9; i++) { const c = R.pick(colors), h = Math.PI / 2 + R.range(-0.1, 0.1); if (i < 8) this.add(new Vehicle('bike', c, 89.9, -29.6 + i * 2.1 + Math.floor(i / 3) * 1.1, h)); }
     for (let i = 0; i < 4; i++) this.add(new Vehicle('bike', colors[i], 89.9, -3.9 + i * 1.65, Math.PI / 2 + R.range(-0.1, 0.1)));
     this.staffCars();
     this.add(new Vehicle('bike', '#111111', 89.6, 44.6, -Math.PI / 2)); // guard's bike, by the deputy's room
@@ -199,10 +199,10 @@ export class Vehicles {
     }
     G.on('timeSkip', () => { for (const v of this.list) if (v.round && !v.ai && !v.driver) this.backToTraffic(v); });
     this.spawnNakob();
-    // ตูน's red bike in the garage, ดรีม's black one behind the closed toilets (user)
+    // ตูน's red bike and ดรีม's black one, side by side in the garage (user)
     this.toonBike = this.add(new Vehicle('chengA', '#cf1420', 89.9, -7.9, Math.PI / 2 - 0.05));
     letter(this.toonBike, 'ตูน 6/3', '#ffffff', [[0.22, 0.105, 0.565, -0.2, Math.PI / 2], [0.22, -0.105, 0.565, -0.2, -Math.PI / 2]]);
-    this.dreamBike = this.add(new Vehicle('chengB', '#17181c', -70.3, -3.4, 0.35));
+    this.dreamBike = this.add(new Vehicle('chengB', '#17181c', 89.9, -10.4, Math.PI / 2 + 0.05));
     letter(this.dreamBike, 'DREAM', '#e0b84a', [[0.22, 0.105, 0.565, -0.2, Math.PI / 2], [0.22, -0.105, 0.565, -0.2, -Math.PI / 2]]);
     { const n = G.npcs.get('toonb'), v = this.toonBike; v.rider = n; v.crew = v.riderModel = new Humanoid(n.def.look, true); v.crew.set('ride', true); v.crew.mesh.visible = false; v.crew.mesh.position.set(0, rideY(v.spec, v.crew.H), -0.15); v.group.add(v.crew.mesh); }
     // ครูบอล's car, in front of the pavilions by the pétanque courts (user)
