@@ -42,6 +42,8 @@ const VOICES = {
   // กระป๊อ: two small cylinders, pup-pup-pup
   kapo: { loops: ['kapo_idle', 'kapo_lo', 'kapo_run'], idle: 16, top: 70, gears: [0.24, 0.46, 0.74, 1.15], vol: 0.95, air: [1400, 6000], start: 'car_start', startRate: 1.2 },
   // ครูบอล's (user: a tuned pipe): it lopes at a standstill, roars, howls right up, cracks and spits when the throttle shuts
+  // เอ็มออนิว's: a diesel with a big turbo and nothing left in its silencer
+  boost: { loops: ['turbo_idle', 'turbo_lo', 'turbo_run'], idle: 24, top: 118, gears: [0.13, 0.25, 0.4, 0.58, 0.8, 1.12], vol: 1.2, air: [2200, 9500], start: 'diesel_start', startRate: 1.08, valve: 0.3, eq: [['lowshelf', 150, 0.7, 4], ['peaking', 420, 0.8, 3]] },
   racer: { loops: ['pipe_idle', 'pipe_lo', 'pipe_mid', 'pipe_hi'], idle: 21, top: 168, gears: [0.19, 0.35, 0.55, 0.78, 1.14], vol: 1.15, air: [1900, 9000], start: 'car_start', startRate: 0.86, pops: 0.55, valve: 0.3 }
 };
 for (const V of Object.values(VOICES)) V.loops = V.loops.filter((n) => BANK[n]);

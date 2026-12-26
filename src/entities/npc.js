@@ -466,6 +466,8 @@ export class NPCs {
     }
     if (t === 'villager') {
       if (min < 360 || min > 1200) return hideGoal('home', 'roadW');
+      if (n.def.drives && G.vehicles && G.vehicles.isOut(n.id)) return { key: 'drive', type: 'hide', node: 'vroad7' };
+      if (n.def.post) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]);
       return { key: 'road', type: 'patrol', route: n.def.route };
     }
     return null;

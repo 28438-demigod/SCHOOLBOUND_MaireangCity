@@ -322,6 +322,20 @@ function shapes(kind, color, trim) {
   } else if (kind === 'tiger') { // the round older one, a cabin and a half
     truck(P, add, color, { L: 2.46, w: 0.88, nose: 0.98, hood: 1.08, belt: 1.1, roof: 1.7, A: 1.32, R0: 0.68, cab: -0.42, ax: 1.5, r: 0.35, e: 4, posts: [0.14], rim: ['#c9ced6', 0.62, 5, 0.08], trim: '#c5cad1' });
     for (const s of [-1, 1]) bx(P, '#aeb4bc', 0.014, 0.09, 1.72, s * 0.881, 0.62, 0.02);
+  } else if (kind === 'onew') { // เอ็มออนิว's (user): white and tuned, let down until the sills nearly brush the road, on wide bright wheels
+    const Q = [], drop = 0.19, red = '#d3161f', rim = ['#e9edf2', 0.84, 5, 0.075, '#15161a'];
+    truck(Q, (g, x, y, z) => add(g, x * 1.03, y, z), color, { L: 2.5, w: 0.93, nose: 1.02, hood: 1.12, belt: 1.15, roof: 1.76, A: 1.4, R0: 0.72, cab: -0.42, ax: 1.55, r: 0.35, posts: [0.16], rim, trim: '#26282c', mirror: K });
+    for (const g of Q) { g.translate(0, -drop, 0); P.push(g); }
+    for (const s of [-1, 1]) {
+      bx(P, K, 0.05, 0.14, 1.9, s * 0.925, 0.2, -0.05); bx(P, red, 0.012, 0.035, 1.9, s * 0.952, 0.25, -0.05); // side skirts
+      bx(P, red, 0.012, 0.05, 2.2, s * 0.936, 0.52, -0.32); bx(P, K, 0.012, 0.022, 2.2, s * 0.936, 0.46, -0.32); // a double stripe along the side
+      egg(P, '#dff3ff', 0.15, 0.02, 0.04, s * 0.68, 0.79 - 0.03, 2.445); // (a line of light over the lamps)
+      bar(P, K, 0.02, [s * 0.86, 0.98, -0.6], [s * 0.7, 1.3, -1.0]); // the roll bar over the bed
+    }
+    bar(P, K, 0.026, [-0.7, 1.3, -1.0], [0.7, 1.3, -1.0]); for (const s of [-1, 1]) bar(P, K, 0.022, [s * 0.7, 1.3, -1.0], [s * 0.8, 0.98, -1.5]);
+    bx(P, K, 1.6, 0.05, 0.2, 0, 0.19, 2.42); bx(P, red, 1.6, 0.02, 0.012, 0, 0.19, 2.526); for (const s of [-1, 1]) bx(P, K, 0.04, 0.1, 0.24, s * 0.8, 0.21, 2.4); bx(P, '#15161a', 1.1, 0.03, 0.42, 0, 0.965, 1.62, -0.06); // the lip, the scoop
+    bx(P, K, 1.72, 0.045, 0.2, 0, 1.02, -2.46, -0.12); // a low wing on the tailgate
+    bar(P, SIL, 0.06, [-0.62, 0.24, -1.9], [-0.62, 0.26, -2.62], 0.066, 18); bar(P, '#0b0b0d', 0.05, [-0.62, 0.26, -2.6], [-0.62, 0.26, -2.635], 0.05, 18);
   } else if (kind === 'palm') { // one cabin, a long bed: the one from the oil palms
     truck(P, add, color, { L: 2.5, w: 0.89, nose: 1.0, hood: 1.1, belt: 1.12, roof: 1.71, A: 1.32, R0: 0.72, cab: 0.06, ax: 1.52, r: 0.36, posts: [0.24], steel: '#9aa0a8' });
     palms(P, 0.89, 2.5, 0.01, 1.1); for (const s of [-1, 1]) for (const z of [1.0, -0.4, -1.95]) bx(P, '#7a5a3c', 0.02, 0.13, 0.5, s * 0.885, 0.52, z); // (the red earth of the plantation)

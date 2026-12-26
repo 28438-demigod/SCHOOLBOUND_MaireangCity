@@ -32,11 +32,13 @@ const SPECS = {
   // two pupils' motorbikes (user), ทรงเชง: slim, thin wheels, the seat cut flat, let down a little
   chengA: { name: 'มอไซค์แต่งของตูน 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   chengB: { name: 'มอไซค์แต่งของดรีม 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
+  // เอ็มออนิว's (user): a white pickup let right down, with its name on it, 200 km/h
+  onew: { name: 'กระบะซิ่งออนิว', tuned: true, max: 55.6, accel: 12.5, brake: 24, rev: 5, wheelbase: 3.1, steer: 0.55, r: 0.93, len: 1.55, seatY: 0.6, eye: 0.62, camDist: 6.5, wheelR: 0.35, engine: 'car', voice: 'boost', lean: false, car: true, tinted: true },
   // ป้าจิ๊บ's (user): a round automatic with a flat floor and chrome trim, green, on which she brings the food (game/delivery.js)
   filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: BIKE, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', voice: 'filano', lean: true },
   // กีกี้'s (user): a rounder one, yellow, on which they ride about the school (game/joyride.js)
   giorno: { name: 'จีออโน่ของกีกี้ 5/3', max: BIKE, accel: 6.4, brake: 13, rev: 2.5, wheelbase: 1.24, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', voice: 'giorno', lean: true },
-  // ไข่โอ้ต's (user): an old green two-stroke, 100 km/h and not one more, hidden behind the house over the road. smoky: where its white smoke comes out (wreck.js exhaust)
+  // ไข่โอ้ต's (user): an old green two-stroke, 100 km/h and not one more, hidden behind the white house over the road. smoky: where its white smoke comes out (wreck.js exhaust)
   crystal: { name: 'คริสตัลเขียวของไข่โอ้ต 6/1', tuned: true, max: 27.8, accel: 8, brake: 13, rev: 2.5, wheelbase: 1.25, steer: 0.62, r: 0.36, len: 0.65, seatY: 0.7, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'crystal', smoky: [-0.16, 0.44, -0.92], lean: true },
   // what the staff drive to school (user). Glass that cannot be seen through: nobody is drawn inside
   civic: { name: 'ฮอนด้า ซีวิค', max: CAR, accel: 7.6, brake: 15, rev: 4.5, wheelbase: 2.7, steer: 0.57, r: 0.88, len: 1.42, seatY: 0.4, eye: 0.7, camDist: 6.2, wheelR: 0.32, engine: 'car', voice: 'honda', lean: false, car: true, tinted: true },
@@ -58,6 +60,7 @@ for (const [k, o] of Object.entries({
   bike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, redbike: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, bicycle: { seat: [0, -0.15], stand: [0.55, -0.05], mountT: 0.75 },
   crystal: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 },
   pickup: { seat: [-0.4, 0.4], view: [1.6, 1.2], stand: [1.42, 0.45], mountT: 1.15, door: { x: 0.935, y: 0.46, z: 1.27, h: 1.22, w: 1.1 } },
+  onew: { seat: [-0.4, 0.4], view: [1.43, 1.2], stand: [1.42, 0.45], mountT: 1.1, door: { x: 0.94, y: 0.29, z: 1.27, h: 1.22, w: 1.06 } },
   tiger: { seat: [-0.38, 0.35], view: [1.52, 1.1], stand: [1.38, 0.4], mountT: 1.15, door: { x: 0.885, y: 0.46, z: 1.18, h: 1.16, w: 1.02 } },
   palm: { seat: [-0.38, 0.45], view: [1.53, 1.12], stand: [1.38, 0.5], mountT: 1.15, door: { x: 0.895, y: 0.46, z: 1.2, h: 1.16, w: 0.94 } },
   civic: { seat: [-0.39, 0.05], view: [1.24, 0.9], stand: [1.4, 0.2], mountT: 1.1, door: { x: 0.905, y: 0.24, z: 1.0, h: 1.06, w: 1.08 } },
@@ -73,17 +76,17 @@ for (const [k, o] of Object.entries({
   van: { seat: [-0.4, 1.35], view: [1.98, 2.25], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
 // kg, with somebody on it (collisions: Vehicles.hit)
-for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, giorno: 160, police: 1900, jeep: 1900, army: 5200, crystal: 170, civic: 1290, camry: 1520, vios: 1100, corolla: 920, tiger: 1550, palm: 2300, kapo: 720 })) SPECS[k].mass = mass;
+for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, onew: 1600, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, giorno: 160, police: 1900, jeep: 1900, army: 5200, crystal: 170, civic: 1290, camry: 1520, vios: 1100, corolla: 920, tiger: 1550, palm: 2300, kapo: 720 })) SPECS[k].mass = mass;
 // How it answers to the wheel (user: that depends on the vehicle): the sideways pull its tyres hold (m/s²; the more, the tighter
 // it still turns when it goes fast: Vehicles.lock), and how quickly the wheels follow
 for (const [k, [grip, quick]] of Object.entries({
   bicycle: [9, 10], bike: [15, 10], crystal: [14, 10], filano: [14, 10], giorno: [14.5, 11], redbike: [19, 13], chengA: [19.5, 13], chengB: [19.5, 13],
-  tuner: [24, 14], civic: [16.5, 11], camry: [15.5, 10], vios: [14, 10], corolla: [11.5, 8], kapo: [8.5, 9], pickup: [13, 9], tiger: [12, 8.5], palm: [9.5, 7], van: [10, 8], police: [16, 11], jeep: [11.5, 9], army: [7.5, 6]
+  tuner: [24, 14], onew: [23, 13], civic: [16.5, 11], camry: [15.5, 10], vios: [14, 10], corolla: [11.5, 8], kapo: [8.5, 9], pickup: [13, 9], tiger: [12, 8.5], palm: [9.5, 7], van: [10, 8], police: [16, 11], jeep: [11.5, 9], army: [7.5, 6]
 })) Object.assign(SPECS[k], { grip, quick });
 // how it stands on the ground (chassis.js): half the track, half the wheelbase, half its width, half its length, its height, its centre of mass, the roof's ends
 for (const [k, [track, axle, half, nose, top, com, roof]] of Object.entries({
   bike: [0, 0.63, 0.33, 0.93, 1.05, 0.5], redbike: [0, 0.63, 0.32, 0.93, 1.1, 0.5], chengA: [0, 0.63, 0.31, 0.95, 1.1, 0.5], chengB: [0, 0.63, 0.31, 0.95, 1.1, 0.5], filano: [0, 0.63, 0.32, 0.92, 1.1, 0.48], giorno: [0, 0.63, 0.33, 0.92, 1.1, 0.48], bicycle: [0, 0.54, 0.28, 0.87, 1.0, 0.5],
-  crystal: [0, 0.63, 0.32, 0.95, 1.08, 0.5], pickup: [0.83, 1.55, 0.95, 2.5, 1.79, 0.66, [-0.64, 0.72]], tiger: [0.78, 1.5, 0.9, 2.46, 1.71, 0.64, [-0.28, 0.68]], palm: [0.79, 1.52, 0.91, 2.5, 1.75, 0.72, [-2.3, 0.72]],
+  crystal: [0, 0.63, 0.32, 0.95, 1.08, 0.5], pickup: [0.83, 1.55, 0.95, 2.5, 1.79, 0.66, [-0.64, 0.72]], onew: [0.85, 1.55, 0.96, 2.52, 1.6, 0.5, [-0.28, 0.72]], tiger: [0.78, 1.5, 0.9, 2.46, 1.71, 0.64, [-0.28, 0.68]], palm: [0.79, 1.52, 0.91, 2.5, 1.75, 0.72, [-2.3, 0.72]],
   civic: [0.8, 1.35, 0.92, 2.31, 1.42, 0.5, [-0.98, 0.3]], camry: [0.83, 1.4, 0.93, 2.42, 1.46, 0.52, [-0.86, 0.3]], vios: [0.775, 1.28, 0.87, 2.2, 1.47, 0.52, [-0.82, 0.3]], corolla: [0.715, 1.2, 0.82, 2.12, 1.37, 0.5, [-0.86, 0.36]], kapo: [0.625, 1.01, 0.73, 1.75, 1.78, 0.6, [0.5, 1.05]],
   police: [0.82, 1.55, 0.95, 2.5, 1.77, 0.66, [-2.2, 1.4]], van: [0.84, 1.6, 0.98, 2.58, 2.15, 0.8, [-2.4, 1.7]],
   tuner: [0.79, 1.28, 0.95, 2.18, 1.35, 0.48, [-0.9, 0.5]], jeep: [0.84, 1.36, 0.95, 2.15, 2.0, 0.78, [-1.9, 0.5]], army: [0.92, 2.1, 1.1, 3.4, 2.9, 1.1, [-3.2, 2.7]]
@@ -209,14 +212,24 @@ export class Vehicles {
     this.tuner = this.add(new Vehicle('tuner', '#d3161f', -37.6, 9.3, Math.PI / 2 + 0.13));
     letter(this.tuner, 'ครูบอล', '#ffffff', [[1.15, 0.862, 0.47, 0.12, Math.PI / 2], [1.15, -0.862, 0.47, 0.12, -Math.PI / 2]]);
     // (keeper: who has something to say when the player gets into it)
-    Object.assign(this.tuner, { keeper: 'tb', words: 'นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!' }); Object.assign(this.toonBike, { keeper: 'toonb', words: 'เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!' }); Object.assign(this.dreamBike, { keeper: 'dream', words: 'เพื่อน~.... นั่น...รถ...เรา....' });
+    Object.assign(this.tuner, { keeper: 'tb', words: 'นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!' }); Object.assign(this.toonBike, { keeper: 'toonb', words: 'เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!' , grab: ['เฮ้ย ๆ มึงจะทำไหร!', 'ปล่อย! อย่ามาจับรถกู!'], lost: ['เฮ้ย! เอารถกูคืนมา!', 'มึงงง! เพิ่งแต่งเสร็จนะเว้ย!', 'กลับมานี่เลยมึง!'] }); Object.assign(this.dreamBike, { keeper: 'dream', words: 'เพื่อน~.... นั่น...รถ...เรา....' });
+    // เอ็มออนิว's pickup, before the repair shop over the road (user)
+    const on = this.onew = this.add(new Vehicle('onew', '#f6f7f8', 24.2, 112.6, 1.974)), em = G.npcs.get('emonew');
+    letter(on, 'ออนิว', '#d3161f', [[1.5, 0.945, 0.7, -0.05, Math.PI / 2], [1.5, -0.945, 0.7, -0.05, -Math.PI / 2], [1.15, 0, 0.72, -2.512, Math.PI]]);
+    letter(on, 'ออนิว', '#ffffff', [[1.15, 0, 1.4, 0.985, 0, -0.93], [0.95, 0, 1.3, -0.412, Math.PI, 0.12]]);
+    Object.assign(on, { rider: em, riderModel: new Humanoid(em.def.look, true), keeper: 'emonew', words: 'เฮ้ย! นั่นออนิวกู! สองร้อยนะเว้ย จับพวงมาลัยดี ๆ!',
+      grab: ['เฮ้ย ๆ! ลู้ลู้กัลอยู่!', 'อย่ามาแตะออนิวกู!'], lost: ['เอาออนิวกูคืนมา!', 'รถเพิ่งโหลดเสร็จ! อย่าไปครูดหลังเต่านะเว้ย!', 'กลับมานี่! ลู้ลู้กัลอยู่!'] });
+    on.riderModel.mesh.visible = false; on.group.add(on.riderModel.mesh);
     // every one that stands somewhere has its place, and is back there the next day
     this.prized = this.list.filter((v) => !v.ai && v !== this.van && v !== this.redbike);
     for (const v of this.prized) { v.home = [v.pos.x, v.pos.y, v.pos.z, v.heading]; v.day = G.clock.day; }
     G.on('timeSkip', () => { for (const v of this.prized) this.carHome(v, true); this.wrecks.dawn(); });
+    // เอ็มออนิว is on the road most of the day, faster than anybody else on it
+    this.outings.push({ id: 'emonew', away: null, cruise: 19, weekend: true, when: (m) => (m >= 470 && m < 700) || (m >= 790 && m < 1080) ? on : null });
+    this.outing(this.outings.at(-1), true);
     // ตูน drives round at noon and after school
     this.outings.push({ id: 'toonb', away: null, when: (m) => (m >= 716 && m < 764) || (m >= 934 && m < 1000) ? this.toonBike : null });
-    this.outing(this.outings[1], true);
+    this.outing(this.outings.at(-1), true);
     G.interact.provider((px, py, pz) => {
       const v = this.nearest(px, pz, 2.6);
       if (!v) { const w = this.nearest(px, pz, 2.6, true); return w && [{ x: w.pos.x, y: w.pos.y, z: w.pos.z, r: 2.6, any: true, label: 'รถพังแล้ว', run: () => this.wreckWords() }]; }
@@ -242,9 +255,9 @@ export class Vehicles {
     letter(kit, 'น้องกิต', '#d6336c', [[0.95, 0.812, 0.74, -0.25, Math.PI / 2], [0.95, -0.812, 0.74, -0.25, -Math.PI / 2], [0.7, 0, 0.8, -2.08, Math.PI]]);
     // before the houses along the main road (roadside.js; Street View)
     park('vios', '#7a1f24', 231.4, -4.6, 0.1, { name: 'โตโยต้า วีออส สีแดงเลือดหมู' }); park('pickup', '#17181b', 268.6, 2.4, 0, { name: 'กระบะสีดำ', trim: black });
-    // the green กระป๊อ by the rubbish, and ไข่โอ้ต's Crystal, hidden behind the house over the road
+    // the green กระป๊อ by the rubbish, and ไข่โอ้ต's Crystal, hidden behind the white house over the road (user)
     park('kapo', '#2e9a4c', 68, 20.4, Math.PI, { name: 'รถกระป๊อสีเขียว' });
-    this.crystal = park('crystal', '#1f8f3e', 30.3, 126.2, -1.2); Object.assign(this.crystal, { keeper: 'eggoat', words: 'เฮ้ย! ไปเจอคริสตัลเราได้ไง! ขี่ดี ๆ นะ' });
+    this.crystal = park('crystal', '#1f8f3e', 70.8, 105.2, 1.1); Object.assign(this.crystal, { keeper: 'eggoat', words: 'เฮ้ย! ไปเจอคริสตัลเราได้ไง! ขี่ดี ๆ นะ' });
   }
 
   // ---- น้ากบ: drives the van before and after school, the red bike at noon,
@@ -270,7 +283,7 @@ export class Vehicles {
   // Somebody with a car of their own takes it on the road at certain hours. o: { id, when(minute) -> car, away: the car they are in }
   outing(o, force = false) {
     const c = G.clock, p = G.player ? G.player.pos : null, n = G.npcs.get(o.id);
-    let want = c.weekend && !(c.always && o.id !== 'nakob') ? null : o.when(c.minute);
+    let want = c.weekend && !o.weekend && !(c.always && o.id !== 'nakob') ? null : o.when(c.minute);
     if (o.lost === c.day && !o.away) want = null; // (it was taken from them today)
     if (want && !o.away && (n.out || ['brawl', 'flee', 'box', 'fall', 'chase'].includes(n.state) || n.def.type === 'student' && !n.present && !force)) want = null; // (not today, or busy just now)
     if (want === o.away) return;
@@ -293,8 +306,8 @@ export class Vehicles {
     }
     o.away = want;
     if (want) {
-      const s = lerp(this.roadMin, this.roadMax, o.id === 'nakob' ? 0.25 : 0.7), r = roadAt(s);
-      want.ai = { s, dir: 1, cruise: want.spec.car ? 10 : 11, lane: 1.7 }; want.locked = o.id === 'nakob'; want.parked = false;
+      const s = lerp(this.roadMin, this.roadMax, o.id === 'nakob' ? 0.25 : o.cruise ? 0.5 : 0.7), r = roadAt(s);
+      want.ai = { s, dir: 1, cruise: o.cruise || (want.spec.car ? 10 : 11), lane: 1.7 }; want.locked = o.id === 'nakob'; want.parked = false;
       want.pos.set(r.x, G.terrain.h(r.x, r.z), r.z); want.heading = Math.atan2(r.tx, r.tz);
       calm(want); this.wrecks.mend(want); if (want.crew) { if (n.type === 'student') want.crew.wear(n.model.o); want.crew.mesh.visible = true; } // (in what they have on today)
       n.hide(); n.goal = { key: 'drive', type: 'hide', node: 'houses' }; n.goalKey = 'drive';
@@ -342,7 +355,7 @@ export class Vehicles {
     // walk up to it, then on or in: the view follows the body (mountStep)
     const [x, z] = v.toWorld(side * v.spec.stand[0], v.spec.stand[1]), far = Math.hypot(x - player.pos.x, z - player.pos.z), go = far < 0.15 ? 0 : Math.min(0.75, far / 3);
     player.mount = { v, side, t: 0, go, jack, walk: go + jack, dur: v.spec.mountT, sp: go ? far / go : 0, x, z, from: player.pos.clone(), h0: player.heading, ai: jack ? v.ai : null };
-    if (jack) { const toon = v === this.toonBike; G.hud.subtitle(toon ? v.rider.name : 'ชาวบ้าน', (toon ? ['เฮ้ย ๆ มึงจะทำไหร!', 'ปล่อย! อย่ามาจับรถกู!'] : ['เฮ้ย ๆ ๆ จะทำไหร!', 'ปล่อย! อย่ามาจับ!', 'เฮ้ย! รถพี่นะนิ!'])[Math.floor(Math.random() * (toon ? 2 : 3))], 1.6); }
+    if (jack) { const own = v.grab, w = own || ['เฮ้ย ๆ ๆ จะทำไหร!', 'ปล่อย! อย่ามาจับ!', 'เฮ้ย! รถพี่นะนิ!']; G.hud.subtitle(own ? v.rider.name : 'ชาวบ้าน', w[Math.floor(Math.random() * w.length)], 1.6); }
     player.dismount = null;
     player.vehicle = v;
     v.driver = player;
@@ -411,9 +424,9 @@ export class Vehicles {
     G.audio.swing(1.1); G.audio.climb(); player.shake = Math.min(1, player.shake + 0.2);
     G.conduct.report('steal', v.pos, { victim: n });
     if (!n) return;
-    const toon = v === this.toonBike, words = (toon ? ['เฮ้ย! เอารถกูคืนมา!', 'มึงงง! เพิ่งแต่งเสร็จนะเว้ย!', 'กลับมานี่เลยมึง!'] : ['เฮ้ย! รถพี่นะนั่น!', 'โอ๊ย! เอารถพี่คืนมา!', 'ขโมยรถ! ช่วยกันที!', 'แล้วพี่จะกลับบ้านพรือ!']), say = words[Math.floor(Math.random() * words.length)];
-    G.hud.subtitle(toon ? n.name : 'ชาวบ้าน', say, 2.5); G.audio.ouch(n);
-    if (toon) G.npcs.resent(n); else n.after = Math.random() < 0.5 ? 'brawl' : null; // (half of them do not leave it at that)
+    const own = !!v.lost, words = (v.lost || ['เฮ้ย! รถพี่นะนั่น!', 'โอ๊ย! เอารถพี่คืนมา!', 'ขโมยรถ! ช่วยกันที!', 'แล้วพี่จะกลับบ้านพรือ!']), say = words[Math.floor(Math.random() * words.length)];
+    G.hud.subtitle(own ? n.name : 'ชาวบ้าน', say, 2.5); G.audio.ouch(n);
+    if (own) G.npcs.resent(n); else n.after = Math.random() < 0.5 ? 'brawl' : null; // (half of them do not leave it at that)
   }
   mounted(player, v) {
     player.mount = null; player.model.mount = player.model.jack = null; v.fallen = 0;
