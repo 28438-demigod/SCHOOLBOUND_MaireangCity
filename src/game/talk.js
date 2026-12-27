@@ -97,7 +97,7 @@ export class Talk {
   }
   then(sec, run) { this.next = { t: sec, run }; }
 
-  // ---- things to learn (user), paid for at once
+  // ---- things to learn (user), paid for at once and known at once: whoever walks off before the end has learned it too
   pay(k, n, poor) {
     const st = G.state;
     if (st.money >= k) { st.money -= k; G.audio.cash(); return true; }
@@ -107,13 +107,13 @@ export class Talk {
     this.me('ขอเรียนจิตวิทยาสายดาร์กหน่อย', 1.8);
     this.then(1.8, () => {
       if (!this.pay(COURSE, n, 'สองร้อย ไม่มีก็ไม่สอน เห็นม้าย... นี่แหละบทที่หนึ่ง')) return;
+      G.state.darkPsy = true; saveGame(G.state); G.audio.success();
+      G.hud.notify('🧠 เรียนจบ <b>จิตวิทยาสายดาร์ก</b> แล้ว <small>ลองไปคุยกับนักเรียนดูสิ</small>', 'good', 5);
       this.they('ดี... บทแรก สบตาให้นิ่ง ยืนให้ชิด แล้วเงียบ', 3.2);
       this.then(3.2, () => {
         this.they('บทสอง พูดเบา ๆ ว่า "ขอยืมหน่อยดิ" แต่ในใจคือไม่คืน', 3.4);
         this.then(3.4, () => {
           this.they('จบหลักสูตร แต่จำไว้ ครึ่งนึงเขากลัว อีกครึ่งนึงเขาต่อย', 3.4);
-          G.state.darkPsy = true; saveGame(G.state); G.audio.success();
-          G.hud.notify('🧠 เรียนจบ <b>จิตวิทยาสายดาร์ก</b> แล้ว <small>ลองไปคุยกับนักเรียนดูสิ</small>', 'good', 5);
           this.then(2.6, () => this.drop());
         });
       });
@@ -123,13 +123,13 @@ export class Talk {
     this.me('อิฐ สอนซ่อมรถหน่อยดิ', 1.8);
     this.then(1.8, () => {
       if (!this.pay(LESSON, n, 'ค่าสอนสี่ร้อยนะ ไปหามาก่อน เดี๋ยวอิฐรอ')) return;
+      G.state.canMend = true; saveGame(G.state); G.audio.success();
+      G.hud.notify('🔧 <b>ซ่อมรถเป็นแล้ว!</b> จอดตรงไหนก็ซ่อมเองได้ คันละ 75 บาท', 'good', 5);
       this.they('ได้! ดูมืออิฐนะ หมุนตามเข็มแน่น ทวนเข็มหลวม', 3.2);
       this.then(3.2, () => {
         this.they('หัวเทียน สายพาน น้ำมันเครื่อง... ถ้าเคาะแล้วดังกุก ๆ แปลว่าหาย', 3.4);
         this.then(3.4, () => {
           this.they('เป็นละ! เอาประแจตัวเล็กไปเลย ค่าอะไหล่คันละเจ็ดสิบห้า', 3.4);
-          G.state.canMend = true; saveGame(G.state); G.audio.success();
-          G.hud.notify('🔧 <b>ซ่อมรถเป็นแล้ว!</b> จอดตรงไหนก็ซ่อมเองได้ คันละ 75 บาท', 'good', 5);
           this.then(2.6, () => this.drop());
         });
       });
