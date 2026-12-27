@@ -2,10 +2,10 @@
 // upper right, as in GTA; nothing has to be chosen, and the player can just walk on.
 // "Come with me": a teacher follows on foot (npc.js follow). Cheek always gets an answer.
 // Pupils may give their ไอจี (friends.js), take up a boxing challenge or not (bout.js),
-// and two of them sell things (weapons.js).
+// and some sell things (activities.js shopOf): buying is one of the choices too (user).
 import { G } from '../core/game.js';
 import { el } from '../core/util.js';
-import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP, PALS_LAST, PALS_SNAP } from './banter.js';
+import { BANTER, BANTER_ANY, FED_UP, PALS, PALS_OWN, PALS_FED_UP, PALS_LAST, PALS_SNAP, SELLERS, SELLERS_FED_UP } from './banter.js';
 import { PUPILS } from '../entities/npc.js';
 import { boxes } from './bout.js';
 import { saveGame } from './state.js';
@@ -37,6 +37,14 @@ export class Talk {
       this.show([['ขัดสีผิว (เปลี่ยนสีผิว)', () => { this.drop(); G.activities.odd.skin(); }], ['เต้นต่อเลย', () => this.drop()]]);
       return;
     }
+    if (SELLERS[n.id]) {
+      const shop = G.activities.shopOf(n);
+      if (G.conduct.stars) { if (shop && !n.def.spell) shop[1](); return; } // (somebody is after the player: straight to the food)
+      if (n.scripted || G.activities.mage.act) return;
+      this.drop(); this.n = n; n.heed = true;
+      this.show([...(shop ? [[shop[0], () => { this.drop(); shop[1](); }]] : []), ['แซวขำ ๆ', () => this.teaseSeller(n)]]);
+      return;
+    }
     if ((!pal && !isTeacher(n)) || G.conduct.stars || (n.scripted && n !== G.npcs.follower)) return;
     this.drop();
     this.n = n; n.heed = true;
@@ -60,10 +68,9 @@ export class Talk {
     this.left = this.root.offsetLeft; // (hud.js keeps the speech bubble clear of the list)
   }
   toPal(n) {
-    const o = [];
-    if (n.type === 'seller') o.push(['ดูของที่ขาย', () => { this.drop(); G.arms.shop(n); }]);
+    const o = [], shop = G.activities.shopOf(n);
+    if (shop) o.push([shop[0], () => { this.drop(); shop[1](); }]);
     if (G.npcs.skits.inDrain(n)) o.push(['ช่วยดึงขึ้นมา', () => this.pullUp(n)]);
-    if (n.def.sells) o.push(['ซื้อบ๊วยจอมพลัง', () => { this.drop(); G.activities.plumMenu(n); }]);
     o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
     if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
     if (boxes(n)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
@@ -190,6 +197,15 @@ export class Talk {
       if (!mad) { this.then(1.8, () => this.offer(n)); return; }
       this.drop();
     });
+  }
+  // at a counter: nobody minds, they only run out of time for it
+  teaseSeller(n) {
+    const own = SELLERS[n.id], told = this.told.get(n.id) || [], fresh = own.filter((b) => !told.includes(b)), joke = pick(fresh.length ? fresh : own.filter((b) => b !== told[0]));
+    this.told.set(n.id, fresh.length ? [joke, ...told] : [joke]);
+    if (G.time - (n.teaseAt ?? -99) > 60) n.teases = 0;
+    n.teases++; n.teaseAt = G.time;
+    this.me(joke[0], 2.8);
+    this.then(2.8, () => { this.they(n.teases > 4 ? pick(SELLERS_FED_UP) : joke[1], 3.2); this.then(1.8, () => this.offer(n)); });
   }
   askIg(n) {
     if (G.friends.full) { G.audio.back(); G.hud.notify(`📷 ไอจีเต็มแล้ว (${G.friends.most} คน) <small>เปิดมือถือ → ไอจี ซื้อพื้นที่เพิ่ม หรือลบเพื่อนก่อน</small>`, 'bad', 4); this.offer(n); return; }

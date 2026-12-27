@@ -64,7 +64,7 @@ export function showTitle(root, { hasSave, onNew, onContinue }) {
   mk('วิธีเล่น', '', () => G.ui.openHelp());
   mk('เกี่ยวกับ', '', () => G.ui.openAbout());
   s.appendChild(btns);
-  s.appendChild(el('div', 'title-foot', `${G.touch ? 'เล่นแนวนอน · แนะนำให้เปิดเต็มจอ' : 'แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม'} · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม`));
+  s.appendChild(el('div', 'title-foot', `<b>รีเฟรชเว็บก่อนเล่น เพื่อไม่พลาดอัปเดตใหม่</b><br>${G.touch ? 'เล่นแนวนอน · แนะนำให้เปิดเต็มจอ' : 'แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม'} · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม`));
   root.appendChild(s);
   // arrow keys / W S move through the menu like a console title screen
   s.addEventListener('keydown', (e) => {

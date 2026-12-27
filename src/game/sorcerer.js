@@ -31,9 +31,10 @@ export class Sorcerer {
     this.rune.add(new THREE.Mesh(new THREE.RingGeometry(0.15, 0.17, 28), this.runeM), new THREE.Mesh(new THREE.RingGeometry(0.095, 0.107, 6), this.runeM));
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, m = new THREE.Mesh(new THREE.PlaneGeometry(0.014, 0.05), this.runeM); m.position.set(Math.cos(a) * 0.205, Math.sin(a) * 0.205, 0); m.rotation.z = a - Math.PI / 2; this.rune.add(m); }
     this.rune.position.set(c[0] + 0.01, c[1] + 0.2, c[2] + 0.262); this.rune.rotation.x = -0.09; scene.add(this.rune);
-    G.interact.add({ x: s.before[0], y: s.before[1], z: s.before[2], r: 1.7, dy: 1.2, any: true, priority: 3, label: `แตะศิลา (เปลี่ยนชื่อ ฿${PRICE})`, run: () => this.touch(),
-      when: () => { const p = G.player; return !this.act && !!this.n && this.n.present && !p.seat && !p.vehicle && !p.down && !G.conduct.busy && !G.conduct.stars && !G.missions.active; } });
+    G.interact.add({ x: s.before[0], y: s.before[1], z: s.before[2], r: 1.7, dy: 1.2, any: true, priority: 3, label: 'คุยกับ หมอแปลก', run: () => G.npcs.talkTo(this.n), // (the stone is one of the choices: talk.js)
+      when: () => { const p = G.player; return !this.act && !!this.n && this.n.present && !p.seat && !p.vehicle && !p.down && !G.conduct.busy && !G.conduct.stars; } });
   }
+  get offer() { return `แตะศิลาเปลี่ยนชื่อ (${PRICE} บาท)`; }
   tell(line, sec = 3.4) { const n = this.n; n.talkT = Math.max(n.talkT || 0, sec); n.say(line, sec); G.hud.subtitle(n.name, line, sec); }
 
   // ---- the stone

@@ -36,6 +36,7 @@ html, body {
   flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;
 }
 #rotate p { font-size: 20px; margin: 0; }
+#rotate .fresh { font-size: 15px; padding: 7px 16px; margin: 0 20px; color: #10131c; background: var(--yellow); border-radius: 4px; }
 #rotate small { opacity: .6; letter-spacing: 2px; }
 .rotate-phone {
   width: 56px; height: 96px; border: 5px solid var(--yellow); border-radius: 12px;
@@ -97,6 +98,7 @@ html, body {
 .btn.primary { background: var(--yellow); color: #000; border-color: #000; font-weight: 800; }
 .btn.primary:hover { background: #ffe15a; }
 .btn.small { font-size: 14px; padding: 6px 14px; min-width: 0; }
+.title-foot b { color: var(--yellow); }
 .title-foot { font-size: 12px; opacity: .6; text-align: center; padding: 0 20px; text-shadow: 0 1px 3px #000; }
 
 /* panels */

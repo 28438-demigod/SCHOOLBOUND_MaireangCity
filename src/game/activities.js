@@ -42,17 +42,15 @@ export class Activities {
     const canteen = W.rooms.get('canteen');
     canteen.stalls.forEach((st, i) => {
       I.add({
-        x: st.front[0], y: st.front[1], z: st.front[2], r: 1.9, label: 'ซื้อ: ' + st.name,
-        when: () => this.vendorHere('v' + i),
-        run: () => this.foodMenu(st.name, st.items.filter((it) => it[1] > 0).map(([n, p]) => [n, p, 25 + p * 0.6]), 'ร้านในโรงอาหาร · กินที่โต๊ะ')
+        x: st.front[0], y: st.front[1], z: st.front[2], r: 1.9, ...this.counter('v' + i)
       });
     });
     // ---------- road shop
     const rs = W.spots.roadShop;
-    I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, label: 'สั่งข้าว: ร้านป้าจิ๊บ', when: () => this.vendorHere('shopkeeper'), run: () => this.foodMenu('ตามสั่งป้าจิ๊บ', ROAD_SHOP, 'ข้าวตามสั่ง ขนม น้ำ') });
+    I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, ...this.counter('shopkeeper') });
     // ---------- the little shop of ลุงกับป้า: the first thing bought there in a day comes with a sweet
     const gs = W.spots.grocery;
-    I.add({ x: gs.counter[0], y: gs.counter[1], z: gs.counter[2], r: 1.9, label: 'ซื้อของ: ร้านชำลุงกับป้า', when: () => this.vendorHere('paa'), run: () => this.foodMenu('ร้านชำลุงกับป้า', GROCERY, 'ของชำ') });
+    I.add({ x: gs.counter[0], y: gs.counter[1], z: gs.counter[2], r: 1.9, ...this.counter('paa') });
     G.on('bought', (name, title) => {
       if (title !== 'ร้านชำลุงกับป้า') return;
       const n = G.npcs.get('paa'), first = G.state.sweetDay !== G.clock.day, line = first ? 'อะ ลูกอมนี่ป้าแถมให้ กินแล้วมีแรงนะลูก' : pickLine(['ขอบใจนะลูก', 'กินให้อร่อยนะลูก', 'ค่อย ๆ เดินกลับนะ']);
@@ -160,6 +158,20 @@ export class Activities {
     G.on('newDay', () => { this.spawnLitter(); this.attended.clear(); });
   }
 
+  // At a counter the player talks to whoever is behind it; buying is one of the choices that come
+  // up then (user: not two prompts for one person). talk.js
+  counter(id) { return { label: 'คุยกับ ' + G.npcs.get(id).name, when: () => this.vendorHere(id), run: () => G.npcs.talkTo(G.npcs.get(id)) }; }
+  // what somebody sells just now: [the choice, what it does], or null
+  shopOf(n) {
+    const W = G.world, near = (at) => Math.hypot(n.pos.x - at[0], n.pos.z - at[2]) < 5, buy = 'ซื้อของ';
+    if (n.type === 'seller') return [buy, () => G.arms.shop(n)];
+    if (n.def.sells) return ['ซื้อบ๊วยจอมพลัง', () => this.plumMenu(n)];
+    if (n.def.spell) return G.missions.active ? null : [this.mage.offer, () => this.mage.touch()];
+    if (n.type === 'vendor') { const st = n.stall; return near(st.front) ? [buy, () => this.foodMenu(st.name, st.items.filter((it) => it[1] > 0).map(([a, p]) => [a, p, 25 + p * 0.6]), n)] : null; }
+    if (n.type === 'shopkeeper') return near(W.spots.roadShop.counter) ? [buy, () => this.foodMenu('ตามสั่งป้าจิ๊บ', ROAD_SHOP, n)] : null;
+    if (n.def.grocer) { const p = G.npcs.get('paa'); return p.present && p.state !== 'fall' ? [buy, () => this.foodMenu('ร้านชำลุงกับป้า', GROCERY, n)] : null; }
+    return null;
+  }
   vendorHere(id) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < 5; }
   plumFriend() { return G.npcs.list.find((n) => n.def.day === 'backwc' && n.present && n.state === 'sit' && n.pos.distanceTo(G.player.pos) < 5); }
   staffHere(id, d) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < d; }
@@ -169,7 +181,8 @@ export class Activities {
   }
 
   // ------------------------------------------------------------- food --
-  foodMenu(title, items, sub) {
+  // (from: whoever sells it. They ask again afterwards: something else, or a word?)
+  foodMenu(title, items, from = null) {
     G.ui.menu({
       title, sub: `เงินของคุณ ${fmtMoney(G.state.money)} · เลือด ${Math.round(G.player.health)}/100`,
       items: items.map(([name, price, heal]) => ({
@@ -182,6 +195,7 @@ export class Activities {
           if (heal) { this.food = { name, heal }; G.hud.notify(`ได้ <b>${name}</b> แล้ว — หาที่นั่งกิน หรือกด E เพื่อยืนกิน`); }
           else G.hud.notify(`ซื้อ ${name} แล้ว`);
           G.emit('bought', name, title);
+          if (from) setTimeout(() => { if (!G.ui.modal && G.player.control && !G.conduct.stars && from.present && from.pos.distanceTo(G.player.pos) < 4.5) G.talk.offer(from); }, 0);
         }
       }))
     });
