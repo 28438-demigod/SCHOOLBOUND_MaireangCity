@@ -858,6 +858,7 @@ function buildOutdoorNav(world, h) {
     nav.chain([id(42, -16), e, red[1], w, ...f]);
   }
   nav.link(tb, id(30, 6)); nav.link(tb, id(16, 6)); nav.link(tb, id(30, -4));
+  { const f = world.rooms.get('b1stone').front; for (const [i, x] of [[0, 16], [2, 2], [3, 2], [5, -12], [6, -12]]) nav.link(f[i], id(x, 6)); } // (the stone tables along it)
   // round the ends of อาคารศรีธรรมโศก to the alley behind it
   const srtN = add('srtN', -47, -34), srtS = add('srtS', -38.4, 12.2);
   nav.link(srtN, id(-26, -28));
@@ -898,7 +899,7 @@ function buildOutdoorNav(world, h) {
   // flagpole + west
   const fp = add('flag', -26, -12);
   nav.link(fp, id(-26, -16)); nav.link(fp, id(-26, -4));
-  const west = add('westwalk', -30.6, 17);
+  const west = add('westwalk', -30.6, 17); nav.link(west, world.rooms.get('b1stone').front[8]);
   nav.link(west, id(-26, 6)); nav.link(west, ptE); nav.link(srtS, id(-26, 6)); // (the pavilions stand between)
   // track access: from plaza south-east corner and from drive
   // (down the steel stairs, not straight over the bank)
@@ -1055,13 +1056,18 @@ function dressGreenBuilding(B, bld) {
   const stones = [11, 15.4, 19.6, 24.8, 29, 40.6, 45].map((q) => op.rx1 + q), z = zBack + 2.5;
   for (const q of stones) marbleTable(B, q, top, z);
   { // anybody can sit down at them, and at the two wooden ones (user)
-    const y = B.frameGround(), seat = (lx, lz, h) => { const [sx, sy, sz] = B.toWorld(lx, top, lz); return { x: sx, y: sy, z: sz, h: h + bld.rot, taken: null }; };
+    const y = B.frameGround(), seat = (lx, lz, h, node) => { const [sx, sy, sz] = B.toWorld(lx, top, lz); return { x: sx, y: sy, z: sz, h: h + bld.rot, taken: null, node }; };
     const a = op.rx1 + 1, b = stones[6] + 1.6, [x, , zz] = B.toWorld((a + b) / 2, 0, z), near = W.rooms.get('b1table').nodes.door, name = 'โต๊ะหินหน้าอาคารเขียว';
+    // the way along them on the side of the yard, a stop at each; round the wooden ones to the bench by the wall
+    const at = (lx, lz) => W.nav.addAt(...B.toWorld(lx, top, lz), null, 'path'), wood = [2.6, 6.2].map((q) => op.rx1 + q), front = [...wood, ...stones].map((q) => at(q, z + 1.5));
+    const behind = wood.map((q, i) => { const c = at(q, z - 1.35), e = at(q + 1.7, z); W.nav.chain([front[i], e, c]); return c; });
+    W.nav.chain([near, ...front]);
     W.rooms.set('b1stone', {
       id: 'b1stone', name, label: name, type: 'yard', building: bld.id, buildingName: bld.name || 'อาคาร 1', floor: 0, teacher: null, nodes: { corr: near, door: near, center: near }, center: B.toWorld((a + b) / 2, top, z + 1.35),
       bounds: { x, z: zz, hx: (b - a) / 2, hz: 1.7, rot: bld.rot, y0: y, y1: y + 2.4 },
-      seats: [...[2.6, 6.2].flatMap((q) => [-1, 1].flatMap((s) => [-0.45, 0.45].map((k) => seat(op.rx1 + q + k, z + s * 0.64, s > 0 ? Math.PI : 0)))),
-        ...stones.flatMap((q) => [[0.95, 0], [-0.95, 0], [0, 0.95], [0, -0.95]].map(([dx, dz]) => seat(q + dx, z + dz, Math.atan2(-dx, -dz))))]
+      front,
+      seats: [...wood.flatMap((q, i) => [-1, 1].flatMap((s) => [-0.45, 0.45].map((k) => seat(q + k, z + s * 0.64, s > 0 ? Math.PI : 0, s > 0 ? front[i] : behind[i])))),
+        ...stones.flatMap((q, i) => [[0.95, 0], [-0.95, 0], [0, 0.95], [0, -0.95]].map(([dx, dz]) => seat(q + dx, z + dz, Math.atan2(-dx, -dz), front[i + 2])))]
     });
   }
   B.chunkOverride = null;
