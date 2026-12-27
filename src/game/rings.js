@@ -25,7 +25,7 @@ export const pulse = (ring) => { ring.children[0].material.opacity = 0.5 + Math.
 // what can be bought, here or at the co-op: [id (or set), price, name]
 export const OUTFIT_SHOP = [['scout', 350, 'ชุดลูกเสือ (ม.ต้น)'], ['house', 180, 'ชุดคณะสี (ครบ 4 สี)'], ['suit', 900, 'สูท'], ['casual', 500, 'ชุดไปรเวท']];
 // these only at the wardrobe of the toilet
-const STREET_SHOP = [['farm', 350, 'เสื้ออภิเชษฐ์ฟาร์ม'], ['optic', 290, 'เสื้อ KT Optic'], ['reggae', 590, 'เชกูวาร่า + กางเกงบ็อบมาเล่']];
+const STREET_SHOP = [['farm', 350, 'เสื้ออภิเชษฐ์ฟาร์ม'], ['optic', 290, 'เสื้อ KT Optic'], ['reggae', 590, 'เชกูวาร่า × บ็อบมาเล่']];
 
 export class Rings {
   constructor(scene) {

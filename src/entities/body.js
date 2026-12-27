@@ -538,7 +538,7 @@ export function buildBody(o, hi = true) {
   const ys = hi ? [hem, ...(untuck ? [0.556, 0.588] : []), 0.603, 0.618, 0.645, 0.675, 0.705, ...(f && adult ? [0.721, 0.74, 0.757] : [0.735, 0.76]), 0.785, 0.803, 0.817, 0.828, 0.838, 0.848, 0.859] : [hem, 0.61, 0.66, 0.72, 0.775, 0.807, 0.828, 0.846, 0.859];
   const tTile = cloth || (tee || o.suit || knit || f && !(o.shirtStyle === 'short' && !adult) && !polo ? TILE.tee : polo ? TILE.polo : TILE.shirt);
   M.loft([...ys], (y, i) => { const q = trunk(y); return i === 0 ? [y, q[1] - (untuck ? 0 : 0.004), q[2] - (untuck ? 0 : 0.004), q[3] - (untuck ? 0 : 0.004), q[4]] : q; }, C(22, 11), { tile: tTile, color: shirt, weight: waistW, tilt: neckTilt, v0: 0.6, v1: 0.859 });
-  M.loft([0.79, 0.82, 0.84, 0.856], (y) => trunk(y, -0.0035), C(16, 8), { tile: TILE.skin, color: o.skin, weight: 'spine', capHi: true, tilt: (th, y) => (-0.008 - 0.010 * Math.cos(th)) * ss(0.79, 0.859, y), mod: (th) => 1 - 0.07 * gauss(Math.abs(th), 0.55, 0.22) }); // the skin under the open neck
+  M.loft([0.79, 0.82, 0.84, 0.856], (y) => trunk(y, o.baggy && !hi ? -0.008 : -0.0035), C(16, 8), { tile: TILE.skin, color: o.skin, weight: 'spine', capHi: true, tilt: (th, y) => (-0.008 - 0.010 * Math.cos(th)) * ss(0.79, 0.859, y), mod: (th) => 1 - 0.07 * gauss(Math.abs(th), 0.55, 0.22) }); // the skin under the open neck
   if (o.under) M.loft([0.775, 0.8, 0.82, 0.836, 0.845], (y) => trunk(y, -0.0018), C(16, 8), { tile: TILE.tee, color: o.under, weight: 'spine', tilt: (th, y) => (-0.004 - 0.007 * Math.cos(th)) * ss(0.79, 0.845, y) });
   if (untuck) M.loft([hem, hem], (y, i) => { const q = trunk(y, i ? -0.02 : 0); return q; }, C(22, 11), { color: dim(shirt, 0.55), weight: 'hips' });
 
@@ -796,8 +796,8 @@ export function buildBody(o, hi = true) {
   }
   if (o.art) { // a picture on the chest, and a bigger one on the back: [the tile, how high its middle, its size]
     const [tile, fy, fs, by, bs] = o.art;
-    patch('#ffffff', 0, fy, fs * W, fs, { nx: C(8, 4), ny: C(8, 3), off: 0.0014, tile: TILE[tile] });
-    if (bs) patch('#ffffff', 0, by, bs * W, bs, { nx: C(8, 4), ny: C(8, 3), off: 0.0014, back: true, flip: true, tile: TILE[tile] });
+    patch('#ffffff', 0, fy, fs * W, fs, { nx: C(8, 4), ny: C(8, 3), off: hi ? 0.0016 : 0.005, tile: TILE[tile] });
+    if (bs) patch('#ffffff', 0, by, bs * W, bs, { nx: C(8, 4), ny: C(8, 3), off: hi ? 0.0016 : 0.005, back: true, flip: true, tile: TILE[tile] });
   }
   if (o.wrap) { // ผ้าขาวม้า tied round the waist over the shirt, its knot in front and both ends hanging down
     const cl = { tile: TILE.khaoma, color: '#ffffff' }, over = (y, e) => { const a = pelvis(y), b = trunk(y); return [y, Math.max(a[1], b[1]) + e, Math.max(a[2], b[2]) + e, Math.max(a[3], b[3]) + e, 2.25]; };
