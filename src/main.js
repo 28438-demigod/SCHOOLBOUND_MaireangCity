@@ -175,6 +175,7 @@ async function boot() {
     else if (ph.id === 'lunch') G.hud.notify('🔔 พักกลางวัน — ไปกินข้าวที่โรงอาหารกัน! 🍛');
     else if (ph.id === 'after') G.hud.notify('🔔 เลิกเรียนแล้ว! เล่นกีฬา ทำภารกิจ หรือกลับบ้านที่ประตูโรงเรียน');
     else if (ph.period && subj) G.hud.notify(`🔔 ${ph.name}: ${subj}`);
+    else if (G.clock.free(ph.period)) G.hud.notify(`🔔 ${ph.name}: ว่าง — เพื่อน ม.4/1 นั่งอยู่ใต้อาคารขาว`);
   });
 
   renderer.domElement.addEventListener('click', () => {

@@ -365,6 +365,7 @@ export class UI {
         if (d >= 5) rows.push({ html: 'วันนี้วันหยุด 🎉 ไปเที่ยว/ทำภารกิจได้เต็มที่' });
         else SCHEDULE.filter((p) => p.period).forEach((p) => {
           const subj = TIMETABLE[d][p.period - 1];
+          if (!subj) { rows.push({ html: `${c.phase().id === p.id ? '▶ ' : ''}<b>คาบ ${p.period}</b> ${fmtTime(p.start)}–${fmtTime(p.end)}<br>ว่าง · นั่งเล่นใต้อาคารขาว`, onClick: () => { const s = G.world.rooms.get('b2-under1').seats[0]; G.hud.waypoint = { x: s.x, z: s.z, y: s.y }; G.hud.routeT = 0; } }); return; }
           const room = SUBJECT_ROOM[subj] || 'm41';
           const rn = room === 'field' ? 'สนามฟุตบอล' : room === 'recycle' ? 'ธนาคารขยะ 3R' : (G.world.rooms.get(room)?.name || 'ม.4/1');
           const now = c.phase().id === p.id;

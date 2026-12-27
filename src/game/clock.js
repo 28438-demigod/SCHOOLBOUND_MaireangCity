@@ -26,13 +26,14 @@ export const SCHEDULE = [
   { id: 'late', name: 'กลางคืน', start: 1200, end: 1440 }
 ].filter((p) => p.end > p.start);
 
-// Timetable for ม.4/1 (the player's class). Index [dow][period-1].
+// Timetable for ม.4/1 (the player's class). Index [dow][period-1]. null: nothing on, two a day
+// (user: the class goes to its lessons, and sits under the white building when it is free).
 export const TIMETABLE = [
-  ['คณิตศาสตร์', 'ภาษาไทย', 'เคมี', 'ภาษาอังกฤษ', 'สังคมศึกษา', 'พลศึกษา', 'ชุมนุม'],
-  ['ภาษาอังกฤษ', 'คณิตศาสตร์', 'ประวัติศาสตร์', 'ชีววิทยา', 'คอมพิวเตอร์', 'ศิลปะ', 'แนะแนว'],
-  ['เคมี', 'ฟิสิกส์', 'ภาษาไทย', 'คณิตศาสตร์', 'การงานอาชีพ', 'การงานอาชีพ', 'ลูกเสือ/รด.'],
-  ['ภาษาไทย', 'ภาษาอังกฤษ', 'คณิตศาสตร์', 'สุขศึกษา', 'ดนตรี', 'สังคมศึกษา', 'กิจกรรม 3R'],
-  ['คณิตศาสตร์', 'สังคมศึกษา', 'ภาษาอังกฤษ', 'ชีววิทยา', 'ภาษาไทย', 'พลศึกษา', 'พัฒนาผู้เรียน']
+  ['คณิตศาสตร์', 'ภาษาไทย', 'เคมี', null, 'สังคมศึกษา', 'พลศึกษา', null],
+  ['ภาษาอังกฤษ', null, 'ประวัติศาสตร์', 'ชีววิทยา', 'คอมพิวเตอร์', null, 'แนะแนว'],
+  ['เคมี', 'ฟิสิกส์', 'ภาษาไทย', null, 'การงานอาชีพ', null, 'ลูกเสือ/รด.'],
+  ['ภาษาไทย', null, 'คณิตศาสตร์', 'สุขศึกษา', 'ดนตรี', null, 'กิจกรรม 3R'],
+  ['คณิตศาสตร์', null, 'ภาษาอังกฤษ', 'ศิลปะ', null, 'พลศึกษา', 'พัฒนาผู้เรียน']
 ];
 // Where each subject is taught (room id); default = the class's own room
 export const SUBJECT_ROOM = {
@@ -71,6 +72,8 @@ export class Clock {
     if (!period || this.weekend) return null;
     return TIMETABLE[this.dow][period - 1];
   }
+  // a period of today with nothing on for the player's class
+  free(period = this.phase().period) { return !!period && !this.weekend && !this.subject(period); }
   subjectRoom(period = this.phase().period) {
     const s = this.subject(period);
     return s ? (SUBJECT_ROOM[s] || 'm41') : null;

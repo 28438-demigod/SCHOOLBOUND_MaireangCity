@@ -227,7 +227,7 @@ export const CLASSMATES = [
     say: ['...', 'เสื้อนี้เพิ่งซักเมื่อวาน...', 'ช่วยพ่อกรีดยางมา ยังไม่ได้นอนเลย'], angry: ['พอแล้ว!!', 'ทนมานานแล้วนะ!'] },
   { ...G63, id: 'than', k: 31, name: 'ธัน', day: 'petsalas', place: 1, look: PUPIL({ height: 1.66, build: 0.85, skin: SKIN.light, hairStyle: 'side', brows: true, arm: 'bag' }),
     say: ['กระเป๋าใบนี้เบา เพราะลืมเอาหนังสือมา', 'มองคิ้วเราทำไม', 'เห็นคะน้าม้าย... เปล่า ๆ ไม่มีไหร'], angry: ['เล่นแรงไปแล้วนะ!', 'กระเป๋าเรา! ระวังดิ!'] },
-  // the player's own class: always together, all day at the tables under the white building
+  // the player's own class: at their lessons, and in free periods and breaks at the tables under the white building
   { ...G41, id: 'thee', k: 9, name: 'ทีน', at: ['b2-under1', 4], look: PUPIL({ height: 1.69, build: 0.95, skin: SKIN.light, hairStyle: 'twoblock', fringe: 'low', watch: '#15161a' }), say: ['นั่งนี่แหละ ลมเย็นดี', 'กี่โมงแล้ว... อ๋อ นาฬิกาอยู่ที่เรานี่เอง', 'ผมยาวแล้ว ครูยังไม่เห็น เงียบ ๆ ไว้'] },
   { ...G41, id: 'thanat', k: 10, name: 'ธนัท', at: ['b2-under1', 5], look: PUPIL({ height: 1.65, build: 1.27, belly: 1.05, skin: SKIN.tan, hairStyle: 'side' }), say: ['พลังในตัวเรายังไม่ตื่น... รอก่อน', 'เมื่อคืนดูถึงตอนจบเลย', 'ใครมีขนมบ้าง'] },
   { ...G41, id: 'tonkhao', k: 11, name: 'ต้นข้าว', at: ['b2-under1', 0], look: GIRL({ height: 1.56, build: 0.84, skin: SKIN.dark, socks: SKIN.dark, hairStyle: 'pony', fringe: 'see', look: 95 }), say: ['โต๊ะนี้ของห้องเรา', 'คาบนี้ครูเข้าม้าย?', 'ใครลืมสมุดไว้ใต้โต๊ะนิ'] },

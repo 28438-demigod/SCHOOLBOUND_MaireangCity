@@ -168,16 +168,17 @@ export class Conduct {
       if (w.length) w[0].say('ยังไม่เลิกเรียนนะ กลับเข้ามาก่อน!');
     }
     this.wasInside = inside;
-    // out of class: a teacher who sees it says so, and once per period it costs
-    // two points if the player is still out half a minute later. Never a star.
+    // out of class: well into the period (user: not so soon) a teacher who sees it says so, and
+    // once per period it costs two points if the player is still out much later. Never a star.
     const ph = clock.phase();
-    if (ph.period && !clock.weekend && min > ph.start + 6 && !this.stars && !excused('skip') && !this.inClassPlace(pos)) {
+    if (this.outOf !== clock.day + ph.id) { this.outOf = clock.day + ph.id; this.outAt = G.time; } // (half a minute to get there at least, however fast the clock runs)
+    if (ph.period && !clock.weekend && min > ph.start + 20 && G.time - this.outAt > 30 && !this.stars && !excused('skip') && !this.inClassPlace(pos)) {
       const key = clock.day + ph.id;
       if (this.skipWarned !== key || (this.skipGrace && G.time > this.skipGrace)) {
         const w = G.npcs.witnesses(pos.x, pos.y, pos.z, 22);
         if (w.length && this.skipWarned !== key) {
           this.skipWarned = key;
-          this.skipGrace = G.time + 30;
+          this.skipGrace = G.time + 40;
           w[0].say(`คาบเรียนแล้ว ไป${this.classPlaceName(true)}ได้แล้วนะ`);
         } else if (w.length) {
           this.skipGrace = 0;
@@ -188,10 +189,10 @@ export class Conduct {
         }
       }
     }
-    // line-up check at 08:00
-    if (!clock.weekend && min >= 480 && min < 500 && this.lineChecked !== clock.day) {
+    // the line-up: whoever stands in it at 08:00 or comes until 08:15 was there
+    const [lx, lz] = G.world.spots.playerLine;
+    if (!clock.weekend && min >= 480 && min < 500 && this.lineChecked !== clock.day && (min >= 495 || Math.hypot(pos.x - lx, pos.z - lz) <= 8)) {
       this.lineChecked = clock.day;
-      const [lx, lz] = G.world.spots.playerLine;
       if (Math.hypot(pos.x - lx, pos.z - lz) > 8 && !(G.missions && G.missions.excused('late'))) {
         G.state.conduct = Math.max(0, G.state.conduct - 2);
         G.hud.notify('ไม่มาเข้าแถวเคารพธงชาติ −2 คะแนนความประพฤติ', 'bad', 4);

@@ -236,6 +236,8 @@ export class NPCs {
     for (let i = 0; i < n; i++) order.push((i * 7 + ci * 3) % n);
     return order.filter((i) => i !== PLAYER_SEAT)[k];
   }
+  // one seat stays free for the player in the room where their class has its lesson
+  keptSeat(r, period) { return period && r.id !== 'm41' && this.lessons(period).cls.get(PLAYER_CLASS) === r.id ? r.kept ||= r.seats.filter((q) => !q.own).pop() || null : null; }
   playerSeat() { return G.world.rooms.get('m41').seats[PLAYER_SEAT]; }
 
   // ---------------------------------------------------- schedule logic --
@@ -262,7 +264,7 @@ export class NPCs {
     const pe = this.peClass(period), taken = new Set([mine, ...(who ? who.def.teach : [])]);
     if (mine) { L.cls.set(PLAYER_CLASS, mine); if (who) L.teacher.set(who.id, mine); }
     for (let ci = 0; ci < 12; ci++) {
-      if ((ci === PLAYER_CLASS && mine) || !this.learns(ci) || this.off(ci, period)) continue;
+      if (ci === PLAYER_CLASS || !this.learns(ci) || this.off(ci, period)) continue;
       let rid = ci === pe ? 'field' : roomAt(ci);
       if (rid !== 'field' && taken.has(rid)) rid = roomAt(PLAYER_CLASS);
       if (rid !== 'field' && !room(rid)) continue;
@@ -274,9 +276,9 @@ export class NPCs {
     return L;
   }
   subjectTeacher(subj) { return this.list.find((n) => n.def.subj && n.def.subj.includes(subj)) || null; }
-  // ม.4/1 are always together, at the tables under the white building all day long. (But for
-  // the first lesson of the player's first day, while somebody shows them round.) (user)
-  stayOut(n, period) { return n.def.idles ? (period + G.clock.day) % 2 === 0 : n.def.often ? this.off(n.def.cls, period) : !!n.lounge && !(period === 1 && G.missions && G.missions.active && G.missions.active.def.id === 'first_day'); }
+  // ม.4/1 go to their lessons like everybody, and sit together at the tables under the white
+  // building when the timetable has nothing for them (clock.js), at breaks and at noon (user).
+  stayOut(n, period) { return n.def.idles ? (period + G.clock.day) % 2 === 0 : n.def.often ? this.off(n.def.cls, period) : !!n.lounge && !this.lessons(period).cls.has(PLAYER_CLASS); }
   // (idles: these two only, while their classes go on.)
   // a class with nothing on this period: every other one for those who sit out `often` (cast.js)
   off(ci, period) { return (period + G.clock.day) % 2 === 0 && this.list.some((n) => n.def.often && n.def.cls === ci); }
@@ -299,7 +301,8 @@ export class NPCs {
       if (!r || !r.seats.length) return null;
       const f = r.first || 0, len = r.seats.length - f; // (`first`: the seats before it are kept free)
       let s = r.seats[f + ((idx % len) + len) % len];
-      if ((s.taken && s.taken !== n) || (s.own && s.own !== n)) { const mine = r.seats.indexOf(n.seat); s = mine >= f ? n.seat : r.seats.find((q, i) => i >= f && !q.taken && !q.own) || null; } // (somebody has it, or it is the teacher's: any free one, and stay there)
+      const kept = t === 'student' && this.keptSeat(r, ph.period);
+      if ((s.taken && s.taken !== n) || (s.own && s.own !== n) || s === kept) { const mine = r.seats.indexOf(n.seat); s = mine >= f ? n.seat : r.seats.find((q, i) => i >= f && !q.taken && !q.own && q !== kept) || null; } // (somebody has it, or it is the teacher's: any free one, and stay there)
       if (!s) { const at = this.standAt(r, n); return { key: 'in:' + r.id, type: 'spot', x: at[0], y: r.center[1], z: at[1], h: at[2], node: r.nodes.center, pose: null }; }
       return { key: 'seat:' + r.id + ':' + r.seats.indexOf(s), type: 'seat', seat: s, node: s.node ?? r.nodes.center, pose };
     };
