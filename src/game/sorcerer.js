@@ -1,10 +1,12 @@
 // หมอแปลก behind the shop of ลุงกับป้า (user). He never strikes and cannot be struck: whoever raises a hand
 // against him is caught in a ring of orange sparks and comes apart, like the sawn-through assistant of a
 // conjurer: every piece whole, a glowing disc at each cut, nothing worse. They wake up in one piece
-// at the nurse's. The stone before him gives the player another name for 50 baht.
+// at the nurse's. The stone before him gives the player another name, another class of ม.ปลาย (rooms 1
+// to 3), or both at once, for 50 baht.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, cleanName, fmtMoney } from '../core/util.js';
+import { UPPER_ROOMS, myClass } from './clock.js';
 import { saveGame } from './state.js';
 
 const PRICE = 50, SPARKS = 170, T = { fly: 0.75, hit: 1.05, split: 1.45, faint: 2.5 };
@@ -34,7 +36,7 @@ export class Sorcerer {
     G.interact.add({ x: s.before[0], y: s.before[1], z: s.before[2], r: 1.7, dy: 1.2, any: true, priority: 3, label: 'คุยกับ หมอแปลก', run: () => G.npcs.talkTo(this.n), // (the stone is one of the choices: talk.js)
       when: () => { const p = G.player; return !this.act && !!this.n && this.n.present && !p.seat && !p.vehicle && !p.down && !G.conduct.busy && !G.conduct.stars; } });
   }
-  get offer() { return `แตะศิลาเปลี่ยนชื่อ (${PRICE} บาท)`; }
+  get offer() { return `แตะศิลาเปลี่ยนชื่อ/ห้อง (${PRICE} บาท)`; }
   tell(line, sec = 3.4) { const n = this.n; n.talkT = Math.max(n.talkT || 0, sec); n.say(line, sec); G.hud.subtitle(n.name, line, sec); }
 
   // ---- the stone
@@ -43,19 +45,22 @@ export class Sorcerer {
     if (st.money < PRICE) { G.audio.fail(); this.tell('ศิลาไม่รับเงินเชื่อ ห้าสิบบาทนะหนู', 3); return; }
     G.audio.tone(330, 0.9, { vol: 0.1, type: 'triangle', slide: 160 }); this.glow = 1;
     const say = (t) => { p.querySelector('.st-why').textContent = t; input.focus(); };
-    const p = G.ui.panel(`<div class="field"><label>ชื่อเดิม: <b class="st-old"></b></label><input type="text" class="st-name" maxlength="16" placeholder="ชื่อใหม่" autocomplete="off"></div><p class="st-why" style="font-size:13px;min-height:1.3em;color:#ffcf8a"></p>`, {
-      title: 'ศิลาเปลี่ยนชื่อ', name: 'stone', buttons: [
-        { label: `เปลี่ยนชื่อ ${fmtMoney(PRICE)}`, onClick: () => {
-          const name = cleanName(input.value);
-          if (!name) { say('ยังไม่ได้เขียนชื่อใหม่'); return true; }
-          if (name === st.name) { say('ชื่อนี้ก็ชื่อเดิม ลองชื่ออื่นดู'); return true; }
-          st.money -= PRICE; st.name = name; saveGame(st); G.audio.cash(); G.audio.success(); this.glow = 2.5;
-          setTimeout(() => { G.hud.notify(`🪨 ชื่อใหม่: <b>${name}</b>`, 'good', 4); this.tell(`ศิลารับไว้แล้ว... ตั้งแต่นี้ไป เธอชื่อ ${name}`); }, 60);
+    const p = G.ui.panel(`<div class="field"><label>ชื่อเดิม: <b class="st-old"></b></label><input type="text" class="st-name" maxlength="16" placeholder="ชื่อใหม่ (ไม่เปลี่ยนก็เว้นไว้)" autocomplete="off"></div><div class="field"><label>ห้องเดิม: <b>ม.${myClass()}</b></label><div class="choices st-rooms">${UPPER_ROOMS.map((c) => `<button type="button" data-c="${c}" class="choice${c === myClass() ? ' on' : ''}">ม.${c}</button>`).join('')}</div></div><p class="st-why" style="font-size:13px;min-height:1.3em;color:#ffcf8a"></p>`, {
+      title: 'ศิลาเปลี่ยนชื่อและห้อง', name: 'stone', buttons: [
+        { label: `เปลี่ยน ${fmtMoney(PRICE)}`, onClick: () => {
+          const wrote = cleanName(input.value), name = wrote && wrote !== st.name ? wrote : '', cls = room !== myClass() ? room : '';
+          if (!name && !cls) { say(wrote ? 'ชื่อนี้ก็ชื่อเดิม ลองชื่ออื่น หรือเลือกห้องใหม่' : 'เขียนชื่อใหม่ หรือเลือกห้องใหม่ก่อน'); return true; }
+          st.money -= PRICE; if (name) st.name = name;
+          if (cls) { st.cls = cls; const c = G.conduct; c.outOf = c.skipWarned = null; c.skipGrace = 0; } // (time to find the new room)
+          saveGame(st); G.audio.cash(); G.audio.success(); this.glow = 2.5;
+          setTimeout(() => { G.hud.notify(`🪨 ${[name && `ชื่อใหม่: <b>${name}</b>`, cls && `ห้องใหม่: <b>ม.${cls}</b> · ดูตารางเรียนในโทรศัพท์`].filter(Boolean).join('<br>')}`, 'good', 5); this.tell(`ศิลารับไว้แล้ว... ตั้งแต่นี้ไป เธอ${[name && `ชื่อ ${name}`, cls && `อยู่ ม.${cls}`].filter(Boolean).join(' ')}`); }, 60);
           return false;
         } },
         { label: 'ไม่เปลี่ยน' }] });
     p.querySelector('.st-old').textContent = st.name;
     const input = p.querySelector('.st-name');
+    let room = myClass(); const rooms = [...p.querySelectorAll('.st-rooms button')];
+    for (const b of rooms) b.onclick = () => { room = b.dataset.c; G.audio.select(); for (const q of rooms) q.classList.toggle('on', q === b); };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); p.querySelector('.btn').click(); } else if (e.key === 'Escape') { e.preventDefault(); G.ui.close(); } });
     if (!G.touch) setTimeout(() => input.focus(), 60);
   }

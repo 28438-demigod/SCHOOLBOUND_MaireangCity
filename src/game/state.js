@@ -12,6 +12,7 @@ export function newState(look = {}) {
     version: 1,
     created: Date.now(),
     name: look.name || 'นักเรียนใหม่',
+    cls: '4/1', // หมอแปลก's stone gives another (sorcerer.js)
     look: Object.assign({ outfit: 'white', skin: 'tan', hair: 'spiky' }, look),
     money: 120,
     day: 0,

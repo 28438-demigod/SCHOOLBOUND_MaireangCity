@@ -7,6 +7,7 @@ import { Humanoid, dressed, SKIN } from './humanoid.js';
 import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS, GATE, fullName } from './cast.js';
 import { BUMPED, DEALS } from '../game/banter.js';
+import { myClass, myLine } from '../game/clock.js';
 import { Skits } from './skits.js';
 import { Welders } from './welders.js';
 import { Runner } from './runner.js';
@@ -19,7 +20,7 @@ export const LINES = {
     'ทำไหรอยู่นิ?', 'พรือมั่งช่วงนี้?', 'ยังไม่ได้ทำการบ้านเลยหู', 'คาบหน้าสอบนะ อ่านหรือยัง?', 'เย็นนี้ไปเตะบอลกันม้าย',
     'เย็นนี้ไปร้านป้าจิ๊บกัน', 'ฝนตั้งเค้าแล้วหู', 'ง่วงจังหู เมื่อคืนนอนดึก', 'ครูฝ่ายปกครองอยู่ไหนหู?', 'เสื้อเปียกเหงื่อหมดแล้ว',
     'แลนี่ ๆ คลิปนี้ตลกจัง', 'ไม่หอนนิ ไม่เชื่อ', 'พรุ่งนี้มีกิจกรรมที่อาคารอเนกประสงค์นะ', 'ไปห้องสมุดกันม้าย แอร์ไม่มีแต่พัดลมเย็น', 'อย่าลืมเอาขยะไปธนาคารขยะนะ',
-    'หรอยจังหู ไก่ทอดป้า', 'จะหลบบ้านแล้ว', 'เด็กใหม่หรือ? ยินดีต้อนรับสู่ ม.ป. นะ', 'อยู่ ม.4/1 ใช่ม้าย?', 'สนามบอลใหม่สวยจังหู'
+    'หรอยจังหู ไก่ทอดป้า', 'จะหลบบ้านแล้ว', 'เด็กใหม่หรือ? ยินดีต้อนรับสู่ ม.ป. นะ', 'อยู่ ม.{cls} ใช่ม้าย?', 'สนามบอลใหม่สวยจังหู'
   ],
   angry: ['โอ๊ย! ทำไหรหู้!', 'ต่อยทำไมนิ!', 'เดี๋ยวฟ้องครูเลย!', 'อย่ามาเล่นแรงนิ!', 'เจ็บนะหู!', 'บ้าหรือไง!'],
   scared: ['ว้าย!', 'ระวังหน่อยนิ!', 'ขับรถพรือนิ!', 'ช่วยด้วย!'],
@@ -52,7 +53,7 @@ const TRACKS = [
 const LINE = CAST.filter((o) => o.type === 'discipline' || (o.type === 'teacher' && !o.stay) || (!o.type && (o.lunch || o.route || o.slides || o.breaks))).map((o) => o.id);
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 const LIFE = 10; // punches, kicks and stamps somebody takes before they stay down for the day
-export const PLAYER_CLASS = 6;
+export const PLAYER_CLASS = 6; // ม.4/1, where the player starts; myLine() (clock.js): where they are now
 const BAND = ['kan', 'kit', 'gan', 'bat', 'mos']; // the MP band
 export const PLAYER_SEAT = 7;
 
@@ -132,7 +133,7 @@ class NPC {
     if (this.def.star && kind !== 'thanks') { this.shout(); return; }
     const d = this.def, own = !REACT.includes(kind);
     const arr = kind === 'angry' && d.angry ? d.angry : d.coach && own && this.goalKey === 'coach' ? d.coach : d.say && own ? d.say : LINES[kind];
-    if (arr) this.say(pickOne(arr));
+    if (arr) this.say(pickOne(arr).replace('{cls}', myClass()));
   }
 }
 
@@ -237,7 +238,7 @@ export class NPCs {
     return order.filter((i) => i !== PLAYER_SEAT)[k];
   }
   // one seat stays free for the player in the room where their class has its lesson
-  keptSeat(r, period) { return period && r.id !== 'm41' && this.lessons(period).cls.get(PLAYER_CLASS) === r.id ? r.kept ||= r.seats.filter((q) => !q.own).pop() || null : null; }
+  keptSeat(r, period) { return period && r.id !== 'm41' && this.lessons(period).cls.get(myLine()) === r.id ? r.kept ||= r.seats.filter((q) => !q.own).pop() || null : null; }
   playerSeat() { return G.world.rooms.get('m41').seats[PLAYER_SEAT]; }
 
   // ---------------------------------------------------- schedule logic --
@@ -245,28 +246,34 @@ export class NPCs {
   // cls: class → room }. Classes go round the subject rooms (TRACKS): for two
   // periods running a class keeps to one pair of rooms near each other, the first
   // in one period, the second in the next. So a teacher has a class every other
-  // period or so, and is in the staff room in between. The player's class follows
-  // its own timetable; whoever was to have that room, or that teacher, takes the
-  // room the player's class leaves free. The `rare` teachers come now and then; at
+  // period or so, and is in the staff room in between. ม.4/1 and the player's class
+  // follow timetables of their own (clock.js); whoever was to have such a room, or
+  // teacher, takes a room those leave free. The `rare` teachers come now and then; at
   // other times their class works by itself.
   lessons(period) {
-    const clock = G.clock, day = clock.day, first = !!(G.missions && G.missions.active && G.missions.active.def.id === 'first_day'), key = day + ':' + period + first;
+    const clock = G.clock, day = clock.day, first = !!(G.missions && G.missions.active && G.missions.active.def.id === 'first_day'), my = myClass(), me = myLine(), key = day + ':' + period + first + my;
     if (this._lk === key) return this._lessons;
     const L = { teacher: new Map(), cls: new Map() }, dow = clock.dow, room = (rid) => G.world.rooms.get(rid);
-    const subj = clock.subject(period), mine = first ? 'm41' : clock.subjectRoom(period), who = mine && this.subjectTeacher(first ? 'โฮมรูม' : subj);
+    const set = [[PLAYER_CLASS, first ? 'm41' : clock.subjectRoom(period, '4/1'), first ? 'โฮมรูม' : clock.subject(period, '4/1')]];
+    if (my !== '4/1') set.push([me, clock.subjectRoom(period), clock.subject(period)]);
+    for (const q of set) q.push(q[1] && this.teacherOf(q[1], q[2]));
+    const health = set.some((q) => q[1] === 'health'), theirs = (ci) => set.some((q) => q[0] === ci);
     const odd = (period + dow) % 2, block = (period - 1) >> 1, draw = (day * 7 + period * 3) % 5;
-    const visit = mine === 'health' ? null : draw === 0 ? 'health' : draw === 1 ? 'social1' : draw === 2 ? 'boxing' : null; // where a rare one goes this time
+    const visit = health ? null : draw === 0 ? 'health' : draw === 1 ? 'social1' : draw === 2 ? 'boxing' : null; // where a rare one goes this time
     const roomAt = (ci) => {
       const rid = TRACKS[(ci * 5 + block * 7 + dow * 3) % 12][odd ? 0 : 1];
-      if (rid === 'health' && (visit === 'social1' || mine === 'health' || (visit !== 'health' && period % 4 < 2))) return 'social1';
+      if (rid === 'health' && (visit === 'social1' || health || (visit !== 'health' && period % 4 < 2))) return 'social1';
       return rid === 'career1' && visit === 'boxing' ? 'boxing' : rid;
     };
-    const pe = this.peClass(period), taken = new Set([mine, ...(who ? who.def.teach : [])]);
-    if (mine) { L.cls.set(PLAYER_CLASS, mine); if (who) L.teacher.set(who.id, mine); }
+    const pe = this.peClass(period), taken = new Set(set.flatMap(([, rid, , who]) => [rid, ...(who ? who.def.teach : [])]));
+    for (const [ci, rid, , who] of set) if (rid) { L.cls.set(ci, rid); if (who) L.teacher.set(who.id, rid); }
     for (let ci = 0; ci < 12; ci++) {
-      if (ci === PLAYER_CLASS || !this.learns(ci) || this.off(ci, period)) continue;
+      if (theirs(ci) || !this.learns(ci) || this.off(ci, period)) continue;
       let rid = ci === pe ? 'field' : roomAt(ci);
-      if (rid !== 'field' && taken.has(rid)) rid = roomAt(PLAYER_CLASS);
+      if (rid !== 'field' && taken.has(rid)) {
+        rid = roomAt(PLAYER_CLASS);
+        if (set[1] && (taken.has(rid) || [...L.cls.values()].includes(rid))) { const used = [...L.cls.values()]; rid = [roomAt(me), ...TRACKS.flat()].find((q) => !taken.has(q) && !used.includes(q) && ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].some((c) => c > ci && !theirs(c) && roomAt(c) === q)) || rid; }
+      }
       if (rid !== 'field' && !room(rid)) continue;
       L.cls.set(ci, rid);
       const t = this.list.find((n) => n.def.teach && n.def.teach.includes(rid));
@@ -275,20 +282,24 @@ export class NPCs {
     this._lk = key; this._lessons = L;
     return L;
   }
+  // who has them there: whose room it is, else whose subject
+  teacherOf(rid, subj) { return this.list.find((n) => n.def.subj && n.def.subj.includes(subj) && (rid === 'm41' || !n.def.teach || !n.def.teach.length || n.def.teach.includes(rid) || !G.world.rooms.get(rid))) || this.list.find((n) => n.def.teach && n.def.teach.includes(rid)) || null; }
   subjectTeacher(subj) { return this.list.find((n) => n.def.subj && n.def.subj.includes(subj)) || null; }
   // ม.4/1 go to their lessons like everybody, and sit together at the tables under the white
   // building when the timetable has nothing for them (clock.js), at breaks and at noon (user).
-  stayOut(n, period) { return n.def.idles ? (period + G.clock.day) % 2 === 0 : n.def.often ? this.off(n.def.cls, period) : !!n.lounge && !this.lessons(period).cls.has(PLAYER_CLASS); }
+  stayOut(n, period) { return n.def.idles ? (period + G.clock.day) % 2 === 0 : n.def.often ? this.off(n.def.cls, period) : (n.lounge || n.def.cls === myLine()) && !this.lessons(period).cls.has(n.def.cls); }
   // (idles: these two only, while their classes go on.)
   // a class with nothing on this period: every other one for those who sit out `often` (cast.js)
-  off(ci, period) { return (period + G.clock.day) % 2 === 0 && this.list.some((n) => n.def.often && n.def.cls === ci); }
+  // (the player's class goes by its timetable)
+  off(ci, period) { return ci === myLine() ? G.clock.free(period) : (period + G.clock.day) % 2 === 0 && this.list.some((n) => n.def.often && n.def.cls === ci); }
   // is there anybody in this class who goes to lessons?
   learns(ci) { return (this._learns ||= CLASSES.map((_, c) => c === PLAYER_CLASS || this.list.some((n) => n.type === 'student' && n.def.cls === c && !['day', 'post', 'route', 'carry'].some((k) => n.def[k]))))[ci]; }
   peClass(period) {
     const clock = G.clock;
-    if (clock.subjectRoom(period) === 'field') return PLAYER_CLASS;
+    if (clock.subjectRoom(period, '4/1') === 'field') return PLAYER_CLASS;
+    if (clock.subjectRoom(period) === 'field') return myLine();
     let c = (period * 5 + clock.dow * 3) % 12;
-    while (c === PLAYER_CLASS || !this.learns(c) || this.off(c, period)) c = (c + 1) % 12;
+    while (c === PLAYER_CLASS || c === myLine() || !this.learns(c) || this.off(c, period)) c = (c + 1) % 12;
     return c;
   }
 

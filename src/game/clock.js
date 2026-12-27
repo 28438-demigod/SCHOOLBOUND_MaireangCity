@@ -26,7 +26,7 @@ export const SCHEDULE = [
   { id: 'late', name: 'กลางคืน', start: 1200, end: 1440 }
 ].filter((p) => p.end > p.start);
 
-// Timetable for ม.4/1 (the player's class). Index [dow][period-1]. null: nothing on, two a day
+// Timetable for ม.4/1 (the class the player starts in). Index [dow][period-1]. null: nothing on, two a day
 // (user: the class goes to its lessons, and sits under the white building when it is free).
 export const TIMETABLE = [
   ['คณิตศาสตร์', 'ภาษาไทย', 'เคมี', null, 'สังคมศึกษา', 'พลศึกษา', null],
@@ -40,6 +40,25 @@ export const SUBJECT_ROOM = {
   'เคมี': 'lab', 'ชีววิทยา': 'biolab', 'ฟิสิกส์': 'physics', 'ภาษาอังกฤษ': 'eng1', 'คอมพิวเตอร์': 'computer', 'ดนตรี': 'music', 'พลศึกษา': 'field', 'ลูกเสือ/รด.': 'field',
   'การงานอาชีพ': 'home-ec', 'กิจกรรม 3R': 'recycle', 'คณิตศาสตร์': 'math3', 'ภาษาไทย': 'thai1', 'สังคมศึกษา': 'social2', 'ประวัติศาสตร์': 'social2', 'ศิลปะ': 'art', 'สุขศึกษา': 'health'
 };
+
+// หมอแปลก's stone puts the player into any of these nine (user; sorcerer.js). Each has the week above in an
+// order of its own (from which day on, how many periods later), so chosen that it never needs the room or the
+// teacher ม.4/1 has at that time. `line`: whose lessons and line-up it shares (npc.js CLASSES: there are two
+// a year, and the third room goes with the class its pupils go with).
+const UPPER = {
+  '4/1': { line: 6 }, '4/2': { line: 7, day: 2, turn: 0 }, '4/3': { line: 7, day: 3, turn: 0 },
+  '5/1': { line: 8, day: 1, turn: 2 }, '5/2': { line: 9, day: 2, turn: 4 }, '5/3': { line: 8, day: 3, turn: 4 },
+  '6/1': { line: 10, day: 4, turn: 1 }, '6/2': { line: 11, day: 1, turn: 4 }, '6/3': { line: 11, day: 4, turn: 5 }
+};
+export const UPPER_ROOMS = Object.keys(UPPER);
+// where they have what ม.4/1 has with its own teachers, by the year
+const YEAR_ROOM = {
+  4: { 'คณิตศาสตร์': 'math1', 'ภาษาไทย': 'thai2', 'ภาษาอังกฤษ': 'eng4' }, 5: { 'คณิตศาสตร์': 'math2', 'ภาษาไทย': 'thai3', 'ภาษาอังกฤษ': 'eng3' }, 6: { 'คณิตศาสตร์': 'math1', 'ภาษาไทย': 'thai3', 'ภาษาอังกฤษ': 'eng4' }
+};
+export const myClass = () => (G.state && UPPER[G.state.cls] ? G.state.cls : '4/1');
+export const myLine = () => UPPER[myClass()].line;
+export function subjectOf(cls, dow, period) { const u = UPPER[cls]; return TIMETABLE[(dow + (u.day || 0)) % 5][(period - 1 + (u.turn || 0)) % 7]; }
+export function roomOf(cls, subj) { return !subj ? null : cls === '4/1' ? SUBJECT_ROOM[subj] || 'm41' : YEAR_ROOM[cls[0]][subj] || SUBJECT_ROOM[subj] || 'library'; }
 
 // The setting "always day" (user: so that there are always pupils in the school): only the
 // hours at school are played, 07:30 to 16:40, and then the next school day begins
@@ -68,15 +87,14 @@ export class Clock {
   }
   isSchoolTime() { const p = this.phase(); return !!p.period || p.id === 'assembly' || p.id === 'homeroom'; }
   inClass() { return !!this.phase().period; }
-  subject(period = this.phase().period) {
+  subject(period = this.phase().period, cls = myClass()) {
     if (!period || this.weekend) return null;
-    return TIMETABLE[this.dow][period - 1];
+    return subjectOf(cls, this.dow, period);
   }
   // a period of today with nothing on for the player's class
   free(period = this.phase().period) { return !!period && !this.weekend && !this.subject(period); }
-  subjectRoom(period = this.phase().period) {
-    const s = this.subject(period);
-    return s ? (SUBJECT_ROOM[s] || 'm41') : null;
+  subjectRoom(period = this.phase().period, cls = myClass()) {
+    return roomOf(cls, this.subject(period, cls));
   }
 
   // always day: outside the hours that are played; the clock stands until the new day begins

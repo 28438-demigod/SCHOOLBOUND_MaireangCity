@@ -23,6 +23,7 @@ import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
 import { groceryPads, groceryClear, grocery, groceryTrees } from './grocery.js';
 import { roadsidePlan, roadsidePads, roadsideClear, roadside, roadsideTrees, onTrack as onTrackUp } from './roadside.js';
 import { Loose } from './loose.js';
+import { myLine } from '../game/clock.js';
 import { Vegetation } from './trees.js';
 import { hillMaterial } from './sky.js';
 import { Terrain, drapeGeo, terrainSplat } from './terrain.js';
@@ -574,7 +575,7 @@ export function buildCampus(scene) {
     world.lineup.push({ cls: c, row });
   });
   world.spots.lineupTeacher = [-24, 0, -12];
-  world.spots.playerLine = [-20, -25 + 6 * 2.1];
+  Object.defineProperty(world.spots, 'playerLine', { enumerable: true, get: () => [-20, -25 + myLine() * 2.1] }); // (at the head of their class: it can change)
   world.map.labels.push({ x: fx, z: fz - 6, text: 'เสาธง' });
 
   // ------------------------------------------- gate, name wall, statues --

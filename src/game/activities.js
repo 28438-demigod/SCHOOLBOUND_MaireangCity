@@ -274,7 +274,7 @@ export class Activities {
     const clock = G.clock, ph = clock.phase();
     const subj = clock.subject();
     this.attended.add(clock.day + ':' + ph.id);
-    const t = G.npcs.subjectTeacher(subj);
+    const t = G.npcs.teacherOf(clock.subjectRoom(), subj);
     G.hud.subtitle(t ? t.name : 'ครู', `เอาล่ะ เปิดหนังสือวิชา${subj}... ทำแบบฝึกหัดกันหน่อย`, 3);
     G.player.seatLocked = true;
     const res = await runQuiz({ subject: subj, count: 3, teacher: t ? t.name : 'ครู' });

@@ -17,7 +17,7 @@ import { Player } from './entities/player.js';
 import { NPCs } from './entities/npc.js';
 import { Vehicles } from './entities/vehicle.js';
 import { Dogs } from './entities/dogs.js';
-import { Clock } from './game/clock.js';
+import { Clock, myClass } from './game/clock.js';
 import { Conduct } from './game/conduct.js';
 import { Missions } from './game/missions.js';
 import { Talk } from './game/talk.js';
@@ -175,7 +175,7 @@ async function boot() {
     else if (ph.id === 'lunch') G.hud.notify('🔔 พักกลางวัน — ไปกินข้าวที่โรงอาหารกัน! 🍛');
     else if (ph.id === 'after') G.hud.notify('🔔 เลิกเรียนแล้ว! เล่นกีฬา ทำภารกิจ หรือกลับบ้านที่ประตูโรงเรียน');
     else if (ph.period && subj) G.hud.notify(`🔔 ${ph.name}: ${subj}`);
-    else if (G.clock.free(ph.period)) G.hud.notify(`🔔 ${ph.name}: ว่าง — เพื่อน ม.4/1 นั่งอยู่ใต้อาคารขาว`);
+    else if (G.clock.free(ph.period)) G.hud.notify(`🔔 ${ph.name}: ว่าง — ${myClass() === '4/1' ? 'เพื่อน ม.4/1 นั่งอยู่ใต้อาคารขาว' : 'ไม่มีเรียน พักได้ตามสบาย'}`);
   });
 
   renderer.domElement.addEventListener('click', () => {

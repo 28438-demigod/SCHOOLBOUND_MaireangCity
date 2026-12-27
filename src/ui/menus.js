@@ -3,7 +3,7 @@
 import { torch } from '../world/nightlights.js';
 import { G } from '../core/game.js';
 import { el, fmtMoney, fmtTime } from '../core/util.js';
-import { DAYS, TIMETABLE, SCHEDULE, SUBJECT_ROOM } from '../game/clock.js';
+import { DAYS, SCHEDULE, myClass, roomOf, subjectOf } from '../game/clock.js';
 import { saveGame, saveSettings } from '../game/state.js';
 import CREDITS from '../core/credits.json';
 import { pic, art } from './icons.js';
@@ -364,19 +364,19 @@ export class UI {
         const rows = [];
         if (d >= 5) rows.push({ html: 'วันนี้วันหยุด 🎉 ไปเที่ยว/ทำภารกิจได้เต็มที่' });
         else SCHEDULE.filter((p) => p.period).forEach((p) => {
-          const subj = TIMETABLE[d][p.period - 1];
-          if (!subj) { rows.push({ html: `${c.phase().id === p.id ? '▶ ' : ''}<b>คาบ ${p.period}</b> ${fmtTime(p.start)}–${fmtTime(p.end)}<br>ว่าง · นั่งเล่นใต้อาคารขาว`, onClick: () => { const s = G.world.rooms.get('b2-under1').seats[0]; G.hud.waypoint = { x: s.x, z: s.z, y: s.y }; G.hud.routeT = 0; } }); return; }
-          const room = SUBJECT_ROOM[subj] || 'm41';
+          const cls = myClass(), subj = subjectOf(cls, d, p.period);
+          if (!subj) { rows.push({ html: `${c.phase().id === p.id ? '▶ ' : ''}<b>คาบ ${p.period}</b> ${fmtTime(p.start)}–${fmtTime(p.end)}<br>ว่าง · ${cls === '4/1' ? 'นั่งเล่นใต้อาคารขาว' : 'พักได้ตามสบาย'}`, onClick: () => { const s = G.world.rooms.get('b2-under1').seats[0]; G.hud.waypoint = { x: s.x, z: s.z, y: s.y }; G.hud.routeT = 0; } }); return; }
+          const room = roomOf(cls, subj);
           const rn = room === 'field' ? 'สนามฟุตบอล' : room === 'recycle' ? 'ธนาคารขยะ 3R' : (G.world.rooms.get(room)?.name || 'ม.4/1');
           const now = c.phase().id === p.id;
           rows.push({ html: `${now ? '▶ ' : ''}<b>คาบ ${p.period}</b> ${fmtTime(p.start)}–${fmtTime(p.end)}<br>${subj} · ${rn}`, onClick: () => { const r = G.world.rooms.get(room); if (r) { G.hud.waypoint = { x: r.center[0], z: r.center[2], y: r.center[1] }; G.hud.routeT = 0; } } });
         });
-        rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.4/1 (อาคารขาว ชั้น 3)<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
+        rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.${myClass()}${myClass() === '4/1' ? ' (อาคารขาว ชั้น 3)' : ''}<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
         list('ตารางเรียน', rows);
       } else if (id === 'stats') {
         const s = G.state, st = s.stats, gr = s.grades;
         list('สถิติ', [
-          { html: `👤 <b>${s.name}</b> · ม.4/1 · สูง 171 ซม.` },
+          { html: `👤 <b>${s.name}</b> · ม.${myClass()} · สูง 171 ซม.` },
           { html: `💰 เงิน <b>${fmtMoney(s.money)}</b> · ⭐ ความประพฤติ <b>${s.conduct}</b>/100` },
           { html: `📚 เข้าเรียน ${gr.attended} คาบ · ตอบถูก ${gr.quizRight}/${gr.quizTotal}` },
           { html: `🚶 เดิน ${(st.distance / 1000).toFixed(2)} กม. · 🏍️ ขี่รถ ${(st.bikeDist / 1000).toFixed(2)} กม. · 🏃 ฝีเท้า ${s.fitness || 0}/8` },

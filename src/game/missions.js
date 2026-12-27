@@ -8,6 +8,7 @@ import { runQuiz } from './quiz.js';
 import { makeRing, pulse, Rings } from './rings.js';
 import { Repairs } from './repair.js';
 import { inRoom } from './conduct.js';
+import { myClass } from './clock.js';
 import { saveGame } from './state.js';
 import { PLAYER_CLASS, TRACK_ROUTE } from '../entities/npc.js';
 import { runSpeed } from '../entities/player.js';
@@ -43,7 +44,7 @@ const phaseIn = (c, ...ids) => ids.includes(c.phase().id);
 export const DEFS = [
   {
     id: 'first_day', title: 'วันแรกที่ ม.ป.', icon: 'star', desc: 'เนื้อเรื่องเสริม: วันแรกของนักเรียนใหม่ ม.4/1 (ไม่ทำก็ได้)', where: 'ข้างลุงยามที่ประตูโรงเรียน', whenText: '06:00–14:30 (วันเรียน)', story: true,
-    pos: [72.8, 0, 62], when: (c) => isSchoolDay(c) && c.minute >= 360 && c.minute < 870,
+    pos: [72.8, 0, 62], when: (c) => isSchoolDay(c) && c.minute >= 360 && c.minute < 870 && myClass() === '4/1', // (it is the first day in that class)
     run: tutorial
   },
   {
