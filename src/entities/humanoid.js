@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
 import { armMesh, GUNS } from './arms.js';
+import { PRINT_SHIRT } from './prints.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
 
 export { SKIN };
 const PE_SHIRT = { shirt: '#86b8e8', shirtStyle: 'polo', collar: '#f2ea2a', crest: true };
 // What the pupils wear, boys and girls. The boys of every year have the same
 // uniform, with shorts (user). Everything one of these sets is reset by the others.
-const BARE = { hoodie: null, hoodUp: null, cardi: null, open: null, varsity: null, sleeves: null, jacket: null, denim: null, sport: null, stripes: null, track: null, collar: null, crest: false, tie: null, scarf: null, beret: null, skirt: null, belt: null, sockTop: null, slim: 1, socks: '#f2f2f2', shoes: '#1a1a1a', pantsStyle: 'long', emb: '#1d2a6b' };
+const BARE = { hoodie: null, hoodUp: null, cardi: null, open: null, varsity: null, sleeves: null, jacket: null, denim: null, sport: null, stripes: null, track: null, collar: null, crest: false, tie: null, scarf: null, beret: null, skirt: null, belt: null, sockTop: null, slim: 1, socks: '#f2f2f2', shoes: '#1a1a1a', pantsStyle: 'long', emb: '#1d2a6b', art: null, wrap: null, rasta: null, baggy: 0 };
 const WHITE = { ...BARE, shirt: '#f4f5f2', shirtStyle: 'short' };
 // light blue polo, yellow collar and sleeve edges, round crest on the pocket (from the player's photo)
 const PE = { ...BARE, ...PE_SHIRT, pants: '#1f2f6b', shoes: '#f4f4f4', emb: '#1338a8' };
@@ -35,7 +36,11 @@ export const OUTFITS = {
   scout: { ...WEAR.scout.boy, label: 'ชุดลูกเสือ (ม.ต้น)' },
   houseRed: house('แดง', '#d0262c'), houseYellow: house('เหลือง', '#f2c21c'), houseGreen: house('เขียว', '#2f9e4f'), housePurple: house('ม่วง', '#7b46b8'),
   suit: { ...BARE, shirt: '#1b1d25', suit: '#23262f', shirtStyle: 'long', pants: '#1b1d25', shoes: '#0e0e10', socks: '#1b1d25', emb: '#1b1d25', tieColor: '#8c1d2f', label: 'สูท' },
-  casual: { ...BARE, shirt: '#2f2f35', shirtStyle: 'tee', pants: '#3b5f8f', shoes: '#e8e8e8', emb: '#ff4d4d', label: 'ชุดไปรเวท' }
+  casual: { ...BARE, shirt: '#2f2f35', shirtStyle: 'tee', pants: '#3b5f8f', shoes: '#e8e8e8', emb: '#ff4d4d', label: 'ชุดไปรเวท' },
+  // printed T-shirts, cut wide the way เอ็มออนิว's lot wear them (user); art: see body.js
+  farm: { ...BARE, shirt: PRINT_SHIRT.farm, shirtStyle: 'tee', baggy: 0.005, art: ['farm', 0.717, 0.125, 0.705, 0.165], pants: '#33435e', pantsStyle: 'shorts', shoes: '#e8e8e8', socks: '#f2f2f2', sockTop: 0.075, label: 'เสื้ออภิเชษฐ์ฟาร์ม' },
+  optic: { ...BARE, shirt: PRINT_SHIRT.optic, shirtStyle: 'tee', baggy: 0.004, art: ['optic', 0.722, 0.12, 0.71, 0.155], pants: '#1d1f25', slim: 0.94, shoes: '#f0f0f0', label: 'เสื้อ KT Optic' },
+  reggae: { ...BARE, shirt: PRINT_SHIRT.che, shirtStyle: 'tee', baggy: 0.003, art: ['che', 0.728, 0.13], pants: '#ffffff', rasta: true, slim: 1.14, wrap: true, shoes: '#6a4526', label: 'เชกูวาร่า + กางเกงบ็อบมาเล่' }
 };
 
 // what the player can choose from

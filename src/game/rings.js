@@ -24,6 +24,8 @@ export const pulse = (ring) => { ring.children[0].material.opacity = 0.5 + Math.
 
 // what can be bought, here or at the co-op: [id (or set), price, name]
 export const OUTFIT_SHOP = [['scout', 350, 'ชุดลูกเสือ (ม.ต้น)'], ['house', 180, 'ชุดคณะสี (ครบ 4 สี)'], ['suit', 900, 'สูท'], ['casual', 500, 'ชุดไปรเวท']];
+// these only at the wardrobe of the toilet
+const STREET_SHOP = [['farm', 350, 'เสื้ออภิเชษฐ์ฟาร์ม'], ['optic', 290, 'เสื้อ KT Optic'], ['reggae', 590, 'เชกูวาร่า + กางเกงบ็อบมาเล่']];
 
 export class Rings {
   constructor(scene) {
@@ -101,7 +103,7 @@ export class Rings {
     G.ui.layer.prepend(pad);
   }
 
-  // `own`: the one in the player's house
+  // `own`: the one in the player's house: only what is theirs already, nothing for sale (user)
   wardrobe(own = null) {
     const p = G.player, [x, y, z] = own ? own.pos : this.items[0].pos, door = G.world.nav.nodes[G.world.rooms.get('toiletM').nodes.corr];
     const h = own ? own.h : Math.atan2(door.x - x, door.z - z), ux = Math.sin(h), uz = Math.cos(h);
@@ -109,10 +111,10 @@ export class Rings {
     const done = this.pose([x + ux * 1.15, y + 1.45, z + uz * 1.15], [x - ux * 0.25, y + 0.98, z - uz * 0.25]);
     if (!own) { p.stamina = 100; G.audio.splash(); }
     G.audio.zip();
-    const shop = new Map(OUTFIT_SHOP), setOf = (id) => OUTFITS[id].set || id, has = (id) => G.state.outfitsOwned.includes(setOf(id));
+    const shop = new Map([...OUTFIT_SHOP, ...STREET_SHOP]), setOf = (id) => OUTFITS[id].set || id, has = (id) => G.state.outfitsOwned.includes(setOf(id));
     this.tryOn({
-      title: 'เปลี่ยนชุด', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`, field: 'outfit', ok: 'ใส่ชุดนี้', done,
-      choices: Object.keys(OUTFITS).map((id) => [id, has(id) ? { label: OUTFITS[id].label } : { label: '🔒 ' + OUTFITS[id].label, price: shop.get(setOf(id)), owns: setOf(id), desc: OUTFITS[id].set ? 'ซื้อครั้งเดียว ได้ครบทุกสี' : 'ซื้อครั้งเดียว ใส่ได้ตลอด' }]),
+      title: 'เปลี่ยนชุด', sub: own ? 'ตู้เสื้อผ้าในบ้าน · ซื้อชุดใหม่ที่ห้องน้ำอาคารเขียว' : `เงินของคุณ ${fmtMoney(G.state.money)}`, field: 'outfit', ok: 'ใส่ชุดนี้', done,
+      choices: Object.keys(OUTFITS).filter((id) => !own || has(id)).map((id) => [id, has(id) ? { label: OUTFITS[id].label } : { label: '🔒 ' + OUTFITS[id].label, price: shop.get(setOf(id)), owns: setOf(id), desc: OUTFITS[id].set ? 'ซื้อครั้งเดียว ได้ครบทุกสี' : 'ซื้อครั้งเดียว ใส่ได้ตลอด' }]),
       onChosen: (label) => G.hud.notify('เปลี่ยนเป็น ' + label.replace('🔒 ', ''))
     });
   }

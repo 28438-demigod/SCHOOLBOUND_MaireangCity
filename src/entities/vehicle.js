@@ -33,7 +33,7 @@ const SPECS = {
   // two pupils' motorbikes (user), ทรงเชง: slim, thin wheels, the seat cut flat, let down a little
   chengA: { name: 'มอไซค์แต่งของตูน 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
   chengB: { name: 'มอไซค์แต่งของดรีม 6/3', tuned: true, max: 33.4, accel: 10, brake: 17, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.36, len: 0.65, seatY: 0.66, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'tuned', lean: true },
-  // เอ็มออนิว's (user): a white pickup let right down, with its name on it, 200 km/h
+  // เอ็มออนิว's (user): a yellow show pickup let right down, with its name on it, 200 km/h
   onew: { name: 'กระบะซิ่งออนิว', tuned: true, max: 55.6, accel: 12.5, brake: 24, rev: 5, wheelbase: 3.1, steer: 0.55, r: 0.93, len: 1.55, seatY: 0.6, eye: 0.62, camDist: 6.5, wheelR: 0.35, engine: 'car', voice: 'boost', lean: false, car: true, tinted: true },
   // ป้าจิ๊บ's (user): a round automatic with a flat floor and chrome trim, green, on which she brings the food (game/delivery.js)
   filano: { name: 'แกรนด์ฟิลาโน่ของป้าจิ๊บ', max: BIKE, accel: 6, brake: 13, rev: 2.5, wheelbase: 1.26, steer: 0.62, r: 0.38, len: 0.62, seatY: 0.77, eye: 0.9, camDist: 3.6, wheelR: 0.24, engine: 'bike', voice: 'filano', lean: true },
@@ -215,9 +215,9 @@ export class Vehicles {
     // (keeper: who has something to say when the player gets into it)
     Object.assign(this.tuner, { keeper: 'tb', words: 'นั่นรถครู! ขับดี ๆ อย่าให้มีรอยนะลูก!' }); Object.assign(this.toonBike, { keeper: 'toonb', words: 'เฮ้ย รถกู! บิดเบา ๆ นะ เพิ่งแต่งมา!' , grab: ['เฮ้ย ๆ มึงจะทำไหร!', 'ปล่อย! อย่ามาจับรถกู!'], lost: ['เฮ้ย! เอารถกูคืนมา!', 'มึงงง! เพิ่งแต่งเสร็จนะเว้ย!', 'กลับมานี่เลยมึง!'] }); Object.assign(this.dreamBike, { keeper: 'dream', words: 'เพื่อน~.... นั่น...รถ...เรา....' });
     // เอ็มออนิว's pickup, before the repair shop over the road (user)
-    const on = this.onew = this.add(new Vehicle('onew', '#f6f7f8', 24.2, 112.6, 1.974)), em = G.npcs.get('emonew');
-    letter(on, 'ออนิว', '#d3161f', [[1.5, 0.945, 0.7, -0.05, Math.PI / 2], [1.5, -0.945, 0.7, -0.05, -Math.PI / 2], [1.15, 0, 0.72, -2.512, Math.PI]]);
-    letter(on, 'ออนิว', '#ffffff', [[1.15, 0, 1.4, 0.985, 0, -0.93], [0.95, 0, 1.3, -0.412, Math.PI, 0.12]]);
+    const on = this.onew = this.add(new Vehicle('onew', '#f8d010', 24.2, 112.6, 1.974)), em = G.npcs.get('emonew');
+    letter(on, 'ออนิว', '#ffffff', [[1.15, 0.946, 0.52, 0.5, Math.PI / 2], [1.15, -0.946, 0.52, 0.5, -Math.PI / 2], [0.95, 0, 1.3, -0.412, Math.PI, 0.12]]);
+    letter(on, 'ออนิว', '#15161a', [[1.15, 0, 0.62, -2.512, Math.PI], [0.84, 0, 0.862, 2.08, 0, -1.452], [0.95, 0, 0.922, -1.98, Math.PI, -1.25]]);
     Object.assign(on, { rider: em, riderModel: new Humanoid(em.def.look, true), keeper: 'emonew', words: 'เฮ้ย! นั่นออนิวกู! สองร้อยนะเว้ย จับพวงมาลัยดี ๆ!',
       grab: ['เฮ้ย ๆ! ลู้ลู้กัลอยู่!', 'อย่ามาแตะออนิวกู!'], lost: ['เอาออนิวกูคืนมา!', 'รถเพิ่งโหลดเสร็จ! อย่าไปครูดหลังเต่านะเว้ย!', 'กลับมานี่! ลู้ลู้กัลอยู่!'] });
     on.riderModel.mesh.visible = false; on.group.add(on.riderModel.mesh);

@@ -322,19 +322,46 @@ function shapes(kind, color, trim) {
   } else if (kind === 'tiger') { // the round older one, a cabin and a half
     truck(P, add, color, { L: 2.46, w: 0.88, nose: 0.98, hood: 1.08, belt: 1.1, roof: 1.7, A: 1.32, R0: 0.68, cab: -0.42, ax: 1.5, r: 0.35, e: 4, posts: [0.14], rim: ['#c9ced6', 0.62, 5, 0.08], trim: '#c5cad1' });
     for (const s of [-1, 1]) bx(P, '#aeb4bc', 0.014, 0.09, 1.72, s * 0.881, 0.62, 0.02);
-  } else if (kind === 'onew') { // เอ็มออนิว's (user): white and tuned, let down until the sills nearly brush the road, on wide bright wheels
-    const Q = [], drop = 0.19, red = '#d3161f', rim = ['#e9edf2', 0.84, 5, 0.075, '#15161a'];
-    truck(Q, (g, x, y, z) => add(g, x * 1.03, y, z), color, { L: 2.5, w: 0.93, nose: 1.02, hood: 1.12, belt: 1.15, roof: 1.76, A: 1.4, R0: 0.72, cab: -0.42, ax: 1.55, r: 0.35, posts: [0.16], rim, trim: '#26282c', mirror: K });
+  } else if (kind === 'onew') { // เอ็มออนิว's show pickup (after the user's pictures): yellow, black over the windows, red and blue along the doors, sweets all over
+    // the bonnet, a polished intake through the grille, a cooler and blued pipes in the bed; let down until the sills nearly brush the road
+    const Q = [], drop = 0.19, red = '#d3161f', blue = '#1d4fc4', dark = '#878d97', TI = ['#2f56d8', '#d9a03a', '#7a45c0'], chrome = '#dfe4ea';
+    truck(Q, (g, x, y, z) => add(g, x * 1.03, y, z), color, { L: 2.5, w: 0.93, nose: 1.02, hood: 1.12, belt: 1.15, roof: 1.76, A: 1.4, R0: 0.72, cab: -0.42, ax: 1.55, r: 0.35, posts: [0.16], rim: [dark, 0.84, 12, 0.026, '#101114'], trim: '#26282c', mirror: K });
     for (const g of Q) { g.translate(0, -drop, 0); P.push(g); }
+    const pipe = (r, a, b, k = 0) => { for (let i = 0; i < 6; i++) { const at = (t) => a.map((q, n) => q + (b[n] - q) * t); bar(P, TI[(i + k) % 3], r, at(i / 6), at((i + 1) / 6)); } }; // (titanium, blue and gold from the heat)
+    const top = (z) => (z > 1.55 ? 1.1 - (z - 1.55) / 0.67 * 0.08 : 1.12 - (z - 1.4) / 0.15 * 0.02) - drop; // (the bonnet)
     for (const s of [-1, 1]) {
       bx(P, K, 0.05, 0.14, 1.9, s * 0.925, 0.2, -0.05); bx(P, red, 0.012, 0.035, 1.9, s * 0.952, 0.25, -0.05); // side skirts
-      bx(P, red, 0.012, 0.05, 2.2, s * 0.936, 0.52, -0.32); bx(P, K, 0.012, 0.022, 2.2, s * 0.936, 0.46, -0.32); // a double stripe along the side
-      egg(P, '#dff3ff', 0.15, 0.02, 0.04, s * 0.68, 0.79 - 0.03, 2.445); // (a line of light over the lamps)
-      bar(P, K, 0.02, [s * 0.86, 0.98, -0.6], [s * 0.7, 1.3, -1.0]); // the roll bar over the bed
+      bx(P, K, 0.012, 0.13, 1.66, s * 0.937, 0.87, 0.42); // black under the windows
+      bx(P, red, 0.012, 0.07, 1.74, s * 0.938, 0.77, 0.4); bx(P, '#f4f4f0', 0.012, 0.018, 1.74, s * 0.938, 0.727, 0.4); bx(P, blue, 0.012, 0.09, 1.66, s * 0.938, 0.67, 0.36); bx(P, K, 0.012, 0.26, 1.6, s * 0.937, 0.5, 0.33);
+      for (const [c, z, y, h] of [[red, 1.3, 0.77, 0.07], [blue, 1.22, 0.67, 0.09]]) { const g = new THREE.CylinderGeometry(h / 2 * 1.41, h / 2 * 1.41, 0.012, 4); g.rotateY(Math.PI / 4); g.rotateZ(Math.PI / 2); g.scale(1, 1, 2.2); g.translate(s * 0.938, y, z - 0.03); P.push(colored(g, c)); } // (their points)
+      egg(P, '#dff3ff', 0.15, 0.02, 0.04, s * 0.68, 0.76, 2.445); // (a line of light over the lamps)
+      bx(P, K, 0.24, 0.13, 0.05, s * 0.72, 0.36, 2.455); bx(P, dark, 0.2, 0.02, 0.06, s * 0.72, 0.36, 2.46); // air ducts
+      cyl(P, '#9aa0a8', 0.17, 0.03, s * 0.78, 0.36, 1.55, 'x', 20); bx(P, blue, 0.07, 0.17, 0.09, s * 0.8, 0.38, 1.69); // disc and blue brakes behind the front spokes
+      // the bed: hoops of blued pipe from the cabin to the tailgate
+      pipe(0.021, [s * 0.74, 1.24, -0.62], [s * 0.74, 1.02, -1.6], s > 0 ? 1 : 0); pipe(0.021, [s * 0.74, 1.02, -1.6], [s * 0.74, 0.8, -2.36], 2);
+      pipe(0.021, [s * 0.74, 0.55, -0.62], [s * 0.74, 1.24, -0.62], 1);
+      bar(P, blue, 0.035, [s * 0.52, 0.56, -1.5], [s * 0.52, 0.86, -1.5], 0.035, 12); bar(P, red, 0.036, [s * 0.52, 0.86, -1.5], [s * 0.52, 0.9, -1.5], 0.02, 12); // two gas bottles
     }
-    bar(P, K, 0.026, [-0.7, 1.3, -1.0], [0.7, 1.3, -1.0]); for (const s of [-1, 1]) bar(P, K, 0.022, [s * 0.7, 1.3, -1.0], [s * 0.8, 0.98, -1.5]);
-    bx(P, K, 1.6, 0.05, 0.2, 0, 0.19, 2.42); bx(P, red, 1.6, 0.02, 0.012, 0, 0.19, 2.526); for (const s of [-1, 1]) bx(P, K, 0.04, 0.1, 0.24, s * 0.8, 0.21, 2.4); bx(P, '#15161a', 1.1, 0.03, 0.42, 0, 0.965, 1.62, -0.06); // the lip, the scoop
-    bx(P, K, 1.72, 0.045, 0.2, 0, 1.02, -2.46, -0.12); // a low wing on the tailgate
+    pipe(0.021, [-0.74, 1.24, -0.62], [0.74, 1.24, -0.62]); pipe(0.021, [-0.74, 1.02, -1.6], [0.74, 1.02, -1.6], 1); pipe(0.018, [-0.74, 0.82, -2.3], [0.74, 0.82, -2.3], 2);
+    // the cooler lying back in the bed, its two fans, and a blue board with the name behind it (letters: vehicle.js)
+    bx(P, '#8d939b', 1.12, 0.09, 0.56, 0, 0.86, -1.16, 0.42); bx(P, '#5d626a', 1.0, 0.012, 0.44, 0, 0.907, -1.137, 0.42);
+    for (const s of [-1, 1]) { const f = (c, r, h, up) => { const g = new THREE.CylinderGeometry(r, r, h, 20); g.rotateX(0.42); g.translate(s * 0.26, 0.905 + up, -1.137 + up * 0.45); P.push(colored(g, c)); }; f('#101114', 0.2, 0.03, 0); f(blue, 0.175, 0.034, 0.003); f('#101114', 0.06, 0.05, 0.004); for (let i = 0; i < 6; i++) { const g = new THREE.BoxGeometry(0.03, 0.04, 0.17); g.translate(0, 0, 0.09); g.rotateY(i / 6 * Math.PI * 2); g.rotateX(0.42); g.translate(s * 0.26, 0.909, -1.135); P.push(colored(g, '#16307c')); } }
+    bx(P, blue, 1.4, 0.03, 0.4, 0, 0.9, -1.98, -0.32); bx(P, '#d9a03a', 1.24, 0.032, 0.25, 0, 0.902, -1.98, -0.32);
+    // the bonnet: edged in black, a window cut in it with the engine's pipes to see, and sweets of every colour poured round it
+    bx(P, K, 0.86, 0.018, 0.4, 0, top(1.72) + 0.004, 1.72, 0.1); bx(P, '#2a2d33', 0.76, 0.02, 0.31, 0, top(1.72) + 0.006, 1.72, 0.1);
+    bar(P, chrome, 0.042, [-0.3, top(1.72) + 0.005, 1.72], [0.3, top(1.72) + 0.005, 1.72], 0.042, 12); bar(P, blue, 0.047, [-0.06, top(1.72) + 0.005, 1.72], [0.06, top(1.72) + 0.005, 1.72], 0.047, 12); bar(P, red, 0.026, [-0.34, top(1.61) + 0.008, 1.61], [0.34, top(1.61) + 0.008, 1.61], 0.026, 8);
+    for (const s of [-1, 1]) bx(P, K, 0.018, 0.014, 0.82, s * 0.79, top(1.8) - 0.012, 1.8, 0.11);
+    const R = rng(909), sweets = ['#d3161f', '#1d6fe0', '#1f9a3c', '#f07a18', '#7a3f1c', '#f8f4e8'];
+    for (let i = 0; i < 60; i++) {
+      let x = 0, z = 0; for (let t = 0; t < 9; t++) { x = R.range(-0.72, 0.72); z = R.range(1.47, 2.2); if (Math.abs(x) > 0.48) break; }
+      if (Math.abs(x) <= 0.48) continue;
+      egg(P, sweets[i % 6], 0.05, 0.02, 0.05, x, top(z) - 0.004 - (Math.abs(x) > 0.6 ? 0.012 : 0), z, 0.1, 10); egg(P, '#ffffff', 0.014, 0.006, 0.01, x - 0.014, top(z) + 0.012 - (Math.abs(x) > 0.6 ? 0.012 : 0), z - 0.012, 0.1, 6);
+    }
+    // the face: bars of chrome, the pipe of the turbo through them, a red plate
+    for (const y of [0.63, 0.7, 0.79]) bx(P, chrome, 0.92, 0.024, 0.05, 0, y, 2.497); cyl(P, chrome, 0.075, 0.16, -0.24, 0.72, 2.5, 'z', 20); cyl(P, '#0b0b0d', 0.058, 0.165, -0.24, 0.72, 2.502, 'z', 20);
+    for (const y of [0.29, 0.36]) bx(P, '#8d949d', 0.98, 0.016, 0.05, 0, y, 2.52); bx(P, '#d8262a', 0.42, 0.12, 0.012, 0, 0.43, 2.535); bx(P, '#d8262a', 0.42, 0.12, 0.012, 0, 0.33, -2.655);
+    bx(P, K, 1.6, 0.05, 0.2, 0, 0.19, 2.42); bx(P, red, 1.6, 0.02, 0.012, 0, 0.19, 2.526); for (const s of [-1, 1]) bx(P, K, 0.04, 0.1, 0.24, s * 0.8, 0.21, 2.4); // the lip
+    bx(P, K, 1.36, 0.02, 0.2, 0, 1.578, -0.36, -0.1); for (const s of [-1, 1]) bx(P, K, 0.02, 0.05, 0.14, s * 0.6, 1.56, -0.34); // a visor behind the roof
     bar(P, SIL, 0.06, [-0.62, 0.24, -1.9], [-0.62, 0.26, -2.62], 0.066, 18); bar(P, '#0b0b0d', 0.05, [-0.62, 0.26, -2.6], [-0.62, 0.26, -2.635], 0.05, 18);
   } else if (kind === 'palm') { // one cabin, a long bed: the one from the oil palms
     truck(P, add, color, { L: 2.5, w: 0.89, nose: 1.0, hood: 1.1, belt: 1.12, roof: 1.71, A: 1.32, R0: 0.72, cab: 0.06, ax: 1.52, r: 0.36, posts: [0.24], steel: '#9aa0a8' });

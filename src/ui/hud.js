@@ -347,6 +347,13 @@ export class HUD {
   drawBlip(g, x, y, b, arrow = '') {
     g.save();
     g.translate(x, y);
+    if (b.icon === 'home') { // the player's own house: a little house, not a round sign like the others (user)
+      const box = (c, d) => { g.fillStyle = c; const q = new Path2D(d); g.fill(q); g.stroke(q); };
+      g.strokeStyle = '#000'; g.lineWidth = 2; g.lineJoin = 'round';
+      box('#fff6df', 'M-9 -1H9V11H-9z'); box('#e2382f', 'M0 -13L14 1H-14z'); g.lineWidth = 1.2; box('#7a4a22', 'M-6 3H-1V11H-6z'); box('#7fdcff', 'M2 3H7V7H2z');
+      if (arrow) { g.fillStyle = '#fff'; g.font = `bold 12px ${FONT}`; g.textAlign = 'center'; g.fillText(arrow, 17, -9); }
+      g.restore(); return;
+    }
     const drawn = !!ICONS[b.icon], r = drawn ? 11 : b.big ? 10 : 9;
     g.fillStyle = b.color || '#ffd21f'; g.strokeStyle = '#000'; g.lineWidth = 2;
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
