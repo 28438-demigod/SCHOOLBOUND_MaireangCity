@@ -40,7 +40,7 @@ export const OUTFITS = {
   // printed T-shirts, cut wide the way เอ็มออนิว's lot wear them (user); art: see body.js
   farm: { ...BARE, shirt: PRINT_SHIRT.farm, shirtStyle: 'tee', baggy: 0.005, art: ['farm', 0.717, 0.125, 0.705, 0.165], pants: '#33435e', pantsStyle: 'shorts', shoes: '#e8e8e8', socks: '#f2f2f2', sockTop: 0.075, label: 'เสื้ออภิเชษฐ์ฟาร์ม' },
   optic: { ...BARE, shirt: PRINT_SHIRT.optic, shirtStyle: 'tee', baggy: 0.004, art: ['optic', 0.722, 0.12, 0.71, 0.155], pants: '#1d1f25', slim: 0.94, shoes: '#f0f0f0', label: 'เสื้อ KT Optic' },
-  reggae: { ...BARE, shirt: PRINT_SHIRT.che, shirtStyle: 'tee', baggy: 0.003, art: ['che', 0.728, 0.13], pants: '#ffffff', rasta: true, slim: 1.14, wrap: true, shoes: '#6a4526', label: 'เชกูวาร่า × บ็อบมาเล่' }
+  reggae: { ...BARE, shirt: PRINT_SHIRT.che, shirtStyle: 'tee', baggy: 0.003, art: ['che', 0.728, 0.13], pants: '#ffffff', pantsStyle: 'shorts', rasta: true, wrap: true, socks: null, shoes: '#6a4526', label: 'เชกูวาร่า × บ็อบมาเล่' }
 };
 
 // what the player can choose from

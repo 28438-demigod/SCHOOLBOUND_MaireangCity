@@ -591,10 +591,10 @@ export function buildBody(o, hi = true) {
       const inside = (y) => { const q = pr(y), s = shorts && y > 0.35 ? sw(y) : null; return s ? [y, ...[1, 2, 3].map((c) => Math.min(q[c], s[c] * 0.93)), q[4]] : q; }; // (a thin leg's thigh stays within the shorts)
       M.loft(hi ? [topY, 0.42, 0.37, 0.335, 0.312, 0.295, 0.28, 0.265, 0.248, 0.22, 0.19, 0.155, 0.12, 0.08, 0.04].filter((y) => y <= topY) : [topY, 0.33, 0.285, 0.245, 0.19, 0.11, 0.04], inside, C(12, 7), { cx, tile: TILE.skin, color: o.skin, weight: leg, v0: 0.04, v1: 0.53 });
       if (shorts) {
-        half(hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.385, 0.355] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.355], sw, cloth || TILE.trouser, 0.34);
+        half(hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.385, 0.355] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.355], sw, o.rasta ? TILE.rasta : cloth || TILE.trouser, o.rasta ? 0.2 : 0.34);
         M.loft([0.355, 0.365], (y, i) => { const q = sw(0.355); return i ? [y, 0.030, 0.030, 0.030, 2] : q; }, C(14, 7), { cx, color: dim(o.pants, 0.4), weight: 'thigh' + L });
       } else M.loft(hi ? [0.545, 0.5, 0.42, 0.35, 0.31] : [0.54, 0.43, 0.31], scale(bare, 0.9), C(8, 6), { cx, color: dim(o.skirt, 0.6), weight: leg, capHi: true }); // under the skirt
-      if (o.socks !== o.skin) {
+      if (o.socks && o.socks !== o.skin) {
       const st = o.sockTop || (o.long ? 0.06 : shorts || !adult ? 0.125 : 0.052), calf = st > 0.2 ? [0.12, 0.155, 0.19] : [];
       M.loft(hi ? [0.04, 0.075, ...calf, st - 0.012, st - 0.002, st] : [0.04, ...calf, st], (y, i) => { const q = pr(y), e = y >= st - 0.0005 ? 0.0002 : 0.0022; return [y, q[1] + e, q[2] + e, q[3] + e, 2]; }, C(12, 7), { cx, color: o.socks, weight: 'shin' + L });
       }

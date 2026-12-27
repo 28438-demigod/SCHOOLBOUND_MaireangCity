@@ -15,6 +15,7 @@ const shape = (g, color, d) => { g.fillStyle = color; g.fill(new Path2D(d)); };
 // `g` is a square of 256
 export function paintPrint(g, kind) {
   g.fillStyle = PRINT_SHIRT[kind]; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, 0, 256, 256); // (as dark as the woven cloth round it)
   if (kind === 'farm') { // a fighting cock before the rising sun, the name of the farm across it
     g.fillStyle = '#f6b81c'; g.beginPath(); g.arc(128, 96, 72, 0, 7); g.fill();
     g.fillStyle = '#e8641b'; g.beginPath(); g.arc(128, 96, 58, 0, 7); g.fill();
