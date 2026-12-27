@@ -160,6 +160,23 @@ export class Physics {
     return contacts;
   }
 
+  // Move a circle by (dx, dz) in steps shorter than its radius: whoever runs at a thin wall on a slow machine
+  // covers more than half a metre between two pictures and would come out on the other side of it.
+  // Returns the last contact as resolveCircle leaves it (`lastNormal`), or null.
+  moveCircle(pos, dx, dz, r, lowY, highY) {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (r * 0.4))); let hit = null;
+    for (let i = 0; i < n; i++) { pos.x += dx / n; pos.z += dz / n; if (this.resolveCircle(pos, r, lowY, highY) > 0) hit = this.lastNormal; }
+    return hit;
+  }
+  // Does the way from (x0, z0) to `pos` lead through something solid at one of these heights?
+  // (Not when it begins inside: whoever is stuck may come out.)
+  crosses(x0, z0, pos, heights) {
+    const dx = pos.x - x0, dz = pos.z - z0, d = Math.hypot(dx, dz);
+    if (d < 1e-5) return false;
+    for (const y of heights) { const t = this.raycast(x0, y, z0, dx / d, 0, dz / d, d); if (t > 1e-6 && t < d - 1e-6) return true; }
+    return false;
+  }
+
   // Ray (3D) against boxes. Returns distance or Infinity.
   raycast(ox, oy, oz, dx, dy, dz, maxDist, wires = true) {
     const ex = ox + dx * maxDist, ez = oz + dz * maxDist;

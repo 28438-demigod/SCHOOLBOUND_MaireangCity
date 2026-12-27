@@ -2,7 +2,7 @@
 // banners, speech bubbles, speedometer and the full-screen map.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { el, fmtMoney, clamp, drawl } from '../core/util.js';
+import { el, fmtMoney, clamp, drawl, lisp } from '../core/util.js';
 import { MAP as BOUNDS } from '../world/campus.js';
 import { DAYS, DAY_COLORS } from '../game/clock.js';
 import { FONT } from '../world/textures.js';
@@ -14,6 +14,7 @@ const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -142, z1: 100 };
 const proj = new THREE.Vector3();
 
 // a slow speaker: the rest of the words are not there yet (whole letters with their vowels and tone marks)
+const LISP = new Set(['ครูพิณ', 'ครูแต๋น']);
 const slowly = (sp) => { const l = sp.text.match(/.[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]*/gu) || []; return l.slice(0, Math.ceil((sp.dur - sp.t) * 9) + 7).join(''); };
 export class HUD {
   constructor(root) {
@@ -92,6 +93,7 @@ export class HUD {
     // whoever says it has the white bubble over their head as well, as long as the words stand below
     let words = text.replace(/\s*<span class="skip">.*$/, ''), v = this.voice, n = who && words && G.npcs && who !== G.state.name ? G.npcs.speaker(who) : null;
     if (n && n.name !== who) { who = n.name; this.subEl.querySelector('.who').textContent = who + ':'; } // (with the class)
+    const dull = who !== G.state.name && (n ? n.def.lisp : LISP.has(who)); if (dull) { const t = lisp(words); this.subEl.innerHTML = `<span class="who">${who}:</span> ` + art(text.replace(words, () => t)); words = t; }
     if (n && n.def.slow) { const t = drawl(words); this.subEl.innerHTML = `<span class="who">${who}:</span> ` + text.replace(words, t); words = t; this.subT = time = Math.max(time, t.length * 0.13 + 1.5); }
     if (v && v.n.speech === v.speech && !(v.n === n && v.speech.text === words)) v.n.speech = null;
     if (n && !(n.speech && n.speech.text === words)) n.say(words, time);

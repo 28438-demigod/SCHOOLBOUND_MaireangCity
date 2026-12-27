@@ -208,6 +208,7 @@ export class Arms {
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
     }
+    if (best && best.def.spell) { G.activities.mage.cast(); return true; }
     if (best && G.npcs.evades(best, s.kind || 'sling', ux / l, uz / l)) { if (best.def.evade === 'block') return true; s.missed = best; return false; } // (it flies on)
     if (best) { const head = s.kind === 'popgun' && (s.to === best ? s.head : s.pos.y + uy * bt > this.headY(best)); if (head) { G.hud.notify('🎯 เข้าหัว! แรง ×2', 'money', 1.4); G.audio.tone(1250, 0.08, { vol: 0.14, type: 'triangle' }); } G.npcs.land(G.player, best, s.kind || 'sling', ux / l, uz / l, head ? WEAPONS.popgun.head : 1, s.pull); return true; }
     const v = G.vehicles.riderAt(s.pos.x - ux * 0.5, s.pos.y - 1.1, s.pos.z - uz * 0.5, ux / l, uz / l, len + 1.4, 0); // somebody riding by

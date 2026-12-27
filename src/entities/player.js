@@ -243,11 +243,11 @@ export class Player {
 
     // horizontal move + collide
     const px0 = this.pos.x, pz0 = this.pos.z;
-    this.pos.x += this.vel.x * dt;
-    this.pos.z += this.vel.z * dt;
     const stepH = this.onGround ? 0.45 : 0.25;
     const P = G.physics;
-    const hitWall = P.resolveCircle(this.pos, this.radius, this.pos.y + stepH, this.pos.y + this.bodyTop) > 0 ? P.lastNormal : null;
+    const hitWall = P.moveCircle(this.pos, this.vel.x * dt, this.vel.z * dt, this.radius, this.pos.y + stepH, this.pos.y + this.bodyTop);
+    const through = () => { if (P.crosses(px0, pz0, this.pos, [this.pos.y + stepH + 0.05, this.pos.y + 0.85, this.pos.y + this.bodyTop - 0.1])) { this.pos.x = px0; this.pos.z = pz0; } }; // (never to the other side of a wall)
+    through();
     // in the air and pushing into something nearly cleared: grab it and climb over
     if (hitWall && !this.onGround && ctrl && wl > 0.3 && hitWall.x * dirX + hitWall.z * dirZ < -0.45 && this.tryClimb(false, dirX, dirZ)) {
       this.updateModel(dt, 0);
@@ -255,6 +255,7 @@ export class Player {
     }
     if (G.npcs) G.npcs.pushPlayer(this.pos, this.radius);
     if (G.vehicles) G.vehicles.pushCircle(this.pos, this.radius, this.pos.y);
+    through();
 
     // vertical
     const ground = P.groundAt(this.pos.x, this.pos.z, this.pos.y + stepH);
@@ -357,6 +358,8 @@ export class Player {
       lx = x0 + dx * d; lz = z0 + dz * d; ly = P.groundAt(lx, lz, top + 0.05);
       if (!P.free(lx, Math.max(ly, top - 1.2), lz, r * 0.9, 1.6)) return false;
     } else return false;
+    // the whole way over it: a wall that stands behind a low thing (a bench, a ledge) is not climbed through
+    for (let d = edge + 0.1, to = Math.hypot(lx - x0, lz - z0); d < to; d += 0.1) if (!P.free(x0 + dx * d, top + 0.02, z0 + dz * d, 0.05, 0.85)) return false;
     const h = top - feet;
     this.climb = {
       kind, t: 0, dur: kind === 'vault' ? 0.46 + 0.1 * h : 0.6 + 0.3 * h, crouch,

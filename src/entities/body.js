@@ -831,6 +831,15 @@ export function buildBody(o, hi = true) {
     for (const back of [false, true]) { patch(o.sash, 0, 0.73, 0.062, 0.25, { rz: -0.47, back, nx: 5, ny: 12, off: 0.0055 }); patch('#e0b84a', 0.0285, 0.7145, 0.008, 0.25, { rz: -0.47, back, nx: 2, ny: 10, off: 0.007 }); }
     M.loft([0.604, 0.606, 0.626, 0.628], (y, i) => { const q = trunk(y, i % 3 ? 0.006 : 0.002); return q; }, C(20, 10), { color: '#e0b84a', weight: waistW });
   }
+  if (o.beads) for (let i = 0, n = 22; i < n; i++) { const t = i / (n - 1) * 2 - 1, x = t * 0.046, y = 0.735 + 0.092 * Math.pow(Math.abs(t), 1.7); M.ball(o.beads, 0.0125, 0.0125, 0.0125, x, y, surfZ(x, y) + 0.004, 'spine', 6); } // a string of wooden beads
+  if (o.cape) { // a cloak over the shoulders, open in front, down to the calves; the lining inside
+    const cp = curve([[0.15, 0.158, 0.06, 0.135, 2], [0.45, 0.142, 0.05, 0.112, 2], [0.7, 0.132, 0.05, 0.092, 2.2], [0.795, 0.124, 0.05, 0.08, 2.3], [0.83, 0.094, 0.048, 0.066, 2.2], [0.848, 0.052, 0.045, 0.05, 2]]);
+    const yy = hi ? [0.15, 0.17, 0.3, 0.45, 0.6, 0.7, 0.77, 0.8, 0.82, 0.835, 0.848] : [0.15, 0.45, 0.7, 0.8, 0.848], fold = (th, y) => 1 + 0.05 * ss(0.75, 0.3, y) * Math.sin(th * 9), a0 = 1.72, a1 = Math.PI * 2 - 1.72;
+    M.loft(yy, (y) => cp(y), C(34, 16), { from: a0, to: a1, color: (i) => (i === 0 ? '#c79a3c' : o.cape), weight: 'spine', mod: fold, out: [0, 0, -1] });
+    M.loft(yy, (y) => { const q = cp(y); return [y, q[1] - 0.004, q[2] - 0.004, q[3] - 0.004, q[4]]; }, C(34, 16), { from: a0, to: a1, color: dim(o.cape, 0.55), weight: 'spine', mod: fold, out: [0, 0, 1] });
+    M.loft([0.826, 0.838, 0.852, 0.862, 0.856], (y, i) => { const e = [0, 0.012, 0.014, 0.006, -0.004][i]; return [y, 0.05 + e, 0.05 + e, 0.052 + e, 2]; }, C(20, 10), { color: o.cape, weight: 'spine' }); // rolled round the neck
+    M.ball('#c79a3c', 0.018, 0.018, 0.012, 0, 0.836, 0.062, 'spine', 8);
+  }
   if (o.robe) for (const back of [false, true]) patch(o.robe, 0.004, 0.722, 0.088, 0.27, { rz: -0.47, back, nx: 6, ny: 12, off: 0.0062 }); // the folded cloth over a monk's left shoulder
   if (o.apron) {
     const a = (y) => { const q = trunk(clamp(y, hem, 0.85)), p = pelvis(clamp(y, 0.5, 0.6)); return Math.max(q[2], y < 0.62 ? p[2] : 0) + 0.008 + (0.6 - Math.min(0.6, y)) * 0.1; };

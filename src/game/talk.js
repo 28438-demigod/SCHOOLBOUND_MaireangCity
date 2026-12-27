@@ -162,6 +162,11 @@ export class Talk {
     this.then(1.3, () => { this.they(G.npcs.skits.thanks(n), 2.8); this.drop(); });
   }
   teasePal(n) {
+    if (n.def.guru) { // น้องแว่น: whatever it was, "thank you" (user)
+      const own = PALS.filter((b) => b !== (this.told.get(n.id) || [])[0]), joke = pick(own); this.told.set(n.id, [joke]);
+      this.me(joke[0], 2.8); this.then(2.8, () => { this.they('ขอบคุณครับ', 2.6); this.then(1.6, () => this.offer(n)); });
+      return;
+    }
     const own = [...(PALS_OWN[n.id] || []), ...(PALS_OWN[n.def.gang] || [])], told = this.told.get(n.id) || [], fresh = (l) => l.filter((b) => !told.includes(b));
     const joke = pick(fresh(own).length ? fresh(own) : own.length > 2 ? own.filter((b) => b !== told[0]) : fresh(PALS)), [mine, theirs] = joke; // (their own first, then round again, or the common ones)
     this.told.set(n.id, [joke, ...told].slice(0, 6));

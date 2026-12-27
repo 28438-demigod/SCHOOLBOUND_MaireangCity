@@ -20,6 +20,7 @@ import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
 import { home, homeClear, homePads } from './home.js';
 import { lookout, lookoutPads, lookoutClear, PATH as HILL } from './lookout.js';
 import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
+import { groceryPads, groceryClear, grocery, groceryTrees } from './grocery.js';
 import { roadsidePlan, roadsidePads, roadsideClear, roadside, roadsideTrees, onTrack as onTrackUp } from './roadside.js';
 import { Loose } from './loose.js';
 import { Vegetation } from './trees.js';
@@ -629,6 +630,7 @@ export function buildCampus(scene) {
   // ------------------- ร้านตามสั่งป้าจิ๊บ, opposite โรงเรียนวัดไม้เรียง (user) --
   const eat = shopPlan({ roadNearest, roadZAt }), rs = foodShop(B, eat, { decal, mDirt, mGravel: decalMat('stonyDecal', { map: T.gravel(), tile: [2.5, 2.5], color: 0xcdbca6, rough: 0.97, normalMap: normalOf(T.gravel(), 1.6), variation: 0.25, varScale: 0.4 }) });
   P.roadShop = [rs.counter[0], rs.counter[2]];
+  grocery(B, { decal, mDirt, mGravel: decalMat('stonyDecal') }); // ร้านชำลุงกับป้า, หมอแปลก behind it (user)
   world.spots.roadShop = rs;
 
   buildFarm(B, farm, { decal, mDirt, mPlaza, mDry });
@@ -716,7 +718,7 @@ export function buildCampus(scene) {
   const nearRoad = (x, z) => roadNearest(x, z).dist < 9;
   const quarry = (x, z) => TR.bare(x, z) > 0.22 || TR.slope(x, z) > 0.75;
   const blocked = (x, z) => inCampus(x, z) || nearRoad(x, z) || quarry(x, z) || (z > roadZAt(x) && templeClear(x, z)) ||
-    (x > 124 && x < 372 && z > roadZAt(x) && z < 112) || (x > 259 && x < 298 && z > -13) || roadsideClear(side, x, z, 1) || nearHouse(x, z);
+    (x > 124 && x < 372 && z > roadZAt(x) && z < 112) || (x > 259 && x < 298 && z > -13) || roadsideClear(side, x, z, 1) || groceryClear(x, z, 1) || nearHouse(x, z);
   const houseList = world.buildings.filter((b) => b.id.startsWith('h') || b.id === 'roadshop');
   function nearHouse(x, z) { return houseList.some((b) => Math.abs(x - b.x) < 9 && Math.abs(z - b.z) < 9); }
   // rubber plantations around the school
@@ -748,7 +750,7 @@ export function buildCampus(scene) {
   }
   // west campus strip (between canteen and fence)
   for (let i = 0; i < 25; i++) veg.add('rubber', R.range(-81, -70), R.range(-90, 15));
-  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg); templeTrees(veg); roadsideTrees(veg, side);
+  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg); templeTrees(veg); roadsideTrees(veg, side); groceryTrees(veg);
   // never let a tree grow through a building (crowns poking into classrooms)
   const insideBuilding = (it) => world.buildings.some((b) => {
     const dx = it.x - b.x, dz = it.z - b.z, c = Math.cos(b.rot || 0), s = Math.sin(b.rot || 0);
@@ -986,7 +988,7 @@ function buildOutdoorNav(world, h) {
   { // to ป้าจิ๊บ's along the other side of the road, and over the crossing
     const rs = world.spots.roadShop, off = (s, d) => { const q = roadAt(s); return [q.x + q.tz * d, q.z - q.tx * d]; }, at = (x) => off(roadNearest(x, roadZAt(x)).s, 5.7);
     const side = [168, 198, 228, 256].map((x, i) => add('roadN' + i, ...at(x))), up = add('roadshopFront', ...h.eat.at(-3.2, -9.8)), c = nav.add(...rs.counter, 'roadshop', 'path'), over = add('roadN4', ...off(world.spots.wat.cross, 5.7));
-    nav.chain([east2, ...side, up, over]); nav.link(up, c); nav.link(c, add('roadshopIn', ...rs.behind));
+    nav.chain([east2, ...side, up, over]); nav.link(up, c); nav.link(c, add('roadshopIn', ...rs.behind)); nav.link(over, 'groFront'); nav.link(over, 'groEast');
   }
   { // before the gate of โรงเรียนวัดไม้เรียง, across the road
     const w = world.spots.wat, a = add('watgate', ...w.apron), p = add('watpost', w.post[0], w.post[1]), e = add('watE', ...w.home);
@@ -1174,7 +1176,7 @@ function campusPads(TR) {
   pad(59, -85, 24, 7, 0, null, 8); // teacher houses
   watPads(TR, slope, { roadZAt }); // โรงเรียนวัดไม้เรียง
   templePads(TR, slope);
-  shopPads(TR, shopPlan({ roadNearest, roadZAt }));
+  shopPads(TR, shopPlan({ roadNearest, roadZAt })); groceryPads(TR);
   pad(P.recycle[0], P.recycle[1], 3.2, 2.6, 0, LOW_ROAD, 3);
   // The canteen and the futsal court lie level with the road past them, about two
   // metres below the plaza (user). Grass banks at the north and south ends, walls

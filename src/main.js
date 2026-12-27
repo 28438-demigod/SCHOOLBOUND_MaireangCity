@@ -214,7 +214,7 @@ async function boot() {
   document.addEventListener('fullscreenchange', refit);
   document.addEventListener('webkitfullscreenchange', refit);
   if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(resize, 50));
-  const tapBack = () => { if (G.touch && ((G.running && G.mode === 'play') || (G.mode === 'creator' && document.activeElement?.tagName !== 'INPUT')) && !isFullscreen() && G.settings.fullscreen !== false) requestFullscreenLandscape(); };
+  const tapBack = () => { if (G.touch && document.activeElement?.tagName !== 'INPUT' && ((G.running && G.mode === 'play') || G.mode === 'creator') && !isFullscreen() && G.settings.fullscreen !== false) requestFullscreenLandscape(); };
   document.addEventListener('touchend', tapBack, { capture: true, passive: true });
   document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') tapBack(); }, { capture: true, passive: true });
 

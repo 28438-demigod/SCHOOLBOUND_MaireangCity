@@ -2,6 +2,7 @@
 // golden-leaf collectibles, outfits, nurse, going home, flag + fans.
 import * as THREE from 'three';
 import { Oddities } from './oddities.js';
+import { Sorcerer } from './sorcerer.js';
 import { litMat } from '../world/builder.js';
 import { G } from '../core/game.js';
 import { fmtMoney, rng, clamp } from '../core/util.js';
@@ -17,6 +18,8 @@ import { roadZAt } from '../world/campus.js';
 // what there is to eat: name, price, health it gives back (0: not food)
 const SIT_DOWN = 1.2;
 export const ROAD_SHOP = [['ข้าวกะเพราหมูสับไข่ดาว', 45, 55], ['ข้าวผัดหมู', 40, 48], ['ราดหน้าหมู', 40, 45], ['คั่วกลิ้งราดข้าว', 45, 52], ['ขนมกรุบกรอบ', 10, 8], ['น้ำอัดลม', 15, 6], ['ไก่ทอด', 20, 22], ['ลูกชิ้นปิ้ง', 10, 12], ['ไอติมกะทิ', 10, 6], ['ข้าวเหนียวหมูทอด', 25, 30]];
+const GROCERY = [['น้ำเย็นขวด', 7, 4], ['น้ำอัดลมขวดแก้ว', 12, 8], ['ไอติมหลอด', 5, 5], ['ขนมกรุบกรอบ', 5, 6], ['กล้วยฉาบ', 10, 12], ['ไข่ต้ม 2 ฟอง', 14, 20], ['มาม่าถ้วยใส่ไข่', 25, 34], ['ข้าวเหนียวไก่ทอด', 30, 42], ['สบู่ก้อน', 15, 0]];
+const pickLine = (a) => a[Math.floor(Math.random() * a.length)];
 const COOP = [['น้ำเปล่า', 7, 4], ['นมกล่อง', 12, 10], ['ขนมปังสังขยา', 12, 12], ['บ๊วยจอมพลัง', 5, 3], ['สมุด', 15, 0], ['ปากกา', 10, 0]];
 
 // what เอเย่นต์นะโม sells: name, price, seconds without tiring, what is said over it
@@ -47,6 +50,15 @@ export class Activities {
     // ---------- road shop
     const rs = W.spots.roadShop;
     I.add({ x: rs.counter[0], y: rs.counter[1], z: rs.counter[2], r: 2.0, label: 'สั่งข้าว: ร้านป้าจิ๊บ', when: () => this.vendorHere('shopkeeper'), run: () => this.foodMenu('ตามสั่งป้าจิ๊บ', ROAD_SHOP, 'ข้าวตามสั่ง ขนม น้ำ') });
+    // ---------- the little shop of ลุงกับป้า: the first thing bought there in a day comes with a sweet
+    const gs = W.spots.grocery;
+    I.add({ x: gs.counter[0], y: gs.counter[1], z: gs.counter[2], r: 1.9, label: 'ซื้อของ: ร้านชำลุงกับป้า', when: () => this.vendorHere('paa'), run: () => this.foodMenu('ร้านชำลุงกับป้า', GROCERY, 'ของชำ') });
+    G.on('bought', (name, title) => {
+      if (title !== 'ร้านชำลุงกับป้า') return;
+      const n = G.npcs.get('paa'), first = G.state.sweetDay !== G.clock.day, line = first ? 'อะ ลูกอมนี่ป้าแถมให้ กินแล้วมีแรงนะลูก' : pickLine(['ขอบใจนะลูก', 'กินให้อร่อยนะลูก', 'ค่อย ๆ เดินกลับนะ']);
+      if (first) { G.state.sweetDay = G.clock.day; this.heal(5); G.player.stamina = 100; G.hud.notify('🍬 ป้าแถม<b>ลูกอม</b> แรงเต็ม เลือด +5', 'money'); }
+      if (n) { n.talkT = 3; n.say(line); G.hud.subtitle(n.name, line, 3); }
+    });
     // ---------- coop shop
     const coop = W.rooms.get('coop');
     if (coop) I.add({ x: coop.center[0], y: coop.center[1], z: coop.center[2], r: 3.2, dy: 1, label: 'ซื้อของ: สหกรณ์โรงเรียน', when: () => G.clock.minute > 450 && G.clock.minute < 960 && !G.clock.weekend, run: () => this.coopMenu() });
@@ -140,7 +152,7 @@ export class Activities {
     // ---------- going home at the gate
     I.add({ x: 66.5, y: 0, z: 80, r: 3, label: 'กลับบ้าน (เซฟ + ข้ามไปวันพรุ่งนี้)', when: () => (G.clock.minute >= 920 || G.clock.minute < 360 || G.clock.weekend) && !G.missions.active, run: () => this.goHome() });
 
-    this.odd = new Oddities(this.scene);
+    this.odd = new Oddities(this.scene); this.mage = new Sorcerer(this.scene);
     this.spawnLitter();
     this.spawnLeaves();
     this.buildFlag();
@@ -503,7 +515,7 @@ export class Activities {
       this.flag.rotation.y = -0.6;
     }
     this.updateFans(dt);
-    this.odd.update(dt);
+    this.odd.update(dt); this.mage.update(dt);
     if (G.clock.over && !this.forced && !this.asleep && p.control && !p.down && !p.dismount && !p.climb && !p.roll && !G.ui.modal && !G.missions.active && !G.conduct.busy && !G.conduct.stars && !G.bout.on) this.nextMorning();
     // the night belongs to the player (user: a house to sleep in): a word at ten o'clock, and only at
     // two in the morning do their eyes fall shut wherever they are

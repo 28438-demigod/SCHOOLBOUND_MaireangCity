@@ -90,4 +90,8 @@ export function makeNoise(seed = 7) {
   return n;
 }
 // ดรีม: everything starts with a long "เพื่อน~....", and the words come one after another (hud.js)
+// ครูพิณ and ครูแต๋น: every ค, and คว before a vowel, comes out as ฟ (user): ครู ฟรู, ความ ฟาม, ควร ฟวร
+export const lisp = (t) => t.replace(/ค(ว(?=[\u0e30-\u0e3a\u0e47-\u0e4e])|(?<=[เแโใไ]ค)ว)?/g, 'ฟ');
+// a name the player writes: it is shown in many places as it is
+export const cleanName = (t) => String(t || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
 export const drawl = (t) => (t.startsWith('เพื่อน~') ? t : 'เพื่อน~.... ' + t.replace(/ +(?![^<]*>)/g, '...'));

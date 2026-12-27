@@ -2,7 +2,7 @@
 // walking, seats, line-up, chasing (discipline teachers), reactions + chatter.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { clamp, damp, dampAngle, rng, angleDiff, lerp, drawl } from '../core/util.js';
+import { clamp, damp, dampAngle, rng, angleDiff, lerp, drawl, lisp } from '../core/util.js';
 import { Humanoid, dressed, SKIN } from './humanoid.js';
 import { WEAPONS, GUNS } from './arms.js';
 import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS, GATE, fullName } from './cast.js';
@@ -119,6 +119,7 @@ class NPC {
   releaseSeat() { if (this.seat && this.seat.taken === this) this.seat.taken = null; this.seat = null; }
 
   say(text, dur = 3.2) {
+    if (this.def.lisp) text = lisp(text);
     if (this.def.slow) { text = drawl(text); dur = Math.max(dur, text.length * 0.13 + 1.5); }
     this.speech = { text, t: dur, dur };
     this.lastSay = G.time;
@@ -452,6 +453,8 @@ export class NPCs {
       return spot('shop', rs.keeper[0], rs.keeper[1], rs.keeper[2], rs.h + Math.PI);
     }
     if (n.def.holy) return { key: 'monk', type: 'seat', seat: G.world.spots.monk, node: null };
+    if (n.def.spell) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]); // (nobody has seen him come or go)
+    if (n.def.grocer) { const s = sp.grocery; if (min < 350 || min > 1250) return hideGoal('home', 'groIn'); return n.def.grocer === 'chair' ? { key: 'grocer', type: 'seat', seat: s.chair, node: s.chair.node } : spot('shop', s.keeper[0], s.keeper[1], s.keeper[2], 0); }
     if (n.def.star) return hideGoal('gone', 'roadE'); // police and soldiers: only there while they are after the player
     if (n.def.guru) return min < 360 || min > 1140 ? hideGoal('home', n.def.from) : spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]);
     if (t === 'roamer') {
@@ -1289,6 +1292,7 @@ export class NPCs {
     // somebody riding past, or waiting on their motorbike: they are knocked off it
     const rv = !ring && G.vehicles && G.vehicles.riderAt(player.pos.x, player.pos.y, player.pos.z, fx, fz, reach + 0.6);
     if (rv && !(best && best.pos.distanceTo(player.pos) < rv.pos.distanceTo(player.pos))) return this.hitRider(rv, fx, fz, kind === 'kick' || kind === 'stick' ? 5.5 : 4, kind === 'stick' ? WEAPONS.stick.life : 1);
+    if (best && best.def.spell) return G.activities.mage.cast(); // หมอแปลก
     if (!best) return !ring && !!G.vehicles && G.vehicles.wrecks.struck(player, kind, reach); // (against a car, or a motorbike: they can be wrecked)
     if (ring) return G.bout.hit(kind, fx, fz);
     if (this.evades(best, kind, fx, fz)) return best.def.evade === 'block';
@@ -1401,7 +1405,7 @@ export class NPCs {
   }
   // one blow less to take; true when that was the last. A minute's peace and they have recovered.
   hurt(n, k = 1) {
-    if (n.def.holy) return false;
+    if (n.def.holy || n.def.spell) return false;
     if (G.time - n.hurtAt > 60) n.life = n.def.life || LIFE;
     n.hurtAt = G.time; n.life -= k;
     if (n.scripted) n.life = Math.max(1, n.life); // a mission needs them
@@ -1670,7 +1674,7 @@ export class NPCs {
   calm(n) { n.began = n.pack = false; n.way = null; n.ring = 0; n.model.arm = n.def.look.arm || null; for (const k of ['aim', 'armed']) n.model.set(k, false); n.state = 'idle'; n.goalKey = ''; n.path = null; n.model.set('guard', false); n.hitPending = 0; }
 
   knock(n, dx, dz, force, cause) {
-    if (n.def.holy) return;
+    if (n.def.holy || n.def.spell) return;
     if (n === this.follower) this.unfollow();
     n.releaseSeat(); n.setPose(null); this.skits.untrip(n);
     const chasing = n.state === 'chase';
@@ -1700,6 +1704,7 @@ export class NPCs {
       if (!n.present || n.out || Math.abs(n.pos.y - at.y) > 3) continue;
       const dx = n.pos.x - at.x, dz = n.pos.z - at.z, d = Math.hypot(dx, dz) || 0.01, k = 1 - d / reach;
       if (k <= 0) { if (d < 26 && cries-- > 0 && ['idle', 'walk', 'pause'].includes(n.state)) n.say(pickOne(['ระเบิด!!', 'ว้ากกก! รถระเบิด!', 'หนีเร็ว!']), 2.2); continue; }
+      if (n.def.spell) { if (mine) G.activities.mage.cast(); continue; }
       if (n === G.delivery.n) G.delivery.struck();
       if (n.state !== 'fall') this.knock(n, dx / d, dz / d, 4 + 6 * k, mine ? 'vehicle' : 'blast');
       n.fly = 2.4 + 3.4 * k; n.spin = (Math.random() < 0.5 ? -1 : 1) * 4 * k;
@@ -1716,6 +1721,7 @@ export class NPCs {
       if (!n.present || n.state === 'fall' || n.def.holy) continue;
       const d = Math.hypot(n.pos.x - x, n.pos.z - z);
       if (d < r + 0.3 && Math.abs(n.pos.y - y) < 2) {
+        if (n.def.spell) { if (byPlayer) { G.activities.mage.cast(); return hits; } continue; }
         const l = Math.hypot(vx, vz) || 1;
         if (byPlayer && speed < 4.5) { // steps out of the way; a slow bump is no accident
           const sx = -vz / l, sz = vx / l, sg = (n.pos.x - x) * sx + (n.pos.z - z) * sz < 0 ? -1 : 1, m = r + 0.35 - d;

@@ -1,6 +1,6 @@
 // Full-screen flows: loading, title, character creator.
 import { G } from '../core/game.js';
-import { el } from '../core/util.js';
+import { el, cleanName } from '../core/util.js';
 import { pic } from './icons.js';
 import { SKIN, HAIR_CHOICES } from '../entities/humanoid.js';
 
@@ -119,7 +119,7 @@ export function showCreator(root, onDone) {
   preview.addEventListener('pointerup', () => { drag = null; });
   const nameIn = form.querySelector('#cr-name');
   go.onclick = () => {
-    look.name = (nameIn.value || '').trim() || 'นักเรียนใหม่';
+    look.name = cleanName(nameIn.value) || 'นักเรียนใหม่';
     G.audio.select();
     s.remove();
     onDone(look);
