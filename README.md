@@ -171,6 +171,8 @@ npm run build      # สร้าง dist/ (index.html + game.js + style.css)
 npm run serve      # เซิร์ฟเวอร์สำหรับพัฒนาที่ http://localhost:8080 (บิลด์ใหม่อัตโนมัติ)
 ```
 
+เล่นจาก GitHub Pages ได้ที่ https://28438-demigod.github.io/SCHOOLBOUND_MaireangCity/ (`index.html` ที่หน้าแรกของ repo เรียก `dist/game.js` จึงต้อง `npm run build` ก่อน commit ทุกครั้ง)
+
 โฟลเดอร์ `dist/` เป็นไฟล์ static ล้วน นำไปวางบน GitHub Pages หรือโฮสต์ใดก็ได้
 ไม่ต้องใช้เซิร์ฟเวอร์เฉพาะ โมเดล ภาพ และเพลงสร้างด้วยโค้ดทั้งหมด มีแค่โลโก้กับเสียงเอฟเฟกต์ (`assets/sounds/`) ที่เป็นไฟล์
 ถ้าเปิด `dist/index.html` จากเครื่องตรง ๆ (ไม่ผ่านเซิร์ฟเวอร์) เบราว์เซอร์จะไม่ยอมให้โหลดไฟล์เสียง เกมจะใช้เสียงสังเคราะห์แทน

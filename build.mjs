@@ -10,8 +10,9 @@ const debug = process.argv.includes('--debug');
 mkdirSync('dist', { recursive: true });
 
 function copyStatic() {
+  // (index.html at the root plays the built game too: GitHub Pages serves the repository from there)
   const html = readFileSync('index.html', 'utf8')
-    .replace('<script type="module" src="src/main.js"></script>', '<script src="game.js"></script>');
+    .replace('<script src="dist/game.js"></script>', '<script src="game.js"></script>');
   writeFileSync('dist/index.html', html);
   cpSync('style.css', 'dist/style.css');
   rmSync('dist/assets', { recursive: true, force: true }); // (what is no longer in assets/ goes)
