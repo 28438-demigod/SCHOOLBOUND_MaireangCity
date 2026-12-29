@@ -10,6 +10,8 @@ import { BUMPED, DEALS } from '../game/banter.js';
 import { myClass, myLine } from '../game/clock.js';
 import { Skits } from './skits.js';
 import { Welders } from './welders.js';
+import { Firebugs } from './firebugs.js';
+import { Bully } from './bully.js';
 import { Runner } from './runner.js';
 import { PassBy } from './passby.js';
 
@@ -95,7 +97,7 @@ class NPC {
 
   setPose(p) {
     const m = this.model;
-    for (const k of ['sit', 'eat', 'play', 'game', 'cut', 'phone', 'cheer', 'wave', 'point', 'crouch', 'strum', 'drum', 'weld', 'squat', 'grind']) m.set(k, false);
+    for (const k of ['sit', 'eat', 'play', 'game', 'cut', 'phone', 'cheer', 'wave', 'point', 'crouch', 'strum', 'drum', 'weld', 'squat', 'grind', 'pour', 'match']) m.set(k, false);
     if (p) m.set(p, true);
     if (p === 'weldlow') m.set('squat', true);
     if (p === 'eat' || p === 'play' || p === 'game') m.set('sit', true);
@@ -190,6 +192,8 @@ export class NPCs {
     for (const n of this.list) { const g = of(n); n.pals = this.list.filter((q) => q !== n && of(q).some((k) => g.includes(k))); }
     this.skits = new Skits(this); this.skits.init();
     this.welders = new Welders(this); this.welders.init();
+    this.firebugs = new Firebugs(this); this.firebugs.init();
+    this.bully = new Bully(this); this.bully.init();
     // interaction provider (talk)
     G.interact.provider((px, py, pz, fx, fz) => {
       let best = null, bd = 2.2;
@@ -348,7 +352,7 @@ export class NPCs {
       if (n.def.pals) return { key: 'stay:' + n.def.day, type: 'seat', seat: room(n.def.day).pals[n.def.place], node: room(n.def.day).nodes.center, pose: n.def.pose };
       if (n.def.day) return { ...seatGoal(room(n.def.day), n.def.place, n.def.pose), key: 'stay:' + n.def.day };
       if (G.vehicles && G.vehicles.isOut(n.id)) return { key: 'drive', type: 'hide', node: 'houses' };
-      if (n.def.post) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2], n.def.pose || null);
+      if (n.def.post && !this.bully.off(n)) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2], n.def.pose || null);
       if (n.def.carry) return this.skits.goal(n);
       if (n.def.route) return { key: 'patrol', type: 'patrol', route: n.def.route };
       if (n.def.band && (id === 'assembly' || id === 'after')) return this.bandSpot(n, id === 'after');
@@ -624,6 +628,7 @@ export class NPCs {
   // On the way to a lesson people walk briskly; out of the player's sight they make
   // up the distance, so that a class on the far side of the school begins in time.
   hurry(n, player) {
+    if (n.runT > G.time) return 2.5; // (away from ต้าเรดด็อก)
     if (!n.goal || (n.goal.type !== 'seat' && n.goal.type !== 'spot') || !G.clock.inClass()) return 1;
     const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z, d = Math.hypot(dx, dz), a = player.mode === 'fp' || player.mode === 'tp' ? player.yaw : 0;
     return d > 55 || (d > 12 && dx * Math.sin(a) + dz * Math.cos(a) < 0) ? 3 : 1.45;
@@ -689,7 +694,7 @@ export class NPCs {
   placeAll() {
     this.unfollow();
     if (G.bout) G.bout.cancel();
-    this.skits.reset();
+    this.skits.reset(); this.bully.reset();
     for (const n of this.list) n.releaseSeat(); // (first of all, or the seats of the lesson before are in the way and everybody changes places again)
     for (const n of this.list) {
       if (n.out) { if (n.outDay === G.clock.day) { n.hide(); continue; } this.revive(n); }
@@ -799,7 +804,7 @@ export class NPCs {
         }
       }
     }
-    this.bandPlays(dt); this.boomPlays(dt); this.skits.update(dt); this.welders.update(dt);
+    this.bandPlays(dt); this.boomPlays(dt); this.skits.update(dt); this.welders.update(dt); this.firebugs.update(dt); this.bully.update(dt);
     // path budget
     let budget = 5;
     while (budget-- > 0 && this.queue.length) {
@@ -1803,13 +1808,13 @@ export class NPCs {
 
   // teachers that can see a point (for the conduct system)
   looksOut(n) { return n.state !== 'fall' && !n.out && ['teacher', 'discipline', 'guard', 'nurse'].includes(n.type); }
-  witnesses(x, y, z, maxDist = 26) {
+  witnesses(x, y, z, maxDist = 26, loud = false) {
     const out = [];
     for (const n of this.list) {
       if (!n.present || !this.looksOut(n)) continue;
       const dx = x - n.pos.x, dz = z - n.pos.z, d = Math.hypot(dx, dz);
       if (d > maxDist || Math.abs(y - n.pos.y) > 3) continue;
-      if (d > 3) {
+      if (d > 3 && !loud) {
         // view cone: guards stare ahead (±70°), teachers glance around (±100°)
         const fx = Math.sin(n.heading), fz = Math.cos(n.heading);
         if ((dx * fx + dz * fz) / d < (n.type === 'guard' ? 0.34 : -0.17)) continue;

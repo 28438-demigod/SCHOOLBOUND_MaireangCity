@@ -28,6 +28,7 @@ import { Vegetation } from './trees.js';
 import { hillMaterial } from './sky.js';
 import { Terrain, drapeGeo, terrainSplat } from './terrain.js';
 
+const LINE_Z = (i) => -25 + (11 - i) * 2.1; // where a class stands in line: classes 0 to 11 (npc.js CLASSES)
 export const BOUNDS = { x0: -150, x1: 376, z0: -160, z1: 175 };
 export const MAP = { ...BOUNDS, x1: 452 }; // what the map shows: on past the end of the road, to the far side of วัดไม้เรียง
 
@@ -566,16 +567,16 @@ export function buildCampus(scene) {
   B.collider(0, 6, 0, 0.3, 12, 0.3, { walkable: false });
   B.plane(MT.emblem, 0, 1.0, 2.0, 1.0, 1.0, { rot: 0.0 });
   world.spots.flagpole = [fx, 0.9, fz];
-  // line-up positions: 12 classes in rows facing west toward the flag
+  // line-up positions: 12 classes in rows facing west toward the flag, ม.6 on the right of them and ม.1 on the left (user)
   const classes = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
   classes.forEach((c, i) => {
-    const z = -25 + i * 2.1;
+    const z = LINE_Z(i);
     const row = [];
     for (let k = 0; k < 18; k++) row.push([-20 + k * 1.1, z]);
     world.lineup.push({ cls: c, row });
   });
   world.spots.lineupTeacher = [-24, 0, -12];
-  Object.defineProperty(world.spots, 'playerLine', { enumerable: true, get: () => [-20, -25 + myLine() * 2.1] }); // (at the head of their class: it can change)
+  Object.defineProperty(world.spots, 'playerLine', { enumerable: true, get: () => [-20, LINE_Z(myLine())] }); // (at the head of their class: it can change)
   world.map.labels.push({ x: fx, z: fz - 6, text: 'เสาธง' });
 
   // ------------------------------------------- gate, name wall, statues --

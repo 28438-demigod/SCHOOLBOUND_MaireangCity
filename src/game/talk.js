@@ -70,6 +70,7 @@ export class Talk {
   toPal(n) {
     const o = [], shop = G.activities.shopOf(n);
     if (shop) o.push([shop[0], () => { this.drop(); shop[1](); }]);
+    if (G.npcs.bully.has(n)) o.push(['ช่วยน้อง', () => this.standUp()]);
     if (G.npcs.skits.inDrain(n)) o.push(['ช่วยดึงขึ้นมา', () => this.pullUp(n)]);
     o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
     if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
@@ -167,6 +168,10 @@ export class Talk {
   pullUp(n) { // a hand for whoever is down in a drain (skits.js)
     this.me('จับมือไว้ ฮึบ!', 1.4); G.npcs.skits.help(n);
     this.then(1.3, () => { this.they(G.npcs.skits.thanks(n), 2.8); this.drop(); });
+  }
+  standUp() { // for the small one ต้าเรดด็อก will not let go (bully.js)
+    this.me(pick(['เฮ้ย! ปล่อยน้องเขาไปเดี๋ยวนี้', 'แกล้งน้อง ม.1 สนุกหรือ? พอได้แล้ว']), 1.6);
+    this.then(1.6, () => { this.drop(); G.npcs.bully.rescue(); });
   }
   teasePal(n) {
     if (n.def.guru) { // น้องแว่น: whatever it was, "thank you" (user)

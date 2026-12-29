@@ -39,6 +39,13 @@ export const GUNS = {
 };
 export const AMMO = { pack: 15, price: 20, max: 200 };
 
+const can = (color, dark, k) => {
+  const soft = (c, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w * k, h * k, d * k, 2, r * k); g.translate(x * k, y * k, z * k); return paint(g, c); }, p = [soft(color, 0, -0.2, 0, 0.15, 0.3, 0.24, 0.022)];
+  for (const s of [-1, 1]) { p.push(box(dark, s * 0.076 * k, -0.2 * k, 0, 0.004, 0.012 * k, 0.24 * k, { x: 0.86 }), box(dark, s * 0.076 * k, -0.2 * k, 0, 0.004, 0.012 * k, 0.24 * k, { x: -0.86 }), box(dark, 0, -0.03 * k, s * 0.062 * k - 0.02 * k, 0.03 * k, 0.06 * k, 0.016 * k)); }
+  p.push(box(dark, 0, 0, -0.02 * k, 0.03 * k, 0.018 * k, 0.15 * k));
+  const g = new THREE.CylinderGeometry(0.014 * k, 0.022 * k, 0.12 * k, 9); g.rotateX(0.62); g.translate(0, -0.015 * k, 0.118 * k); p.push(paint(g, '#17181b'));
+  return p;
+};
 const PARTS = {
   // a flat hardwood stave with thick edges, cord round the grip
   stick: () => {
@@ -141,6 +148,14 @@ Object.assign(PARTS, {
     const soft = (color, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w, h, d, 3, r); g.translate(x, y, z); return paint(g, color); };
     return [soft('#27406b', 0, 0, 0, 0.29, 0.4, 0.14, 0.05), soft('#30507f', 0, -0.08, 0.066, 0.23, 0.19, 0.05, 0.022), box('#1b2c4a', 0, 0.02, 0.09, 0.19, 0.006, 0.004), box('#d9b04a', 0.086, 0.01, 0.092, 0.008, 0.028, 0.004), soft('#1b2c4a', 0, 0.205, -0.02, 0.09, 0.035, 0.014, 0.006), box('#1b2c4a', 0, 0.176, 0.034, 0.16, 0.005, 0.004)];
   },
+  sidebag: () => { // a school bag worn across, at the hip
+    const soft = (color, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w, h, d, 3, r); g.translate(x, y, z); return paint(g, color); };
+    return [soft('#2c3a2e', 0, 0, 0.045, 0.34, 0.27, 0.1, 0.035), soft('#3a4c3c', 0, 0.045, 0.088, 0.345, 0.17, 0.028, 0.012), box('#1c241d', 0, -0.045, 0.1, 0.34, 0.008, 0.006), ...[-1, 1].map((s) => box('#c9a24a', s * 0.1, -0.03, 0.106, 0.026, 0.034, 0.006)), ...[-1, 1].map((s) => box('#1c241d', s * 0.155, 0.13, 0.045, 0.03, 0.07, 0.02))];
+  },
+  // a can for petrol, held by the handle on top, the spout to the front; the smaller yellow one of จูเนียร์; a match and its box (firebugs.js)
+  jerry: () => can('#c8202a', '#8f141c', 1), jerry2: () => can('#e0a51f', '#a87512', 0.86),
+  match: () => { const y = (c, y0, y1, r) => { const g = new THREE.CylinderGeometry(r, r, Math.abs(y1 - y0), 7); g.translate(0, (y0 + y1) / 2, 0.03); return paint(g, c); }; return [y('#e6cf9c', -0.088, 0.01, 0.0036), y('#a8281f', -0.1, -0.086, 0.0062)]; },
+  matchbox: () => [box('#d8b23a', 0, -0.03, 0.018, 0.026, 0.062, 0.042), box('#7a3b22', 0.0135, -0.03, 0.018, 0.0015, 0.058, 0.03), box('#c8202a', -0.0135, -0.03, 0.018, 0.0015, 0.036, 0.028)],
   lunch: () => { // food to take away: a white bag held by its ears, the box inside showing through
     const soft = (color, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w, h, d, 3, r); g.translate(x, y, z); return paint(g, color); }, y = -0.03, p = [soft('#f3f5f4', -0.012, y - 0.2, 0, 0.13, 0.19, 0.21, 0.035), soft('#f6d9b8', -0.012, y - 0.225, 0, 0.134, 0.075, 0.19, 0.02), box('#d8432f', -0.012, y - 0.225, 0, 0.1365, 0.016, 0.18)];
     for (const s of [1, -1]) { const g = box('#f3f5f4', 0, 0, 0, 0.014, 0.13, 0.03); g.rotateX(s * 0.32); g.translate(-0.012, y - 0.055, s * 0.024); p.push(g); }

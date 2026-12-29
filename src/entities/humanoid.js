@@ -87,7 +87,7 @@ export class Humanoid {
     this.mesh = mesh;
     if (o.headScale) bones.head.scale.setScalar(o.headScale);
     this.phase = Math.random() * 6;
-    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, weld: 0, squat: 0, grind: 0, carry: 0, wai: 0, pee: 0, moon: 0 };
+    this.blend = { sit: 0, ride: 0, fall: 0, wave: 0, eat: 0, play: 0, game: 0, cut: 0, cheer: 0, run: 0, crouch: 0, phone: 0, point: 0, air: 0, guard: 0, aim: 0, armed: 0, rope: 0, strum: 0, drum: 0, weld: 0, squat: 0, grind: 0, pour: 0, match: 0, carry: 0, wai: 0, pee: 0, moon: 0 };
     this.back = 1; // -1: walking backwards
     if (o.gear) { this.gear = armMesh(o.gear); bones.spine.add(this.gear); } // carried on a strap
     this.arm = o.arm || null; this.punch = null; this.climbT = null; this.landDip = 0; this.hitT = 0; this.roll = this.jack = this.dodge = this.block = null;
@@ -151,6 +151,7 @@ export class Humanoid {
     if (this.o.gear === 'pack' || this.o.gear === 'satchel') { g.visible = this.blend.fall < 0.3; g.position.set(0, y(0.705), -(0.062 * Math.pow(this.o.build, 0.8) + 0.004) * H - 0.062); g.rotation.set(0.03, Math.PI, 0); } else if (['guitar', 'bass', 'electric'].includes(this.o.gear)) {
       g.visible = (sit < 0.5 || k > 0.5) && this.blend.fall < 0.3;
       if (k > 0.5) { g.position.set(-0.05 * H, y(0.635), (0.105 + deep) * H); g.rotation.set(-0.12, 0, -1.22); } else { g.position.set(-0.01 * H, y(0.66), -(0.1 + deep * 0.6) * H); g.rotation.set(0, Math.PI, 0.34); }
+    } else if (this.o.gear === 'sidebag') { g.visible = sit < 0.5 && this.blend.fall < 0.3; g.position.set(-(0.118 * Math.pow(this.o.build, 0.8) + 0.006) * H, y(0.515), -0.035 * H); g.rotation.set(0, -Math.PI / 2 - 0.12, 0.05); // (at the right hip, where the strap comes down)
     } else if (this.o.gear === 'drum') { g.visible = drum > 0.5 && sit < 0.5; g.position.set(0, y(0.585), (0.175 + deep) * H); g.rotation.set(0.14, 0, 0); } else { g.visible = sit < 0.5; g.position.set(0.112 * H, y(0.56), 0.02 * H); g.rotation.set(0, Math.PI / 2, 0); }
   }
   // how far in front, and how high, the hands are when it carries something (skits.js)
@@ -272,6 +273,20 @@ export class Humanoid {
       aR = lerp(aR, lerp(-0.62 - grind * 0.3, -1.5, lo) + q, weld); fR = lerp(fR, lerp(-1.17 + grind * 0.22, -0.28, lo) - q, weld); zR = lerp(zR, 0.1 + u * 0.12, weld);
       aL = lerp(aL, lerp(-0.7 - grind * 0.25, -1.4, lo) + q, weld); fL = lerp(fL, lerp(-0.85, -0.3, lo) - q, weld); zL = lerp(zL, lerp(-0.06, 0.12, lo) - grind * 0.12, weld);
       spX = lerp(spX, lerp(0.3, 0.52, lo), weld); spY = lerp(spY, u * 0.06, weld); headX = lerp(headX, 0.2, weld);
+    }
+    // a can held by its handle and tipped, the other hand under it; or a match struck on its box, held up and let go (firebugs.js)
+    const pour = this.blend.pour, match = this.blend.match;
+    if (pour > 0.01) {
+      const u = Math.sin(this.t * 1.1);
+      aR = lerp(aR, -0.78 + u * 0.04, pour); fR = lerp(fR, -0.55, pour); zR = lerp(zR, 0.1 + u * 0.05, pour);
+      aL = lerp(aL, -0.42, pour); fL = lerp(fL, -0.95, pour); zL = lerp(zL, -0.3, pour); inL = lerp(inL, -0.35, pour);
+      spX = lerp(spX, 0.16, pour); spY = lerp(spY, u * 0.12, pour); headX = lerp(headX, 0.26, pour);
+    }
+    if (match > 0.01) {
+      const u = (this.struck || 0) * Math.pow(Math.max(0, Math.sin(this.t * 10)), 2);
+      aL = lerp(aL, -0.62, match); fL = lerp(fL, -1.15, match); zL = lerp(zL, -0.22, match); inL = lerp(inL, -0.3, match);
+      aR = lerp(aR, -0.66 - u * 0.14, match); fR = lerp(fR, -1.05 - u * 0.12, match); zR = lerp(zR, 0.2 - u * 0.22, match); inR = lerp(inR, 0.25, match);
+      spX = lerp(spX, 0.14, match); headX = lerp(headX, 0.3, match);
     }
     aR = lerp(aR, -0.5, phone); fR = lerp(fR, -1.75, phone); zR = lerp(zR, 0.2, phone); aL = lerp(aL, -0.35, phone); fL = lerp(fL, -1.6, phone); zL = lerp(zL, -0.2, phone);
     const bag = HANDLE.includes(this.arm); // (held out to somebody by its handle)
@@ -521,6 +536,7 @@ export class Humanoid {
     b.foreR.rotation.set(fR, 0, inR);
     this.hold(game > 0.5 || phone > 0.5 ? 'phone' : cut > 0.5 ? 'clippers' : ride > 0.3 || sit > 0.5 || rope > 0.3 || (bag && (fall > 0.3 || this.blend.guard > 0.4 || crouch > 0.5)) ? null : this.arm);
     if (bag && this.held === this.arm) this.prop.rotation.x = -(aR + fR) * point; // (hangs straight down from the hand)
+    if (this.held === 'jerry' || this.held === 'jerry2') this.prop.rotation.x = -(aR + fR + spX) + 1.02 * pour;
     if (this.held === 'sling') this.prop.userData.pull(aim * 0.36 * (this.draw ?? 1));
     if (this.gear) this.stow(strum, drum, Math.max(sit, ride));
     // knocked down: lie on the back

@@ -32,6 +32,7 @@ export function newState(look = {}) {
     canMend: false,    // has learned from อิฐ how vehicles are repaired (repair.js)
     darkPsy: false,    // has taken น้องแว่น's course (talk.js)
     boutDay: -1,       // the day the last boxing prize was paid (bout.js)
+    helped: -1,        // the day the small one of ม.1/2 was last helped (bully.js)
     order: null,       // food paid for that ป้าจิ๊บ has not brought yet (delivery.js)
     fitness: 0, // training runs with ไข่โอ้ต: faster and longer sprints
     tutorialDone: false,
