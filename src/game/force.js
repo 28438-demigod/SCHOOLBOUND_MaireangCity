@@ -104,10 +104,11 @@ export class Force {
 
   // ---- setting out
   send(star) {
+    const law = star < 4; // (one to three: a villager called; so many cars, and nobody but policemen)
     this.star = star; this.crew.clear(); this.t = 0; this.sirenT = 0; this.sees = false;
-    const list = G.npcs.list.filter((n) => n.def.star === star && !n.out);
+    const list = G.npcs.list.filter((n) => n.def.star === (law ? 4 : star) && !n.out && !(law && (n.type !== 'police' || n.def.ride >= star || n.present)));
     this.dropCars(false);
-    const kinds = star === 4 ? ['police', 'police', 'police'] : ['jeep', 'jeep', 'army'], used = kinds.map((_, i) => list.filter((n) => n.def.ride === i)).map((l, i) => ({ l, kind: kinds[i] })).filter((c) => c.l.length);
+    const kinds = star < 5 ? ['police', 'police', 'police'] : ['jeep', 'jeep', 'army'], used = kinds.map((_, i) => list.filter((n) => n.def.ride === i)).map((l, i) => ({ l, kind: kinds[i] })).filter((c) => c.l.length);
     const way = this.route();
     used.forEach((c, i) => {
       const v = way && this.car(c.kind, way, i);
@@ -198,7 +199,7 @@ export class Force {
 
   // ---- npc.js asks for them one by one: true once this one is on the spot
   deliver(n, star) {
-    if (this.star !== star) this.send(star);
+    if (this.star !== star) { if (star < 4 && !CARS.prepare()) return false; this.send(star); }
     const c = this.crew.get(n.id);
     if (!c || c.foot) { G.npcs.arriveForce(n); return true; }
     if (c.v) {
@@ -277,7 +278,7 @@ export class Force {
 
   update(dt) {
     const stars = G.conduct.stars, h = this.heli;
-    if (stars > 2) CARS.prepare(); // (the police can only come after that)
+    if (stars > 2 || G.conduct.law) CARS.prepare(); // (the police can only come after that)
     if (this.star && stars !== this.star && !(stars === 5 && this.star === 4)) { this.star = 0; this.crew.clear(); this.sees = false; if (h) h.leave(); for (const v of this.cars) v.hot = false; }
     if (this.star) this.t += dt;
     const p = this.who(), P = G.player;
@@ -286,7 +287,7 @@ export class Force {
       let near = Infinity;
       for (const v of this.cars) {
         if (v.heads) v.heads.visible = G.sky.dayFactor < 0.5 && !!(v.hot || v.driver);
-        const on = v.hot && this.star === 4, d = v.pos.distanceTo(P.pos); if (on && (v.route || G.time - v.out < 8)) near = Math.min(near, d);
+        const on = v.hot && this.star > 0 && this.star < 5, d = v.pos.distanceTo(P.pos); if (on && (v.route || G.time - v.out < 8)) near = Math.min(near, d);
         if (v.beacons) v.beacons.forEach((b, i) => { const k = on && Math.floor(G.time * 7) % 4 === i * 2 || on && Math.floor(G.time * 7) % 4 === i * 2 + 1 && Math.floor(G.time * 28) % 2; b.m.material.color.copy(k ? b.on : b.off); b.glow.visible = !!k && d < 120; if (k) { b.glow.rotation.y = Math.atan2(G.camera.position.x - v.pos.x, G.camera.position.z - v.pos.z) - v.heading; b.glow.material.opacity = 0.35 + 0.55 * (1 - G.sky.dayFactor); } });
       }
       this.sirenT -= dt;

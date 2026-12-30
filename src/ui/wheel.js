@@ -56,7 +56,7 @@ export class Wheel {
     for (const [id, e] of this.segs) e.classList.toggle('sel', id === k);
     const has = G.arms.owned.includes(k), [b, s] = this.root.querySelectorAll('.mid > *');
     b.textContent = WEAPONS[k].name;
-    s.textContent = !has ? 'ซื้อได้ที่ห้องการงานอาชีพ 1' : WEAPONS[k].load ? `${k === 'popgun' ? 'สองนัดจอด · ' : ''}กระสุน ${G.state[WEAPONS[k].load]} ${k === 'popgun' ? 'นัด' : 'ลูก'}` : k === 'fist' ? 'ต่อยและเตะ' : 'แรงกว่าหมัด 2 เท่า';
+    s.textContent = !has ? 'ซื้อได้ที่ห้องการงานอาชีพ 1' : WEAPONS[k].load ? `${WEAPONS[k].pop ? WEAPONS[k].pop + ' · ' : ''}กระสุน ${G.state[WEAPONS[k].load]} ${WEAPONS[k].pop ? 'นัด' : 'ลูก'}` : k === 'fist' ? 'ต่อยและเตะ' : 'แรงกว่าหมัด 2 เท่า';
     if (!quiet) G.audio.move();
   }
   // which one lies in this direction from the middle

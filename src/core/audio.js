@@ -308,6 +308,11 @@ export class Audio {
     this.noise(0.05, { vol: 0.34 * k, freq: 1500, q: 0.5 }); this.tone(420, 0.13, { vol: 0.34 * k, type: 'triangle', slide: -290 }); this.tone(150, 0.16, { vol: 0.24 * k, slide: -70 });
   }
 
+  // ปืนหักคอ: the same bamboo, two tubes of it and far more wind behind it
+  breaker(k = 1) { this.play('pop', 0.8 * k, { rate: 0.62, vary: 0.04 }); this.play('shot', 0.34 * k, { rate: 0.7, vary: 0.05 }); this.noise(0.24, { vol: 0.3 * k, freq: 520, q: 0.4 }); this.tone(120, 0.2, { vol: 0.28 * k, type: 'triangle', slide: -80 }); }
+  // ...broken open, and shut again
+  hinge(shut = false) { this.noise(0.03, { vol: 0.16, freq: shut ? 1500 : 2300, q: 2 }); this.tone(shut ? 240 : 330, 0.05, { vol: 0.12, type: 'square', slide: -90 }); }
+
   // ---- the police, the army and the discipline teachers
   // called every few seconds while the siren is on; it dies away when it is no longer called
   siren(k = 1) {

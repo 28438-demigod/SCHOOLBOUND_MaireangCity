@@ -25,6 +25,9 @@ export const OFFENCES = {
 };
 const SCHOOL_MAX = 3; // stars; past that the police come
 const OUT = [0, 0, 2, 5]; // so many teachers out cold on one day for two stars, for three (user)
+const FINE = 100; // baht
+const CALL = ['ฮัลโหล ตำรวจไหม! มีคนทำร้ายกัน!', 'แจ้งตำรวจเดี๋ยวนี้เลย!', 'ช่วยด้วย! ใครก็ได้โทรเรียกตำรวจที!'];
+const isTown = (n) => n.type === 'villager' || n.type === 'shopkeeper';
 const POLICE_AT = 0.7; // this part of the whole staff out cold on one day, and the police come (user)
 
 export class Conduct {
@@ -42,7 +45,7 @@ export class Conduct {
     this.lineChecked = -1;
     this.wasInside = null; // not looked at yet
   }
-  forget() { this.who = new Set(); }
+  forget() { this.who = new Set(); this.law = false; } // (law: a villager has called the police)
   // How bad it is by now, with this one added. { fresh: somebody new, level: stars }
   count(type, who) {
     const o = OFFENCES[type], id = who ? who.id : '', fresh = !id || !this.who.has(id);
@@ -51,7 +54,8 @@ export class Conduct {
     return { fresh, level: o.stars && this.level() };
   }
   // the stars there are for anything now: by how many teachers lie there
-  level() { const k = this.staffOut().out; return k >= OUT[3] ? 3 : k >= OUT[2] ? 2 : 1; }
+  // (with the police called: by villagers too, just as many)
+  level() { const k = Math.max(this.staffOut().out, this.law ? this.townOut() : 0); return k >= OUT[3] ? 3 : k >= OUT[2] ? 2 : 1; }
   setStars(k) {
     const before = this.stars;
     if (k > before && k <= 3 && this.merit === G.clock.day) { // (they have paid their respects at the temple that day: oddities.js)
@@ -80,6 +84,7 @@ export class Conduct {
     if (this.stars > 0 && this.stars < SCHOOL_MAX) this.setStars(Math.max(this.stars, this.level()));
     this.escalate();
   }
+  townOut() { return G.npcs.list.filter((n) => isTown(n) && n.out && n.outDay === G.clock.day).length; }
   // how many of the staff are out cold today, how many it takes for the police to come, and
   // how many for the next star
   staffOut() {
@@ -111,9 +116,15 @@ export class Conduct {
     if (this.cool[type] && now - this.cool[type] < 2.5) return false;
     let w = opts.seen ? [opts.seen] : G.npcs.witnesses(pos.x, pos.y, pos.z);
     if (opts.victim) w = w.filter((n) => n !== opts.victim);
-    if (!w.length) {
+    const town = type === 'hitAdult' && opts.victim && isTown(opts.victim) ? G.npcs.townsfolk(pos.x, pos.y, pos.z, opts.victim) : []; // (one villager struck before another)
+    if (!w.length && !town.length) {
       if (opts.victim && opts.victim.type === 'student' && Math.random() < 0.3) opts.victim.say('เดี๋ยวฟ้องครูฝ่ายปกครองเลย!');
       return false;
+    }
+    if (town.length && !this.law && this.stars <= SCHOOL_MAX) {
+      this.law = true; this.arrived = false; this.sentAt = now; G.audio.siren(0.5);
+      const words = CALL[Math.floor(Math.random() * CALL.length)]; if (town[0].present) town[0].say(words, 3);
+      G.hud.notify(`🚓 <b>${town[0].name}</b> เห็น! โทรแจ้ง<b>ตำรวจ</b>แล้ว`, 'bad', 4.5);
     }
     const { fresh, level } = this.count(type, opts.victim || opts.seen);
     if (o.stars) this.unseen = 0;
@@ -122,6 +133,7 @@ export class Conduct {
     if (this.stars < SCHOOL_MAX) this.setStars(Math.max(this.stars, Math.min(level, SCHOOL_MAX)));
     this.escalate();
     if (!level && o.stars) return true; // (police and soldiers: nothing more to write down)
+    if (!w.length) return true; // (villagers keep no marks)
     G.state.conduct = Math.max(0, G.state.conduct - o.points);
     const t = w[0];
     if (o.stars) t.sayRandom('chase'); else if (o === OFFENCES.borrow) t.say('รถใครน่ะ? ใช้เสร็จแล้วเอามาคืนที่เดิมด้วยนะ');
@@ -152,7 +164,7 @@ export class Conduct {
       if (seen) this.unseen = 0; else this.unseen += dt;
       this.seen = seen;
       // (the clock starts once the police or the soldiers are here)
-      if (this.stars > SCHOOL_MAX && !this.arrived) { this.unseen = 0; this.arrived = G.npcs.pursuers.some((n) => n.def.star && n.canSee) || G.time - this.sentAt > 45; }
+      if ((this.stars > SCHOOL_MAX || this.law) && !this.arrived) { this.unseen = 0; this.arrived = G.npcs.pursuers.some((n) => n.def.star && n.canSee) || G.time - this.sentAt > (this.stars > SCHOOL_MAX ? 45 : 28); }
       const need = [0, 11, 18, 19, 20, 20][this.stars];
       if (this.unseen > need) this.clear();
     }
@@ -172,7 +184,7 @@ export class Conduct {
     // once per period it costs two points if the player is still out much later. Never a star.
     const ph = clock.phase();
     if (this.outOf !== clock.day + ph.id) { this.outOf = clock.day + ph.id; this.outAt = G.time; } // (half a minute to get there at least, however fast the clock runs)
-    if (ph.period && !clock.weekend && min > ph.start + 20 && G.time - this.outAt > 30 && !this.stars && !excused('skip') && !this.inClassPlace(pos)) {
+    if (ph.period && !clock.weekend && min > ph.start + 20 && G.time - this.outAt > 30 && !this.stars && !G.npcs.raid.on && !excused('skip') && !this.inClassPlace(pos)) {
       const key = clock.day + ph.id;
       if (this.skipWarned !== key || (this.skipGrace && G.time > this.skipGrace)) {
         const w = G.npcs.witnesses(pos.x, pos.y, pos.z, 22);
@@ -226,6 +238,14 @@ export class Conduct {
     return this.stars > 0 ? G.npcs.pursuers.find((n) => n.canSee && n.state === 'chase' && n.pos.distanceTo(p.pos) < 9) || null : null;
   }
 
+  // What it costs (user): caught, a hundred, and a hundred more each time on the same day; out cold for
+  // any other reason, a hundred. Never more than there is. The words for the banner.
+  fine(caught) {
+    const st = G.state, day = G.clock.day; if (!st.fine || st.fine.day !== day) st.fine = { day, n: 0 };
+    const cost = caught ? FINE * ++st.fine.n : FINE, paid = Math.min(cost, Math.max(0, st.money)); st.money -= paid;
+    return `${paid < cost ? (paid ? `เสีย ฿${paid} (มีแค่นี้)` : 'ไม่มีเงินให้เสียสักบาท') : `เสีย ฿${cost}`}${caught && st.fine.n > 1 ? ` · โดนจับครั้งที่ ${st.fine.n} ของวัน` : ''}`;
+  }
+
   // beaten (health 0) by the teachers who are after the player
   caught(by) {
     if (this.busy || this.stars === 0) return;
@@ -236,10 +256,10 @@ export class Conduct {
     if (p.seat) p.stand();
     p.model.set('fall', true); p.down = true;
     G.state.stats.busted++;
-    const extra = 3 + this.stars * 2;
+    const extra = 3 + this.stars * 2, lost = this.fine(true);
     G.state.conduct = Math.max(0, G.state.conduct - extra);
     G.audio.fail();
-    G.hud.banner('โดนจับ!', by && by.def.star ? `${by.name}ส่งตัวให้ครูออยที่ห้องพักครู  −${extra} คะแนน` : `${by ? by.name : 'ครู'} พาไปพบครูออยที่ห้องพักครู  −${extra} คะแนน`, { fail: true, time: 3.2 });
+    G.hud.banner('โดนจับ!', by && by.def.star ? `${by.name}ส่งตัวให้ครูออยที่ห้องพักครู  −${extra} คะแนน · ${lost}` : `${by ? by.name : 'ครู'} พาไปพบครูออยที่ห้องพักครู  −${extra} คะแนน · ${lost}`, { fail: true, time: 3.2 });
     if (G.missions) G.missions.fail('โดนจับได้');
     setTimeout(() => G.hud.fade(true), 2200);
     setTimeout(() => {
@@ -269,7 +289,7 @@ export class Conduct {
     p.model.set('fall', true); p.down = true;
     G.state.stats.fainted++;
     G.audio.fail();
-    G.hud.banner('หมดสติ!', why ? `สาเหตุ: ${why}` : 'ตื่นมาอีกทีที่ห้องพยาบาล', { fail: true, time: 3.2 });
+    G.hud.banner('หมดสติ!', `${why ? `สาเหตุ: ${why}` : 'ตื่นมาอีกทีที่ห้องพยาบาล'} · ${this.fine(false)}`, { fail: true, time: 3.2 });
     if (G.missions) G.missions.fail('หมดสติ');
     setTimeout(() => G.hud.fade(true), 2000);
     setTimeout(() => {

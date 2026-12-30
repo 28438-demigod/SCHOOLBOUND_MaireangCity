@@ -26,16 +26,22 @@ export const WEAPONS = {
   stick: { name: 'ไม้คมแฝก', icon: 'stick', reach: 2.05, dmg: 60, life: 2, dur: 0.56, price: 150 },
   // the further it is drawn, the harder: `full` after `draw` seconds, and two of those are enough for anybody ordinary (user)
   sling: { name: 'หนังสติ๊ก', icon: 'sling', dmg: 60, life: 2, full: { dmg: 90, life: 5 }, draw: 1.1, dur: 0.75, price: 150, load: 'ammo' },
-  // a home-made bamboo popgun, the size of an arm: shoots hard green fruit, two of which are enough for anybody ordinary
-  popgun: { name: 'ฉับโผงยักษ์', icon: 'popgun', dmg: 60, life: 5, head: 2, dur: 0.9, price: 5000, load: 'shells', shell: 50, max: 99 }
+  // a home-made bamboo popgun, the size of an arm: shoots hard green fruit, one of which is just enough for anybody ordinary (user)
+  popgun: { name: 'ฉับโผงยักษ์', icon: 'popgun', dmg: 60, life: 10, head: 2, dur: 0.9, price: 500, load: 'shells', shell: 100, max: 99, pop: 'นัดเดียวจอด', round: 'ลูกฉับโผง' },
+  // its big sister, home-made as well: two short bamboo tubes on a wooden stock, broken open at the hinge to be filled with a
+  // handful of hard seeds, which fly apart (user). dmg, life: each seed; all of them together a little more than the popgun
+  breaker: { name: 'ปืนหักคอ', icon: 'breaker', dmg: 14, life: 1.75, seeds: 9, wide: 0.045, dur: 1.25, price: 1000, load: 'slugs', shell: 150, max: 99, pop: 'แตกเป็นกลุ่ม', round: 'ลูกปืนหักคอ' }
 };
+export const isGun = (k) => k === 'popgun' || k === 'breaker'; // (pressed, and it is off; nothing to draw)
 // What the soldiers shoot with (npc.js gunStep). hit: the chance of a shot at a player who
 // stands still close by; it falls with distance, and with how fast the player moves.
 export const GUNS = {
   rifle: { dmg: 4, burst: 3, gap: 0.12, rest: [1.3, 2.1], hit: 0.5, range: [8, 15], muzzle: [0, -0.64, 0.066], two: true, run: 4.6 },
   smg: { dmg: 3, burst: 5, gap: 0.08, rest: [1.1, 1.8], hit: 0.42, range: [4, 8.5], muzzle: [0, -0.4, 0.06], two: true, run: 5.1 },
   goldgun: { dmg: 11, burst: 1, gap: 0.2, rest: [0.8, 1.25], hit: 0.6, range: [4, 9], muzzle: [0, -0.2, 0.04], two: false, run: 4.7 },
-  popgun: { muzzle: [0, -0.56, 0.05], two: true } // (held the same way)
+  // เอ็มออนิว's: every shot twice a soldier's (user)
+  pistol: { dmg: 8, burst: 2, gap: 0.26, rest: [1.0, 1.6], hit: 0.5, range: [4, 10], muzzle: [0, -0.19, 0.04], two: false, run: 4.4 },
+  popgun: { muzzle: [0, -0.56, 0.05], two: true }, breaker: { muzzle: [0, -0.5, 0.05], two: true } // (held the same way)
 };
 export const AMMO = { pack: 15, price: 20, max: 200 };
 
@@ -68,6 +74,8 @@ const PARTS = {
     p.push(box('#8a5a2c', 0, 0, 0.012, 0.03, 0.04, 0.06), box('#7c5228', 0, -0.3, 0.0, 0.03, 0.05, 0.03));
     return p;
   },
+  // ปืนหักคอ: the stock and the hinge here, the two tubes in TUBES (they fold down: armMesh)
+  breaker: () => [box('#7c4a26', 0, 0.03, 0.03, 0.05, 0.2, 0.06), box('#8a5a2c', 0, 0, 0.0, 0.03, 0.045, 0.07), box('#7c4a26', 0, 0.2, 0.012, 0.042, 0.18, 0.075, { x: -0.16 }), box('#5a3318', 0, 0.295, 0.0, 0.046, 0.022, 0.1), box('#c8202a', 0, -0.055, 0.03, 0.056, 0.026, 0.066), box('#3a3d44', 0, -0.075, 0.018, 0.066, 0.022, 0.022)],
   baton: () => [rod('#141518', -0.09, 0.44, 0.0165, 0.0155), rod('#2a2c31', -0.1, 0.05, 0.019), rod('#3a3d44', 0.05, 0.058, 0.026)],
   // ชูมิวสิค's pen: blue, with its clip and button, held like a dagger; rather larger than life, to be seen
   // an electrode holder with its rod, a hand grinder, and the mask for both (welders.js): along the slant of a hand at work
@@ -94,6 +102,7 @@ const PARTS = {
     box('#17181a', 0, -0.44, 0.092, 0.012, 0.014, 0.05), box('#17181a', 0, 0, 0.012, 0.034, 0.042, 0.075), box('#17181a', 0, -0.115, -0.005, 0.026, 0.056, 0.13, { x: 0.18 }), box('#23251f', 0, 0.02, 0.112, 0.02, 0.17, 0.02), box('#4a4f38', 0, 0.21, 0.05, 0.036, 0.2, 0.05), box('#4a4f38', 0, 0.31, 0.028, 0.038, 0.035, 0.11)],
   smg: () => [box('#1a1b1e', 0, -0.03, 0.058, 0.044, 0.27, 0.06), box('#26282d', 0, -0.2, 0.056, 0.046, 0.1, 0.05), box('#111214', 0, -0.31, 0.06, 0.034, 0.14, 0.034), box('#111214', 0, 0, 0.01, 0.034, 0.042, 0.072), box('#111214', 0, -0.13, -0.022, 0.026, 0.04, 0.14), box('#2f3238', 0, -0.03, 0.105, 0.036, 0.075, 0.034), box('#c8282f', 0, -0.069, 0.106, 0.02, 0.004, 0.02), box('#1a1b1e', 0, 0.19, 0.062, 0.018, 0.2, 0.02), box('#1a1b1e', 0, 0.28, 0.035, 0.03, 0.025, 0.09)],
   goldgun: () => [box('#e0b43a', 0, -0.07, 0.036, 0.028, 0.23, 0.036), box('#f2d06a', 0, -0.07, 0.056, 0.02, 0.22, 0.007), box('#1a1412', 0, 0.008, -0.004, 0.026, 0.044, 0.072), box('#b98d22', 0, -0.055, 0.004, 0.012, 0.05, 0.012), box('#17130d', 0, -0.187, 0.04, 0.012, 0.004, 0.012)],
+  pistol: () => [box('#202226', 0, -0.07, 0.036, 0.027, 0.22, 0.034), box('#33363c', 0, -0.075, 0.055, 0.02, 0.2, 0.007), box('#4a2c1a', 0, 0.008, -0.004, 0.026, 0.044, 0.072), box('#15161a', 0, -0.055, 0.004, 0.012, 0.05, 0.012), box('#0b0b0d', 0, -0.182, 0.04, 0.012, 0.004, 0.012)],
   cane: () => [rod('#1a1412', -0.02, 0.78, 0.013, 0.011), rod('#e0b84a', 0.02, 0.05, 0.016), rod('#e0b84a', 0.76, 0.79, 0.014), (() => { const g = new THREE.SphereGeometry(0.03, 12, 9); g.translate(0, 0, -0.035); return paint(g, '#e0b84a'); })()]
 };
 // Not weapons: what some pupils carry about. In the hand: a plastic glass of ชาเย็น, a pair
@@ -190,10 +199,25 @@ function nikkeMark() {
   nikke = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.131), litMat({ map: texFromCanvas(c, { repeat: false }), transparent: true, alphaTest: 0.35 }, { roughness: 0.6 }));
   return nikke;
 }
+// the two bamboo tubes of ปืนหักคอ, from the hinge on
+const TUBES = () => {
+  const y = (color, y0, y1, r0, x, seg = 12, r1 = r0) => { const g = new THREE.CylinderGeometry(r1, r0, Math.abs(y1 - y0), seg); g.translate(x, (y0 + y1) / 2, 0.028); return paint(g, color); }, p = [];
+  for (const s of [-1, 1]) {
+    const x = s * 0.0265; p.push(y('#b9a35a', -0.43, 0.02, 0.0255, x), y('#17130c', -0.4315, -0.42, 0.019, x), y('#17130c', 0.012, 0.0215, 0.019, x));
+    for (const v of [-0.42, -0.26, -0.1]) p.push(y('#8f7b3b', v - 0.007, v + 0.007, 0.0285, x));
+  }
+  for (const v of [-0.36, -0.19, -0.03]) p.push(box('#c8202a', 0, v, 0.028, 0.108, 0.022, 0.058));
+  p.push(box('#7c4a26', 0, -0.17, -0.006, 0.05, 0.2, 0.03));
+  return p;
+};
 const geos = {};
 export function armMesh(kind) {
   const m = new THREE.Mesh(geos[kind] || (geos[kind] = mergeGeometries(PARTS[kind]())), material());
   m.castShadow = true;
+  if (kind === 'breaker') { // `fold`: 0 shut, 1 broken open
+    const t = new THREE.Mesh(geos.tubes || (geos.tubes = mergeGeometries(TUBES())), material()); t.castShadow = true; t.position.set(0, -0.075, 0.018); m.add(t);
+    m.userData.fold = (k) => { t.rotation.x = 0.95 * k; };
+  }
   if (kind === 'pack') { const k = nikkeMark(), l = new THREE.Mesh(k.geometry, k.material); l.position.set(0, -0.09, 0.0885); m.add(l); }
   if (kind === 'sling') { // the rubber bands and the pouch: stretched back with `pull` (metres)
     const g = mergeGeometries([box('#d8a23a', 0.037, 0.5, 0.108, 0.005, 1, 0.007, {}), box('#d8a23a', -0.037, 0.5, 0.108, 0.005, 1, 0.007, {})]), pouch = new THREE.Mesh(mergeGeometries([box('#3a2417', 0, 0, 0.108, 0.075, 0.01, 0.028)]), material());

@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, lerp, fmtMoney } from '../core/util.js';
-import { WEAPONS, AMMO } from '../entities/arms.js';
+import { WEAPONS, AMMO, isGun } from '../entities/arms.js';
 import { litMat } from '../world/builder.js';
 import { glowTex } from '../entities/models.js';
 import { saveGame } from './state.js';
 import { pic } from '../ui/icons.js';
+import { Trails } from './trails.js';
 
 const FALL = 5; // m/s², gentler than the real thing, so that a shot goes where it is pointed
 const d3 = new THREE.Vector3(), cast = new THREE.Vector3();
@@ -15,8 +16,9 @@ const d3 = new THREE.Vector3(), cast = new THREE.Vector3();
 export class Arms {
   constructor(scene) {
     const geo = new THREE.SphereGeometry(0.03, 10, 8), mat = new THREE.MeshStandardMaterial({ color: 0xa8623a, roughness: 0.9 });
-    this.clay = mat; this.fruit = litMat({ color: 0x6f9a34 }, { roughness: 0.6 });
-    this.shots = Array.from({ length: 16 }, () => {
+    this.clay = mat; this.fruit = litMat({ color: 0x6f9a34 }, { roughness: 0.6 }); this.seed = litMat({ color: 0x5a3a1e }, { roughness: 0.6 });
+    this.trails = new Trails(scene);
+    this.shots = Array.from({ length: 40 }, () => {
       const m = new THREE.Mesh(geo, mat);
       m.visible = false; m.frustumCulled = false; scene.add(m);
       return { m, on: false, pos: m.position, vel: new THREE.Vector3(), t: 0, by: null, to: null, dmg: 0 };
@@ -31,7 +33,7 @@ export class Arms {
   }
 
   // ---- what the player carries
-  get owned() { return ['fist', ...['stick', 'sling', 'popgun'].filter((k) => G.state.weapons.includes(k))]; }
+  get owned() { return ['fist', ...['stick', 'sling', 'popgun', 'breaker'].filter((k) => G.state.weapons.includes(k))]; }
   // in the hand right now: nothing while riding, sitting, in the ring or with the hands full
   inHand() {
     const p = G.player, k = G.state.arm;
@@ -43,11 +45,11 @@ export class Arms {
   }
 
   // ---- shooting. `by`: the pupil who shoots, or null for the player
-  fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7, kind = 'sling', head = false, pull = 0 } = {}) {
-    const s = this.shots.find((q) => !q.on) || this.shots[0];
-    s.on = true; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head; s.pull = pull; s.missed = null;
-    s.m.material = kind === 'popgun' ? this.fruit : this.clay; s.m.scale.setScalar(kind === 'popgun' ? 1.5 : 1);
-    s.pos.set(from[0], from[1], from[2]);
+  fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7, kind = 'sling', head = false, pull = 0, load = null } = {}) {
+    const s = this.shots.find((q) => !q.on) || this.shots[0]; if (s.on) this.stop(s);
+    s.on = true; s.load = load; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head; s.pull = pull; s.missed = null;
+    s.m.material = kind === 'popgun' ? this.fruit : load ? this.seed : this.clay; s.m.scale.setScalar(kind === 'popgun' ? 1.5 : load ? 0.6 : 1);
+    s.pos.set(from[0], from[1], from[2]); s.trail = this.trails.start({ popgun: 'smoke', breaker: 'spark' }[kind] || 'wind', from[0], from[1], from[2]);
     d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
     const d = d3.length() || 1;
     d3.y += FALL * 0.5 * (d / speed) ** 2; // aimed a little high
@@ -55,16 +57,36 @@ export class Arms {
     if (spread) { d3.x += (Math.random() - 0.5) * 2 * spread; d3.y += (Math.random() - 0.5) * spread; d3.z += (Math.random() - 0.5) * 2 * spread; d3.normalize(); }
     s.vel.copy(d3).multiplyScalar(speed);
     s.m.visible = true;
+    if (load) return s; // (one bang for all of them: burst)
     const near = by ? clamp(1 - by.pos.distanceTo(G.player.pos) / 25, 0.2, 1) : 1;
     if (kind === 'popgun') { G.audio.pop(near); this.puff(from[0] + d3.x * 0.35, from[1] + d3.y * 0.35, from[2] + d3.z * 0.35); return s; }
     G.audio.sling(near);
     return s;
   }
+  // ปืนหักคอ: a handful of seeds at once, flying apart. What hits the same person counts as one blow (settle)
+  burst(from, to, speed) {
+    const W = WEAPONS.breaker, load = { n: W.seeds, hits: new Map(), t: 0 };
+    d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]); const d = d3.length() || 1, ux = d3.x / d, uy = d3.y / d, uz = d3.z / d, h = Math.hypot(ux, uz) || 1;
+    for (let i = 0; i < W.seeds; i++) { // the middle one straight on, the others in a disc round it
+      const a = i * 2.4 + Math.random() * 0.5, r = i ? W.wide * Math.sqrt((i - 0.4) / (W.seeds - 1)) * (0.85 + Math.random() * 0.3) * d : 0, x = Math.cos(a) * r, y = Math.sin(a) * r * 0.8;
+      this.fire(null, from, [to[0] + uz / h * x - ux * uy / h * y, to[1] + h * y, to[2] - ux / h * x - uz * uy / h * y], 0, { speed: speed * (0.93 + Math.random() * 0.12), kind: 'breaker', load });
+    }
+    G.audio.breaker();
+    for (const k of [0.45, 0.62, 0.8]) this.puff(from[0] + ux * k, from[1] + uy * k, from[2] + uz * k);
+    this.flash(from[0] + ux * 0.5, from[1] + uy * 0.5, from[2] + uz * 0.5, 0.55);
+  }
+  flash(x, y, z, k) { const f = this.flashes.find((q) => !q.m.visible) || this.flashes[0]; f.m.position.set(x, y, z); f.m.scale.setScalar(k * (0.8 + Math.random() * 0.5)); f.m.visible = true; f.t = 0.05; }
+  settle(load) {
+    const hits = [...load.hits]; load.hits.clear();
+    for (const [who, [k, x, z]] of hits) {
+      if (who.def) { if (who.present && who.state !== 'fall' && !G.npcs.evades(who, 'breaker', x, z)) G.npcs.land(G.player, who, 'breaker', x, z, k); } else G.npcs.hitRider(who, x, z, 3.5, WEAPONS.breaker.life * k);
+    }
+  }
   // The player lets go of the pouch: at what is under the crosshair, or at somebody very
   // near it (a finger on a phone is less exact than a mouse).
   // `kind` popgun: at once and hard; pointed high at somebody it goes for the head.
   shoot(draw, kind = 'sling') {
-    const p = G.player, cam = G.camera, k = clamp(draw, 0.3, 1), big = kind === 'popgun';
+    const p = G.player, cam = G.camera, k = clamp(draw, 0.3, 1), big = isGun(kind), wide = kind === 'breaker';
     G.state[WEAPONS[kind].load]--;
     cam.getWorldDirection(cast);
     const sx = -Math.cos(p.yaw) * -0.12, sz = Math.sin(p.yaw) * -0.12;
@@ -76,15 +98,15 @@ export class Arms {
     let head = false;
     if (target) {
       const d = Math.hypot(target.pos.x - cam.position.x, target.pos.z - cam.position.z) / (Math.hypot(cast.x, cast.z) || 1);
-      head = big && cam.position.y + cast.y * d > this.headY(target); to = head ? this.skull(target) : this.chest(target);
+      head = big && !wide && cam.position.y + cast.y * d > this.headY(target); to = head ? this.skull(target) : this.chest(target);
     }
     else if (ride) { // where they will be when it gets there
       const [fx, fz] = ride.forward(); let t = 0;
       for (let i = 0; i < 3; i++) { to = [ride.pos.x + fx * ride.speed * t, ride.pos.y + 1.15, ride.pos.z + fz * ride.speed * t]; t = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / speed; }
     }
-    this.fire(null, from, to, target || ride ? 0 : 0.004, { speed, target, kind, head, pull: clamp((k - 0.35) / 0.65, 0, 1) });
+    if (wide) this.burst(from, to, speed); else this.fire(null, from, to, target || ride ? 0 : 0.004, { speed, target, kind, head, pull: clamp((k - 0.35) / 0.65, 0, 1) });
     G.state.stats.shots = (G.state.stats.shots || 0) + 1;
-    p.shake = Math.min(1, p.shake + (big ? 0.22 : 0.08));
+    p.shake = Math.min(1, p.shake + (wide ? 0.4 : big ? 0.22 : 0.08));
   }
   // where the head begins, and its middle
   headY(n) { return n.pos.y + (n.state === 'sit' ? 1.08 : n.model.H * 0.855); }
@@ -124,8 +146,8 @@ export class Arms {
     r.on = true; r.t = 0; r.dmg = spec.dmg; r.by = by; r.near = false;
     r.pos.set(from[0], from[1], from[2]); r.dir.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize();
     r.m.visible = true; d3.copy(r.pos).add(r.dir); r.m.lookAt(d3);
-    const f = this.flashes.find((q) => !q.m.visible) || this.flashes[0];
-    f.m.position.copy(r.pos); f.m.scale.setScalar((spec.big ? 0.75 : 0.5) * (0.8 + Math.random() * 0.5)); f.m.visible = true; f.t = 0.05;
+    this.trails.end(r.trail); r.trail = this.trails.start('light', from[0], from[1], from[2]);
+    this.flash(r.pos.x, r.pos.y, r.pos.z, spec.big ? 0.75 : 0.5);
     G.audio.gunshot(1, spec.big, by.pos);
   }
   puff(x, y, z) { const f = this.puffs.find((q) => !q.m.visible) || this.puffs[0]; f.m.position.set(x, y, z); f.m.visible = true; f.t = 0.3; }
@@ -137,11 +159,11 @@ export class Arms {
       if (!r.on) continue;
       r.t += dt;
       const step = 95 * dt, u = r.dir, wall = G.physics.raycast(r.pos.x, r.pos.y, r.pos.z, u.x, u.y, u.z, step, false), car = this.atCar(r, wall), len = Math.min(wall, car);
-      if (r.hit && this.atPlayer(r, u.x, u.y, u.z, len)) { r.on = r.m.visible = false; continue; }
+      if (r.hit && this.atPlayer(r, u.x, u.y, u.z, len)) { r.on = r.m.visible = false; this.trails.to(r.trail, r.pos.x + u.x * len, r.pos.y + u.y * len, r.pos.z + u.z * len); this.trails.end(r.trail); continue; }
       if (!r.near && this.along(r, u.x, u.y, u.z, len, p.pos.x, p.pos.y, p.pos.y + 2.2, p.pos.z, 1.5) >= 0) { r.near = true; if (Math.random() < 0.5) G.audio.whizz(); }
-      r.pos.addScaledVector(u, len);
+      r.pos.addScaledVector(u, len); this.trails.to(r.trail, r.pos.x, r.pos.y, r.pos.z);
       if (len < step - 1e-3 || r.pos.y < G.terrain.h(r.pos.x, r.pos.z) || r.t > 0.9) {
-        r.on = r.m.visible = false;
+        r.on = r.m.visible = false; this.trails.end(r.trail);
         if (car < wall) G.vehicles.wrecks.shot(this.car, 'round', r.pos.x, r.pos.z, r.pos.y - this.car.pos.y);
         if (r.t <= 0.9) { this.puff(r.pos.x - u.x * 0.1, r.pos.y - u.y * 0.1, r.pos.z - u.z * 0.1); G.audio.chip(r.pos, car < wall); }
       }
@@ -164,10 +186,10 @@ export class Arms {
   }
 
   update(dt) {
-    this.flyRounds(dt);
+    this.flyRounds(dt); const loads = new Set();
     for (const s of this.shots) {
       if (!s.on) continue;
-      s.t += dt;
+      s.t += dt; if (s.load) loads.add(s.load);
       if (s.to && s.to.present && s.to.state !== 'fall') { // they were walking: the shot allows for it
         const [x, y, z] = s.head ? this.skull(s.to) : this.chest(s.to), v = s.vel.length();
         d3.set(x - s.pos.x, y - s.pos.y, z - s.pos.z).normalize().multiplyScalar(v);
@@ -176,16 +198,18 @@ export class Arms {
       const step = s.vel.length() * dt, ux = s.vel.x * dt / step, uy = s.vel.y * dt / step, uz = s.vel.z * dt / step;
       const stop = G.physics.raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false), car = this.atCar(s, stop, d3.set(ux, uy, uz)), metal = car < stop ? this.car : null;
       const wall = Math.min(stop, car), hit = s.by ? this.atPlayer(s, ux, uy, uz, wall) : this.atPeople(s, ux, uy, uz, wall);
-      if (hit) { this.stop(s); continue; }
-      s.pos.x += ux * wall; s.pos.y += uy * wall; s.pos.z += uz * wall;
+      if (hit) { this.trails.to(s.trail, s.pos.x + ux * wall * 0.5, s.pos.y + uy * wall * 0.5, s.pos.z + uz * wall * 0.5); this.stop(s); continue; }
+      s.pos.x += ux * wall; s.pos.y += uy * wall; s.pos.z += uz * wall; this.trails.to(s.trail, s.pos.x, s.pos.y, s.pos.z);
       if (wall < step - 1e-4 || s.pos.y < G.terrain.h(s.pos.x, s.pos.z) || s.t > 3) {
-        if (s.t < 3) G.audio.chip(s.pos, !!metal);
+        if (s.t < 3 && (!s.load || !(G.time - s.load.chipT < 0.06))) { G.audio.chip(s.pos, !!metal); if (s.load) s.load.chipT = G.time; }
         if (metal) G.vehicles.wrecks.shot(metal, s.kind, s.pos.x, s.pos.z, s.pos.y - metal.pos.y);
         this.stop(s);
       }
     }
+    for (const l of loads) if (l.hits.size && ((l.t += dt) > 0.05 || !l.n)) this.settle(l);
+    this.trails.update();
   }
-  stop(s) { s.on = false; s.m.visible = false; s.by = s.to = null; }
+  stop(s) { s.on = false; s.m.visible = false; s.by = s.to = null; this.trails.end(s.trail); if (s.load) s.load.n--; }
   // how far along the step it meets an upright body, or -1
   along(s, ux, uy, uz, len, x, y0, y1, z, r) {
     const l2 = ux * ux + uz * uz || 1e-6, t = clamp(((x - s.pos.x) * ux + (z - s.pos.z) * uz) / l2, 0, len);
@@ -208,11 +232,12 @@ export class Arms {
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
     }
+    if (best && s.load && !best.def.spell) { const q = s.load.hits.get(best) || [0, ux / l, uz / l]; q[0]++; s.load.hits.set(best, q); return true; }
     if (best && best.def.spell) { G.activities.mage.cast(); return true; }
     if (best && G.npcs.evades(best, s.kind || 'sling', ux / l, uz / l)) { if (best.def.evade === 'block') return true; s.missed = best; return false; } // (it flies on)
     if (best) { const head = s.kind === 'popgun' && (s.to === best ? s.head : s.pos.y + uy * bt > this.headY(best)); if (head) { G.hud.notify('🎯 เข้าหัว! แรง ×2', 'money', 1.4); G.audio.tone(1250, 0.08, { vol: 0.14, type: 'triangle' }); } G.npcs.land(G.player, best, s.kind || 'sling', ux / l, uz / l, head ? WEAPONS.popgun.head : 1, s.pull); return true; }
     const v = G.vehicles.riderAt(s.pos.x - ux * 0.5, s.pos.y - 1.1, s.pos.z - uz * 0.5, ux / l, uz / l, len + 1.4, 0); // somebody riding by
-    if (v && this.along(s, ux, uy, uz, len, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0) { const W = WEAPONS[s.kind || 'sling']; G.npcs.hitRider(v, ux / l, uz / l, 3, W.full ? lerp(W.life, W.full.life, s.pull) : W.life); return true; }
+    if (v && this.along(s, ux, uy, uz, len, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0) { if (s.load) { const q = s.load.hits.get(v) || [0, ux / l, uz / l]; q[0]++; s.load.hits.set(v, q); return true; } const W = WEAPONS[s.kind || 'sling']; G.npcs.hitRider(v, ux / l, uz / l, 3, W.full ? lerp(W.life, W.full.life, s.pull) : W.life); return true; }
     return false;
   }
 
@@ -222,17 +247,19 @@ export class Arms {
     const buy = (k, price, run, line) => () => {
       st.money -= price; run(); G.audio.cash(); saveGame(st);
       n.talkT = 3; n.say(line); G.hud.subtitle(n.name, line, 2.6);
-      setTimeout(() => { if (!G.ui.modal && n.present && n.state !== 'brawl' && n.pos.distanceTo(G.player.pos) < 4 && (k === 'ammo' || k === 'shell')) this.shop(n); }, 0);
+      setTimeout(() => { if (!G.ui.modal && n.present && n.state !== 'brawl' && n.pos.distanceTo(G.player.pos) < 4 && (k === 'ammo' || k === 'shell' || k === 'slug')) this.shop(n); }, 0);
     };
     const item = (k, label, price, desc, run, line, no = false, right = null) => ({ label, price: right ? null : price, right, desc, disabled: no || st.money < price, onSelect: buy(k, price, run, line) });
     G.ui.menu({
-      title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}`, name: 'arms',
+      title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}${own('breaker') ? ` · ลูกปืนหักคอ ${st.slugs} นัด` : ''}`, name: 'arms',
       items: [
         item('stick', `${pic(W.stick.icon, 'in')} ไม้คมแฝก`, W.stick.price, 'ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า', () => { st.weapons.push('stick'); st.arm = 'stick'; }, 'เลือกได้ดี ไม้นี้เหลาเองกับมือ', own('stick'), own('stick') ? 'มีแล้ว' : null),
         item('sling', `${pic(W.sling.icon, 'in')} หนังสติ๊ก`, W.sling.price, `ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
         item('ammo', `🟤 กระสุนหนังสติ๊ก ${AMMO.pack} ลูก`, AMMO.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AMMO.max, st.ammo + AMMO.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AMMO.max),
-        item('popgun', `${pic(W.popgun.icon, 'in')} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน สองนัดจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
-        item('shell', '🟢 ลูกฉับโผง 1 นัด', W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + 1); }, 'นัดละห้าสิบ ไม่มีลดนะ', st.shells >= W.popgun.max)
+        item('popgun', `${pic(W.popgun.icon, 'in')} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
+        item('shell', '🟢 ลูกฉับโผง 1 นัด', W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + 1); }, 'นัดละร้อย ไม่มีลดนะ', st.shells >= W.popgun.max),
+        item('breaker', `${pic(W.breaker.icon, 'in')} ปืนหักคอ`, W.breaker.price, `ไม้ไผ่สองลำกล้อง ทำเองกับมือ ยิงทีแตกกระจายเป็นกลุ่ม แรงกว่าฉับโผงนิดหน่อย ยิ่งใกล้ยิ่งแรง · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('breaker'); st.arm = 'breaker'; }, 'หักคอ ใส่ลูก สับกลับ แล้วยิงเลย', own('breaker'), own('breaker') ? 'มีแล้ว' : null),
+        item('slug', '🟠 ลูกปืนหักคอ 1 นัด', W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + 1); }, 'นัดละร้อยห้าสิบ เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
       ]
     });
   }

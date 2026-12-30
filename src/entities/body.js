@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { litMat, materialTier } from '../world/builder.js';
 import { texFromCanvas } from '../world/textures.js';
 import { clamp, lerp, rng } from '../core/util.js';
-import { paintBands, paintKhaoma, paintPrint } from './prints.js';
+import { paintBands, paintInk, paintKhaoma, paintPrint } from './prints.js';
 import { FACES, FX, FY, SKIN, chinTo, faceIndex, faceShape, gauss, mix, paintFace, ss } from './face.js';
 
 export const BONES = ['root', 'hips', 'spine', 'head', 'armL', 'foreL', 'armR', 'foreR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'fistL', 'fistR', 'lapL', 'lapR'];
@@ -21,8 +21,8 @@ export const JOINT = { ankle: 0.045, knee: 0.285, hip: 0.52, waist: 0.6, chest: 
 // skin and age), then greys that multiply the colour of the cloth, skin or hair.
 const T = 256, COLS = 8, K0 = FACES.length; // (the first tile after the faces)
 const on = (k, ...sub) => [(K0 + k) % COLS, Math.floor((K0 + k) / COLS), ...sub];
-const TILE = { shirt: on(0), polo: on(1), tee: on(2), trouser: on(3), sleeve: on(4), skin: on(5), hair: on(6), plain: on(7, 0, 0), shoe: on(7, 1, 0), camo: on(7, 0, 1), pleat: on(7, 1, 1), tiger: on(8), farm: on(9), optic: on(10), che: on(11), rasta: on(12), khaoma: on(13) };
-const ROWS = Math.ceil((K0 + 14) / COLS);
+const TILE = { shirt: on(0), polo: on(1), tee: on(2), trouser: on(3), sleeve: on(4), skin: on(5), hair: on(6), plain: on(7, 0, 0), shoe: on(7, 1, 0), camo: on(7, 0, 1), pleat: on(7, 1, 1), tiger: on(8), farm: on(9), optic: on(10), che: on(11), rasta: on(12), khaoma: on(13), ink: on(14) };
+const ROWS = Math.ceil((K0 + 15) / COLS);
 const faceTile = (o) => { const i = faceIndex(o); return [i % COLS, Math.floor(i / COLS)]; };
 function tileUV(t, u, v) {
   const sub = t.length > 2, m = sub ? 0.06 : 0.025, s = sub ? 0.5 : 1;
@@ -32,6 +32,7 @@ function tileUV(t, u, v) {
 function paintCloth(g, kind, R) {
   if (kind === 'farm' || kind === 'optic' || kind === 'che') return paintPrint(g, kind);
   if (kind === 'khaoma') return paintKhaoma(g);
+  if (kind === 'ink') return paintInk(g);
   const base = { skin: 255, hair: 206, plain: 255 }[kind] ?? 246;
   const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
   g.fillStyle = grey(base); g.fillRect(0, 0, T, T);
@@ -277,7 +278,7 @@ function buildHead(M, o, hi, HC) {
   // neck
   const bw = (y) => { const h = ss(0.85, 0.885, y); return ['spine', 1 - h, 'head', h]; };
   const nw = (f ? 0.0235 : 0.0305) * Math.sqrt(o.build), nk = curve([[0.805, nw * 1.25, 0.030, 0.040, 2, -0.006], [0.85, nw, 0.0270, 0.0340, 2, -0.002], [0.87, nw * 0.97, 0.0270, 0.0330, 2, 0.001], [0.892, nw, 0.0250, 0.0360, 2, 0.003]]);
-  M.loft(hi ? [0.805, 0.83, 0.85, 0.87, 0.892] : [0.805, 0.85, 0.892], nk, hi ? 14 : 8, { tile: TILE.skin, color: o.skin, weight: (p) => bw(p[1]), capLo: true });
+  M.loft(hi ? [0.805, 0.83, 0.85, 0.87, 0.892] : [0.805, 0.85, 0.892], nk, hi ? 14 : 8, { tile: o.tattoo ? TILE.ink : TILE.skin, color: o.skin, weight: (p) => bw(p[1]), capLo: true });
   return { at, W, S };
 }
 
@@ -661,7 +662,7 @@ export function buildBody(o, hi = true) {
     if (o.denim) { round(0.501, 0.019, dim(shirt, 0.88)); round(0.5205, 0.0016, '#c98f4e'); }
     if (o.under && !long) M.loft([end - 0.014, end - 0.013, end + 0.004], (y) => { const q = sleeve(end); return [y, q[1] - 0.002, q[2] - 0.002, q[3] - 0.002, 2.1]; }, C(12, 7), { cx, color: o.under, weight: arm });
     if (o.collar && !long) M.loft([end - 0.0005, end + 0.001, end + 0.012, end + 0.0135], (y, i) => { const q = sleeve(Math.max(end, y)), e = i % 3 ? 0.0018 : 0; return [y, q[1] + e, q[2] + e, q[3] + e, 2.1]; }, C(12, 7), { cx, color: o.collar, weight: arm });
-    M.loft(long ? [0.52, 0.505, 0.488] : hi ? [0.77, 0.735, 0.705, 0.68, 0.662, 0.65, 0.638, 0.625, 0.61, 0.59, 0.56, 0.53, 0.505, 0.488] : [0.74, 0.69, 0.655, 0.625, 0.58, 0.488], skinArm, C(10, 6), { cx, tile: TILE.skin, color: o.skin, weight: arm, v0: 0.49, v1: 0.78 });
+    M.loft(long ? [0.52, 0.505, 0.488] : hi ? [0.77, 0.735, 0.705, 0.68, 0.662, 0.65, 0.638, 0.625, 0.61, 0.59, 0.56, 0.53, 0.505, 0.488] : [0.74, 0.69, 0.655, 0.625, 0.58, 0.488], skinArm, C(10, 6), { cx, tile: o.tattoo ? TILE.ink : TILE.skin, color: o.skin, weight: arm, v0: 0.49, v1: 0.78 });
     // hand: palm towards the thigh, the fingers lightly curled
     const hc = o.glove || o.skin, big = (o.glove ? 1.35 : 1) * (f ? 0.9 : 1), fw = 'fore' + L, s = side, curl = (p) => { const k = ss(0.449, 0.438, p[1]); return [fw, 1 - k, 'fist' + L, k]; };
     const palm = curve([[0.440, 0.0085, 0.0215, 0.0205, 2.6], [0.455, 0.0100, 0.0225, 0.0210, 2.6], [0.475, 0.0115, 0.0205, 0.0185, 2.4], [0.494, 0.0120, 0.0160, 0.0160, 2.1]]);
@@ -781,6 +782,12 @@ export function buildBody(o, hi = true) {
     if (f) bow(M, o.tie, 0, 0.826, surfZ(0, 0.826) + 0.006, 1, 'spine', 0.026);
     else patch(o.tie, 0, 0.765, 0.022, 0.15, { taper: 1.5, ny: 4, off: 0.003 });
   }
+  if (o.candy) { // round sugar-coated sweets all over, in even rows, each with a glint
+    let q = 0; for (const back of [false, true]) for (let j = 0; j < 7; j++) for (let i = 0; i < 6 - j % 2; i++) {
+      const x = (i - (5 - j % 2) / 2) * 0.031 * W, y = 0.612 + j * 0.029, c = o.candy[(q++ * 7 + j * 3) % o.candy.length]; if (y > 0.77 && Math.abs(x) < 0.03) continue;
+      disc(c, x, y, 0.0098, { back, n: C(10, 6), off: 0.0024 }); if (hi) disc(mix(c, '#ffffff', 0.72), x - 0.003, y + 0.0038, 0.0026, { back, n: 5, off: 0.0034 });
+    }
+  }
   if (o.print) for (let k = 0; k < C(26, 12); k++) disc(o.print[k % o.print.length], ((k * 0.61) % 1 - 0.5) * 0.145 * W, 0.625 + ((k * 0.29) % 1) * 0.17, 0.0095, { back: k % 2 === 1, n: C(5, 4) });
   if (o.suit) {
     patch('#f7f7f4', 0, 0.781, 0.07, 0.136, { taper: 0.06, nx: 3, ny: 4, off: 0.002 });
@@ -814,9 +821,9 @@ export function buildBody(o, hi = true) {
     patch('#f4e9c8', 0, y - 0.064, 0.105, 0.01, { nx: 4 });
   }
   if (o.amulet || o.whistle) {
-    const c = o.amulet ? '#d9b23a' : typeof o.whistle === 'string' ? o.whistle : '#1a1a1a'; // (the cord)
+    const c = o.amulet ? (o.candy ? '#3a2a18' : '#d9b23a') : typeof o.whistle === 'string' ? o.whistle : '#1a1a1a'; // (the cord)
     for (const s of [1, -1]) patch(c, s * 0.0195, 0.802, 0.0042, 0.092, { rz: s * -0.42, ny: 3, off: 0.003 });
-    if (o.amulet) { disc('#d9b23a', 0, 0.752, 0.0145, { n: C(10, 6), off: 0.0045 }); disc('#6b4a24', 0, 0.752, 0.009, { n: C(8, 5), off: 0.0056 }); } else M.box('#ffd21f', 0.022, 0.013, 0.013, 0, 0.754, surfZ(0, 0.754) + 0.007, 'spine');
+    if (o.amulet) { if (o.candy) disc('#2a2118', 0, 0.752, 0.0175, { n: C(12, 6), off: 0.0038 }); disc('#d9b23a', 0, 0.752, 0.0145, { n: C(10, 6), off: 0.0045 }); disc('#6b4a24', 0, 0.752, 0.009, { n: C(8, 5), off: 0.0056 }); } else M.box('#ffd21f', 0.022, 0.013, 0.013, 0, 0.754, surfZ(0, 0.754) + 0.007, 'spine');
   }
   if (o.scarf) { // a scout's neckerchief: a triangle down the back, rolled round the neck, through a ring in front
     const k = o.scarf, dk = dim(k, 0.72);

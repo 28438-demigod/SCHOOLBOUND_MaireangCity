@@ -91,7 +91,7 @@ export class Activities {
     } });
     // ---------- the boys behind the toilet beside the gym share their sweets
     const wc = W.rooms.get('backwc');
-    I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => !G.conduct.stars && Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
+    I.add({ x: wc.center[0], y: wc.center[1], z: wc.center[2], r: 3.2, label: 'ขอบ๊วยจอมพลัง', when: () => Math.abs(G.clock.minute + G.clock.day * 1440 - (this.plumAt ?? -1e9)) > 30 && !!this.plumFriend(), run: () => {
       const n = this.plumFriend();
       this.plumAt = G.clock.minute + G.clock.day * 1440;
       G.player.stamina = 100;
@@ -195,7 +195,7 @@ export class Activities {
           if (heal) { this.food = { name, heal }; G.hud.notify(`ได้ <b>${name}</b> แล้ว — หาที่นั่งกิน หรือกด E เพื่อยืนกิน`); }
           else G.hud.notify(`ซื้อ ${name} แล้ว`);
           G.emit('bought', name, title);
-          if (from) setTimeout(() => { if (!G.ui.modal && G.player.control && !G.conduct.stars && from.present && from.pos.distanceTo(G.player.pos) < 4.5) G.talk.offer(from); }, 0);
+          if (from) setTimeout(() => { if (!G.ui.modal && G.player.control && from.present && from.pos.distanceTo(G.player.pos) < 4.5) G.talk.offer(from); }, 0);
         }
       }))
     });

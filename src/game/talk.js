@@ -32,24 +32,26 @@ export class Talk {
   // ---- the choices
   offer(n) {
     const pal = isPal(n);
-    if (n.def.moonwalk && !G.conduct.stars) {
+    if (n.def.moonwalk) {
       this.drop(); this.n = n; n.heed = true;
       this.show([['ขัดสีผิว (เปลี่ยนสีผิว)', () => { this.drop(); G.activities.odd.skin(); }], ['เต้นต่อเลย', () => this.drop()]]);
       return;
     }
     if (SELLERS[n.id]) {
       const shop = G.activities.shopOf(n);
-      if (G.conduct.stars) { if (shop && !n.def.spell) shop[1](); return; } // (somebody is after the player: straight to the food)
       if (n.scripted || G.activities.mage.act) return;
       this.drop(); this.n = n; n.heed = true;
       this.show([...(shop ? [[shop[0], () => { this.drop(); shop[1](); }]] : []), ['แซวขำ ๆ', () => this.teaseSeller(n)]]);
       return;
     }
-    if ((!pal && !isTeacher(n)) || G.conduct.stars || (n.scripted && n !== G.npcs.follower)) return;
+    const hot = G.conduct.stars > 0; // somebody is after the player: a word and a purchase, but no errands (user)
+    if (hot && n.id === 'eggoat') { G.hud.subtitle(n.name, 'ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ', 3); n.say('ครูตามอยู่นี่! หนีให้พ้นก่อน แล้วค่อยมาซ้อมกันนะ', 3); return; }
+    if ((!pal && !isTeacher(n)) || (n.scripted && n !== G.npcs.follower)) return;
     this.drop();
     this.n = n; n.heed = true;
     this.show(pal ? this.toPal(n) : [
-      n === G.npcs.follower ? ['ไม่ต้องตามแล้ว', () => this.dismiss(n)] : ['ตามผมมาหน่อย', () => this.ask(n)],
+      ...(n.id === 'd0' && G.npcs.raid.can ? [['ฟ้องว่ามีคนกินบ๊วยจอมพลัง', () => this.tellOn(n)]] : []),
+      ...(hot ? [] : [n === G.npcs.follower ? ['ไม่ต้องตามแล้ว', () => this.dismiss(n)] : ['ตามผมมาหน่อย', () => this.ask(n)]]),
       ['ด่าครู (ขำ ๆ)', () => this.tease(n)]
     ]);
   }
@@ -68,13 +70,13 @@ export class Talk {
     this.left = this.root.offsetLeft; // (hud.js keeps the speech bubble clear of the list)
   }
   toPal(n) {
-    const o = [], shop = G.activities.shopOf(n);
+    const o = [], shop = G.activities.shopOf(n), hot = G.conduct.stars > 0;
     if (shop) o.push([shop[0], () => { this.drop(); shop[1](); }]);
-    if (G.npcs.bully.has(n)) o.push(['ช่วยน้อง', () => this.standUp()]);
+    if (!hot && G.npcs.bully.has(n)) o.push(['ช่วยน้อง', () => this.standUp()]);
     if (G.npcs.skits.inDrain(n)) o.push(['ช่วยดึงขึ้นมา', () => this.pullUp(n)]);
     o.push(['แซวขำ ๆ', () => this.teasePal(n)]);
     if (!G.friends.has(n)) o.push(['ขอไอจี', () => this.askIg(n)]);
-    if (boxes(n)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
+    if (!hot && boxes(n)) o.push(['ท้าชกมวย', () => this.challenge(n)]);
     if (n.def.guru && !G.state.darkPsy) o.unshift([`เรียนจิตวิทยาสายดาร์ก (${COURSE} บาท)`, () => this.course(n)]);
     if (n.id === 'it') { if (!G.state.canMend) o.unshift([`เรียนวิธีซ่อมรถ (${LESSON} บาท)`, () => this.lesson(n)]); }
     else if (G.state.darkPsy && !n.def.guru && n.type !== 'barber' && n.state !== 'drain' && n.gaveDay !== G.clock.day) o.push(['ไถตัง', () => this.shake(n)]);
@@ -94,7 +96,7 @@ export class Talk {
   // still there to talk to
   near(far = 4.5) {
     const n = this.n, p = G.player;
-    return !!n && n.present && !p.vehicle && p.control && !G.ui.modal && !G.conduct.stars && n.state !== 'fall' && n.state !== 'chase' &&
+    return !!n && n.present && !p.vehicle && p.control && !G.ui.modal && n.state !== 'fall' && n.state !== 'chase' &&
       Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < far && Math.abs(n.pos.y - p.pos.y) < 1.8;
   }
   me(text, sec = 2.4) { this.n.talkT = sec + 3; G.hud.subtitle(G.state.name, text, sec + 0.3); }
@@ -150,7 +152,7 @@ export class Talk {
     this.then(1.9, () => {
       const pays = !hard(n) && Math.random() < 0.5, at = n.pos;
       if (pays) {
-        const k = 5 + Math.floor(Math.random() * 16);
+        const k = 20 + Math.floor(Math.random() * 81);
         n.gaveDay = G.clock.day; G.state.money += k;
         this.they(pick([`เอาไปเลย ๆ มีแค่${k}บาทนี่แหละ`, 'ค่าน้ำเรานะนั่น... เอาไปเถอะ', 'อะ ๆ เอาไป อย่ายืนใกล้ดิ', 'เออ ๆ ให้ก็ได้ วันหลังไม่ให้แล้วนะ']), 2.8);
         this.drop(); G.audio.cash(); G.hud.notify(`+฿${k} จาก<b>${n.name}</b>`, 'money', 3);
@@ -173,7 +175,20 @@ export class Talk {
     this.me(pick(['เฮ้ย! ปล่อยน้องเขาไปเดี๋ยวนี้', 'แกล้งน้อง ม.1 สนุกหรือ? พอได้แล้ว']), 1.6);
     this.then(1.6, () => { this.drop(); G.npcs.bully.rescue(); });
   }
+  // to ครูออย, about the ones behind the toilet (raid.js)
+  tellOn(n) {
+    this.me('ครูออยครับ มีคนแอบกินบ๊วยจอมพลังอยู่หลังห้องน้ำข้างโรงยิม', 2.8);
+    this.then(2.8, () => {
+      this.they('ว่าไงนะ! อีกแล้วหรือ! ครูธง ครูปอ ไปด้วยกันเดี๋ยวนี้!', 2.8);
+      this.then(2.2, () => { this.drop(); G.npcs.raid.start(); });
+    });
+  }
   teasePal(n) {
+    if (n.def.only) { // ไผ่pk: one of two answers, whatever it was (user)
+      const joke = pick(PALS.filter((b) => b !== (this.told.get(n.id) || [])[0])); this.told.set(n.id, [joke]);
+      this.me(joke[0], 2.8); this.then(2.8, () => { n.laugh = !n.laugh; this.they(n.def.only[n.laugh ? 0 : 1], 2.4); this.then(1.6, () => this.offer(n)); });
+      return;
+    }
     if (n.def.guru) { // น้องแว่น: whatever it was, "thank you" (user)
       const own = PALS.filter((b) => b !== (this.told.get(n.id) || [])[0]), joke = pick(own); this.told.set(n.id, [joke]);
       this.me(joke[0], 2.8); this.then(2.8, () => { this.they('ขอบคุณครับ', 2.6); this.then(1.6, () => this.offer(n)); });

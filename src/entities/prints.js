@@ -57,3 +57,23 @@ export function paintKhaoma(g) {
 export function paintBands(g) {
   const c = ['#1f8f3c', '#f6c81e', '#cf1f26']; for (let k = 0; k < 9; k++) { g.fillStyle = c[k % 3]; g.fillRect(0, 256 * k / 9, 256, 256 / 9 + 1); g.fillStyle = '#15130f'; g.fillRect(0, 256 * k / 9, 256, 3); }
 }
+// a tattoo all the way round an arm and a neck: curling flames and waves, shaded, with the skin showing
+// between them. White is bare skin (the colour of the skin goes over it)
+export function paintInk(g) {
+  let seed = 58; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, ink = '#26363f';
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256);
+  const both = (draw) => { for (const dx of [-256, 0, 256]) { g.save(); g.translate(dx, 0); draw(); g.restore(); } }; // (round the arm without a seam)
+  g.globalAlpha = 0.34; g.fillStyle = ink; // soft shading underneath
+  for (let k = 0; k < 26; k++) { const x = R() * 256, y = R() * 256, r = 14 + R() * 22; both(() => { const s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, ink); s.addColorStop(1, 'rgba(38,54,63,0)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); }); }
+  g.globalAlpha = 0.88; g.lineCap = g.lineJoin = 'round';
+  const curl = (x, y, r, a, s, color = ink) => both(() => { // a flame that rolls up into itself
+    g.save(); g.translate(x, y); g.rotate(a); g.scale(s, 1); g.strokeStyle = g.fillStyle = color;
+    g.beginPath(); g.moveTo(0, r * 1.5); g.bezierCurveTo(-r * 1.5, r * 0.7, -r * 1.2, -r * 1.1, r * 0.1, -r); g.bezierCurveTo(r * 1.1, -r * 0.9, r * 0.9, r * 0.5, 0, r * 0.35); g.bezierCurveTo(-r * 0.5, r * 0.2, -r * 0.3, -r * 0.45, r * 0.15, -r * 0.35);
+    g.bezierCurveTo(-r * 0.75, -r * 0.8, -r * 1.0, r * 0.4, 0, r * 1.5); g.fill(); g.lineWidth = 2.6; g.stroke();
+    g.beginPath(); g.moveTo(r * 0.5, -r * 1.0); g.quadraticCurveTo(r * 1.2, -r * 1.7, r * 0.8, -r * 2.2); g.quadraticCurveTo(r * 0.5, -r * 1.5, -r * 0.1, -r * 1.1); g.fill(); g.restore();
+  });
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) curl((i + (j % 2) * 0.5) * 51.2 + (R() - 0.5) * 10, j * 44 + 18 + (R() - 0.5) * 8, 13 + R() * 5, (R() - 0.5) * 1.3 + (j % 2) * 2.6, R() < 0.5 ? 1 : -1, R() < 0.16 ? '#8f2a26' : ink);
+  g.strokeStyle = ink; // bands round the arm: at the wrist, the elbow and the top
+  for (const y of [8, 120, 250]) { g.lineWidth = 7; g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); for (let k = 0; k < 16; k++) { g.beginPath(); g.moveTo(k * 16 + 2, y + 4); g.lineTo(k * 16 + 8, y + 13); g.lineTo(k * 16 + 14, y + 4); g.fillStyle = ink; g.fill(); } }
+  g.globalAlpha = 1;
+}

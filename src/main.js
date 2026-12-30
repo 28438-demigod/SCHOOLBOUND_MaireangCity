@@ -25,6 +25,7 @@ import { Arms } from './game/weapons.js';
 import { Friends } from './game/friends.js';
 import { Bout } from './game/bout.js';
 import { Force } from './game/force.js';
+import { Drops } from './game/drops.js';
 import { Activities } from './game/activities.js';
 import { Delivery } from './game/delivery.js';
 import { Joyride } from './game/joyride.js';
@@ -146,6 +147,7 @@ async function boot() {
   G.talk = new Talk(uiRoot);
   G.arms = new Arms(scene);
   G.force = new Force(scene);
+  G.drops = new Drops(scene);
   G.friends = new Friends();
   G.delivery = new Delivery();
   G.joyride = new Joyride();
@@ -392,6 +394,7 @@ function loop(now) {
     G.delivery.update(dt);
     G.joyride.update(dt);
     G.arms.update(dt);
+    G.drops.update(dt);
     G.bout.update(dt);
     G.friends.update();
     G.sports.update(dt);

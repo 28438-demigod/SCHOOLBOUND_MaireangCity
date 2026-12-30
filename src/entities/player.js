@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
-import { WEAPONS } from './arms.js';
+import { WEAPONS, isGun } from './arms.js';
 import { place, tilt } from './chassis.js';
 import { rollStep, endRoll } from './roll.js';
 
@@ -122,7 +122,7 @@ export class Player {
     G.audio.hit(this.health <= 0);
     G.hud && G.hud.flashDamage();
     if (this.health <= 0 && G.conduct) {
-      const cop = by || G.conduct.arrester();
+      const cop = by && !by.def.pistol ? by : G.conduct.arrester(); // (เอ็มออนิว arrests nobody)
       if (cop && G.conduct.stars > 0) G.conduct.caught(cop); else G.conduct.faint(why);
     }
   }
@@ -295,7 +295,7 @@ export class Player {
     // action: kick the ball at your feet, otherwise fight (punch, punch, kick)
     if (ctrl && inp.pressed('action')) {
       inp.consume('action');
-      if (!(G.sports && G.sports.tryKick(this))) { const k = G.arms.inHand(); if (k === 'sling') this.draw(); else if (k === 'popgun') this.pop(); else this.attack(); }
+      if (!(G.sports && G.sports.tryKick(this))) { const k = G.arms.inHand(); if (k === 'sling') this.draw(); else if (isGun(k)) this.pop(k); else this.attack(); }
     }
     if (ctrl && inp.pressed('weapon') && !(this.aim && this.aim.on) && !(this.atk && this.atk.busy > 0)) { inp.consume('weapon'); G.wheel.open(); }
     this.updateAim(dt, ctrl);
@@ -411,20 +411,28 @@ export class Player {
     G.audio.stretch();
   }
   // ฉับโผง: a press is a shot, and then the plunger has to be drawn again
-  pop() {
+  // (ปืนหักคอ: broken open, filled and shut again)
+  pop(k = G.arms.inHand()) {
     const A = this.aim || (this.aim = { on: false, t: 0, cool: 0 });
     if (A.cool > 0) return;
-    if (!G.state.shells) { A.cool = 0.8; G.audio.back(); G.hud.notify('ลูกฉับโผงหมด นัดละ ฿50 ที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
-    A.cool = WEAPONS.popgun.dur; A.pop = 1.4;
+    const W = WEAPONS[k];
+    if (!G.state[W.load]) { A.cool = 0.8; G.audio.back(); G.hud.notify(W.round + 'หมด นัดละ ฿' + W.shell + ' ที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
+    A.cool = W.dur; A.pop = 1.4; A.with = k;
     if (this.mode !== 'fp') this.heading = this.yaw;
-    G.arms.shoot(1, 'popgun'); this.model.recoil = 1;
+    G.arms.shoot(1, k); this.model.recoil = 1;
   }
   updateAim(dt, ctrl) {
     const A = this.aim, m = this.model;
     if (!A) return;
     A.cool -= dt;
-    if (A.pop > 0) A.pop = ctrl && G.arms.inHand() === 'popgun' ? A.pop - dt : 0;
-    if (ctrl && A.cool <= 0 && G.state.shells && G.input.held('action') && G.arms.inHand() === 'popgun') this.pop();
+    const hand = G.arms.inHand();
+    if (A.pop > 0) A.pop = ctrl && hand === A.with ? A.pop - dt : 0;
+    if (ctrl && A.cool <= 0 && isGun(hand) && G.state[WEAPONS[hand].load] && G.input.held('action')) this.pop(hand);
+    if (m.held === 'breaker' && m.prop) {
+      const u = A.with === 'breaker' && A.cool > 0 && A.pop > 0 ? 1 - A.cool / WEAPONS.breaker.dur : 0, k = clamp((u - 0.2) / 0.14, 0, 1) * (1 - clamp((u - 0.76) / 0.1, 0, 1));
+      if (k > 0 && !A.open) { A.open = true; G.audio.hinge(); } else if (A.open && k === 0) { A.open = false; if (u > 0) G.audio.hinge(true); }
+      m.prop.userData.fold(k);
+    }
     if (!A.on && A.cool <= 0 && ctrl && G.state.ammo && G.input.held('action') && G.arms.inHand() === 'sling' && !(this.atk && this.atk.busy > 0)) this.draw(); // (still, or again, holding the button)
     if (A.on) {
       A.t += dt;

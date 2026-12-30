@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, rng, angleDiff, lerp, drawl, lisp } from '../core/util.js';
 import { Humanoid, dressed, SKIN } from './humanoid.js';
-import { WEAPONS, GUNS } from './arms.js';
+import { WEAPONS, GUNS, isGun } from './arms.js';
 import { CAST, ATHLETES, VENDORS, ROAMERS, SELLERS, FORCES, CLASSMATES, VILLAGERS, GATE, fullName } from './cast.js';
 import { BUMPED, DEALS } from '../game/banter.js';
 import { myClass, myLine } from '../game/clock.js';
@@ -12,6 +12,7 @@ import { Skits } from './skits.js';
 import { Welders } from './welders.js';
 import { Firebugs } from './firebugs.js';
 import { Bully } from './bully.js';
+import { Raid } from './raid.js';
 import { Runner } from './runner.js';
 import { PassBy } from './passby.js';
 
@@ -194,6 +195,7 @@ export class NPCs {
     this.welders = new Welders(this); this.welders.init();
     this.firebugs = new Firebugs(this); this.firebugs.init();
     this.bully = new Bully(this); this.bully.init();
+    this.raid = new Raid(this); this.raid.init();
     // interaction provider (talk)
     G.interact.provider((px, py, pz, fx, fz) => {
       let best = null, bd = 2.2;
@@ -348,9 +350,10 @@ export class NPCs {
       if (!clock.always && (weekend || min < n.arrive || min >= n.leave || id === 'night' || id === 'dawn' || id === 'late' || id === 'evening')) return hideGoal(n.leaveNode || 'roadW', n.leaveNode || 'roadW');
       const ci = n.def.cls;
       if (n.def.day === 'petanque') return { key: 'petanque', type: 'wander', area: 'petanque' };
-      if (n.def.sells) { const q = room(n.def.day).stand; return { ...spot('stay:' + n.def.day, q.x, q.y, q.z, q.h), node: q.node }; }
-      if (n.def.pals) return { key: 'stay:' + n.def.day, type: 'seat', seat: room(n.def.day).pals[n.def.place], node: room(n.def.day).nodes.center, pose: n.def.pose };
-      if (n.def.day) return { ...seatGoal(room(n.def.day), n.def.place, n.def.pose), key: 'stay:' + n.def.day };
+      const day = !this.raid.off(n); // (the plum gang has been told on)
+      if (day && n.def.sells) { const q = room(n.def.day).stand; return { ...spot('stay:' + n.def.day, q.x, q.y, q.z, q.h), node: q.node }; }
+      if (day && n.def.pals) return { key: 'stay:' + n.def.day, type: 'seat', seat: room(n.def.day).pals[n.def.place], node: room(n.def.day).nodes.center, pose: n.def.pose };
+      if (day && n.def.day) return { ...seatGoal(room(n.def.day), n.def.place, n.def.pose), key: 'stay:' + n.def.day };
       if (G.vehicles && G.vehicles.isOut(n.id)) return { key: 'drive', type: 'hide', node: 'houses' };
       if (n.def.post && !this.bully.off(n)) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2], n.def.pose || null);
       if (n.def.carry) return this.skits.goal(n);
@@ -694,7 +697,7 @@ export class NPCs {
   placeAll() {
     this.unfollow();
     if (G.bout) G.bout.cancel();
-    this.skits.reset(); this.bully.reset();
+    this.skits.reset(); this.bully.reset(); this.raid.reset();
     for (const n of this.list) n.releaseSeat(); // (first of all, or the seats of the lesson before are in the way and everybody changes places again)
     for (const n of this.list) {
       if (n.out) { if (n.outDay === G.clock.day) { n.hide(); continue; } this.revive(n); }
@@ -804,7 +807,7 @@ export class NPCs {
         }
       }
     }
-    this.bandPlays(dt); this.boomPlays(dt); this.skits.update(dt); this.welders.update(dt); this.firebugs.update(dt); this.bully.update(dt);
+    this.bandPlays(dt); this.boomPlays(dt); this.skits.update(dt); this.welders.update(dt); this.firebugs.update(dt); this.bully.update(dt); this.raid.update(dt);
     // path budget
     let budget = 5;
     while (budget-- > 0 && this.queue.length) {
@@ -996,6 +999,8 @@ export class NPCs {
       }
       want = on;
     } else if (stars) want = this.hunters(stars, at, dt);
+    // a villager called the police: a few of them with one star, more with two and three; not ซ้อน้ำ (user)
+    if (G.conduct && G.conduct.law && stars > 0 && stars < 4) for (const n of this.list) if (n.type === 'police' && n.def.ride < stars && !n.out) want.push(n.id);
     // release
     for (const n of this.pursuers) {
       if (!want.includes(n.id)) { if (n.state === 'chase') { n.state = 'idle'; if (stars && stars < 4 && G.time - n.lastSay > 2 && !n.out) n.sayRandom('lost'); } n.goalKey = ''; n.scripted = false; n.way = n.spot = null; n.model.set('guard', false); n.model.set('armed', false); n.model.set('aim', false); n.hitPending = 0; n.striker = n.shooter = false; n.canSee = false; if (n.state === 'rope') { n.model.set('rope', false); n.state = 'idle'; } }
@@ -1183,7 +1188,7 @@ export class NPCs {
   }
   muzzle(n, g, ux, uz) {
     const at = [n.pos.x + ux * 0.75, n.pos.y + 1.33, n.pos.z + uz * 0.75], pr = n.model.prop;
-    if (pr && n.model.held === n.def.gun && n.mesh.visible && n.pos.distanceTo(G.camera.position) < 40) {
+    if (pr && n.model.held === (n.def.gun || 'pistol') && n.mesh.visible && n.pos.distanceTo(G.camera.position) < 40) {
       const v = new THREE.Vector3(...g.muzzle); pr.updateWorldMatrix(true, false); pr.localToWorld(v);
       if (Math.hypot(v.x - n.pos.x, v.z - n.pos.z) < 1.3 && Math.abs(v.y - n.pos.y - 1.3) < 0.8) { at[0] = v.x; at[1] = v.y; at[2] = v.z; }
     }
@@ -1354,7 +1359,7 @@ export class NPCs {
   // A blow of the player's reaches somebody: fist, foot, stave or a shot.
   // `k`: a part of the body that hurts more; `pull`: how far a slingshot was drawn, 0 to 1
   land(player, n, kind, fx, fz, k = 1, pull = 0) {
-    const W = WEAPONS[kind], shot = kind === 'sling' || kind === 'popgun', of = (q) => (W.full ? lerp(W[q], W.full[q], pull) : W[q]);
+    const W = WEAPONS[kind], shot = kind === 'sling' || isGun(kind), of = (q) => (W.full ? lerp(W[q], W.full[q], pull) : W[q]);
     const dmg = (W ? of('dmg') : kind === 'kick' ? 45 : 24) * (player.sprinting && !shot ? 1.3 : 1) * k;
     n.hp -= dmg * (n.def.boss ? 0.4 : 1) / (n.def.tough || 1); // (ซ้อน้ำ and เสี่ยหนู do not go down so easily)
     G.audio.blow(shot ? 'shot' : kind, 1, n.pos);
@@ -1369,7 +1374,7 @@ export class NPCs {
     // staff leave it to the discipline system (stars + chase)
     if (!staff && !chasing && !n.scripted && n.state !== 'brawl' && n.state !== 'flee') {
       const tough = PUPILS.includes(n.type) ? (n.def.look && n.def.look.female ? 0.25 : 0.55) : n.type === 'guard' || n.type === 'warden' ? 0.9 : 0.3;
-      n.after = n.def.meek ? 'flee' : n.def.squad || n.def.power || n.def.shooter || Math.random() < tough ? 'brawl' : 'flee';
+      n.after = n.def.meek ? 'flee' : n.def.squad || n.def.power || n.def.shooter || n.def.pistol || Math.random() < tough ? 'brawl' : 'flee';
     }
     if ((n.state === 'brawl' || n.state === 'flee') && !n.scripted) { n.after = n.state; n.fightT = Math.max(n.fightT, 6); }
     this.rally(n);
@@ -1393,9 +1398,10 @@ export class NPCs {
     }
   }
   // turn on the player, or run from them
-  square(n, how = 'brawl', sec = how === 'brawl' ? (n.def.shooter ? 30 : 10) : 5) {
+  square(n, how = 'brawl', sec = how === 'brawl' ? (n.def.shooter || n.def.pistol ? 30 : 10) : 5) {
     n.releaseSeat(); n.setPose(null);
     n.state = how; n.fightT = sec; n.atkCd = n.def.stagger ? 0.25 : 0.7; n.seeT = 0; n.sees = false; n.path = n.way = n.awayTo = null; n.after = null;
+    if (how === 'brawl' && n.def.pistol) { n.burst = 0; n.atkCd = 1.1; n.model.punch = null; if (G.time - (n.warnT ?? -99) > 20) { n.warnT = G.time; G.hud.notify(`<b>${n.name}</b> ชักปืนออกมา! หาที่หลบเร็ว`, 'bad', 3); } }
     if (how === 'brawl' && n.def.pen) { n.model.arm = 'pen'; if (G.time - (n.warnT ?? -99) > 20) { n.warnT = G.time; G.hud.notify(`<b>${n.name}</b> ชักปากกาออกมา! ถอยเร็ว`, 'bad', 3); } }
   }
   // Somebody with a short temper starts it: hitting back is no offence.
@@ -1427,7 +1433,7 @@ export class NPCs {
     if (n.def.holy || n.def.spell) return false;
     if (G.time - n.hurtAt > 60) n.life = n.def.life || LIFE;
     n.hurtAt = G.time; n.life -= k;
-    if (n.scripted) n.life = Math.max(1, n.life); // a mission needs them
+    if (n.scripted && !n.quarry) n.life = Math.max(1, n.life); // a mission needs them (quarry: raid.js)
     return n.life <= 0;
   }
   // out cold: they do not get up again today
@@ -1436,6 +1442,7 @@ export class NPCs {
     const s = G.conduct && (isStaff(n) || n.type === 'guard') ? G.conduct.staffOut() : null;
     G.hud && G.hud.notify(`<b>${n.name}</b> หมดสภาพ ลุกไม่ขึ้นแล้ว${s && s.next ? ` <small>ครูหมดสภาพ ${s.out} คน (ครบ ${s.next[0]} คน = ${s.next[1]} ดาว)</small>` : ''}`, 'bad', 3);
     G.conduct && G.conduct.beaten(n);
+    G.drops && G.drops.from(n);
   }
   revive(n) {
     if (n.state === 'fall') n.state = 'idle';
@@ -1494,7 +1501,7 @@ export class NPCs {
   // shoulder round them, the next at their backs (`ring`). Of more than two only one at a time
   // gets a blow in (`fistT`), so a gang can be beaten, or run from.
   updatePack(dt) {
-    const pp = G.player.pos, g = this.list.filter((n) => n.state === 'brawl' && n.present && !n.def.shooter);
+    const pp = G.player.pos, g = this.list.filter((n) => n.state === 'brawl' && n.present && !n.def.shooter && !n.def.pistol);
     this.fistT -= dt; this.crowd = g.length > 2;
     this.spread(g, pp, dt);
   }
@@ -1626,8 +1633,9 @@ export class NPCs {
     if (n.grip) { n.fightT = Math.max(n.fightT, 6); return 0; } // (has hold of the player: haul.js)
     n.fightT -= dt;
     const dx = tgt.x - n.pos.x, dz = tgt.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
-    if (n.fightT <= 0 || (v && !(n.pack && n.state === 'brawl')) || d > (n.def.squad ? 130 : n.pack ? 85 : n.def.shooter ? 45 : pen || n.def.touchy ? 40 : 25) || p.health <= 0 || (G.conduct && G.conduct.busy)) { this.calm(n); return 0; }
+    if (n.fightT <= 0 || (v && !((n.pack || n.def.pistol) && n.state === 'brawl')) || d > (n.def.squad ? 130 : n.pack ? 85 : n.def.shooter || n.def.pistol ? 45 : pen || n.def.touchy ? 40 : 25) || p.health <= 0 || (G.conduct && G.conduct.busy)) { this.calm(n); return 0; }
     if (n.def.shooter && n.state === 'brawl' && !v) return this.shootStep(n, dt, dx, dz, d);
+    if (n.def.pistol && n.state === 'brawl') return this.pistolStep(n, dt, tgt, d);
     if (n.stunT > 0) { n.stunT -= dt * 2; if (n.def.power) return 0; }
     let sp = 0, ux = 0, uz = 0, pace = 0;
     if (n.state === 'flee') { sp = 3.7; [ux, uz] = this.runner.away(n, tgt, dt); }
@@ -1688,6 +1696,26 @@ export class NPCs {
     const a = { x: n.pos.x - dx / d * 2.2 * dt, z: n.pos.z - dz / d * 2.2 * dt };
     G.physics.resolveCircle(a, 0.28, n.pos.y + 0.45, n.pos.y + 1.7);
     n.pos.x = a.x; n.pos.z = a.z; this.settle(n, n.pos.y, dt);
+    return 1.6;
+  }
+  // เอ็มออนิว: a pistol from under the shirt. Keeps some way off, two shots and a rest; a wall, a car or
+  // running saves the player, as from the soldiers (weapons.js gun).
+  pistolStep(n, dt, tgt, d) {
+    const p = G.player, g = GUNS.pistol, m = n.model, v = p.vehicle, dx = tgt.x - n.pos.x, dy = tgt.y - n.pos.y, dz = tgt.z - n.pos.z, ph = v ? 1.1 : p.crouching ? 0.75 : 1.3;
+    m.arm = 'pistol'; m.set('guard', false);
+    if (n.stunT > 0) { n.stunT -= dt; m.set('aim', false); n.burst = 0; return 0; }
+    const sees = d < 32 && Math.abs(dy) < 6 && G.physics.sees(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z), [lo, hi] = g.range;
+    if (!sees || d > hi + 8) { m.set('aim', false); n.burst = 0; return this.navTo(n, tgt, g.run, dt); }
+    n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 10, dt); m.set('aim', true); m.aimUp = damp(m.aimUp || 0, Math.atan2(dy + ph - 1.35, d), 10, dt);
+    if (p.control && p.health > 0 && !G.cutCam && !G.conduct.busy) {
+      if (n.burst > 0) {
+        if ((n.gapT -= dt) <= 0) { n.gapT = g.gap; m.recoil = 1; n.fightT = Math.max(n.fightT, 9); if (!--n.burst) n.atkCd = g.rest[0] + Math.random() * (g.rest[1] - g.rest[0]); G.arms.gun(n, this.muzzle(n, g, dx / d, dz / d), g, d); this.scatter(n); }
+      } else if ((n.atkCd -= dt) <= 0) { if (this.clearLine(n, tgt, d)) { n.burst = g.burst; n.gapT = 0; } else n.atkCd = 0.25; }
+    }
+    const sp = d > hi ? 2.4 : d < lo ? -2 : 0; if (!sp) return 0;
+    if (sp > 0) return this.navTo(n, tgt, sp, dt);
+    const a = { x: n.pos.x + dx / d * sp * dt, z: n.pos.z + dz / d * sp * dt };
+    G.physics.resolveCircle(a, 0.28, n.pos.y + 0.45, n.pos.y + 1.7); n.pos.x = a.x; n.pos.z = a.z; this.settle(n, n.pos.y, dt);
     return 1.6;
   }
   calm(n) { n.began = n.pack = false; n.way = null; n.ring = 0; n.model.arm = n.def.look.arm || null; for (const k of ['aim', 'armed']) n.model.set(k, false); n.state = 'idle'; n.goalKey = ''; n.path = null; n.model.set('guard', false); n.hitPending = 0; }
@@ -1808,6 +1836,15 @@ export class NPCs {
 
   // teachers that can see a point (for the conduct system)
   looksOut(n) { return n.state !== 'fall' && !n.out && ['teacher', 'discipline', 'guard', 'nurse'].includes(n.type); }
+  // villagers round about who see what is done to one of them, passing by on a motorbike as well (conduct.js)
+  townsfolk(x, y, z, but, far = 30) {
+    return this.list.filter((n) => {
+      if (n === but || n.out || !['villager', 'shopkeeper', 'vendor', 'warden'].includes(n.type)) return false;
+      const v = n.def.rides && !n.present ? n.def.rides : null, q = v ? v.pos : n.pos;
+      if (v ? !(v.rider === n && v.ai && v.riderModel && v.riderModel.mesh.visible && v.group.visible) : !n.present || n.state === 'fall') return false;
+      return Math.hypot(q.x - x, q.z - z) < far && Math.abs(q.y - y) < 4 && G.physics.lineOfSight(q.x, q.y + 1.5, q.z, x, y + 1.2, z);
+    }).sort((a, b) => (b.present - a.present) || a.pos.distanceToSquared(G.player.pos) - b.pos.distanceToSquared(G.player.pos));
+  }
   witnesses(x, y, z, maxDist = 26, loud = false) {
     const out = [];
     for (const n of this.list) {

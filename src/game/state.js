@@ -28,10 +28,12 @@ export function newState(look = {}) {
     ig: [],            // pupils in the player's ไอจี (friends.js)
     igMore: 0,         // places for friends bought in the app, over the ten everybody has
     igFav: [],         // of those, the ones kept at the top of the list
-    weapons: [], arm: 'fist', ammo: 0, shells: 0, // bought from พีคุง and ไข่ด้วง (weapons.js)
+    weapons: [], arm: 'fist', ammo: 0, shells: 0, slugs: 0, // bought from พีคุง and ไข่ด้วง (weapons.js)
     canMend: false,    // has learned from อิฐ how vehicles are repaired (repair.js)
     darkPsy: false,    // has taken น้องแว่น's course (talk.js)
     boutDay: -1,       // the day the last boxing prize was paid (bout.js)
+    fine: { day: -1, n: 0 }, // how often the teachers have caught the player that day (conduct.js)
+    raidDay: -1,       // the day the plum gang was last told on (raid.js)
     helped: -1,        // the day the small one of ม.1/2 was last helped (bully.js)
     order: null,       // food paid for that ป้าจิ๊บ has not brought yet (delivery.js)
     fitness: 0, // training runs with ไข่โอ้ต: faster and longer sprints

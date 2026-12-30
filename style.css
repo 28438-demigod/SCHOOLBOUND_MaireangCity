@@ -216,7 +216,7 @@ html, body {
 .crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
 .notify-stack { position: absolute; right: calc(16px + var(--safe-r)); top: calc(222px + var(--safe-t)); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .notify {
-  background: rgba(0,0,0,.78); padding: 8px 12px; border-radius: 6px; font-size: 14px; max-width: 300px;
+  background: rgba(0,0,0,.44); text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,.8); padding: 8px 12px; border-radius: 6px; font-size: 14px; max-width: 300px;
   border-right: 4px solid var(--blue); animation: slidein .25s ease-out;
 }
 .notify.money { border-color: #6fe07a; }

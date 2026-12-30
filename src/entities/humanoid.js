@@ -361,7 +361,7 @@ export class Humanoid {
     const armed = this.blend.armed * (1 - guard), aim = this.blend.aim, gun = GUNS[this.arm];
     if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 9);
     if (armed > 0.01) {
-      if (this.inView && this.arm === 'popgun') { aR = lerp(aR, -0.74, armed); fR = lerp(fR, -0.95, armed); zR = lerp(zR, -0.12, armed); inR = lerp(inR, 0.12, armed); aL = lerp(aL, -1.05, armed); fL = lerp(fL, -0.5, armed); zL = lerp(zL, -0.42, armed); inL = lerp(inL, -0.1, armed); }
+      if (this.inView && (this.arm === 'popgun' || this.arm === 'breaker')) { aR = lerp(aR, -0.74, armed); fR = lerp(fR, -0.95, armed); zR = lerp(zR, -0.12, armed); inR = lerp(inR, 0.12, armed); aL = lerp(aL, -1.05, armed); fL = lerp(fL, -0.5, armed); zL = lerp(zL, -0.42, armed); inL = lerp(inL, -0.1, armed); }
       else if (this.inView && this.arm === 'stick') { aR = lerp(aR, -0.9, armed); fR = lerp(fR, -0.3, armed); zR = lerp(zR, -0.2, armed); inR = lerp(inR, -0.12, armed); } // low and to the side of the first person view
       else if (gun && gun.two) { aR = lerp(aR, -0.18, armed); fR = lerp(fR, -1.15, armed); zR = lerp(zR, -0.16, armed); inR = lerp(inR, 0.62, armed); aL = lerp(aL, -0.62, armed); fL = lerp(fL, -1.12, armed); zL = lerp(zL, 0.02, armed); inL = lerp(inL, -0.42, armed); } // across the chest
       else if (this.arm === 'sling') { aL = lerp(aL, this.inView ? -0.92 : -0.75, armed); fL = lerp(fL, this.inView ? -0.8 : -0.95, armed); zL = lerp(zL, -0.12, armed); aR = lerp(aR, -0.5, armed); fR = lerp(fR, -1.35, armed); zR = lerp(zR, 0.18, armed); }

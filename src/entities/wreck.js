@@ -12,7 +12,7 @@ import { toss } from './roll.js';
 const SMOKY = 45, BLACK = 18, FIRE = 14, FUSE = 3.2; // (condition, condition, seconds, seconds)
 const TOUGH = 2.2; // how much more they take than they used to (user: they broke down too soon)
 const PUFFS = 58, FUMES = 54, at = new THREE.Vector3(); // (sprites kept ready: for what burns or steams, and for exhausts and dust)
-const BLOW = { punch: 1.4, kick: 2.6, stomp: 2.6, stick: 6.5, sling: 2.2, popgun: 7, round: 3 }; // per cent off a small car
+const BLOW = { punch: 1.4, kick: 2.6, stomp: 2.6, stick: 6.5, sling: 2.2, popgun: 7, breaker: 1.2, round: 3 }; // per cent off a small car
 
 // a lump of burning petrol: nearly white inside, orange, dark red at its ragged edge
 function ballTex() {
