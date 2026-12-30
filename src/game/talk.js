@@ -13,7 +13,7 @@ import { saveGame } from './state.js';
 // Whoever never gives anything away: they go for the player at once, every time (user)
 const HARD = new Set(['spy', 'mo', 'wia', 'mek', 'jo', 'ta', 'kiki', 'boss53', 'thee', 'kaptan23', 'toekp', 'tle']);
 const hard = (n) => n.type === 'athlete' || !!n.def.shooter || HARD.has(n.id) || (n.def.day === 'petanque' && !n.def.look.female);
-const COURSE = 200, LESSON = 400; // baht: น้องแว่น's course, อิฐ's lesson
+const COURSE = 400, LESSON = 400; // baht: น้องแว่น's course, อิฐ's lesson
 const TIME = 9; // seconds the choices stay up
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -116,7 +116,7 @@ export class Talk {
   course(n) {
     this.me('ขอเรียนจิตวิทยาสายดาร์กหน่อย', 1.8);
     this.then(1.8, () => {
-      if (!this.pay(COURSE, n, 'สองร้อย ไม่มีก็ไม่สอน เห็นม้าย... นี่แหละบทที่หนึ่ง')) return;
+      if (!this.pay(COURSE, n, 'สี่ร้อย ไม่มีก็ไม่สอน เห็นม้าย... นี่แหละบทที่หนึ่ง')) return;
       G.state.darkPsy = true; saveGame(G.state); G.audio.success();
       G.hud.notify('🧠 เรียนจบ <b>จิตวิทยาสายดาร์ก</b> แล้ว <small>ลองไปคุยกับนักเรียนดูสิ</small>', 'good', 5);
       this.they('ดี... บทแรก สบตาให้นิ่ง ยืนให้ชิด แล้วเงียบ', 3.2);
@@ -152,7 +152,7 @@ export class Talk {
     this.then(1.9, () => {
       const pays = !hard(n) && Math.random() < 0.5, at = n.pos;
       if (pays) {
-        const k = 20 + Math.floor(Math.random() * 81);
+        const k = 50 + Math.floor(Math.random() * 76);
         n.gaveDay = G.clock.day; G.state.money += k;
         this.they(pick([`เอาไปเลย ๆ มีแค่${k}บาทนี่แหละ`, 'ค่าน้ำเรานะนั่น... เอาไปเถอะ', 'อะ ๆ เอาไป อย่ายืนใกล้ดิ', 'เออ ๆ ให้ก็ได้ วันหลังไม่ให้แล้วนะ']), 2.8);
         this.drop(); G.audio.cash(); G.hud.notify(`+฿${k} จาก<b>${n.name}</b>`, 'money', 3);
