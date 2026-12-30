@@ -242,24 +242,28 @@ export class Arms {
   }
 
   // ---- the stall
-  shop(n) {
+  // stays open after a purchase, at the thing just bought or at what goes into it (user); `at`: that row
+  shop(n, at = 0) {
     const st = G.state, own = (k) => st.weapons.includes(k), W = WEAPONS;
+    const ROWS = ['stick', 'sling', 'ammo', 'popgun', 'shell', 'breaker', 'slug'], NEXT = { sling: 'ammo', popgun: 'shell', breaker: 'slug' };
     const buy = (k, price, run, line) => () => {
       st.money -= price; run(); G.audio.cash(); saveGame(st);
       n.talkT = 3; n.say(line); G.hud.subtitle(n.name, line, 2.6);
-      setTimeout(() => { if (!G.ui.modal && n.present && n.state !== 'brawl' && n.pos.distanceTo(G.player.pos) < 4 && (k === 'ammo' || k === 'shell' || k === 'slug')) this.shop(n); }, 0);
+      const list = document.querySelector('.menu .mlist'), top = list ? list.scrollTop : 0; G.ui.close(true); this.shop(n, ROWS.indexOf(NEXT[k] || k));
+      const now = document.querySelector('.menu .mlist'); if (now && !NEXT[k]) now.scrollTop = top; // (the same row under the finger: tap again for more)
+      return true;
     };
     const item = (k, label, price, desc, run, line, no = false, right = null) => ({ label, price: right ? null : price, right, desc, disabled: no || st.money < price, onSelect: buy(k, price, run, line) });
     G.ui.menu({
-      title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}${own('breaker') ? ` · ลูกปืนหักคอ ${st.slugs} นัด` : ''}`, name: 'arms',
+      title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}${own('breaker') ? ` · ลูกปืนหักคอ ${st.slugs} นัด` : ''}`, name: 'arms', start: at,
       items: [
         item('stick', `${pic(W.stick.icon, 'in')} ไม้คมแฝก`, W.stick.price, 'ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า', () => { st.weapons.push('stick'); st.arm = 'stick'; }, 'เลือกได้ดี ไม้นี้เหลาเองกับมือ', own('stick'), own('stick') ? 'มีแล้ว' : null),
         item('sling', `${pic(W.sling.icon, 'in')} หนังสติ๊ก`, W.sling.price, `ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
         item('ammo', `🟤 กระสุนหนังสติ๊ก ${AMMO.pack} ลูก`, AMMO.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AMMO.max, st.ammo + AMMO.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AMMO.max),
         item('popgun', `${pic(W.popgun.icon, 'in')} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
-        item('shell', '🟢 ลูกฉับโผง 1 นัด', W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + 1); }, 'นัดละร้อย ไม่มีลดนะ', st.shells >= W.popgun.max),
+        item('shell', `🟢 ลูกฉับโผง ${W.popgun.pack} นัด`, W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + W.popgun.pack); }, 'ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ', st.shells >= W.popgun.max),
         item('breaker', `${pic(W.breaker.icon, 'in')} ปืนหักคอ`, W.breaker.price, `ไม้ไผ่สองลำกล้อง ทำเองกับมือ ยิงทีแตกกระจายเป็นกลุ่ม แรงกว่าฉับโผงนิดหน่อย ยิ่งใกล้ยิ่งแรง · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('breaker'); st.arm = 'breaker'; }, 'หักคอ ใส่ลูก สับกลับ แล้วยิงเลย', own('breaker'), own('breaker') ? 'มีแล้ว' : null),
-        item('slug', '🟠 ลูกปืนหักคอ 1 นัด', W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + 1); }, 'นัดละร้อยห้าสิบ เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
+        item('slug', `🟠 ลูกปืนหักคอ ${W.breaker.pack} นัด`, W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + W.breaker.pack); }, 'ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
       ]
     });
   }

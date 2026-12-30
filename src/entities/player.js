@@ -416,7 +416,7 @@ export class Player {
     const A = this.aim || (this.aim = { on: false, t: 0, cool: 0 });
     if (A.cool > 0) return;
     const W = WEAPONS[k];
-    if (!G.state[W.load]) { A.cool = 0.8; G.audio.back(); G.hud.notify(W.round + 'หมด นัดละ ฿' + W.shell + ' ที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
+    if (!G.state[W.load]) { A.cool = 0.8; G.audio.back(); G.hud.notify(W.round + 'หมด ' + W.pack + ' นัด ฿' + W.shell + ' ที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1', 'bad', 2.5); return; }
     A.cool = W.dur; A.pop = 1.4; A.with = k;
     if (this.mode !== 'fp') this.heading = this.yaw;
     G.arms.shoot(1, k); this.model.recoil = 1;

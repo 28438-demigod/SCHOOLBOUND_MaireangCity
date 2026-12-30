@@ -27,10 +27,10 @@ export const WEAPONS = {
   // the further it is drawn, the harder: `full` after `draw` seconds, and two of those are enough for anybody ordinary (user)
   sling: { name: 'หนังสติ๊ก', icon: 'sling', dmg: 60, life: 2, full: { dmg: 90, life: 5 }, draw: 1.1, dur: 0.75, price: 150, load: 'ammo' },
   // a home-made bamboo popgun, the size of an arm: shoots hard green fruit, one of which is just enough for anybody ordinary (user)
-  popgun: { name: 'ฉับโผงยักษ์', icon: 'popgun', dmg: 60, life: 10, head: 2, dur: 0.9, price: 500, load: 'shells', shell: 100, max: 99, pop: 'นัดเดียวจอด', round: 'ลูกฉับโผง' },
+  popgun: { name: 'ฉับโผงยักษ์', icon: 'popgun', dmg: 60, life: 10, head: 2, dur: 0.9, price: 500, load: 'shells', shell: 100, pack: 3, max: 99, pop: 'นัดเดียวจอด', round: 'ลูกฉับโผง' },
   // its big sister, home-made as well: two short bamboo tubes on a wooden stock, broken open at the hinge to be filled with a
   // handful of hard seeds, which fly apart (user). dmg, life: each seed; all of them together a little more than the popgun
-  breaker: { name: 'ปืนหักคอ', icon: 'breaker', dmg: 14, life: 1.75, seeds: 9, wide: 0.045, dur: 1.25, price: 1000, load: 'slugs', shell: 150, max: 99, pop: 'แตกเป็นกลุ่ม', round: 'ลูกปืนหักคอ' }
+  breaker: { name: 'ปืนหักคอ', icon: 'breaker', dmg: 14, life: 1.75, seeds: 9, wide: 0.045, dur: 1.25, price: 1000, load: 'slugs', shell: 125, pack: 3, max: 99, pop: 'แตกเป็นกลุ่ม', round: 'ลูกปืนหักคอ' }
 };
 export const isGun = (k) => k === 'popgun' || k === 'breaker'; // (pressed, and it is off; nothing to draw)
 // What the soldiers shoot with (npc.js gunStep). hit: the chance of a shot at a player who
