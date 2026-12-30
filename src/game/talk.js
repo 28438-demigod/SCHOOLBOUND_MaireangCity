@@ -150,7 +150,7 @@ export class Talk {
   shake(n) {
     this.me(pick(['ขอยืมตังหน่อยดิ... ไม่คืนนะ', 'มีตังเท่าไหร่ แบ่งมาหน่อย', 'เอ้า ค่าผ่านทาง จ่ายมา', 'วันนี้ได้ค่าขนมมาเท่าไหร่ ไหนดูดิ']), 1.9);
     this.then(1.9, () => {
-      const pays = !hard(n) && Math.random() < 0.5, at = n.pos;
+      const pays = !hard(n) && Math.random() < 0.7, at = n.pos;
       if (pays) {
         const k = 50 + Math.floor(Math.random() * 76);
         n.gaveDay = G.clock.day; G.state.money += k;
