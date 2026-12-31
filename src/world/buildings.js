@@ -716,11 +716,9 @@ function armsStall(B, x, y0, z) {
     const lie = (mat, r, l, dx) => { const g = new THREE.CylinderGeometry(r, r, l, 14); g.rotateZ(Math.PI / 2); B.geo(mat, g, { lx: x + dx, ly: t + dy, lz: z + dz }); };
     lie(MT.trashGreen, 0.036, 0.66, 0.1); lie(MT.wood, 0.014, 0.14, 0.5); lie(MT.woodDark, 0.034, 0.05, 0.585); for (const dx of [-0.13, 0.16, 0.34]) lie(MT.red, 0.039, 0.024, dx);
   }
-  { // and above them ปืนหักคอ: two short tubes on a stock
-    const dy = 0.45, lie = (mat, r, l, dx, up) => { const g = new THREE.CylinderGeometry(r, r, l, 12); g.rotateZ(Math.PI / 2); B.geo(mat, g, { lx: x + dx, ly: t + dy + up, lz: z + 0.27 }); };
-    for (const up of [-0.026, 0.026]) lie(MT.wood, 0.0255, 0.46, -0.02, up);
-    for (const dx of [-0.2, 0, 0.18]) B.box(MT.red, x + dx, t + dy, z + 0.27, 0.022, 0.108, 0.058);
-    B.box(MT.woodDark, x + 0.27, t + dy, z + 0.27, 0.16, 0.07, 0.05); B.box(MT.woodDark, x + 0.42, t + dy - 0.03, z + 0.27, 0.18, 0.09, 0.042);
+  { // and above them ปืนหักคอ: one thick silver barrel, a grip of red wood
+    const dy = 0.45, g = new THREE.CylinderGeometry(0.0235, 0.0235, 0.3, 14); g.rotateZ(Math.PI / 2); B.geo(MT.steel, g, { lx: x - 0.02, ly: t + dy + 0.012, lz: z + 0.27 });
+    B.box(MT.steel, x + 0.17, t + dy + 0.005, z + 0.27, 0.13, 0.05, 0.03); B.box(MT.steel, x + 0.09, t + dy - 0.022, z + 0.27, 0.13, 0.022, 0.022); B.box(MT.woodDark, x + 0.215, t + dy - 0.06, z + 0.27, 0.05, 0.11, 0.036);
   }
   for (const dx of [-0.16, 0.4]) { B.box(MT.wood, x + dx, t + 0.25, z + 0.315, 0.03, 0.5, 0.02); for (const dy of [0.11, 0.25, 0.385]) B.box(MT.wood, x + dx, t + dy, z + 0.27, 0.03, 0.02, 0.1); }
   for (let i = 0; i < 2; i++) { // trays of baked clay pellets

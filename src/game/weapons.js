@@ -18,7 +18,7 @@ export class Arms {
     const geo = new THREE.SphereGeometry(0.03, 10, 8), mat = new THREE.MeshStandardMaterial({ color: 0xa8623a, roughness: 0.9 });
     this.clay = mat; this.fruit = litMat({ color: 0x6f9a34 }, { roughness: 0.6 }); this.seed = litMat({ color: 0x5a3a1e }, { roughness: 0.6 });
     this.trails = new Trails(scene);
-    this.shots = Array.from({ length: 40 }, () => {
+    this.shots = Array.from({ length: 60 }, () => {
       const m = new THREE.Mesh(geo, mat);
       m.visible = false; m.frustumCulled = false; scene.add(m);
       return { m, on: false, pos: m.position, vel: new THREE.Vector3(), t: 0, by: null, to: null, dmg: 0 };
@@ -63,22 +63,38 @@ export class Arms {
     G.audio.sling(near);
     return s;
   }
-  // ปืนหักคอ: a handful of seeds at once, flying apart. What hits the same person counts as one blow (settle)
-  burst(from, to, speed) {
-    const W = WEAPONS.breaker, load = { n: W.seeds, hits: new Map(), t: 0 };
-    d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]); const d = d3.length() || 1, ux = d3.x / d, uy = d3.y / d, uz = d3.z / d, h = Math.hypot(ux, uz) || 1;
-    for (let i = 0; i < W.seeds; i++) { // the middle one straight on, the others in a disc round it
-      const a = i * 2.4 + Math.random() * 0.5, r = i ? W.wide * Math.sqrt((i - 0.4) / (W.seeds - 1)) * (0.85 + Math.random() * 0.3) * d : 0, x = Math.cos(a) * r, y = Math.sin(a) * r * 0.8;
-      this.fire(null, from, [to[0] + uz / h * x - ux * uy / h * y, to[1] + h * y, to[2] - ux / h * x - uz * uy / h * y], 0, { speed: speed * (0.93 + Math.random() * 0.12), kind: 'breaker', load });
+  // ปืนหักคอ: a handful of seeds at once, flying apart. Whoever stands near the line of fire gets a share (user): with one
+  // person there most go to them, a group shares them out. What hits the same person counts as one blow (settle)
+  burst(from, to, speed, by = null, dmg = 0) {
+    const W = WEAPONS.breaker, seeds = by ? 9 : W.seeds, load = { n: seeds, hits: new Map(), t: 0, by, dmg };
+    d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]); const d = d3.length() || 1, ux = d3.x / d, uy = d3.y / d, uz = d3.z / d, h = Math.hypot(ux, uz) || 1, near = by ? clamp(1 - by.pos.distanceTo(G.player.pos) / 25, 0.2, 1) : 1;
+    const aims = by ? [to, to] : this.group(from, ux / h, uz / h, uy).map((n) => this.chest(n)), k = aims.length;
+    for (let i = 0; i < seeds; i++) {
+      const at = i < (k === 1 ? seeds - 3 : by ? 6 : k ? seeds : 0) ? aims[i % k] : null, q = at || to, l = Math.hypot(q[0] - from[0], q[1] - from[1], q[2] - from[2]);
+      const a = i * 2.4 + Math.random() * 0.5, r = (at ? 0.03 : W.wide) * l * Math.sqrt((i + 0.6) / seeds) * (0.85 + Math.random() * 0.3), x = Math.cos(a) * r, y = Math.sin(a) * r * 0.7;
+      this.fire(by, from, [q[0] + uz / h * x - ux * uy / h * y, q[1] + h * y, q[2] - ux / h * x - uz * uy / h * y], 0, { speed: speed * (0.93 + Math.random() * 0.12), kind: 'breaker', load, dmg });
     }
-    G.audio.breaker();
+    G.audio.breaker(near);
     for (const k of [0.45, 0.62, 0.8]) this.puff(from[0] + ux * k, from[1] + uy * k, from[2] + uz * k);
     this.flash(from[0] + ux * 0.5, from[1] + uy * 0.5, from[2] + uz * 0.5, 0.55);
+  }
+  // who stands in the way of it: up to four, those nearest to the line first
+  group(from, ux, uz, up) {
+    const W = WEAPONS.breaker, all = [];
+    for (const n of G.npcs.list) {
+      if (!n.present || n.out || n.state === 'fall' || n.def.holy || n.def.spell || n === G.npcs.follower) continue;
+      const [x, y, z] = this.chest(n), dx = x - from[0], dz = z - from[2], d = Math.hypot(dx, dz);
+      if (d > W.reach || d < 0.2 || Math.abs(y - from[1] - up * d) > 1.2 + d * 0.12) continue;
+      const a = Math.acos(clamp((dx * ux + dz * uz) / d, -1, 1)) - 0.25 / Math.max(d, 0.6);
+      if (a < W.cone && G.physics.lineOfSight(from[0], from[1], from[2], x, y, z)) all.push([a + d * 0.01, n]);
+    }
+    return all.sort((p, q) => p[0] - q[0]).slice(0, 4).map((q) => q[1]);
   }
   flash(x, y, z, k) { const f = this.flashes.find((q) => !q.m.visible) || this.flashes[0]; f.m.position.set(x, y, z); f.m.scale.setScalar(k * (0.8 + Math.random() * 0.5)); f.m.visible = true; f.t = 0.05; }
   settle(load) {
     const hits = [...load.hits]; load.hits.clear();
     for (const [who, [k, x, z]] of hits) {
+      if (who === G.player) { who.damage(load.dmg * k, 'โดนปืนหักคอ', null); continue; }
       if (who.def) { if (who.present && who.state !== 'fall' && !G.npcs.evades(who, 'breaker', x, z)) G.npcs.land(G.player, who, 'breaker', x, z, k); } else G.npcs.hitRider(who, x, z, 3.5, WEAPONS.breaker.life * k);
     }
   }
@@ -221,6 +237,7 @@ export class Arms {
     const p = G.player, shot = !!s.dir; // a soldier's shot, not a pellet: a car keeps most of it out, a motorbike nothing
     if (shot && p.vehicle && !p.down && p.health > 0 && this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + 1.9, p.pos.z, 0.8) >= 0) { p.damage(s.dmg * (p.vehicle.spec.car ? 0.35 : 1), 'โดนยิง', s.by); return true; }
     if (p.vehicle || p.down || p.health <= 0 || this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + p.bodyTop + 0.03, p.pos.z, 0.32) < 0) return false;
+    if (s.load) { const q = s.load.hits.get(p) || [0, 0, 0]; q[0]++; if (!(G.bout && G.bout.on)) s.load.hits.set(p, q); return true; }
     if (!(G.bout && G.bout.on)) { if (shot) p.damage(s.dmg, 'โดนยิง', s.by); else if (s.kind === 'popgun') { const t = this.along(s, ux, uy, uz, len, p.pos.x, p.pos.y, p.pos.y + p.bodyTop + 0.03, p.pos.z, 0.32), head = s.pos.y + uy * t > p.pos.y + p.bodyTop * 0.86; p.damage(s.dmg * (head ? 2 : 1), head ? 'โดนฉับโผงเข้าหัว' : 'โดนฉับโผง', null); }
       else p.damage(s.dmg + Math.random() * 3, 'โดนหนังสติ๊ก', s.by.state === 'chase' ? s.by : null); }
     return true;
@@ -262,7 +279,7 @@ export class Arms {
         item('ammo', `🟤 กระสุนหนังสติ๊ก ${AMMO.pack} ลูก`, AMMO.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AMMO.max, st.ammo + AMMO.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AMMO.max),
         item('popgun', `${pic(W.popgun.icon, 'in')} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
         item('shell', `🟢 ลูกฉับโผง ${W.popgun.pack} นัด`, W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + W.popgun.pack); }, 'ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ', st.shells >= W.popgun.max),
-        item('breaker', `${pic(W.breaker.icon, 'in')} ปืนหักคอ`, W.breaker.price, `ไม้ไผ่สองลำกล้อง ทำเองกับมือ ยิงทีแตกกระจายเป็นกลุ่ม แรงกว่าฉับโผงนิดหน่อย ยิ่งใกล้ยิ่งแรง · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('breaker'); st.arm = 'breaker'; }, 'หักคอ ใส่ลูก สับกลับ แล้วยิงเลย', own('breaker'), own('breaker') ? 'มีแล้ว' : null),
+        item('breaker', `${pic(W.breaker.icon, 'in')} ปืนหักคอ`, W.breaker.price, `ลำสั้นสีเงิน ด้ามไม้ หักลำใส่ลูก ยิงทีกระจายโดนหลายคนที่ยืนใกล้กัน ยิ่งใกล้ยิ่งแรง · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('breaker'); st.arm = 'breaker'; }, 'หักคอ ใส่ลูก สับกลับ แล้วยิงเลย', own('breaker'), own('breaker') ? 'มีแล้ว' : null),
         item('slug', `🟠 ลูกปืนหักคอ ${W.breaker.pack} นัด`, W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + W.breaker.pack); }, 'ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
       ]
     });

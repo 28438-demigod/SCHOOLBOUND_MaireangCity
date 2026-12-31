@@ -341,8 +341,12 @@ function cullDetail(dt, cam) {
 }
 const tmpV = new THREE.Vector3();
 
+let due = 0; // when the next picture is
 function loop(now) {
   requestAnimationFrame(loop);
+  // sixty pictures a second are enough: a phone with a faster screen would only get hot, and slow for it
+  if (now < due - 2) return;
+  due = Math.max(due + 1000 / 60, now - 1000 / 60);
   const real = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   G.input.update(real);

@@ -64,6 +64,14 @@ const tmp = new THREE.Vector3();
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ------------------------------------------------------------------- NPC --
+// The bones of two hundred people are most of what there is to work out for a picture. Whoever is hidden, or far
+// off and between two of their steps (`still`), keeps the ones they had: nothing of it is to be seen. (`force` comes from the
+// scene for every picture, and says nothing: they stand in the scene itself)
+function rest(mesh) {
+  const world = mesh.updateMatrixWorld, sk = mesh.skeleton, bones = sk.update; let done = false; mesh.userData.still = false;
+  mesh.updateMatrixWorld = function (force) { if (this.visible && !this.userData.still) { world.call(this, force); done = false; } };
+  sk.update = function () { if (!done) { done = true; bones.call(this); } };
+}
 class NPC {
   constructor(mgr, def, R) {
     this.mgr = mgr;
@@ -72,7 +80,7 @@ class NPC {
     this.model = new Humanoid(def.look, true);
     this.model.mesh.castShadow = false;
     this.mesh = this.model.mesh;
-    this.mesh.visible = false;
+    this.mesh.visible = false; this.lag = 0; rest(this.mesh);
     mgr.scene.add(this.mesh);
     this.pos = new THREE.Vector3(0, -50, 0);
     this.heading = 0;
@@ -111,11 +119,11 @@ class NPC {
     if (G.physics) y = G.physics.groundAt(x, z, y + 0.6);
     this.pos.set(x, y, z);
     this.heading = h;
-    this.mesh.visible = true;
+    this.mesh.visible = true; this.mesh.userData.still = false; this.fresh = true;
   }
   hide() {
     this.present = false;
-    this.mesh.visible = false;
+    this.mesh.visible = false; this.model.setFar(true); this.model.slim();
     this.releaseSeat();
     this.path = null;
     this.state = 'idle';
@@ -820,7 +828,7 @@ export class NPCs {
 
     this.by.frame();
     const cam = G.camera.position;
-    this.makeT = (this.makeT || 0) - dt;
+    this.makeT = (this.makeT || 0) - dt; this.tick = (this.tick || 0) + 1; let nth = 0;
     const near = { low: 7, medium: 11 }[G.quality] || 15; // metres within which people get the full model
     for (const n of this.list) {
       if (!n.present) continue;
@@ -929,8 +937,9 @@ export class NPCs {
       if (!n.leap && n.state !== 'sit' && n.state !== 'walk' && n.state !== 'rope' && n.state !== 'drain' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
       // visuals
       const d2 = (n.pos.x - cam.x) ** 2 + (n.pos.z - cam.z) ** 2;
-      const vis = d2 < 170 * 170;
-      n.mesh.visible = vis;
+      const vis = d2 < 170 * 170, off = d2 > 45 * 45 && n.mesh.visible && !n.fresh && (this.tick + ++nth) % 3 > 0; // (far off they move at every third picture)
+      if (!vis && n.mesh.visible) { n.model.setFar(true); n.model.slim(); }
+      n.mesh.visible = vis; n.mesh.userData.still = off;
       if (vis) {
         // full models are made one at a time, so walking up to a crowd does not stutter
         if (n.model.setFar(d2 > (n.model.lod ? near : near + 2) ** 2, this.makeT <= 0)) this.makeT = 0.08;
@@ -939,7 +948,7 @@ export class NPCs {
         if (n.def.nervous) this.skits.nervous(n, dt);
         if (n.def.moonwalk && G.activities && G.activities.odd) speed = G.activities.odd.dance(n, dt) || speed;
         if (n.def.trains && (n.goalKey === 'laps') !== (n.wears === 'run') && (d2 > 900 || this.behind(n))) this.dress(n); // changes for running, and back, where the player does not see it
-        if (d2 < 90 * 90 || Math.abs(n.model.target.sit - n.model.blend.sit) > 0.05) n.model.update(dt, speed); // (far away: only until they have sat down or stood up)
+        if (d2 < 90 * 90 || Math.abs(n.model.target.sit - n.model.blend.sit) > 0.05) { n.lag += dt; if (!off) { n.model.update(n.lag, speed); n.lag = 0; n.fresh = false; } } else n.fresh = false; // (far away: only until they have sat down or stood up)
         n.mesh.position.copy(n.pos);
         n.mesh.rotation.y = n.heading;
         if (n.def.slides) { // lie along the slope while sliding
@@ -1439,9 +1448,9 @@ export class NPCs {
   // out cold: they do not get up again today
   finish(n) {
     n.out = true; n.outT = 0; n.outDay = G.clock.day; n.fallT = Infinity; n.after = null; n.speech = null;
-    const s = G.conduct && (isStaff(n) || n.type === 'guard') ? G.conduct.staffOut() : null;
-    G.hud && G.hud.notify(`<b>${n.name}</b> หมดสภาพ ลุกไม่ขึ้นแล้ว${s && s.next ? ` <small>ครูหมดสภาพ ${s.out} คน (ครบ ${s.next[0]} คน = ${s.next[1]} ดาว)</small>` : ''}`, 'bad', 3);
     G.conduct && G.conduct.beaten(n);
+    const s = G.conduct && (isStaff(n) || n.type === 'guard') ? G.conduct.staffOut() : null;
+    G.hud && G.hud.notify(`<b>${n.name}</b> หมดสภาพ ลุกไม่ขึ้นแล้ว${s && s.next ? ` <small>ครูหมดสภาพ ${s.next[1] < 4 ? s.now : s.out} คน (ครบ ${s.next[0]} คน = ${s.next[1]} ดาว)</small>` : ''}`, 'bad', 3);
     G.drops && G.drops.from(n);
   }
   revive(n) {
@@ -1678,7 +1687,9 @@ export class NPCs {
   shootStep(n, dt, dx, dz, d) {
     const p = G.player, m = n.model, eye = 1.45;
     const los = Math.abs(p.pos.y - n.pos.y) < 3 && G.physics.sees(n.pos.x, n.pos.y + eye, n.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z);
-    m.arm = 'popgun';
+    // close by they take out ปืนหักคอ (user), further off the popgun
+    const wide = n.wide = d < (n.wide ? 10 : 8.5); m.arm = wide ? 'breaker' : 'popgun';
+    if (m.held === 'breaker' && m.prop) { const u = (G.time - (n.shotT ?? -9)) / 1.3; m.prop.userData.fold(clamp((u - 0.25) / 0.15, 0, 1) * (1 - clamp((u - 0.8) / 0.12, 0, 1))); }
     if (n.stunT > 0) { n.stunT -= dt; m.set('aim', false); n.drawT = 0; return 0; }
     if (!los || d > 20) { m.set('aim', false); n.drawT = 0; return this.navTo(n, p.pos, 4.2, dt); }
     n.heading = dampAngle(n.heading, Math.atan2(dx, dz), 10, dt);
@@ -1688,7 +1699,8 @@ export class NPCs {
       n.drawT = (n.drawT || 0) + dt;
       if (n.drawT > 0.6) {
         n.drawT = 0; n.atkCd = 1.2 + Math.random() * 0.9;
-        if (p.control && !G.cutCam) G.arms.fire(n, [n.pos.x + dx / d * 0.6, n.pos.y + eye, n.pos.z + dz / d * 0.6], [p.pos.x + p.vel.x * d / 46, p.pos.y + (Math.random() < 0.15 ? 0.93 : 0.7) * p.bodyTop, p.pos.z + p.vel.z * d / 46], 0.045, { speed: 46, dmg: 22, kind: 'popgun' }), m.recoil = 1;
+        if (p.control && !G.cutCam && wide) { n.atkCd += 0.5; n.shotT = G.time; m.recoil = 1; G.arms.burst([n.pos.x + dx / d * 0.6, n.pos.y + eye, n.pos.z + dz / d * 0.6], [p.pos.x + p.vel.x * d / 46 + (Math.random() - 0.5) * 0.05 * d, p.pos.y + 0.7 * p.bodyTop, p.pos.z + p.vel.z * d / 46 + (Math.random() - 0.5) * 0.05 * d], 46, n, 4); }
+        else if (p.control && !G.cutCam) G.arms.fire(n, [n.pos.x + dx / d * 0.6, n.pos.y + eye, n.pos.z + dz / d * 0.6], [p.pos.x + p.vel.x * d / 46, p.pos.y + (Math.random() < 0.15 ? 0.93 : 0.7) * p.bodyTop, p.pos.z + p.vel.z * d / 46], 0.045, { speed: 46, dmg: 22, kind: 'popgun' }), m.recoil = 1;
       }
     }
     if (d > 4.5) return 0;

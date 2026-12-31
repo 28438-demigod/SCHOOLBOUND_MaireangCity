@@ -378,7 +378,7 @@ export const CLASSMATES = [
   { ...B32, id: 'tareddog', k: 14, name: 'ต้าเรดด็อก', at: ['b1stone', 8], post: [24.6, 9.9, 1.571], power: 1.3, over: JACKET('#a81f2b'), look: PUPIL({ height: 1.76, build: 1.12, skin: SKIN.tan, hairStyle: 'spiky' }), say: ['มองไหร? ไม่เกี่ยวกับมึง', 'เราเล่นกับน้องเฉย ๆ ใช่ม้ายน้อง?', 'ต้าเรดด็อก 3/2 จำชื่อไว้'] },
   { type: 'student', cls: 1, title: 'ม.1/2', id: 'dek12', k: 22, name: 'เด็ก ม.1/2', gang: 'm1', post: [25.55, 9.9, -1.571], look: PUPIL({ height: 1.4, build: 0.84, skin: SKIN.light, hairStyle: 'crew', gear: 'satchel', packStraps: '#1b2c4a' }), say: ['พี่ครับ... ช่วยผมด้วย', 'ผมแค่จะเดินไปเรียนเองครับ', 'พี่เขาไม่ให้ผมไปไหนเลย'] },
   // ---- round 58 (user): whatever is said to them, one of two answers (`only`, talk.js)
-  { ...G61, id: 'paipk', k: 16, name: 'ไผ่pk', at: [27.6, 13.4], only: ['ฮาย~555', 'เฮ~555'], look: PUPIL({ height: 1.55, build: 1.3, belly: 0.95, skin: SKIN.tan, hairStyle: 'short' }), say: ['ฮาย~555', 'เฮ~555'], angry: ['ฮาย!!', 'เฮ!!'], hit: ['เฮ!'] }
+  { ...G61, id: 'paipk', k: 16, name: 'ไผ่pk', at: [27.6, 13.4], only: ['ฮาย~555', 'เฮ~555'], look: GIRL({ height: 1.55, build: 1.3, belly: 0.95, shoulders: 0.94, skin: SKIN.tan, hairStyle: 'bob', fringe: 'side', look: 115 }), say: ['ฮาย~555', 'เฮ~555'], angry: ['ฮาย!!', 'เฮ!!'], hit: ['เฮ!'] }
 ].map((o) => ({ walk: 1.35, dressK: o.k, ...(o.tough ? { life: 10 * o.tough } : {}), ...o }));
 
 // A man of the village who walks along the road and round through the school with his eyes on the

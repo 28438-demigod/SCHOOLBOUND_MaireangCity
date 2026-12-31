@@ -28,9 +28,9 @@ export const WEAPONS = {
   sling: { name: 'หนังสติ๊ก', icon: 'sling', dmg: 60, life: 2, full: { dmg: 90, life: 5 }, draw: 1.1, dur: 0.75, price: 150, load: 'ammo' },
   // a home-made bamboo popgun, the size of an arm: shoots hard green fruit, one of which is just enough for anybody ordinary (user)
   popgun: { name: 'ฉับโผงยักษ์', icon: 'popgun', dmg: 60, life: 10, head: 2, dur: 0.9, price: 500, load: 'shells', shell: 100, pack: 3, max: 99, pop: 'นัดเดียวจอด', round: 'ลูกฉับโผง' },
-  // its big sister, home-made as well: two short bamboo tubes on a wooden stock, broken open at the hinge to be filled with a
-  // handful of hard seeds, which fly apart (user). dmg, life: each seed; all of them together a little more than the popgun
-  breaker: { name: 'ปืนหักคอ', icon: 'breaker', dmg: 14, life: 1.75, seeds: 9, wide: 0.045, dur: 1.25, price: 1000, load: 'slugs', shell: 125, pack: 3, max: 99, pop: 'แตกเป็นกลุ่ม', round: 'ลูกปืนหักคอ' }
+  // short, silver, with a wooden grip; broken open at the hinge to be filled with a handful of hard seeds, which fly apart
+  // and find everybody who stands together (user). dmg, life: each seed; all on one: a little more than the popgun
+  breaker: { name: 'ปืนหักคอ', icon: 'breaker', dmg: 14, life: 1.75, seeds: 12, wide: 0.17, cone: 0.4, reach: 15, dur: 1.25, price: 1000, load: 'slugs', shell: 125, pack: 3, max: 99, pop: 'กระจายโดนหลายคน', round: 'ลูกปืนหักคอ' }
 };
 export const isGun = (k) => k === 'popgun' || k === 'breaker'; // (pressed, and it is off; nothing to draw)
 // What the soldiers shoot with (npc.js gunStep). hit: the chance of a shot at a player who
@@ -41,7 +41,7 @@ export const GUNS = {
   goldgun: { dmg: 11, burst: 1, gap: 0.2, rest: [0.8, 1.25], hit: 0.6, range: [4, 9], muzzle: [0, -0.2, 0.04], two: false, run: 4.7 },
   // เอ็มออนิว's: every shot twice a soldier's (user)
   pistol: { dmg: 8, burst: 2, gap: 0.26, rest: [1.0, 1.6], hit: 0.5, range: [4, 10], muzzle: [0, -0.19, 0.04], two: false, run: 4.4 },
-  popgun: { muzzle: [0, -0.56, 0.05], two: true }, breaker: { muzzle: [0, -0.5, 0.05], two: true } // (held the same way)
+  popgun: { muzzle: [0, -0.56, 0.05], two: true }, breaker: { muzzle: [0, -0.3, 0.05], two: false }
 };
 export const AMMO = { pack: 15, price: 20, max: 200 };
 
@@ -74,8 +74,15 @@ const PARTS = {
     p.push(box('#8a5a2c', 0, 0, 0.012, 0.03, 0.04, 0.06), box('#7c5228', 0, -0.3, 0.0, 0.03, 0.05, 0.03));
     return p;
   },
-  // ปืนหักคอ: the stock and the hinge here, the two tubes in TUBES (they fold down: armMesh)
-  breaker: () => [box('#7c4a26', 0, 0.03, 0.03, 0.05, 0.2, 0.06), box('#8a5a2c', 0, 0, 0.0, 0.03, 0.045, 0.07), box('#7c4a26', 0, 0.2, 0.012, 0.042, 0.18, 0.075, { x: -0.16 }), box('#5a3318', 0, 0.295, 0.0, 0.046, 0.022, 0.1), box('#c8202a', 0, -0.055, 0.03, 0.056, 0.026, 0.066), box('#3a3d44', 0, -0.075, 0.018, 0.066, 0.022, 0.022)],
+  // ปืนหักคอ (after the user's picture): the silver frame with its hammer, trigger and grip of red wood here; the one
+  // thick barrel and the round in it fold down (BARREL, ROUND: armMesh)
+  breaker: () => {
+    const c = '#c6cbd2', d = '#8d949d', w = '#8a3420', p = [box(c, 0, 0.0, 0.024, 0.026, 0.11, 0.026), box(c, 0, 0.012, 0.05, 0.04, 0.046, 0.044), box(c, 0, -0.07, 0.014, 0.022, 0.07, 0.022), box(d, 0, 0.046, 0.066, 0.01, 0.024, 0.026, { x: 0.5 }), box(d, 0, 0.05, 0.03, 0.012, 0.03, 0.01, { x: 0.4 }),
+      box(c, 0, 0.022, -0.036, 0.024, 0.05, 0.112, { x: -0.24 }), box(d, 0, 0.034, -0.094, 0.034, 0.056, 0.008, { x: -0.24 })];
+    for (const s of [-1, 1]) { p.push(box(w, s * 0.0145, 0.022, -0.036, 0.009, 0.044, 0.1, { x: -0.24 })); for (const z of [-0.004, -0.07]) p.push(box('#d9dde2', s * 0.0195, 0.022 - z * 0.24 - 0.008, z, 0.002, 0.007, 0.007)); }
+    p.push(box(c, 0, -0.052, -0.022, 0.012, 0.056, 0.005), box(c, 0, -0.079, -0.006, 0.012, 0.005, 0.034), box(d, 0, -0.04, -0.004, 0.007, 0.007, 0.026, { x: -0.3 }));
+    return p;
+  },
   baton: () => [rod('#141518', -0.09, 0.44, 0.0165, 0.0155), rod('#2a2c31', -0.1, 0.05, 0.019), rod('#3a3d44', 0.05, 0.058, 0.026)],
   // ชูมิวสิค's pen: blue, with its clip and button, held like a dagger; rather larger than life, to be seen
   // an electrode holder with its rod, a hand grinder, and the mask for both (welders.js): along the slant of a hand at work
@@ -199,24 +206,18 @@ function nikkeMark() {
   nikke = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.131), litMat({ map: texFromCanvas(c, { repeat: false }), transparent: true, alphaTest: 0.35 }, { roughness: 0.6 }));
   return nikke;
 }
-// the two bamboo tubes of ปืนหักคอ, from the hinge on
-const TUBES = () => {
-  const y = (color, y0, y1, r0, x, seg = 12, r1 = r0) => { const g = new THREE.CylinderGeometry(r1, r0, Math.abs(y1 - y0), seg); g.translate(x, (y0 + y1) / 2, 0.028); return paint(g, color); }, p = [];
-  for (const s of [-1, 1]) {
-    const x = s * 0.0265; p.push(y('#b9a35a', -0.43, 0.02, 0.0255, x), y('#17130c', -0.4315, -0.42, 0.019, x), y('#17130c', 0.012, 0.0215, 0.019, x));
-    for (const v of [-0.42, -0.26, -0.1]) p.push(y('#8f7b3b', v - 0.007, v + 0.007, 0.0285, x));
-  }
-  for (const v of [-0.36, -0.19, -0.03]) p.push(box('#c8202a', 0, v, 0.028, 0.108, 0.022, 0.058));
-  p.push(box('#7c4a26', 0, -0.17, -0.006, 0.05, 0.2, 0.03));
-  return p;
-};
+// the barrel of ปืนหักคอ, from the hinge on (and a little behind it), and the round that comes out of it
+const along = (color, y0, y1, r, z = 0.03, seg = 14) => { const g = new THREE.CylinderGeometry(r, r, Math.abs(y1 - y0), seg); g.translate(0, (y0 + y1) / 2, z); return paint(g, color); };
+const BARREL = () => [along('#b9bfc7', -0.215, 0.07, 0.0215), along('#d3d8de', -0.219, -0.2, 0.0232), along('#0b0b0d', -0.2205, -0.21, 0.017), along('#0b0b0d', 0.066, 0.0708, 0.0165), box('#d3d8de', 0, -0.075, 0.0525, 0.009, 0.28, 0.006), box('#8d949d', 0, -0.03, 0.006, 0.018, 0.12, 0.018)];
+const ROUND = () => [along('#b3241f', 0, 0.056, 0.0145), along('#d2a63c', 0.05, 0.066, 0.0152), along('#e3bd58', 0.063, 0.0665, 0.0168)];
 const geos = {};
 export function armMesh(kind) {
   const m = new THREE.Mesh(geos[kind] || (geos[kind] = mergeGeometries(PARTS[kind]())), material());
   m.castShadow = true;
   if (kind === 'breaker') { // `fold`: 0 shut, 1 broken open
-    const t = new THREE.Mesh(geos.tubes || (geos.tubes = mergeGeometries(TUBES())), material()); t.castShadow = true; t.position.set(0, -0.075, 0.018); m.add(t);
-    m.userData.fold = (k) => { t.rotation.x = 0.95 * k; };
+    const part = (k, f) => { const t = new THREE.Mesh(geos[k] || (geos[k] = mergeGeometries(f())), material()); t.castShadow = true; return t; }, t = part('barrel', BARREL), q = part('round', ROUND); t.position.set(0, -0.075, 0.018); t.add(q); m.add(t);
+    m.userData.fold = (k) => { t.rotation.x = 0.85 * k; q.position.y = 0.04 * k; q.visible = k > 0.02; };
+    m.userData.fold(0);
   }
   if (kind === 'pack') { const k = nikkeMark(), l = new THREE.Mesh(k.geometry, k.material); l.position.set(0, -0.09, 0.0885); m.add(l); }
   if (kind === 'sling') { // the rubber bands and the pouch: stretched back with `pull` (metres)

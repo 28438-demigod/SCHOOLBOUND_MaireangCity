@@ -11,7 +11,7 @@ export const ICONS = {
   stick: '<g transform="rotate(45 32 32)"><rect x="26.5" y="1" width="11" height="42" rx="2"/><rect x="28" y="44" width="8" height="18" rx="2"/><path class="cut" d="M32 5v33M27 48h10M27 52.5h10M27 57h10"/></g>',
   sling: '<path d="M29 62V42L15 22l1-12h6l0 11 10 13 10-13 0-11h6l1 12-14 20v20z"/><path class="line" d="M19 14C20 4 44 4 45 14"/><rect x="26" y="4" width="12" height="6" rx="3"/>',
   popgun: '<g transform="rotate(-32 32 32)"><path d="M10 22h34v20H10z"/><rect x="16" y="19" width="6" height="26" rx="3"/><rect x="33" y="19" width="6" height="26" rx="3"/><rect x="43" y="18" width="7" height="28" rx="3.500"/><path d="M4 29h7v6H4z"/><circle cx="2" cy="32" r="6"/><path class="cut" d="M25 28h6M25 34h4"/><circle cx="61" cy="32" r="5"/><path class="line" d="M56 20l5-5M56 44l5 5"/></g>',
-  breaker: '<g transform="rotate(-32 32 32)"><path d="M28 20h34v9H28zM28 31h34v9H28z"/><path d="M26 18l4 0v24l-6 0-6 4-4 12-9-3 4-15c1-4 3-7 7-9z"/><rect x="38" y="18" width="4" height="24" rx="2"/><rect x="54" y="18" width="4" height="24" rx="2"/><path class="line" d="M24 45c0 6 7 6 7-1"/></g>',
+  breaker: '<g transform="rotate(24 40 28)"><path d="M28 17h34v11H28z"/><rect x="18" y="18.500" width="9" height="8" rx="1.500"/></g><path d="M10 25l12 0 14 8 0 8-12 0-2 4 5 15-12 3-7-20z"/><path class="line" d="M25 42c0 7 9 7 9 0"/>',
   aim: `<path class="b t" d="M32 15a17 17 0 1 1-.1 0z"/>${TICKS}<circle cx="32" cy="32" r="3.6"/>`,
   // ---- what the body does
   jump: man(37, 11, '34 23L29 39', '34 24L45 21 51 10', '34 24L22 25 15 16', '29 39L41 42 38 54', '29 39L20 47 9 43') + '<path class="line" d="M15 60h11M40 60h11"/>',

@@ -2,7 +2,8 @@
 // something the player does to somebody (hitting, running over, snatching a
 // vehicle, speeding on after a warning), never from missing a class or being somewhere.
 // Any of it is one star: teachers who see the player come running, but nobody tells them
-// where to look (npc.js hunters). More stars only for teachers out cold on that day (user):
+// where to look (npc.js hunters). More stars only for teachers out cold since the chase began (user: once they
+// have given up, nothing is remembered):
 // two of them, two stars, and more people search in a widening circle; five, three stars,
 // and they always know where the player is. Break line of sight to cool off. Health
 // 0 with a teacher there = BUSTED (ครูออย's staff room in อาคารการงาน), otherwise ห้องพยาบาล.
@@ -24,7 +25,7 @@ export const OFFENCES = {
   steal: { label: 'แย่งรถชาวบ้าน', stars: 1, points: 8 }
 };
 const SCHOOL_MAX = 3; // stars; past that the police come
-const OUT = [0, 0, 2, 5]; // so many teachers out cold on one day for two stars, for three (user)
+const OUT = [0, 0, 2, 5]; // so many teachers out cold in one chase for two stars, for three (user)
 const FINE = 100; // baht
 const CALL = ['ฮัลโหล ตำรวจไหม! มีคนทำร้ายกัน!', 'แจ้งตำรวจเดี๋ยวนี้เลย!', 'ช่วยด้วย! ใครก็ได้โทรเรียกตำรวจที!'];
 const isTown = (n) => n.type === 'villager' || n.type === 'shopkeeper';
@@ -45,7 +46,7 @@ export class Conduct {
     this.lineChecked = -1;
     this.wasInside = null; // not looked at yet
   }
-  forget() { this.who = new Set(); this.law = false; } // (law: a villager has called the police)
+  forget() { this.who = new Set(); this.down = new Set(); this.law = false; } // (law: a villager has called the police)
   // How bad it is by now, with this one added. { fresh: somebody new, level: stars }
   count(type, who) {
     const o = OFFENCES[type], id = who ? who.id : '', fresh = !id || !this.who.has(id);
@@ -55,7 +56,7 @@ export class Conduct {
   }
   // the stars there are for anything now: by how many teachers lie there
   // (with the police called: by villagers too, just as many)
-  level() { const k = Math.max(this.staffOut().out, this.law ? this.townOut() : 0); return k >= OUT[3] ? 3 : k >= OUT[2] ? 2 : 1; }
+  level() { const k = Math.max(this.staffOut().now, this.law ? this.townOut() : 0); return k >= OUT[3] ? 3 : k >= OUT[2] ? 2 : 1; }
   setStars(k) {
     const before = this.stars;
     if (k > before && k <= 3 && this.merit === G.clock.day) { // (they have paid their respects at the temple that day: oddities.js)
@@ -81,15 +82,16 @@ export class Conduct {
   // somebody has been knocked out cold (npc.js finish)
   beaten(n) {
     if (this.busy || (G.bout && G.bout.has(n))) return;
+    if (this.stars > 0) this.down.add(n);
     if (this.stars > 0 && this.stars < SCHOOL_MAX) this.setStars(Math.max(this.stars, this.level()));
     this.escalate();
   }
-  townOut() { return G.npcs.list.filter((n) => isTown(n) && n.out && n.outDay === G.clock.day).length; }
-  // how many of the staff are out cold today, how many it takes for the police to come, and
+  townOut() { return G.npcs.list.filter((n) => isTown(n) && n.out && this.down.has(n)).length; }
+  // how many of the staff are out cold today, how many of them in this chase (`now`), how many it takes for the police to come, and
   // how many for the next star
   staffOut() {
-    const all = G.npcs.list.filter((n) => isStaff(n) || n.type === 'guard'), out = all.filter((n) => n.out && n.outDay === G.clock.day).length, need = Math.ceil(all.length * POLICE_AT);
-    return { out, need, all: all.length, next: [[OUT[2], 2], [OUT[3], 3], [need, 4]].find((q) => out < q[0]) || null };
+    const all = G.npcs.list.filter((n) => isStaff(n) || n.type === 'guard'), out = all.filter((n) => n.out && n.outDay === G.clock.day).length, need = Math.ceil(all.length * POLICE_AT), now = all.filter((n) => n.out && this.down.has(n)).length;
+    return { out, now, need, all: all.length, next: now < OUT[2] ? [OUT[2], 2] : now < OUT[3] ? [OUT[3], 3] : out < need ? [need, 4] : null };
   }
   escalate() {
     const day = G.clock.day, out = (id) => { const n = G.npcs.get(id); return n && n.out && n.outDay === day; };
