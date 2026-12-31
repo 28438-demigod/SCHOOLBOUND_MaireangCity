@@ -54,6 +54,7 @@ function applyQuality() {
   const dpr = window.devicePixelRatio || 1;
   G.renderer.setPixelRatio(q === 'high' ? Math.min(dpr, 2) : q === 'medium' ? Math.min(dpr, 1.5) : Math.min(dpr, 1));
   const shadows = q !== 'low';
+  G.best = { ratio: G.renderer.getPixelRatio(), shadows };
   G.renderer.shadowMap.enabled = shadows;
   G.sky.setShadows(shadows, q === 'high' ? 4096 : 2048);
   G.sky.sun.shadow.radius = q === 'high' ? 3 : 1.5;
@@ -312,6 +313,11 @@ function requestFullscreenLandscape() {
 let last = performance.now();
 let orbitA = 0;
 let autoQ = { t: 0, frames: 0, slow: 0 };
+const rise = { calm: 0, wait: 12, since: 99 };
+function useShadows(on) {
+  G.renderer.shadowMap.enabled = on; G.sky.setShadows(on, G.quality === 'high' ? 4096 : 2048);
+  G.scene.traverse((o) => { if (o.material && o.material.needsUpdate !== undefined) o.material.needsUpdate = true; });
+}
 
 // hide small signs/posters far from the camera (they are unreadable anyway)
 const detail = { list: null, t: 0 };
@@ -424,15 +430,22 @@ function loop(now) {
   if (G.touchUI) { G.touchUI.update(); G.touchUI.setVisible(!G.ui.modal || G.ui.modal === 'phone'); }
   G.render.render(dt, G.time);
 
-  // automatic quality: drop pixel ratio when the frame rate stays low
+  // automatic quality: a coarser picture when the frame rate stays low, and the sharp one again (one step at a
+  // time) once it has run smoothly for a while. Too soon: next time it waits twice as long
   if (G.settings.quality === 'auto' && !paused) {
     autoQ.t += real; autoQ.frames++;
     if (autoQ.t > 4) {
-      const fps = autoQ.frames / autoQ.t;
-      if (fps < 28 && G.renderer.getPixelRatio() > 0.75) {
-        G.renderer.setPixelRatio(Math.max(0.75, G.renderer.getPixelRatio() - 0.25));
+      const fps = autoQ.frames / autoQ.t, ratio = G.renderer.getPixelRatio();
+      rise.calm = fps > 45 ? rise.calm + autoQ.t : 0; rise.since += autoQ.t;
+      if (fps < 28 && ratio > 0.75) {
+        if (rise.since < 16) rise.wait = Math.min(240, rise.wait * 2);
+        rise.since = 99;
+        G.renderer.setPixelRatio(Math.max(0.75, ratio - 0.25));
         resize();
-        if (fps < 22 && G.renderer.shadowMap.enabled) { G.renderer.shadowMap.enabled = false; G.sky.setShadows(false); G.scene.traverse((o) => { if (o.material && o.material.needsUpdate !== undefined) o.material.needsUpdate = true; }); }
+        if (fps < 22 && G.renderer.shadowMap.enabled) useShadows(false);
+      } else if (rise.calm > rise.wait && (ratio < G.best.ratio || G.best.shadows !== G.renderer.shadowMap.enabled)) {
+        rise.calm = rise.since = 0;
+        if (ratio < G.best.ratio) { G.renderer.setPixelRatio(Math.min(G.best.ratio, ratio + 0.25)); resize(); } else useShadows(true);
       }
       autoQ.t = 0; autoQ.frames = 0;
     }
