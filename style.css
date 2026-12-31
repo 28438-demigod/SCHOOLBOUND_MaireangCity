@@ -221,6 +221,8 @@ html, body {
 }
 .notify.money { border-color: #6fe07a; }
 .notify.bad { border-color: var(--red); }
+.notify.broke { border-color: var(--yellow); }
+.notify .beggar { display: block; color: var(--yellow); font-size: 1.45em; line-height: 1.2; }
 @keyframes slidein { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes blink { 50% { opacity: .25; } }
 

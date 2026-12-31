@@ -60,7 +60,7 @@ export class Drops {
   // (npc.js finish)
   from(n) {
     const k = purse(n); if (k == null) return;
-    if (!k) { G.hud.notify(`<b>${n.name}</b> ไม่มีตังติดตัวสักบาท`, '', 3); return; }
+    if (!k) { G.hud.notify(`<b class="beggar">ยาจก${n.name}</b> ไม่มีตังติดตัวสักบาท`, 'broke', 3.5); return; }
     this.wait.push({ n, k, t: 0.7 });
   }
   lay(n, k) {

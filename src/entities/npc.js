@@ -845,7 +845,7 @@ export class NPCs {
           if (n.outT > 60 || (n.outT > 20 && n.pos.distanceTo(player.pos) > 25)) { n.hide(); continue; }
         } else if (n.fallT <= 0 && n.fly == null) {
           n.model.set('fall', false); n.state = 'idle'; n.goalKey = '';
-          if (n.def.up) { n.model.blend.fall = 0; n.model.hitT = n.def.stagger || 0; } // (on their feet at once: only reeling is seen)
+          if (n.def.up) { n.model.blend.fall = 0; n.model.hitT = n.def.stagger || 0.3; } // (on their feet at once: only reeling is seen)
           // back on their feet: square up to the player, or run off
           if (n.after && !n.scripted) this.square(n, n.after);
           if (n.wrath) this.getEven(n);
@@ -1730,7 +1730,7 @@ export class NPCs {
     n.model.arm = n.def.look.arm || null;
     n.hitPending = 0; n.swingT = 0; n.model.punch = null;
     n.model.set('rope', false); n.burst = 0;
-    n.state = 'fall'; n.fallT = n.def.up ?? (n.def.boss ? 2.6 : chasing ? 7 : cause === 'vehicle' ? 4 : 2.4); // a beaten pursuer stays down a while. up: how long ตาต้า does
+    n.state = 'fall'; n.fallT = n.def.up ?? (n.def.boss ? 2.6 : chasing ? 7 : cause === 'vehicle' ? 4 : 2.4); // a beaten pursuer stays down a while. up: how long ตาต้า and เมฆ do
     n.knockV = new THREE.Vector3(dx * force, 0, dz * force);
     n.model.set('fall', true);
     n.heading = Math.atan2(-dx, -dz);

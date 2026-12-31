@@ -206,7 +206,7 @@ const G64 = { ...G62, title: 'ม.6/4' }, G63 = { ...G62, title: 'ม.6/3' }, NA
 const G32 = { type: 'student', cls: 5, title: 'ม.3/2' }, B32 = { ...G32, gang: 'b32', wear: 'uniform' }, G51 = { type: 'student', cls: 8, title: 'ม.5/1' }, G53 = { ...G51, title: 'ม.5/3', gang: 'b53' }; // (nor has ม.5/3)
 const TWIN = { height: 1.72, build: 0.84, skin: PALE, hairStyle: 'long', fringe: 'part', look: 90 };
 export const CLASSMATES = [
-  { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, evade: 'block', touchy: 4, smell: '(คลุกกับหมามาทั้งเช้า)', look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0', soil: 1 }),
+  { id: 'mek', type: 'student', cls: 11, title: 'ม.6/2', k: 5, name: 'เมฆ', at: [22.9, 13.2], dogs: true, tough: 2, power: 2.5, evade: 'block', up: 0.005, touchy: 4, smell: '(คลุกกับหมามาทั้งเช้า)', look: PUPIL({ height: 1.68, build: 1.27, belly: 1.25, hairStyle: 'curtain', under: '#ff7fb0', soil: 1 }),
     say: ['หมาตัวนี้ชื่ออะไรไม่รู้ แต่มันรู้จักเรา', 'หิวอีกแล้วหู เที่ยงยัง?', 'ไปซื้อลูกชิ้นมาให้หมาไม้นึง', 'เสื้อเลอะก็ซักได้ หมาไม่มีใครเล่นด้วยนี่ดิ'], angry: ['อย่ามาเล่นแรงนะ เราหนักกว่า!', 'จะเอาใช่ม้าย!'] },
   { id: 'ta', type: 'student', cls: 10, title: 'ม.6/1', k: 5, name: 'ตาต้า', at: ['b1stone', 12], boxer: true, home: true, tough: 1.2, power: 1.2, haste: 6, pace: 1.5, evade: 'dodge', up: 0.005, stagger: 0.2, look: PUPIL({ height: 1.71, build: 1.08, shoulders: 1.07, skin: SKIN.brown, hairStyle: 'crop', gear: 'pack', packStraps: '#1d1f25' }),
     say: ['เย็นนี้ไปซ้อมห้องครูปอ', 'งานวัดปีนี้ขึ้นชกอีก มาเชียร์ด้วย', 'การ์ดอย่าตก จำไว้เลย'], angry: ['มาดิ ซ้อมมาทุกวัน!', 'เข้ามาเลย!'], hit: ['ช้าไป!', 'การ์ดตก!'] },
