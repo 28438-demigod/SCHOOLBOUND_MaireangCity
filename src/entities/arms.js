@@ -30,7 +30,7 @@ export const WEAPONS = {
   popgun: { name: 'ฉับโผงยักษ์', icon: 'popgun', dmg: 60, life: 10, head: 2, dur: 0.9, price: 500, load: 'shells', shell: 100, pack: 3, max: 99, pop: 'นัดเดียวจอด', round: 'ลูกฉับโผง' },
   // short, silver, with a wooden grip; broken open at the hinge to be filled with a handful of hard seeds, which fly apart
   // and find everybody who stands together (user). dmg, life: each seed; all on one: a little more than the popgun
-  breaker: { name: 'ปืนหักคอ', icon: 'breaker', dmg: 14, life: 1.75, seeds: 12, wide: 0.17, cone: 0.4, reach: 15, dur: 1.25, price: 1000, load: 'slugs', shell: 125, pack: 3, max: 99, pop: 'กระจายโดนหลายคน', round: 'ลูกปืนหักคอ' }
+  breaker: { name: 'ปืนหักคอ', icon: 'breaker', dmg: 14, life: 1.75, seeds: 15, wide: 0.17, cone: 0.4, reach: 15, dur: 1.25, price: 1000, load: 'slugs', shell: 125, pack: 3, max: 99, pop: 'กระจายโดนหลายคน', round: 'ลูกปืนหักคอ' }
 };
 export const isGun = (k) => k === 'popgun' || k === 'breaker'; // (pressed, and it is off; nothing to draw)
 // What the soldiers shoot with (npc.js gunStep). hit: the chance of a shot at a player who

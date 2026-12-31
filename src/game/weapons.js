@@ -70,7 +70,8 @@ export class Arms {
     d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]); const d = d3.length() || 1, ux = d3.x / d, uy = d3.y / d, uz = d3.z / d, h = Math.hypot(ux, uz) || 1, near = by ? clamp(1 - by.pos.distanceTo(G.player.pos) / 25, 0.2, 1) : 1;
     const aims = by ? [to, to] : this.group(from, ux / h, uz / h, uy).map((n) => this.chest(n)), k = aims.length;
     for (let i = 0; i < seeds; i++) {
-      const at = i < (k === 1 ? seeds - 3 : by ? 6 : k ? seeds : 0) ? aims[i % k] : null, q = at || to, l = Math.hypot(q[0] - from[0], q[1] - from[1], q[2] - from[2]);
+      // (six for whoever is aimed at, nine for the others together)
+      const at = by ? (i < 6 ? to : null) : k === 1 ? (i < 9 ? aims[0] : null) : k ? aims[i < 6 ? 0 : 1 + i % (k - 1)] : null, q = at || to, l = Math.hypot(q[0] - from[0], q[1] - from[1], q[2] - from[2]);
       const a = i * 2.4 + Math.random() * 0.5, r = (at ? 0.03 : W.wide) * l * Math.sqrt((i + 0.6) / seeds) * (0.85 + Math.random() * 0.3), x = Math.cos(a) * r, y = Math.sin(a) * r * 0.7;
       this.fire(by, from, [q[0] + uz / h * x - ux * uy / h * y, q[1] + h * y, q[2] - ux / h * x - uz * uy / h * y], 0, { speed: speed * (0.93 + Math.random() * 0.12), kind: 'breaker', load, dmg });
     }
