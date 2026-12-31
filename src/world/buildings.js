@@ -71,7 +71,7 @@ export function classroomBlock(B, spec) {
   if (drop > 0.04) B.box(MT.concreteDark, 0, -(drop + 0.3) / 2, 0, Lx + 0.6, drop + 0.3, D + 0.6, { collide: true, tag: 'floor', cast: false });
   const bays = [];
   if (sL) bays.push({ bx0: x0, bx1: x0 + stairW, side: 'L', open: spec.stairs.left === 'open' });
-  if (sR) bays.push({ bx0: xr1, bx1: x1, side: 'R' });
+  if (sR) bays.push({ bx0: xr1, bx1: x1, side: 'R', wc: spec.stairs.right === 'toilet' }); // (`wc`: a toilet behind this one too, its door in the end wall)
 
   const apron = [];
   for (let L = 0; L < floors; L++) {
@@ -252,7 +252,7 @@ export function classroomBlock(B, spec) {
       const laneA = b.side === 'L' ? (b.bx0 + bc) / 2 : (bc + b.bx1) / 2;
       const laneB = b.side === 'L' ? (bc + b.bx1) / 2 : (b.bx0 + bc) / 2;
       const laneW = stairW / 2 - 0.25;
-      const zL = b.open ? zB + 1.6 : zBack; // the landing stops short: a toilet stands behind the stairs
+      const zL = b.open || b.wc ? zB + 1.6 : zBack; // the landing stops short: a toilet stands behind the stairs
       const [fx, , fz2] = B.toWorld(bc, 0, zFront + corW / 2 + 0.2);
       const F = nav.addAt(fx, y0 + B.frameGround(), fz2, null, 'corr');
       corrNodes.push({ x: bc, id: F });
@@ -265,10 +265,16 @@ export function classroomBlock(B, spec) {
       }
       // outer + back walls of the bay
       const outerX = b.side === 'L' ? b.bx0 + 0.075 : b.bx1 - 0.075;
-      B.box(spec.endMat || mVent, outerX, y0 + wallH / 2, (zf + zBack) / 2, 0.15, wallH, roomD, { collide: 'wall', uv: [3.7, 3.2] });
+      const end = b.wc && L === 0 ? zL + 0.4 : zBack; // (from there on the toilet's own walls: tattooRoom)
+      B.box(spec.endMat || mVent, outerX, y0 + wallH / 2, (zf + end) / 2, 0.15, wallH, end - zf, { collide: 'wall', uv: [3.7, 3.2] });
       if (spec.endMat) B.box(spec.endMat, outerX, y0 + H - 0.1, (zf + zBack) / 2, 0.15, 0.2, roomD);
       if (!b.open) B.box(mVent, bc, y0 + wallH / 2, zBack - 0.075, stairW, wallH, 0.15, { collide: 'wall', uv: [3.8, 3.2] });
-      else {
+      if (b.wc) {
+        if (L > 0) B.box(MT.ceiling, bc, y0 - 0.11, (zL + zBack) / 2, stairW, 0.18, zBack - zL, { collide: true, tag: 'floor' });
+        B.box(mPlain, bc, y0 + H / 2, zL + 0.075, stairW, H, 0.15, { collide: 'wall' });
+        if (L === 0) tattooRoom(B, spec, bld, b, { y0, wallH, zL, zBack, mPlain, mVent });
+      }
+      if (b.open) {
         if (L > 0) {
           B.box(mWin, bc, y0 + wallH / 2, zBack - 0.075, stairW, wallH, 0.15, { collide: 'wall', uv: [3.8, 3.2] });
           B.box(MT.ceiling, bc, y0 - 0.11, (zL + zBack) / 2, stairW, 0.18, zBack - zL, { collide: true, tag: 'floor' });
@@ -314,7 +320,7 @@ export function classroomBlock(B, spec) {
         // nav for the stairs
         const [abx, , abz] = B.toWorld(laneA, 0, zf - 0.5);
         const [atx, , atz] = B.toWorld(laneA, 0, zB - 0.3);
-        const [mx, , mz] = B.toWorld(bc, 0, zB + (b.open ? 0.8 : 1.0));
+        const [mx, , mz] = B.toWorld(bc, 0, zB + (b.open || b.wc ? 0.8 : 1.0));
         const [bbx, , bbz] = B.toWorld(laneB, 0, zB - 0.3);
         const [btx, , btz] = B.toWorld(laneB, 0, zf - 0.5);
         const n1 = nav.addAt(abx, y0 + B.frameGround(), abz, null, 'stair');
@@ -444,6 +450,48 @@ function stairToilet(B, spec, bld, b, { y0, wallH, zL, zBack, mPlain, mVent }) {
   rec.center = B.toWorld(bc + 0.55, y0, dz);
   G.world.rooms.set(rec.id, rec);
   bld.rooms.push(rec);
+}
+
+// The toilet at the other end of อาคาร 1 (user), behind the stairs there, with its door in the end wall of
+// the building; in the corner opposite the stalls เมฆ 6/2 has a chair, a lamp and needles: เมฆแทททู.
+function tattooRoom(B, spec, bld, b, { y0, wallH, zL, zBack, mPlain, mVent }) {
+  const nav = G.world.nav, bc = (b.bx0 + b.bx1) / 2, w = b.bx1 - b.bx0, zi = zL + 0.15, zT = zBack - 0.15, d0 = zi + 0.25, d1 = d0 + 1.0, sx = b.bx1 - 0.075, R = Math.PI / 2;
+  B.box(mVent, sx, y0 + wallH / 2, (d1 + zBack) / 2, 0.15, wallH, zBack - d1, { collide: 'wall', uv: [3.2, 3.2] });
+  B.box(mPlain, sx, y0 + 2.15 + (wallH - 2.15) / 2, (d0 + d1) / 2, 0.15, wallH - 2.15, 1.0, { collide: 'wall' });
+  const out = b.bx1 + 0.012;
+  B.plane(signMat('ห้องน้ำ', { bg: '#1338a8', fg: '#fff', w: 256, h: 96, border: '#ffd21f' }), out, y0 + 2.4, (d0 + d1) / 2, 0.9, 0.34, { rot: R });
+  B.box(MT.black, b.bx1 + 0.03, y0 + 1.55, d1 + 1.35, 0.05, 0.74, 1.96); B.plane(signMat('เมฆแทททู', { bg: '#15161a', fg: '#ffffff', w: 640, h: 224, sub: 'สักลาย · ลบลาย', border: '#d8362c' }), b.bx1 + 0.062, y0 + 1.55, d1 + 1.35, 1.9, 0.68, { rot: R });
+  B.box(MT.concrete, b.bx1 + 0.72, 0.075, (d0 + d1) / 2, 0.9, 0.15, 1.5, { collide: true, tag: 'floor' }); // a step up from the yard
+  B.box(MT.floorTile, bc, y0 + 0.012, (zi + zT) / 2, w - 0.15, 0.02, zT - zi);
+  toiletStalls(B, bc - 0.62, y0, zT - 0.68, Math.PI, 2, 1.12, 1.3);
+  sink(B, bc - 1.05, y0, zi + 0.3, 0, 2);
+  // the corner of the shop: designs on the wall, a black chair that leans back, a trolley with inks, a lamp
+  const wx = b.bx1 - 0.16;
+  B.plane(MT.tattooBoard, wx, y0 + 1.62, zT - 1.05, 1.5, 1.0, { rot: -R });
+  const cx = bc + 1.12, cz = zT - 0.95;
+  B.box(MT.steel, cx, y0 + 0.2, cz, 0.12, 0.4, 0.12); B.box(MT.steel, cx, y0 + 0.03, cz, 0.5, 0.05, 0.5);
+  B.box(MT.black, cx, y0 + 0.46, cz, 0.52, 0.13, 0.55, { collide: true }); B.box(MT.black, cx, y0 + 0.9, cz + 0.3, 0.5, 0.78, 0.12, { collide: true }); B.box(MT.black, cx, y0 + 0.34, cz - 0.38, 0.44, 0.1, 0.28);
+  for (const q of [-1, 1]) B.box(MT.red, cx + q * 0.3, y0 + 0.68, cz + 0.02, 0.08, 0.07, 0.46);
+  const tx = bc + 0.36, tz = zT - 0.32; // (between the last stall and the chair)
+  B.box(MT.steel, tx + 0.28, y0 + 0.74, tz, 0.36, 0.03, 0.36); for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.box(MT.steel, tx + 0.28 + a * 0.16, y0 + 0.37, tz + c * 0.16, 0.025, 0.74, 0.025);
+  [MT.black, MT.red, MT.blue, MT.yellow, MT.potGreen].forEach((m, i) => B.cylinder(m, tx + 0.16 + i * 0.06, y0 + 0.79, tz + 0.09, 0.02, 0.02, 0.07, 8, { cast: false }));
+  B.box(MT.black, tx + 0.28, y0 + 0.785, tz - 0.07, 0.16, 0.05, 0.05);
+  B.box(MT.steel, wx - 0.1, y0 + 2.15, cz, 0.24, 0.03, 0.03); B.cylinder(MT.white, wx - 0.28, y0 + 2.08, cz, 0.05, 0.13, 0.14, 12, { cast: false });
+  const rec = {
+    id: 'tattoo', name: 'ห้องน้ำ · เมฆแทททู', label: 'เมฆแทททู', type: 'toilet', building: spec.id, buildingName: spec.name, floor: 0, seats: [], teacher: null, nodes: {},
+    bounds: { x: 0, z: 0, hx: w / 2 - 0.1, hz: (zT - zi) / 2 - 0.05, rot: spec.rot, y0: y0 + B.frameGround(), y1: y0 + wallH + B.frameGround() }
+  };
+  [rec.bounds.x, , rec.bounds.z] = B.toWorld(bc, 0, (zi + zT) / 2);
+  const dz = (d0 + d1) / 2, at = (lx, lz, name, tag) => { const [x, , z] = B.toWorld(lx, 0, lz); return nav.addAt(x, y0 + B.frameGround(), z, name, tag); };
+  const [ox, , oz] = B.toWorld(b.bx1 + 1.7, 0, dz), o = nav.add(ox, 0, oz, null, 'path'), i = at(b.bx1 - 0.45, dz, null, 'door'), c = at(bc + 0.5, dz + 0.45, 'room:tattoo', 'room'), s = at(bc + 0.42, zi + 1.72, null, 'room');
+  nav.chain([o, i, c, s]);
+  rec.nodes = { corr: o, door: i, center: c };
+  rec.center = B.toWorld(bc + 0.1, y0, dz + 0.35);
+  const [mx, my, mz] = B.toWorld(bc + 0.52, y0, zi + 1.95); // (เมฆ, between the chair and the ring)
+  rec.stand = { x: mx, y: my, z: mz, h: spec.rot + Math.PI + 0.35, node: s };
+  rec.dir = [B.toWorld(1, 0, 0), B.toWorld(0, 0, 0)].reduce((p, q) => [p[0] - q[0], p[2] - q[2]]); // out through the door
+  G.world.rooms.set(rec.id, rec);
+  bld.rooms.push(rec); bld.endOut = o;
 }
 
 // split air-conditioner over the back windows (the condenser hangs outside)

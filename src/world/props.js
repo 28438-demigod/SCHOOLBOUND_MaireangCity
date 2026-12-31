@@ -136,6 +136,7 @@ export function initMaterials() {
     bark: M('barkProp', { map: T.bark(), tile: [1, 2], normalMap: normalOf(T.bark(), 3) }),
     rock: M('rock', { map: T.rock(), tile: [8, 8], rough: 0.95, normalMap: normalOf(T.rock(), 3), variation: 0.2 }),
     flagTex: M('flagTex', { map: T.thaiFlag(), side: THREE.DoubleSide }),
+    tattooBoard: M('tattooBoard', { map: T.tattooBoard(), roughness: 0.7 }),
     emblem: M('emblem', { map: T.emblem(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }),
     lampOn: M('lampOn', { color: 0xfff3c4, emissive: 0xfff0b0, emissiveIntensity: 0.0, keep: true }),
     paper: M('paperM', { map: T.paper() }),

@@ -25,6 +25,9 @@ export const WEAR = {
   }
 };
 WEAR.run = { boy: { ...BARE, shirt: '#ff86b3', shirtStyle: 'tee', pants: '#15182a', pantsStyle: 'shorts', belt: null, shoes: '#f0f0f0', emb: '#ffffff' } }; WEAR.run.girl = WEAR.run.boy; // for running practice after school
+// without a shirt: a boxer in the ring in shorts of his corner's `colour`, or (none) just what he has on below
+export const stripped = (o, colour) => ({ ...o, ...BARE, bare: true, shirt: o.skin || SKIN.tan, emb: o.skin || SKIN.tan, shirtStyle: 'short', under: null, soil: 0, apron: null, vest: null, suit: null, cap: null, strap: null, packStraps: null, amulet: null, whistle: null, watch: null, longSleeve: null, candy: null, print: null,
+  ...(colour ? { pants: colour, pantsStyle: 'shorts', belt: '#f4f4f0', shoes: colour } : { pants: o.pants, pantsStyle: o.pantsStyle, rasta: o.rasta, shoes: o.shoes, socks: o.socks, sockTop: o.sockTop, belt: o.belt || '#1a1a1a' }) });
 const HANDLE = ['bag', 'boom', 'pinkbag', 'lunch']; // held by its handle, the arm hanging down
 export const dressed = (look, kind) => ({ ...look, ...WEAR[kind][look.female ? 'girl' : 'boy'] });
 

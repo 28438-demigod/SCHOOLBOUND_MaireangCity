@@ -51,6 +51,7 @@ export const ICONS = {
   recycle: spin(3, '<path class="b" d="M20 21L27 11h10l5 8"/><path d="M50 14l-3 17-14-8z"/>', 32, 35),
   mail: '<path d="M7 12h50a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z"/><path class="cut c" d="M7 18l25 18 25-18"/>',
   scissors: '<path class="b w" d="M16 38a8.500 8.500 0 1 1-.1 0zM48 38a8.500 8.500 0 1 1-.1 0z"/><path d="M40 3l5 3-21 37-6-3zM24 3l-5 3 21 37 6-3z"/>',
+  tattoo: '<g transform="rotate(38 32 32)"><path d="M25 34h14v15l-4 4h-6l-4-4z"/><path d="M30.500 52h3L32 64z"/><path d="M14 6h36v7H14zM16 15h13v17H16zM36 15h12v17H36z"/><path class="cut" d="M18 20h9M18 26h9M38 20h8M38 26h8"/></g>',
   shirt: '<path class="j" d="M23 8c3 5 15 5 18 0l19 9-6 14-8-2v28H18V29l-8 2L4 17z"/><path class="cut" d="M32 14v42"/>',
   spanner: '<path d="M58 15l-9 9-9-1-1-9 9-9C39 2 30 8 30 18c0 2 0 4 1 5L8 46c-7 7 4 17 11 10l22-23c11 4 21-7 17-18z"/><circle class="hole" cx="13.500" cy="51" r="2.800"/>',
   // ---- the telephone

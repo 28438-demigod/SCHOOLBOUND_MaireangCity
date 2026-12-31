@@ -400,6 +400,7 @@ export class Audio {
   bark(at = null, small = false) { if (!this.play('bark', 0.4, { at, near: 4, far: 40, rate: small ? 1.18 : 1, vary: 0.08 })) this.tone(520, 0.07, { vol: 0.12, slide: -160 }); }
   zip() { this.play('zip', 0.3); }
   rustle() { this.play('cloth', 0.34, { rate: 0.9 }); }
+  needle() { for (let i = 0; i < 3; i++) { this.tone(118, 0.42, { vol: 0.05, type: 'sawtooth', delay: i * 0.5 }); this.tone(236, 0.42, { vol: 0.025, type: 'square', delay: i * 0.5 }); } } // เมฆ's machine
   scissors() { if (this.t > (this.cutT || 0)) { this.cutT = this.t + 0.9; this.play('scissors', 0.4, { vary: 0.04 }); } } // (however fast the styles are tried on)
   page() { this.play('page', 0.3); }
 

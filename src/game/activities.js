@@ -165,6 +165,7 @@ export class Activities {
   shopOf(n) {
     const W = G.world, near = (at) => Math.hypot(n.pos.x - at[0], n.pos.z - at[2]) < 5, buy = 'ซื้อของ';
     if (n.type === 'seller') return [buy, () => G.arms.shop(n)];
+    if (n.def.sells === 'ink') return G.missions.rings.inkOpen() ? ['ดูลายสัก', () => G.missions.rings.tattoo()] : null;
     if (n.def.sells) return ['ซื้อบ๊วยจอมพลัง', () => this.plumMenu(n)];
     if (n.def.spell) return G.missions.active ? null : [this.mage.offer, () => this.mage.touch()];
     if (n.type === 'vendor') { const st = n.stall; return near(st.front) ? [buy, () => this.foodMenu(st.name, st.items.filter((it) => it[1] > 0).map(([a, p]) => [a, p, 25 + p * 0.6]), n)] : null; }

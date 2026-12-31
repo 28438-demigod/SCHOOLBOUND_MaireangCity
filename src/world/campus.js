@@ -414,7 +414,7 @@ export function buildCampus(scene) {
   const main = classroomBlock(B, {
     id: 'b1', name: 'อาคาร 1', ...P.mainBld, floors: 2, wall: 'lime', roofMat: MT.roofGray, colMat: MT.green,
     corW: 3.0, roomD: 9, overhang: 2.4, roofH: 1.8, shoeRacks: true,
-    stairs: { left: 'open', right: true }, ownWidths: true,
+    stairs: { left: 'open', right: 'toilet' }, ownWidths: true,
     rooms: [
       [{ w: 8, type: 'open' }, { w: 32, name: 'ห้องสมุด', type: 'library', id: 'library', desk: true, doors: [14.5, 29.6], bigSign: ['ห้องสมุด', 'โรงเรียนไม้เรียงประชาสรรค์'] },
         { w: 8, type: 'passage' }, { w: 8, name: 'ห้องนาฏศิลป์', type: 'music', id: 'dance' }, { w: 8, name: 'ห้องดนตรี', type: 'music', id: 'music' }],
@@ -886,7 +886,7 @@ function buildOutdoorNav(world, h) {
   // round the building ends to the plaza
   const [wx, wz] = mb(41, 2);
   const mbE = add('mbE', 39.6, 10.6), mbW = add('mbW', wx, wz); // (east: round ศาลาพระ)
-  nav.link(mbE, bankPath[0]); nav.link(mbW, bankPath[bankPath.length - 1]);
+  nav.link(mbE, bankPath[0]); nav.link(mbW, bankPath[bankPath.length - 1]); nav.link(mbW, world.rooms.get('tattoo').nodes.corr);
   nav.link(mbE, stT); nav.link(mbE, id(30, 6)); nav.link(mbE, id(42, 6)); nav.link(mbW, id(-26, 6));
   const ptE = add('petanque', -36.6, 21); nav.link(ptE, mbW);
   // on the courts themselves: from circle to circle, and through between the benches of the roof strip

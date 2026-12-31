@@ -24,6 +24,7 @@ export function newState(look = {}) {
     missions: { done: [], best: {} },
     inventory: {},
     outfitsOwned: ['white', 'pe'],
+    inkOwned: [],      // tattoos paid for at เมฆแทททู, 'zone:design' (rings.js); the ones worn are in look.ink
     collectibles: [],
     ig: [],            // pupils in the player's ไอจี (friends.js)
     igMore: 0,         // places for friends bought in the app, over the ten everybody has

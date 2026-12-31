@@ -29,25 +29,24 @@ export class HUD {
     this.radarCanvas.width = this.radarCanvas.height = 256;
     this.radar.appendChild(this.radarCanvas);
     this.radarWrap.appendChild(this.radar);
-    const bars = el('div', 'radar-bars');
+    const bars = el('div', 'bars');
     this.hpBar = el('div', 'bar hp', '<i></i>');
     this.stBar = el('div', 'bar st', '<i></i>');
     bars.append(this.hpBar, this.stBar);
-    this.radarWrap.appendChild(bars);
     this.radarWrap.classList.add('interactive');
     this.radarWrap.addEventListener('click', () => G.ui.openMap());
     h.appendChild(this.radarWrap);
 
     this.tr = el('div', 'topright');
-    this.clockEl = el('div', 'clock outline');
+    this.clockEl = el('div', 'clock');
     this.dayEl = el('div', 'dayline thin-outline');
     this.periodEl = el('div', 'periodline thin-outline');
-    this.moneyEl = el('div', 'money outline');
+    this.moneyEl = el('div', 'money');
     this.starsEl = el('div', 'stars');
     for (let i = 0; i < 5; i++) this.starsEl.appendChild(el('span', 's', '★'));
     this.conductEl = el('div', 'conduct thin-outline');
-    this.armEl = el('div', 'armline thin-outline hidden');
-    this.tr.append(this.clockEl, this.dayEl, this.periodEl, this.moneyEl, this.starsEl, this.conductEl, this.armEl);
+    this.armEl = el('div', 'armline');
+    this.tr.append(this.clockEl, this.moneyEl, bars, this.starsEl, this.dayEl, this.periodEl, this.conductEl, this.armEl);
     h.appendChild(this.tr);
 
     this.objEl = el('div', 'objective outline hidden');
@@ -146,10 +145,10 @@ export class HUD {
     const c = G.conduct;
     [...this.starsEl.children].forEach((s, i) => s.classList.toggle('on', i < c.stars));
     this.starsEl.classList.toggle('flash', c.stars > 0 && !c.seen);
-    this.starsEl.style.visibility = c.stars > 0 ? 'visible' : 'hidden';
+    this.starsEl.style.display = c.stars > 0 ? '' : 'none';
     this.conductEl.textContent = `ความประพฤติ ${st.conduct}/100`;
-    const arm = G.arms.inHand(), load = WEAPONS[arm].load, armHtml = arm === 'fist' ? '' : `${pic(WEAPONS[arm].icon, 'in')} ${load ? `<b${st[load] ? '' : ' class="no"'}>${st[load]}</b>` : WEAPONS[arm].name}`;
-    if (armHtml !== this._arm) { this._arm = armHtml; this.armEl.innerHTML = armHtml; this.armEl.classList.toggle('hidden', !armHtml); }
+    const arm = G.arms.inHand(), load = WEAPONS[arm].load, armHtml = pic(WEAPONS[arm].icon) + (load ? `<span><b${st[load] ? '' : ' class="no"'}>${st[load]}</b></span>` : '');
+    if (armHtml !== this._arm) { this._arm = armHtml; this.armEl.innerHTML = armHtml; }
     this.hpBar.firstChild.style.width = p.health + '%';
     this.hpBar.classList.toggle('low', p.health < 25);
     this.stBar.firstChild.style.width = p.stamina + '%';

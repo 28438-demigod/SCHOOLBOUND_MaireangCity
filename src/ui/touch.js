@@ -138,7 +138,7 @@ export class Touch {
     btn('interact', ['hand', 'E'], 'interact', 112, 106, 'ctx big');
     btn('vehicle', ['car', 'ขึ้นรถ'], 'vehicle', 196, 158, 'sm');
     btn('crouch', ['crouch', 'ย่อ'], 'crouch', 196, 96, 'sm');
-    btn('weapon', ['fist', 'อาวุธ'], 'weapon', 216, 24, 'arms', 'wheel'); // opens the wheel (ui/wheel.js)
+    btn('weapon', ['fist'], 'weapon', 16, -10, 'arms', 'wheel'); // in the corner of the screen, like the great city games (user); opens the wheel (ui/wheel.js)
     // driving
     btn('left', ['left'], 'left', 22, 34, 'drive', 'hold', 'left');
     btn('right', ['right'], 'right', 124, 34, 'drive', 'hold', 'left');
@@ -148,10 +148,10 @@ export class Touch {
     btn('horn', ['horn', 'แตร'], 'horn', 128, 126);
     btn('recenter', ['recenter', 'มองหน้า'], 'recenter', 226, 40, 'ctx'); // only while looking away from the road
     // small system buttons sit left of the clock/money block
-    btn('camera', ['view'], 'camera', 196, -8, 'sm top');
-    btn('map', ['map'], 'map', 246, -8, 'sm top');
-    btn('phone', ['phone'], 'phone', 296, -8, 'sm top');
-    btn('pause', ['pause'], 'pause', 346, -8, 'sm top');
+    btn('camera', ['view'], 'camera', 238, -8, 'sm top');
+    btn('map', ['map'], 'map', 284, -8, 'sm top');
+    btn('phone', ['phone'], 'phone', 330, -8, 'sm top');
+    btn('pause', ['pause'], 'pause', 376, -8, 'sm top');
     this.setDriving(false);
   }
 
@@ -170,7 +170,7 @@ export class Touch {
     { const s = this.btns.interact.style; s.right = `calc(${on ? 238 : 112}px + var(--safe-r))`; s.bottom = `calc(${on ? 118 : 106}px + var(--safe-b))`; } // (clear of the pedals and the horn)
     document.body.classList.toggle('driving', on); // (with the telephone out they move to its left: style.css)
     this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
-    for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle', 'weapon']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
+    for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
     this.setSprint(!!this.sprintToggle); // (still on after a ride)
   }
 
@@ -192,6 +192,7 @@ export class Touch {
       const lab = cur.label.replace(/\s*\(F\)/, '');
       this.put('interact', kind(cur), lab.length <= 22 ? lab : lab.slice(0, 21) + '…');
     } else ib.classList.add('hidden');
+    this.btns.weapon.classList.toggle('off', this.driving);
     if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
     const near = G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8);
     this.btns.vehicle.classList.toggle('hidden', !near);
@@ -199,8 +200,8 @@ export class Touch {
     this.put('jump', ...(p.seat ? ['up', 'ลุก'] : ['jump', 'กระโดด']));
     const arm = G.arms.inHand(), load = WEAPONS[arm].load;
     this.put('action', ...({ shoot: ['basketball', 'ชู้ต'], kick: ['football', 'เตะ'], bump: ['volleyball', 'ตี'], spike: ['volleyball', 'ตบ'] }[G.sports && G.sports.canUse(p)] || { stick: ['stick', 'ฟาด'], sling: ['aim', 'ยิง'], popgun: ['aim', 'ยิง'], breaker: ['aim', 'ยิง'] }[arm] || ['fist', 'ต่อย']));
-    this.put('weapon', WEAPONS[arm].icon, load ? `<b${G.state[load] ? '' : ' class="no"'}>${G.state[load]}</b>` : 'อาวุธ');
-    this.btns.weapon.classList.toggle('hidden', G.bout.on || !!p.seat);
+    this.put('weapon', WEAPONS[arm].icon, load ? `<b${G.state[load] ? '' : ' class="no"'}>${G.state[load]}</b>` : '');
+    this.btns.weapon.classList.toggle('off', G.bout.on || !!p.seat);
   }
   put(id, icon, word) { const b = this.btns[id], l = icon + '|' + word; if (b._l !== l) { b._l = l; b.innerHTML = face(icon, word); } }
   setVisible(v) { this.root.style.display = v ? '' : 'none'; }

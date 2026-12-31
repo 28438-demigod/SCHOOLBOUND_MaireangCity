@@ -1,10 +1,11 @@
 // The red rings on the ground: step into one and something is offered. Flat, no
 // beam (user). ไข่โอ้ต's is started by missions.js; here are the two that change how
-// the player looks: clothes in the green building's toilet, hair at กอล์ฟ's table.
+// the player looks: clothes in the green building's toilet, hair at กอล์ฟ's table, tattoos at เมฆ's.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, el, fmtMoney } from '../core/util.js';
 import { HAIR_CHOICES, HAIR_GOLF, OUTFITS } from '../entities/humanoid.js';
+import { DESIGNS, ZONES } from '../entities/tattoos.js';
 import { saveGame } from './state.js';
 
 const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -32,7 +33,8 @@ export class Rings {
     const W = G.world, wc = W.rooms.get('toiletM').center, b = W.spots.barber;
     this.items = [
       { id: 'wardrobe', pos: wc, r: 0.55, icon: 'shirt', color: '#ff4a4a', open: () => true, run: () => this.wardrobe() },
-      { id: 'barber', pos: b.ring, r: 0.75, icon: 'scissors', color: '#ff4a4a', open: () => { const n = G.npcs.get('golf'); return n.present && n.state === 'sit' && n.goalKey === 'barber'; }, run: () => this.barber() }
+      { id: 'barber', pos: b.ring, r: 0.75, icon: 'scissors', color: '#ff4a4a', open: () => { const n = G.npcs.get('golf'); return n.present && n.state === 'sit' && n.goalKey === 'barber'; }, run: () => this.barber() },
+      { id: 'tattoo', pos: W.rooms.get('tattoo').center, r: 0.5, icon: 'tattoo', color: '#ff4a4a', open: () => this.inkOpen(), run: () => this.tattoo() }
     ];
     for (const it of this.items) { it.mesh = makeRing(scene, ...it.pos, it.r); it.pos = it.mesh.position.toArray(); }
   }
@@ -72,23 +74,24 @@ export class Rings {
 
   // Try each choice on as the selection moves; keep the one that is confirmed.
   // `field`: what changes in the look; [id, { label, price? }]
-  tryOn({ title, sub, field, choices, ok, done, onChosen }) {
-    const st = G.state, old = st.look[field];
+  // `part`: of a field that has several (the tattoos), the one that is chosen here; `owned`: where what is paid for is noted
+  tryOn({ title, sub, field, part = null, owned = G.state.outfitsOwned, choices, ok, done, onChosen }) {
+    const st = G.state, get = (look) => (part ? (look[field] || {})[part] || '' : look[field]), put = (look, id) => ({ ...look, [field]: part ? { ...look[field], [part]: id } : id }), old = get(st.look);
     let kept = old, timer = 0;
-    const wear = (id) => { if (G.player.look[field] !== id) { const seat = G.player.seat; G.player.setLook({ ...st.look, [field]: id }); if (field === 'hair') G.audio.scissors(); else G.audio.rustle(); if (seat) { G.player.model.set('sit', true); G.player.model.lookYaw = this.turned; } } };
+    const wear = (id) => { if (get(G.player.look) !== id) { const seat = G.player.seat; G.player.setLook(put(st.look, id)); if (field === 'hair') G.audio.scissors(); else G.audio.rustle(); if (seat) { G.player.model.set('sit', true); G.player.model.lookYaw = this.turned; } } };
     G.ui.menu({
       title, sub, ok, name: 'tryon', start: Math.max(0, choices.findIndex(([id]) => id === old)),
       onFocus: (it) => { clearTimeout(timer); timer = setTimeout(() => { if (G.ui.modal === 'tryon') wear(it.id); }, 90); },
       items: choices.map(([id, c]) => ({
         id, label: c.label, price: c.price ?? null, right: id === old ? 'ใช้อยู่' : null, desc: c.desc || '', disabled: c.price != null && st.money < c.price,
         onSelect: () => {
-          if (c.price != null) { st.money -= c.price; st.outfitsOwned.push(c.owns || id); G.audio.cash(); }
+          if (c.price != null) { st.money -= c.price; owned.push(c.owns || id); G.audio.cash(); }
           kept = id;
         }
       })),
       onClose: () => {
         clearTimeout(timer);
-        st.look[field] = kept;
+        st.look = put(st.look, kept);
         wear(kept);
         done();
         if (kept !== old) { G.audio.success(); onChosen(choices.find(([id]) => id === kept)[1].label); saveGame(st); }
@@ -117,6 +120,41 @@ export class Rings {
       choices: Object.keys(OUTFITS).filter((id) => !own || has(id)).map((id) => [id, has(id) ? { label: OUTFITS[id].label } : { label: '🔒 ' + OUTFITS[id].label, price: shop.get(setOf(id)), owns: setOf(id), desc: OUTFITS[id].set ? 'ซื้อครั้งเดียว ได้ครบทุกสี' : 'ซื้อครั้งเดียว ใส่ได้ตลอด' }]),
       onChosen: (label) => G.hud.notify('เปลี่ยนเป็น ' + label.replace('🔒 ', ''))
     });
+  }
+
+  inkOpen() { const n = G.npcs.get('mek'); return !!n && n.present && !n.out && !n.scripted && ['idle', 'pause'].includes(n.state) && n.goalKey === 'stay:tattoo'; }
+  // เมฆแทททู (user): first the part of the body, then the design, seen on the player as the list moves. A design
+  // is paid for once for its place, and can be taken off and put back for nothing
+  tattoo() {
+    const p = G.player, st = G.state, r = G.world.rooms.get('tattoo'), [x, y, z] = this.items[2].pos, [dx, dz] = r.dir, out = Math.atan2(dx, dz), mek = G.npcs.get('mek');
+    const px = x - dx * 0.62, pz = z - dz * 0.62, say = (t, s = 3) => { mek.talkT = s; mek.say(t, s); G.hud.subtitle(mek.name, t, s); };
+    // how far round the player turns, how high and from how near one looks
+    const VIEW = { chest: [0, 1.24, 1.0], back: [Math.PI, 1.24, 1.0], armL: [-1.45, 1.17, 0.95], armR: [1.45, 1.17, 0.95], neck: [-0.75, 1.44, 0.68] };
+    p.spawn(px, y, pz, out); p.bare = true; p.setLook(st.look); G.audio.rustle();
+    const back = this.pose([px, y + 1.4, pz], [px, y + 1.2, pz]);
+    const face = (zone) => { const [turn, h, d] = VIEW[zone]; p.yaw = p.heading = out + turn; Object.assign(G.cutCam, { pos: [px + dx * d, y + h + 0.06, pz + dz * d], look: [px, y + h, pz] }); };
+    const name = (zone) => { const d = DESIGNS[zone][(st.look.ink || {})[zone]]; return d ? d.label : 'ว่าง'; };
+    const end = () => { p.bare = null; p.setLook(st.look); G.audio.rustle(); back(); };
+    let first = true;
+    const zones = (at = 0) => {
+      let next = null; const keys = Object.keys(ZONES); face(keys[at]);
+      G.ui.menu({
+        title: 'เมฆแทททู', sub: `เงินของคุณ ${fmtMoney(st.money)} · จ่ายครั้งเดียว ลบแล้วใส่กลับได้`, ok: 'ดูลาย', name: 'inkzone', start: at,
+        onFocus: (it) => face(it.id), items: keys.map((id) => ({ id, label: ZONES[id], right: name(id), onSelect: () => { next = id; } })),
+        onClose: () => { if (next) designs(next); else end(); }
+      });
+      if (first) { first = false; say('ถอดเสื้อเลยเพื่อน เลือกก่อนว่าจะเอาตรงไหน', 3); }
+    };
+    const designs = (zone) => {
+      const D = DESIGNS[zone], has = (id) => st.inkOwned.includes(zone + ':' + id); face(zone);
+      this.tryOn({
+        title: ZONES[zone], sub: `เงินของคุณ ${fmtMoney(st.money)}`, field: 'ink', part: zone, owned: st.inkOwned, ok: 'เอาลายนี้',
+        choices: [['', { label: 'ไม่มีลาย' }], ...Object.entries(D).map(([id, d]) => [id, has(id) ? { label: d.label } : { label: d.label, price: d.price, owns: zone + ':' + id }])],
+        done: () => zones(Object.keys(ZONES).indexOf(zone)),
+        onChosen: (label) => { const off = label === 'ไม่มีลาย'; if (!off) G.audio.needle(); say(off ? 'ลบเกลี้ยง! เสียดายฝีมือเราเหมือนกันนะ' : `${label} เสร็จแล้ว! คมกริบ ห้ามเกานะ`, 3.2); }
+      });
+    };
+    zones();
   }
 
   // กอล์ฟ, a student, gets up from his lunch and cuts his friend's hair at the table (free of charge)

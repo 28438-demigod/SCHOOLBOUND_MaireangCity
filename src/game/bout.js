@@ -4,6 +4,7 @@
 // Nothing that happens in the ring is an offence, and nobody carries a weapon there.
 import { G } from '../core/game.js';
 import { clamp, dampAngle, el } from '../core/util.js';
+import { stripped } from '../entities/humanoid.js';
 import { PUPILS } from '../entities/npc.js';
 import { saveGame } from './state.js';
 
@@ -12,7 +13,7 @@ const TIME = 90; // seconds in the ring
 const RED = '#c8202a', BLUE = '#1f4fc4';
 const CHEER = ['เอาเลย ๆ!', 'ซ้าย! ขวา! เตะ!', 'หลบสิหู!', 'โห! หมัดเมื่อกี้!', 'สู้ ๆ!', 'การ์ดสูงไว้!', 'เข้าไป ๆ!', 'หรอยจังหู คู่นี้!'];
 
-export const boxes = (n) => !n.def.sells && !['seller', 'barber'].includes(n.type); // (they are at work)
+export const boxes = (n) => (!n.def.sells || n.def.sells === 'ink') && !['seller', 'barber'].includes(n.type); // (they are at work)
 
 export class Bout {
   constructor(root) {
@@ -60,14 +61,15 @@ export class Bout {
     const [ax, ay, az] = this.at(-1.25, -0.9), [bx, by, bz] = this.at(1.25, 0.9), h = Math.atan2(bx - ax, bz - az);
     if (p.crouching) p.crouching = false;
     p.spawn(ax, ay, az, h); p.pitch = -0.06; p.stamina = 100;
-    p.gloves = RED; p.setLook(p.look);
+    p.gloves = RED; p.bare = RED; p.setLook(p.look);
     this.take(n, bx, by, bz, h + Math.PI, 'box');
-    n.model.wear({ ...n.def.look, cap: null, strap: null, packStraps: null, glove: BLUE });
+    // boys and men box without a shirt (user), so that tattoos show; the girls, and the painters of ห้องศิลปะ who speak as girls, keep theirs
+    n.model.wear({ ...(n.def.look.female || n.def.crew === 'artroom' ? n.def.look : stripped(n.def.look, BLUE)), cap: null, strap: null, packStraps: null, glove: BLUE });
     n.model.arm = null; n.model.bare = true;
     if (d1 && !d1.out && !['chase', 'fall'].includes(d1.state) && d1 !== G.npcs.follower) { const [x, y, z] = this.at(0.2, 1.7); this.take(d1, x, y, z, Math.atan2(r.x - x, r.z - z)); }
     this.gather();
     this.bar.querySelector('.me b').textContent = G.state.name; this.bar.querySelector('.foe b').textContent = n.name;
-    this.bar.classList.remove('hidden');
+    this.bar.classList.remove('hidden'); document.body.classList.add('boxing');
     this.phase = 'count';
     G.hud.fade(false); G.hud.cut(0.2);
     const ref = this.crowd.find((c) => c.n === d1);
@@ -197,7 +199,7 @@ export class Bout {
   restore() {
     const p = G.player, n = this.n;
     this.on = false;
-    p.gloves = null; p.setLook(p.look); p.down = false; p.model.clearModes(); p.control = true;
+    p.gloves = null; p.bare = null; p.setLook(p.look); p.down = false; p.model.clearModes(); p.control = true;
     const r = this.ring, [x, , z] = this.at(2.95, -1.6);
     p.spawn(x, G.world.rooms.get('boxing').center[1], z, Math.atan2(r.x - x, r.z - z)); p.stamina = 100;
     n.model.set('fall', false); n.model.set('guard', false); n.model.wear(n.def.look); n.model.arm = n.def.look.arm || null; n.model.bare = false;
@@ -205,7 +207,7 @@ export class Bout {
     n.appear(bx, G.world.rooms.get('boxing').center[1], bz); n.noAt = G.time;
     for (const c of [n, ...this.crowd.map((q) => q.n)]) { c.scripted = false; c.model.set('cheer', false); c.gestureT = 3; c.goalKey = ''; if (c.state !== 'sit') c.state = 'idle'; }
     this.crowd = []; this.n = null; this.phase = null;
-    this.bar.classList.add('hidden');
+    this.bar.classList.add('hidden'); document.body.classList.remove('boxing');
     saveGame(G.state);
   }
 

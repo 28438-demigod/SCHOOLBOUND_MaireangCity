@@ -169,31 +169,38 @@ html, body {
   width: 172px; height: 172px;
 }
 .radar {
-  width: 172px; height: 172px; border-radius: 50%; border: 4px solid rgba(0,0,0,.85);
-  box-shadow: 0 0 0 2px rgba(255,255,255,.25), 0 6px 18px rgba(0,0,0,.5); overflow: hidden; background: #234;
+  width: 172px; height: 172px; border-radius: 50%; border: 6px solid #000; box-sizing: border-box;
+  overflow: hidden; background: #234;
 }
 .radar canvas { width: 100%; height: 100%; display: block; }
-.radar-bars { position: absolute; left: 8px; right: 8px; bottom: -12px; display: flex; gap: 4px; }
-.bar { flex: 1; height: 7px; background: rgba(0,0,0,.7); border: 1px solid rgba(0,0,0,.9); border-radius: 2px; overflow: hidden; }
+/* health and breath: two black-edged bars under the money */
+.bars { display: flex; flex-direction: column; gap: 3px; width: 96px; margin-top: 4px; }
+.bar { height: 12px; background: #3a1512; border: 2.5px solid #000; box-sizing: border-box; overflow: hidden; }
+.bar.st { background: #55534e; }
 .bar > i { display: block; height: 100%; width: 100%; transition: width .2s; }
-.bar.hp > i { background: #4cc35a; }
-.bar.st > i { background: #4aa3ff; }
+.bar.hp > i { background: #d8362c; }
+.bar.st > i { background: #f4f2ec; }
 .bar.pep > i { background: #d6408a; }
-.bar.low > i { background: var(--red); animation: blink .6s infinite; }
+.bar.low > i { animation: blink .6s infinite; }
 
 .topright {
-  position: absolute; right: calc(16px + var(--safe-r)); top: calc(10px + var(--safe-t)); text-align: right;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  /* as in the great city games: the weapon in the very corner, beside it the time, the money, health and breath, then the stars */
+  position: absolute; right: calc(112px + var(--safe-r)); top: calc(8px + var(--safe-t)); text-align: right;
+  display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap;
 }
-.clock { font-size: 34px; font-weight: 900; letter-spacing: 1px; }
-.dayline { font-size: 14px; font-weight: 700; color: #dfe7ff; }
-.money { font-size: 30px; font-weight: 900; color: #6fe07a; }
-.stars { display: flex; gap: 2px; font-size: 26px; height: 30px; }
-.stars .s { color: rgba(255,255,255,.18); -webkit-text-stroke: 1px #000; }
-.stars .s.on { color: #fff; }
+.clock, .money, .timer, .armline { -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: none; }
+.clock { font-size: 27px; line-height: 27px; font-weight: 900; }
+.money { font-size: 25px; line-height: 26px; font-weight: 900; letter-spacing: 1px; color: #62b75c; }
+.stars { display: flex; gap: 1px; font-size: 20px; line-height: 21px; margin-top: 3px; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+.stars .s { color: #2c2c2c; }
+.stars .s.on { color: #ffd23a; }
 .stars.flash .s.on { animation: blink .5s infinite; }
-.conduct { font-size: 12px; color: #ffe27a; font-weight: 700; }
-.periodline { font-size: 13px; color: var(--yellow); font-weight: 800; }
+.dayline, .periodline, .conduct { font-size: 11px; line-height: 14px; font-weight: 700; color: #f1ecdc; }
+.dayline { margin-top: 4px; }
+.periodline { color: #ffe27a; font-weight: 800; }
+.armline { position: fixed; right: calc(16px + var(--safe-r)); top: calc(10px + var(--safe-t)); width: 84px; height: 78px; box-sizing: border-box; border: 4px solid #000; border-radius: 16px; background: rgba(0,0,0,.14); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 17px; letter-spacing: 1px; }
+.armline .ic { width: 56px; height: 56px; -webkit-text-stroke: 0; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.armline span { position: absolute; left: 0; right: 0; top: 74px; text-align: center; }
 
 .objective kbd, .subtitle kbd, .prompt kbd, .panel kbd {
   display: inline-block; font-family: var(--font); background: #fff; color: #000; border-radius: 3px; padding: 0 6px;
@@ -214,7 +221,7 @@ html, body {
   background: rgba(0,0,0,.65); padding: 6px 14px; border-radius: 20px; font-size: 16px; white-space: nowrap;
 }
 .crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
-.notify-stack { position: absolute; right: calc(16px + var(--safe-r)); top: calc(222px + var(--safe-t)); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.notify-stack { position: absolute; right: calc(16px + var(--safe-r)); top: calc(190px + var(--safe-t)); display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .notify {
   background: rgba(0,0,0,.44); text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,.8); padding: 8px 12px; border-radius: 6px; font-size: 14px; max-width: 300px;
   border-right: 4px solid var(--blue); animation: slidein .25s ease-out;
@@ -234,7 +241,7 @@ html, body {
 .banner .big.fail { color: var(--red); }
 .banner .small { font-size: 22px; font-weight: 800; margin-top: 6px; }
 @keyframes bannerin { from { transform: scale(1.6); opacity: 0; } to { transform: none; opacity: 1; } }
-.timer { position: absolute; right: calc(16px + var(--safe-r)); top: calc(112px + var(--safe-t)); font-size: 26px; font-weight: 900; }
+.timer { position: absolute; right: calc(16px + var(--safe-r)); top: calc(116px + var(--safe-t)); font-size: 25px; font-weight: 900; }
 .timer.warn { color: var(--red); }
 .fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .6s; pointer-events: none; }
 .fade.on { opacity: 1; }
@@ -269,30 +276,25 @@ html, body {
 .ic .cut { stroke: var(--cut); stroke-width: 3; }
 .ic .cut.c, .ic .cut.k { stroke-width: 4.5; }
 .ic .hole { fill: var(--cut); }
-/* dark glass with a pale rim, and a white picture on it; held down it lights up in the yellow of the logo */
+/* a thick black ring and a white picture with a black edge, nothing shiny; held down the ring fills with light */
 .tc-btn {
-  position: absolute; width: 64px; height: 64px; border-radius: 50%; --ic: 31px; --cut: #182038;
-  background: radial-gradient(circle at 50% 28%, rgba(74,92,142,.62), rgba(12,18,38,.62) 68%); border: 2px solid rgba(255,255,255,.5);
-  box-shadow: inset 0 0 0 3px rgba(8,12,26,.42), 0 3px 9px rgba(0,0,0,.34);
+  position: absolute; width: 64px; height: 64px; border-radius: 50%; --ic: 39px; --cut: #222;
+  background: rgba(0,0,0,.14); border: 4px solid #000; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 1px; align-items: center; justify-content: center; text-align: center;
-  font-size: 11px; font-weight: 800; color: #fff; line-height: 1.05; text-shadow: 0 1px 2px rgba(0,0,0,.8);
+  font-size: 11px; font-weight: 800; color: #fff; line-height: 1.05;
 }
-.tc-btn .ic { width: var(--ic); height: var(--ic); filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); }
-.tc-btn.active, .tc-btn.on { background: radial-gradient(circle at 50% 28%, #ffe88a, #ffc91c 70%); border-color: #fff; color: #14204a; --cut: #ffd94a; text-shadow: none; transform: scale(.95); }
-.tc-btn.active .ic, .tc-btn.on .ic { filter: none; }
-.tc-btn.big { width: 78px; height: 78px; --ic: 40px; font-size: 12px; }
-.tc-btn.sm { width: 50px; height: 50px; --ic: 25px; font-size: 9.5px; }
-.tc-btn.sm.top { border-radius: 14px; }
-.tc-btn.hit { background: radial-gradient(circle at 50% 28%, rgba(196,70,58,.72), rgba(82,16,20,.68) 70%); --cut: #6d1d20; }
-#touch .tc-btn.drive { width: 90px; height: 90px; --ic: 44px; font-size: 13px; border-radius: 26px; }
-#touch .tc-btn.gas { background: linear-gradient(rgba(52,170,92,.74), rgba(14,82,42,.72)); --cut: #14623a; }
-#touch .tc-btn.brake { background: linear-gradient(rgba(204,66,56,.74), rgba(104,18,22,.72)); --cut: #7c2024; }
-#touch .tc-btn.drive.active { background: linear-gradient(#ffe88a, #ffc91c); --cut: #ffd94a; }
-.tc-btn.ctx { background: radial-gradient(circle at 50% 28%, rgba(52,98,226,.9), rgba(14,36,120,.86) 70%); border-color: var(--yellow); --cut: #1d3f9e; }
+.tc-btn .ic { width: var(--ic); height: var(--ic); filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.tc-btn > span { display: none; } /* (the picture says it; the yellow button keeps its words) */
+.tc-btn.active, .tc-btn.on { background: rgba(255,255,255,.34); color: var(--yellow); transform: scale(.95); }
+.tc-btn.big { width: 78px; height: 78px; --ic: 49px; }
+.tc-btn.sm { width: 50px; height: 50px; --ic: 30px; }
+.tc-btn.sm.top { width: 44px; height: 44px; border-width: 3px; --ic: 26px; }
+#touch .tc-btn.drive { width: 90px; height: 90px; --ic: 54px; }
+.tc-btn.ctx { color: var(--yellow); }
 /* what one can do here: the one button that must not be overlooked */
-#touch .tc-btn.ctx.big { width: 84px; height: 84px; --ic: 34px; padding: 0 5px; background: radial-gradient(circle at 50% 26%, #ffec9c, #ffcf24 64%, #f2b100); border: 3px solid #fff; color: #10205a; --cut: #ffd94a; text-shadow: none; font-size: 11.5px; line-height: 1.02; }
-#touch .tc-btn.ctx.big .ic { filter: none; }
-#touch .tc-btn.ctx.big.active { background: #fff; border-color: var(--yellow); --cut: #fff; }
+#touch .tc-btn.ctx.big { width: 84px; height: 84px; --ic: 33px; padding: 0 4px; background: rgba(0,0,0,.42); border-color: var(--yellow); font-size: 11.5px; line-height: 1.02; }
+#touch .tc-btn.ctx.big > span { display: block; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+#touch .tc-btn.ctx.big.active { background: rgba(255,217,74,.5); }
 
 /* ---------- phone ---------- */
 .phone {
@@ -390,13 +392,12 @@ body.phoning .subtitle { left: calc((100% - 330px - var(--safe-r)) / 2); max-wid
 #touch { z-index: 1; }
 #hud { z-index: 0; }
 .stink { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(120,140,30,0) 42%, rgba(120,140,30,.3) 100%); }
-body.touch .radar-wrap { top: calc(10px + var(--safe-t)); bottom: auto; width: 130px; height: 130px; }
-body.touch .radar { width: 130px; height: 130px; }
-body.touch .radar-bars { bottom: -12px; }
+body.touch .radar-wrap { top: calc(10px + var(--safe-t)); bottom: auto; width: 138px; height: 138px; }
+body.touch .radar { width: 138px; height: 138px; }
 /* (left of the clock: nothing may lie under the buttons on the right) */
-body.touch .notify-stack { top: calc(58px + var(--safe-t)); right: calc(188px + var(--safe-r)); }
-body.touch.talking .notify-stack { right: calc(376px + var(--safe-r)); }
-body.touch .armline { display: none; } /* it is on the weapon button */
+body.touch .notify-stack { top: calc(58px + var(--safe-t)); right: calc(238px + var(--safe-r)); }
+body.touch.talking .notify-stack { right: calc(420px + var(--safe-r)); }
+body.touch .armline { display: none; } /* the weapon button stands in its place */
 body.touch .objective { max-width: 36vw; }
 body.touch .subtitle { bottom: calc(82px + var(--safe-b)); max-width: 42vw; }
 body.touch.driving.phoning .subtitle { bottom: calc(236px + var(--safe-b)); }
@@ -483,12 +484,12 @@ body.touch .menu.side .mfoot { display: none; }
 }
 
 /* what to say to a teacher: to the right of them, clear of the corner. Nothing has to be chosen */
-.talk { position: absolute; z-index: 2; right: calc(max(200px, 18vw) + var(--safe-r)); top: calc(max(62px, 15vh) + var(--safe-t)); width: 212px; display: flex; flex-direction: column; gap: 5px; pointer-events: auto; animation: slidein .18s ease-out; }
+.talk { position: absolute; z-index: 2; right: calc(max(238px, 18vw) + var(--safe-r)); top: calc(max(62px, 15vh) + var(--safe-t)); width: 212px; display: flex; flex-direction: column; gap: 5px; pointer-events: auto; animation: slidein .18s ease-out; }
 .talk .t { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 12px; font-size: 15px; line-height: 1.2; color: #fff; background: rgba(0,0,0,.62); border-left: 3px solid var(--yellow); border-radius: 3px; cursor: pointer; text-shadow: 0 1px 2px #000; }
 .talk .t:active { background: var(--yellow); color: #000; text-shadow: none; }
 .talk .t kbd { flex: none; font-family: var(--font); background: #fff; color: #000; border-radius: 3px; padding: 0 6px; font-weight: 800; font-size: 12px; text-shadow: none; }
 .talk .left { height: 2px; background: rgba(255,255,255,.75); transform-origin: 0 50%; }
-@media (max-width: 960px) { .talk { width: 168px; right: calc(196px + var(--safe-r)); } .talk .t { font-size: 13.5px; padding: 6px 10px; } }
+@media (max-width: 960px) { .talk { width: 168px; right: calc(238px + var(--safe-r)); } .talk .t { font-size: 13.5px; padding: 6px 10px; } }
 
 /* ---------- ไอจี ---------- */
 .ig-head { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 2px 8px; }
@@ -522,15 +523,17 @@ body.touch .menu.side .mfoot { display: none; }
 .ig-av.big { width: 58px; height: 58px; }
 .ig-av.big i { font-size: 24px; }
 /* ---------- weapon in the hand ---------- */
-.armline { font-size: 15px; font-weight: 700; margin-top: 2px; }
 .armline b.no { color: #ff6b6b; }
 .crosshair.aim { width: 26px; height: 26px; margin: -13px 0 0 -13px; background: none; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.35); }
 .crosshair.aim::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; }
 .crosshair.aim.draw { --s: calc(26px - 12px * var(--pull, 0)); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-color: var(--yellow); }
 .crosshair.aim.full { border-color: #ff5a3c; border-width: 3px; }
 /* the button that opens the wheel, and the wheel */
-.tc-btn.arms { width: 52px; height: 52px; --ic: 27px; font-size: 10.5px; border-color: rgba(255,255,255,.8); }
-.tc-btn.arms b.no { color: #ff6b6b; }
+/* the weapon in the hand, in the corner of the screen, its rounds under it; a touch opens the wheel */
+#touch .tc-btn.arms { width: 84px; height: 78px; border-radius: 16px; --ic: 56px; }
+#touch .tc-btn.arms > span { display: block; position: absolute; left: 0; right: 0; top: 75px; font-size: 17px; letter-spacing: 1px; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+#touch .tc-btn.arms.off { opacity: .6; }
+#touch .tc-btn.arms b.no { color: #ff6b6b; }
 body.wheeling .banner, body.wheeling .subtitle { opacity: 0 !important; }
 .wheel { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,.5), rgba(0,0,0,.28) 60%, rgba(0,0,0,.12)); pointer-events: auto; touch-action: none; animation: wheelin .13s ease-out; }
 .wheel.hidden { display: none; }
@@ -558,3 +561,4 @@ body.wheeling .banner, body.wheeling .subtitle { opacity: 0 !important; }
 .bout .foe u { background: #3f7bff; margin-left: auto; }
 .bout .time { min-width: 38px; text-align: center; font-size: 25px; font-weight: 800; line-height: 1; }
 body.touch .bout { top: calc(54px + var(--safe-t)); width: min(50vw, 480px); }
+body.boxing .topright { display: none; } /* the two bars and the time stand there */

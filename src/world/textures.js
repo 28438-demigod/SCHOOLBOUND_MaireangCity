@@ -1,5 +1,6 @@
 // Procedural canvas textures. Everything (signs with Thai text, walls,
 // roofs, the running track...) is drawn at load time.
+import { paintBoard } from '../entities/tattoos.js';
 import * as THREE from 'three';
 import { makeNoise, rng } from '../core/util.js';
 
@@ -446,6 +447,8 @@ export const T = {
     x.fillStyle = '#2d2a4a'; x.fillRect(0, s * 2, 192, s * 2);
     return texFromCanvas(c, { repeat: false });
   }),
+  // designs of เมฆแทททู on the wall of the shop
+  tattooBoard: () => cached('tattooBoard', () => { const c = canvas(768, 512); paintBoard(c.getContext('2d'), 768, 512); return texFromCanvas(c, { repeat: false }); }),
   // Placeholder school emblem in school colours (blue-yellow)
   emblem: () => cached('emblem', () => {
     const c = canvas(256, 256), x = c.getContext('2d');

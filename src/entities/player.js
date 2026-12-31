@@ -4,7 +4,8 @@ import { torch } from '../world/nightlights.js';
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
-import { Humanoid, OUTFITS, SKIN } from './humanoid.js';
+import { Humanoid, OUTFITS, SKIN, stripped } from './humanoid.js';
+import { paintOwn } from './body.js';
 import { WEAPONS, isGun } from './arms.js';
 import { place, tilt } from './chassis.js';
 import { rollStep, endRoll } from './roll.js';
@@ -17,7 +18,7 @@ export function playerLookOpts(look = {}) {
   const o = OUTFITS[look.outfit] || OUTFITS.white;
   return {
     height: PLAYER_HEIGHT, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
-    ...o, build: 1.0, glasses: !!look.glasses
+    ...o, build: 1.0, glasses: !!look.glasses, own: true // (their own skin, tattoos and all: body.js)
   };
 }
 
@@ -55,7 +56,9 @@ export class Player {
   setLook(look) {
     this.look = look;
     if (this.model) { this.scene.remove(this.model.mesh); this.model.dispose(); }
-    this.model = new Humanoid({ ...playerLookOpts(look), glove: this.gloves || undefined }); // (boxing gloves: bout.js)
+    paintOwn(look.ink);
+    const o = playerLookOpts(look); // `bare`: without a shirt, in the ring (the colour of the corner) or at เมฆ's (true)
+    this.model = new Humanoid({ ...(this.bare ? stripped(o, this.bare === true ? null : this.bare) : o), glove: this.gloves || undefined }); // (boxing gloves: bout.js)
     this.model.mesh.castShadow = true;
     this.scene.add(this.model.mesh);
   }
