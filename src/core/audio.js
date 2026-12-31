@@ -4,6 +4,7 @@
 import { G } from './game.js';
 import { clamp, lerp, rng } from './util.js';
 import BANK from './sounds.json';
+import PACKS from './packs.json';
 
 // A loop goes on for this long past both of its ends in the file: whatever silence an mp3 coder puts
 // in front, the part between PAD and PAD + loop is one whole round.
@@ -57,48 +58,61 @@ export class Audio {
     this.music = null;
     this.ambient = null;
     this.smp = new Map(); // name -> [{ buf, from }]
-    this.raw = []; // [name, bytes] waiting for a context to be unpacked in
+    this.raw = []; // [name, bytes] waiting to be unpacked
     this.gone = new Set(); // names that could not be had
     this.last = {}; this.live = 0;
     this.ear = { x: 0, y: 0, z: 0, rx: 1, rz: 0 };
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    try { this.dec = OC ? new OC(1, 1, 44100) : null; } catch (_) { this.dec = null; } // (unpacks them before the first touch, when no real context may run yet)
     this.loading = this.load();
   }
 
-  // The files come in a few at a time while the school is being built, the first in sounds.json first.
+  // The recordings come in a few packs (build.mjs), what is needed first in the first, while the school is being
+  // built. A pack that fails is asked for again and again: a poor connection must not leave the stand-ins for good.
   async load() {
-    const todo = Object.entries(BANK).flatMap(([name, b]) => Array.from({ length: b.n }, (_, i) => [name, `assets/sounds/${name}${b.n > 1 ? i + 1 : ''}.mp3`]));
+    const todo = PACKS.map((p, i) => [p, `assets/sounds/pack${i + 1}.mp3`]);
     const some = async () => {
       for (let q; (q = todo.shift());) {
+        const [pack, url] = q;
         for (let t = 0; ; t++) {
+          const stop = new AbortController(), late = setTimeout(() => stop.abort(), 90000);
           try {
-            const r = await fetch(q[1], { priority: 'low' });
-            if (!r.ok) throw new Error(q[1]);
-            this.raw.push([q[0], await r.arrayBuffer()]); this.unpack();
+            const r = await fetch(url, { signal: stop.signal, cache: t ? 'reload' : 'default' });
+            if (!r.ok) throw new Error(url);
+            const all = await r.arrayBuffer();
+            if (all.byteLength !== pack.size) throw new Error(url); // (cut short, or an old copy)
+            let at = 0;
+            for (const [name, n] of pack.has) { this.gone.delete(name); this.raw.push([name, all.slice(at, at += n)]); }
+            this.unpack();
             break;
           } catch (_) {
-            if (t || location.protocol === 'file:') { this.gone.add(q[0]); break; }
-            await new Promise((f) => setTimeout(f, 2500));
-          }
+            if (t === 2 || location.protocol === 'file:') for (const [name] of pack.has) this.gone.add(name);
+            if (location.protocol === 'file:') break;
+          } finally { clearTimeout(late); }
+          await new Promise((f) => { const w = setTimeout(f, Math.min(15000, 1000 * 2 ** t)); addEventListener('online', () => { clearTimeout(w); f(); }, { once: true }); });
         }
       }
     };
-    await Promise.all([some(), some(), some(), some()]);
+    await Promise.all([some(), some()]);
   }
   // it is on its way
   due(name) { return !!BANK[name] && !this.gone.has(name) && !this.smp.has(name); }
   async unpack() {
-    if (!this.ctx || this.busy) return;
+    const by = this.dec || this.ctx;
+    if (!by || this.busy) return;
     this.busy = true;
-    for (let q; (q = this.raw.shift());) {
+    const some = async () => { for (let q; (q = this.raw.shift());) {
       try {
-        const buf = await new Promise((ok, no) => { const p = this.ctx.decodeAudioData(q[1], ok, no); if (p) p.catch(no); }), d = buf.getChannelData(0);
+        const buf = await new Promise((ok, no) => { const p = by.decodeAudioData(q[1], ok, no); if (p) p.catch(no); }), d = buf.getChannelData(0);
         let i = 0;
         if (!BANK[q[0]].loop) while (i < d.length && Math.abs(d[i]) < 0.008) i++; // (the silence in front, so that a blow is heard when it lands)
         if (!this.smp.has(q[0])) this.smp.set(q[0], []);
         this.smp.get(q[0]).push({ buf, from: Math.max(0, i / buf.sampleRate - 0.003) });
       } catch (_) { this.gone.add(q[0]); }
-    }
+    } };
+    await Promise.all(Array.from({ length: 8 }, some));
     this.busy = false;
+    if (this.raw.length) this.unpack();
   }
 
   init() {
@@ -447,14 +461,15 @@ export class Audio {
     const g = this.ctx.createGain(); g.gain.value = 0;
     o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.run);
     o1.start(); o2.start();
-    this.engines.set(id, { o1, o2, f, g, two: !!V.two });
+    this.engines.set(id, { o1, o2, f, g, two: !!V.two, voice });
   }
   // `k`: the speed (1 = as fast as it goes) and a little more on the throttle; `side`, `dop`: where it is heard, and higher or lower as it comes or goes;
   // `gas`: whether the throttle is open. True when a flame has just come out of the pipe
   engineSet(id, k, vol = 1, side = 0, dop = 1, gas = true) {
-    const e = this.engines.get(id);
+    let e = this.engines.get(id);
     if (!e) return;
     const t = this.t;
+    if (!e.all && (VOICES[e.voice] || VOICES.bike).loops.every((n) => this.smp.has(n))) { this.engineStop(id); this.engineStart(id, e.voice); e = this.engines.get(id); } // (the recording has come in: no more stand-in)
     if (e.all) {
       const V = e.V, G = V.gears || [1.1], top = G.length - 1;
       if (t < e.from) return;
@@ -518,12 +533,13 @@ export class Audio {
     this._bed = 0; this._bird = 1; this._boom = 8; this._cock = 5; this._cic = 6;
   }
   bed(a, v, tc = 0.5) {
+    if (a.g && this.smp.has(a.name)) { const { g, s } = a; g.gain.setTargetAtTime(0, this.t, 0.3); s.stop(this.t + 2); s.onended = () => g.disconnect(); a.g = a.s = null; } // (the recording has come in)
     if (!a.h && !a.g) {
       if (v < 0.002) return;
       a.h = this.hum(a.name, this.amb);
       if (!a.h) {
         if (this.due(a.name)) return;
-        const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = a.g = c.createGain();
+        const c = this.ctx, s = a.s = c.createBufferSource(), f = c.createBiquadFilter(), g = a.g = c.createGain();
         s.buffer = this.noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = a.freq; f.Q.value = a.q; g.gain.value = 0;
         s.connect(f); f.connect(g); g.connect(this.amb); s.start();
       }
