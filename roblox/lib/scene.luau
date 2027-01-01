@@ -136,7 +136,7 @@ local function stain(x, z, all)
     end
   end
 end
--- what is small comes and goes with the player; a few cells looked at a frame, few of them moved
+-- what is small comes and goes with the player; some cells looked at a frame, few of them moved
 local turn, lot, gone = 0, 0, nil
 function E.update(x, z, all, y)
   M["lib/nature"].update(x, z, all, y) M["lib/nature"].horizon(x, z) stain(x, z, all) smooth(if all then 1e6 else 1500)
@@ -148,7 +148,7 @@ function E.update(x, z, all, y)
     end
   end
   local moved, n = 0, #list
-  for _ = 1, if all then n else min(n, 24) do
+  for _ = 1, if all then n else min(n, 48) do
     turn = turn % n + 1 local c = list[turn] local dx, dz = c.x - x, c.z - z local d = dx * dx + dz * dz
     if c.on then if d > (c.far + 12) ^ 2 then c.on = false c.folder.Parent = nil moved += 1 end elseif d < c.far ^ 2 then c.on = true c.folder.Parent = folder moved += 1 end
     if moved >= 3 and not all then break end
