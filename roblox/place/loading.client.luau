@@ -34,11 +34,16 @@ make("TextLabel", { Name = "Version", AnchorPoint = Vector2.new(1, 1), Position 
 page.Parent = pg
 pcall(function() pg.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor end)
 pcall(function() First:RemoveDefaultLoadingScreen() end)
+-- what goes wrong while it loads is shown here: whoever waits too long can send a photograph of it
+local wrong = nil
+pcall(function() game:GetService("LogService").MessageOut:Connect(function(text, kind) if kind == Enum.MessageType.MessageError and not wrong then wrong = string.sub(text, 1, 220) end end) end)
+local trouble = make("TextLabel", { Name = "Trouble", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.82, 18), Size = UDim2.new(0.8, 0, 0, 44), BackgroundTransparency = 1, TextColor3 = rgb(255, 160, 150), TextSize = 13, TextWrapped = true, Font = Enum.Font.SourceSans, Text = "" }, all)
 local since, far, link, gone, fading = os.clock(), 0, nil, nil, {}
 link = Run.RenderStepped:Connect(function(dt)
   local want = math.clamp(page:GetAttribute("Far") or 0, 0, 1)
   far += (want - far) * math.min(1, dt * 6) bar.Size = UDim2.fromScale(far, 1)
   local s = math.floor(os.clock() - since) doing.Text = (page:GetAttribute("Doing") or "") .. (if s >= 8 then " (" .. s .. " วินาที)" else "")
+  if s >= 20 and wrong and trouble.Text == "" then trouble.Text = "โหลดไม่ผ่าน ถ่ายรูปหน้านี้ส่งได้เลย: " .. wrong end
   dots.Text = if math.floor(os.clock() * 2) % 2 == 0 then "Loading..." else "Loading.."
   if not fine then logo.Rotation = math.sin(os.clock() * 1.3) * 0.5 end -- (one picture is easy to turn, hundreds of pieces are not)
   if fine and fine.IsLoaded then fine.ImageTransparency = math.max(0, fine.ImageTransparency - dt * 4) if fine.ImageTransparency == 0 then drawn:Destroy() fine = nil end end -- (not there, or not allowed here: the drawn one stays)

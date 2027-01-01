@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const dir = new URL('..', import.meta.url).pathname;
-const SERVICES = new Set(['Workspace', 'Players', 'Lighting', 'MaterialService', 'ReplicatedStorage', 'ServerScriptService', 'StarterGui', 'StarterPlayer']);
+const SERVICES = new Set(['Workspace', 'Players', 'Lighting', 'MaterialService', 'ReplicatedStorage', 'ReplicatedFirst', 'ServerScriptService', 'StarterGui', 'StarterPlayer']);
 const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v); return b; };
 const str = (s) => { const b = Buffer.from(s, 'utf8'); return Buffer.concat([u32(b.length), b]); };
 const inter = (list, size) => { const out = Buffer.alloc(list.length * size); list.forEach((b, i) => { for (let k = 0; k < size; k++) out[k * list.length + i] = b[k]; }); return out; };
