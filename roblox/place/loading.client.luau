@@ -8,8 +8,8 @@ local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 local page = Instance.new("ScreenGui") page.Name = "SchoolboundLoading" page.IgnoreGuiInset = true page.ResetOnSpawn = false page.DisplayOrder = 100 page.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 pcall(function() page.ScreenInsets = Enum.ScreenInsets.None end)
 page:SetAttribute("Since", os.clock()) page:SetAttribute("Far", 0) page:SetAttribute("Doing", "กำลังโหลดแมพ...")
-local all = make("Frame", { Name = "All", Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(255, 255, 255), BorderSizePixel = 0 }, page)
-make("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(24, 38, 92), rgb(8, 11, 26)) }, all)
+-- (the colours of the web game's loading page: #loading and .loadbar in style.css)
+local all = make("Frame", { Name = "All", Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(0, 0, 0), BorderSizePixel = 0 }, page)
 -- the logo
 local HEAD, WHOLE, INK = "__HEAD__", "__WHOLE__", "__INK__"
 local lw, lh = string.match(HEAD, "(%d+) (%d+)") lw, lh = tonumber(lw), tonumber(lh)
@@ -27,10 +27,10 @@ local fine = if PICTURE ~= "" then make("ImageLabel", { Name = "Picture", Size =
 -- under it "Loading..." and "Loading.." by turns (from the left, so that only the dot comes and goes)
 local dots = make("TextLabel", { Name = "Loading", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.5, -62, 0.66, 0), Size = UDim2.fromOffset(160, 34), BackgroundTransparency = 1, TextColor3 = rgb(255, 255, 255), TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.SourceSansBold, Text = "Loading..." }, all)
 -- the bar
-local doing = make("TextLabel", { Name = "Doing", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.82, -8), Size = UDim2.new(0.8, 0, 0, 24), BackgroundTransparency = 1, TextColor3 = rgb(214, 222, 255), TextSize = 17, Font = Enum.Font.SourceSans, Text = "" }, all)
-local rail = make("Frame", { Name = "Rail", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.new(0.42, 0, 0, 8), BackgroundColor3 = rgb(255, 255, 255), BackgroundTransparency = 0.82, BorderSizePixel = 0 }, all) make("UICorner", { CornerRadius = UDim.new(1, 0) }, rail)
-local bar = make("Frame", { Name = "Bar", Size = UDim2.fromScale(0, 1), BackgroundColor3 = rgb(255, 205, 64), BorderSizePixel = 0 }, rail) make("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
-make("TextLabel", { Name = "Version", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -12), Size = UDim2.fromOffset(160, 18), BackgroundTransparency = 1, TextColor3 = rgb(140, 152, 200), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.SourceSans, Text = "รุ่น __VERSION__" }, all)
+local doing = make("TextLabel", { Name = "Doing", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.82, -8), Size = UDim2.new(0.8, 0, 0, 24), BackgroundTransparency = 1, TextColor3 = rgb(223, 230, 246), TextSize = 17, Font = Enum.Font.SourceSans, Text = "" }, all)
+local rail = make("Frame", { Name = "Rail", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.new(0.42, 0, 0, 8), BackgroundColor3 = rgb(26, 29, 38), BorderSizePixel = 0 }, all) make("UICorner", { CornerRadius = UDim.new(1, 0) }, rail)
+local bar = make("Frame", { Name = "Bar", Size = UDim2.fromScale(0, 1), BackgroundColor3 = rgb(255, 210, 31), BorderSizePixel = 0 }, rail) make("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
+make("TextLabel", { Name = "Version", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -12), Size = UDim2.fromOffset(160, 18), BackgroundTransparency = 1, TextColor3 = rgb(223, 230, 246), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.SourceSans, Text = "รุ่น __VERSION__" }, all)
 page.Parent = pg
 pcall(function() pg.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor end)
 pcall(function() First:RemoveDefaultLoadingScreen() end)

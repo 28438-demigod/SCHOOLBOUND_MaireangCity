@@ -8,7 +8,7 @@ const prop = (k, v) => { const [t, x] = v; return t === 'Content' ? `<Content na
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
 const SOUNDS = '110682868297770'; // roblox/sounds/Schoolbound_sounds.ogg as it is on Roblox
-export const VERSION = '49'; // (shown on the first page: which file is it that one is playing?)
+export const VERSION = '50'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 // The game's own surfaces (drawn by surfaces.py, put on Roblox by upload.sh): one for each of Roblox's materials. They are only
