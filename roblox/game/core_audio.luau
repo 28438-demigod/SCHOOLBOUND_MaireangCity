@@ -328,7 +328,7 @@ local random = R.random
       big = false
     end
     local who = if T(n) then n else G.player
-    local L = if T(n) then if T(n.def.look) then n.def.look else {} else {}
+    local L = if T(n) then if T(n.def.look) then n.def.look else {} else { female = G.state.look.sex == "f" }
     if not T(big) and G.time - (who.criedT or -9) < 0.45 then
       return
     end

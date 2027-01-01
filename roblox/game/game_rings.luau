@@ -14,6 +14,7 @@ local random = R.random
   local el = M["core/util"].el
   local fmtMoney = M["core/util"].fmtMoney
   local HAIR_CHOICES = M["entities/humanoid"].HAIR_CHOICES
+  local HAIR_GIRL = M["entities/humanoid"].HAIR_GIRL
   local HAIR_GOLF = M["entities/humanoid"].HAIR_GOLF
   local OUTFITS = M["entities/humanoid"].OUTFITS
   local DESIGNS = M["entities/tattoos"].DESIGNS
@@ -116,7 +117,7 @@ local random = R.random
       end
       pulse(nil, it.mesh)
       R.dyn(blips, "push", { x = it.pos[1], y = it.pos[2], z = it.pos[3], color = it.color, icon = it.icon })
-      if it.asked or d > (it.r or nan) or not level or not p.control or p.vehicle or T(p.seat) or (p.down or 0) ~= 0 or (p.roll or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 then
+      if it.asked or d > (it.r or nan) or not level or not p.control or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or (p.roll or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 then
         continue
       end
       it.asked = true
@@ -340,6 +341,7 @@ local random = R.random
       mek:say(t, s)
       G.hud:subtitle(mek.name, t, s)
     end
+    local girl = st.look.sex == "f"
     local VIEW = { chest = { 0, 1.24, 1 }, back = { math.pi, 1.24, 1 }, armL = { -1.45, 1.17, 0.95 }, armR = { 1.45, 1.17, 0.95 }, neck = { -0.75, 1.44, 0.68 } }
     p:spawn(px, y, pz, out)
     p.bare = true
@@ -365,12 +367,13 @@ local random = R.random
       back(nil)
     end
     local first = true
+    local function keysOf(_) return R.filter(R.O_keys(ZONES), function(_, z_) return not girl or (z_ ~= "chest" and z_ ~= "back") end) end
     local function zones(_, at)
       if at == nil then
         at = 0
       end
       local next_ = nil
-      local keys = R.O_keys(ZONES)
+      local keys = keysOf(nil)
       face(nil, keys[at + 1])
       G.ui:menu({
         title = "เมฆแทททู",
@@ -390,7 +393,7 @@ local random = R.random
       })
       if first then
         first = false
-        say(nil, "ถอดเสื้อเลยเพื่อน เลือกก่อนว่าจะเอาตรงไหน", 3)
+        say(nil, if girl then "นั่งเลยเพื่อน จะเอาที่แขนหรือที่คอ?" else "ถอดเสื้อเลยเพื่อน เลือกก่อนว่าจะเอาตรงไหน", 3)
       end
     end
     designs = function(_, zone)
@@ -408,7 +411,7 @@ local random = R.random
         local id, d = _p14[1], _p14[2]
         return { id, if has(nil, id) then { label = d.label } else { label = d.label, price = d.price, owns = S(zone) .. ":" .. S(id) } }
       end)),
-        done = function(_) return zones(nil, R.indexOf(R.O_keys(ZONES), zone)) end,
+        done = function(_) return zones(nil, R.indexOf(keysOf(nil), zone)) end,
         onChosen = function(_, label)
         local off = label == "ไม่มีลาย"
         if not off then
@@ -437,19 +440,24 @@ local random = R.random
       sub = "ตัดฟรี · ⭐ มีที่กอล์ฟที่เดียว",
       field = "hair",
       ok = "ตัดทรงนี้",
-      choices = R.join_(true, R.map(R.O_entries(HAIR_GOLF), function(_, _p15)
+      choices = R.filter(R.join_(true, R.map(R.O_entries(HAIR_GOLF), function(_, _p15)
       local id, label = _p15[1], _p15[2]
       return { id, { label = "⭐ " .. S(label) } }
-    end), true, R.map(R.O_entries(HAIR_CHOICES), function(_, _p16)
+    end), true, R.map(R.O_entries(if G.state.look.sex == "f" then HAIR_GIRL else HAIR_CHOICES), function(_, _p16)
       local id, label = _p16[1], _p16[2]
       return { id, { label = label } }
-    end)),
+    end)), function(_, _p17, i, l)
+      local id = _p17[1]
+      return G.state.look.sex ~= "f" or (i or nan) >= #R.O_keys(HAIR_GOLF)
+    end),
       done = function(_)
       p:stand()
       back(nil)
       p:spawn(ring[1], ring[2], ring[3], seat.h + math.pi)
     end,
-      onChosen = function(_, label) return G.hud:subtitle("กอล์ฟ บาร์เบอร์", "ทรง" .. R.replace(label, "⭐ ", "") .. " เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด", 3) end
+      onChosen = function(_, label)
+      return G.hud:subtitle("กอล์ฟ บาร์เบอร์", "ทรง" .. R.replace(label, "⭐ ", "") .. " เรียบร้อย " .. (if G.state.look.sex == "f" then "สวย" else "หล่อ") .. "เฉย! อย่าบอกครูนะว่าใครตัด", 3)
+    end
     })
   end
   E.Rings = Rings

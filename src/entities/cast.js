@@ -2,6 +2,7 @@
 // for the game. Each entry: who they are, what they wear, where they spend the
 // day and what they say.
 import { SKIN, PALE, FAIR } from './face.js';
+import { WEAR } from './humanoid.js';
 
 const KHAKI = { shirt: '#b9a57a', pants: '#a8956a', shirtStyle: 'long', emb: '#7a6a45' };
 const ARMY = { shirt: '#5d6845', pants: '#56613f', shirtStyle: 'long', shoes: '#15130f', belt: '#2a2d1e', camo: ['#3d4a2c', '#7b7a52', '#4a3f2a', '#6f7d55'], beret: '#3a1f24' };
@@ -132,7 +133,7 @@ export const VENDORS = [
   { name: 'ลุงเล็ก', look: M({ height: 1.76, build: 0.98, belly: 0.45, skin: SKIN.tan, hair: '#ffffff', hairStyle: 'side', shirt: '#e9e2cf', shirtStyle: 'short', emb: '#e9e2cf', pants: '#4a4238', belt: '#2c211a', apron: '#7a4a2c', shoes: '#2c211a', age: 64 }),
     say: ['ชาเย็นหรือชาร้อนดีหลาน?', 'ลุงชงแบบโบราณ ใช้ถุงผ้า หอมกว่า', 'หวานน้อยบอกลุงก่อนนะ', 'แก้วนี้แก่ชานิด กินแล้วไม่ง่วงในคาบ'] },
   {
-    name: 'พี่น้อย', look: M({ hair: '#d8a23a', hairStyle: 'side', height: 1.78, build: 1.1, belly: 0.65, shirt: '#dca253', shirtStyle: 'tee', emb: '#dca253', pants: '#dca253', leopard: true, belt: null, shoes: '#f4f4f4' }),
+    name: 'พี่น้อย', look: M({ hair: '#d8a23a', hairStyle: 'side', height: 1.78, build: 1.1, belly: 0.65, shirt: '#dca253', shirtStyle: 'tee', emb: '#dca253', pants: '#dca253', leopard: true, apron: '#7b46b8', belt: null, shoes: '#f4f4f4' }),
     say: ['มาจ้ะน้อง วันนี้เอาแกงอะไรดีจ๊ะ?', 'ข้าวสวยร้อน ๆ เพิ่มข้าวฟรีจ้า', 'ลายเสือดาวทั้งชุด ตัวโปรดพี่เลยนะ', 'ไข่เจียวกรอบ ๆ พี่ทอดใหม่ให้เลย', 'กินให้อิ่มนะจ๊ะ บ่ายจะได้ไม่หลับในห้อง']
   }
 ];
@@ -433,6 +434,8 @@ export const FORCES = [
   ...TALL.map((height, i) => ({ id: 'pol' + i, type: 'police', star: 4, ride: [0, 0, 1, 1, 1, 2, 2, 2][i], name: 'ตำรวจ', title: 'ตำรวจ', life: 7, power: 0.7, look: COP({ height, skin: TONES[i] }), say: LAW })),
   { id: 'sia', type: 'boss', star: 5, boss: true, ride: 0, gun: 'goldgun', name: 'เสี่ยหนู', title: 'มากับทหาร', life: 27, power: 2.2, look: M({ height: 1.72, build: 1.26, belly: 1.1, skin: SKIN.light, shirt: '#ece6d8', suit: '#f1ecdf', shirtStyle: 'long', pants: '#ece6d8', tieColor: '#c9a24a', emb: '#ece6d8', shoes: '#f4f4f4', hairStyle: 'side', shades: true, arm: 'cane' }), say: ['ล้มซ้อได้ก็มาเจอเสี่ย!', 'ทหาร จัดการ!', 'เสี่ยไม่เคยแพ้ใคร!', 'ยกมาทั้งกองทัพเลย!'] },
   ...TALL.map((height, i) => ({ id: 'sol' + i, type: 'soldier', star: 5, ride: [0, 0, 1, 1, 1, 2, 2, 2][i], gun: 'rifle', name: 'ทหาร', title: 'ทหาร', life: 9, look: GI({ height, skin: TONES[7 - i] }), say: FIRE })),
-  ...[1.76, 1.73, 1.78, 1.74].map((height, i) => ({ id: 'asu' + i, type: 'soldier', star: 5, rope: i, gun: 'smg', name: 'หน่วยจู่โจม', title: 'หน่วยจู่โจม', life: 10, look: RAID({ height, skin: TONES[i] }), say: ['บุก!', 'เข้าเคลียร์พื้นที่!', 'เจอเป้าหมาย!', 'หมอบลง!'] }))
+  ...[1.76, 1.73, 1.78, 1.74].map((height, i) => ({ id: 'asu' + i, type: 'soldier', star: 5, rope: i, gun: 'smg', name: 'หน่วยจู่โจม', title: 'หน่วยจู่โจม', life: 10, look: RAID({ height, skin: TONES[i] }), say: ['บุก!', 'เข้าเคลียร์พื้นที่!', 'เจอเป้าหมาย!', 'หมอบลง!'] })),
+  // two brothers who come last of all, in the online game only (conduct.js): as fast as the best runner, and nothing keeps them down (user)
+  ...[['bossprem', 'ท่านเปรม', 1.75, SKIN.tan], ['bosspluem', 'ท่านปลื้ม', 1.65, SKIN.light]].map(([id, name, height, skin]) => ({ id, type: 'boss', star: 6, boss: true, ever: true, run: 8.4, blow: 34, name, title: 'มาจัดการเอง', life: 99, look: M({ ...WEAR.pe.boy, height, skin, build: 1.24, belly: 1.1, hairStyle: 'crew', glasses: true, cape: '#3f8fe0' }), say: ['หยุดอยู่ตรงนั้น!', 'พี่น้องมาแล้ว!', 'หนีไม่พ้นหรอก!', 'วิ่งไปก็เท่านั้น!'] }))
 ];
 Object.assign(FORCES.find((o) => o.id === 'sonam').look, { bust: 0.55 });

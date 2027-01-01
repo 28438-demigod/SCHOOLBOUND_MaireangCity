@@ -65,7 +65,7 @@ function E.buildBody(_, o, full)
     local p = c.Position n += 1
     local q = prim(k, max(sx, 0.0015) * H, max(sy, 0.0015) * H, max(sz, 0.0015) * H, CF.new(p.X * H, p.Y * H, p.Z * H) * c.Rotation, col(colour))
     -- what it is made of (render.luau lays the surface on it): skin, hair, cloth; small things are plain
-    if max(sx, sy, sz) > 0.045 then q.stuff = if colour == skin then "skin" elseif bone == "head" and colour == hair then "hair" elseif string.sub(bone, 1, 4) == "foot" then nil else fabric end
+    if max(sx, sy, sz) > 0.045 then q.stuff = if colour == skin then "skin" elseif bone == "head" and colour == hair then "hair" elseif fabric == "leopard" and colour == o.apron then "cloth" elseif string.sub(bone, 1, 4) == "foot" then nil else fabric end
     table.insert(l, q) return q
   end
   local function at(x, y, z) return CF.new(x, y, z or 0) end
@@ -340,6 +340,7 @@ function E.buildBody(_, o, full)
     local w, d = max(TW, HW) + 0.016, TD + 0.016 + paunch block("hips", 0, 0.562, 0.612, w, d, paunch / 2, "#c4474a")
     if full then block("hips", 0, 0.574, 0.581, w + 0.002, d + 0.002, paunch / 2, "#f1e9dc") block("hips", 0, 0.594, 0.6, w + 0.002, d + 0.002, paunch / 2, "#2f3f7c") local z = F + 0.014 + paunch box("hips", 0.03, 0.588, z, 0.045, 0.034, 0.02, "#a5383c") for i, q in { { 0.016, 0.505 }, { 0.055, 0.49 } } do box("hips", q[1], q[2], z - 0.002 + i * 0.002, 0.036, 0.15, 0.006, if i == 1 then "#c4474a" else "#b23f44") box("hips", q[1], q[2] - 0.05, z + i * 0.002, 0.037, 0.008, 0.006, "#f1e9dc") end end
   end
+  if has(o.apron) then local c = str(o.apron, "#f4f4f0") box("spine", 0, 0.69, front(0.7) + 0.003, TW * 0.8, 0.17, 0.006, c) box("hips", 0, 0.52, F + 0.012 + paunch, TW * 0.92, 0.2, 0.006, c) end -- (from afar too: it is how one is known)
   if full and type(o.art) == "table" then chest.pics = {} local name, r1 = "print_" .. tostring(o.art[1]), 0.236 -- (the block's height: how large a picture on it is)
     local function on(face, y, size) local d = M["lib/pictures"].PICS[name] if d then table.insert(chest.pics, { name, face, 0, 0, d[1], d[2], 0.5, (0.834 - y) / r1, size * H * 1.35 }) end end
     on("Back", tonumber(o.art[2]) or 0.717, tonumber(o.art[3]) or 0.12) if tonumber(o.art[5]) then on("Front", o.art[4], o.art[5]) end
@@ -387,7 +388,6 @@ function E.buildBody(_, o, full)
     if type(o.print) == "table" or R.T(o.print) and type(o.print) ~= "string" then local list = o.print for k = 0, 6 do local c = list[k % #list + 1] if type(c) == "string" then box("spine", (((k * 0.61) % 1) - 0.5) * TW * 0.8, 0.625 + ((k * 0.29) % 1) * 0.17, front(0.7), 0.02, 0.02, 0.004, c, turn(0, 0, pi / 4)) end end end
     if has(o.sash) then local c = str(o.sash, "#e0b84a") for _, s in { 1, -1 } do add("spine", "box", 0.075, 0.26, 0.007, at(0, 0.715, s * F) * turn(0, 0, -0.5), c) add("spine", "box", 0.01, 0.26, 0.009, at(0.036, 0.7, s * F) * turn(0, 0, -0.5), "#e0b84a") end end
     if has(o.catSuit) then box("spine", 0, 0.69, front(0.69), TW * 0.6, 0.13, 0.005, str(o.catSuit, "#f7f7f4")) end
-    if has(o.apron) then local c = str(o.apron, "#f4f4f0") box("spine", 0, 0.69, front(0.7) + 0.003, TW * 0.8, 0.17, 0.006, c) box("hips", 0, 0.52, F + 0.012 + paunch, TW * 0.92, 0.2, 0.006, c) end
     if has(o.amulet) then for _, s in { 1, -1 } do add("spine", "box", 0.006, 0.08, 0.005, at(s * 0.022, 0.795, F + 0.002) * turn(0, 0, -s * 0.5), "#e6bd4c") end box("spine", 0, 0.753, F + 0.004, 0.024, 0.028, 0.008, "#e6bd4c") end
     if has(o.whistle) then for _, s in { 1, -1 } do add("spine", "box", 0.005, 0.085, 0.005, at(s * 0.02, 0.792, F + 0.002) * turn(0, 0, -s * 0.42), "#c8202a") end box("spine", 0, 0.75, F + 0.006, 0.026, 0.018, 0.018, "#d5dae0") end
     if has(o.packStraps) or has(o.strap) then for _, s in (if has(o.packStraps) then { 1, -1 } else { 1 }) do local c = str(o.packStraps, str(o.strap, "#17181c")) box("spine", s * TW * 0.33, 0.735, F + 0.001, 0.032, 0.2, 0.007, c) box("spine", s * TW * 0.33, 0.836, 0, 0.032, 0.008, TD + 0.006, c) end end

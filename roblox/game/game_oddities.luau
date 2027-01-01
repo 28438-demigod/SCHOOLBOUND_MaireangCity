@@ -62,7 +62,7 @@ local random = R.random
     local I = G.interact
     local function free(_)
       local p = G.player
-      return not self.act and not ((self.wai or 0) ~= 0) and not T(p.seat) and not p.vehicle and not ((p.down or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0) and not G.missions.active
+      return not self.act and not ((self.wai or 0) ~= 0) and not T(p.seat) and not T(p.vehicle) and not ((p.down or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0) and not G.missions.active
     end
     I:add({
       x = R.index(c.at, 0),
@@ -227,7 +227,7 @@ local random = R.random
     a.t = _t9
     local t = _t9
     local _t11 = a.m
-    if not _t11 then
+    if not T(_t11) then
       local _t10 = THREE.Matrix4.new()
       a.m = _t10
       _t11 = _t10

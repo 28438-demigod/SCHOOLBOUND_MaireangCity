@@ -25,7 +25,7 @@ local random = R.random
   local saveGame = M["game/state"].saveGame
   local HARD = R.Set.new({ "spy", "mo", "wia", "mek", "jo", "ta", "kiki", "boss53", "thee", "kaptan23", "toekp", "tle" })
   local function hard(_, n)
-    local _t1 = n.type == "athlete" or not not T(n.def.shooter) or HARD:has(n.id)
+    local _t1 = n.type == "athlete" or not not n.def.shooter or HARD:has(n.id)
     return if T(_t1) then _t1 else n.def.day == "petanque" and not n.def.look.female
   end
   local COURSE = 400
@@ -159,7 +159,7 @@ local random = R.random
   end
   Talk.choose = function(self, i)
     local o = self.opts[ix(i)]
-    if not o or not ((self:near() or 0) ~= 0) then
+    if not o or not T(self:near()) then
       return
     end
     self:hide()
@@ -172,7 +172,7 @@ local random = R.random
     end
     local n = self.n
     local p = G.player
-    return not not T(n) and n.present and not p.vehicle and p.control and not T(G.ui.modal) and n.state ~= "fall" and n.state ~= "chase" and hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < far and math.abs(n.pos.y - p.pos.y) < 1.8
+    return not not T(n) and n.present and not T(p.vehicle) and p.control and not T(G.ui.modal) and n.state ~= "fall" and n.state ~= "chase" and hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < far and math.abs(n.pos.y - p.pos.y) < 1.8
   end
   Talk.me = function(self, text, sec)
     if sec == nil then
@@ -438,7 +438,7 @@ local random = R.random
     end)
   end
   Talk.ask = function(self, n)
-    if n.def.keeps then
+    if T(n.def.keeps) then
       self:me(S(call(nil, n)) .. "ครับ ตามผมมาหน่อยได้ไหมครับ")
       self["then"](self, 2.2, function(_)
         self:they(pick(nil, { "ไม่ได้หรอก ครูต้องเฝ้าประตู", "ถ้าครูไป แล้วใครจะเฝ้า?", "ครูขยับไม่ได้ เดี๋ยวเด็กแอบเข้า" }))
@@ -495,7 +495,7 @@ local random = R.random
     if not T(self.n) then
       return
     end
-    if not ((self:near(if T(self.next) then 7 else 4.5) or 0) ~= 0) then
+    if not T(self:near(if T(self.next) then 7 else 4.5)) then
       self:drop()
       return
     end

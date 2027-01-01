@@ -1,5 +1,7 @@
 // Persistent save state (localStorage).
-const KEY = 'sbmc_save_v1';
+let KEY = 'sbmc_save_v1', online = false;
+// the online game has a save of its own (user)
+export function useSave(on) { online = on; KEY = on ? 'sbmc_online_v1' : 'sbmc_save_v1'; memSave = null; }
 const SET_KEY = 'sbmc_settings_v1';
 
 export const DEFAULT_SETTINGS = {
@@ -12,8 +14,8 @@ export function newState(look = {}) {
     version: 1,
     created: Date.now(),
     name: look.name || 'นักเรียนใหม่',
-    cls: '4/1', // หมอแปลก's stone gives another (sorcerer.js)
-    look: Object.assign({ outfit: 'white', skin: 'tan', hair: 'spiky' }, look),
+    cls: look.cls || '4/1', // chosen at the start; หมอแปลก's stone gives another (sorcerer.js)
+    look: Object.assign({ outfit: 'white', skin: 'tan', hair: 'spiky', sex: 'm' }, look),
     money: 120,
     day: 0,
     minute: 435,
@@ -29,7 +31,7 @@ export function newState(look = {}) {
     ig: [],            // pupils in the player's ไอจี (friends.js)
     igMore: 0,         // places for friends bought in the app, over the ten everybody has
     igFav: [],         // of those, the ones kept at the top of the list
-    weapons: [], arm: 'fist', ammo: 0, shells: 0, slugs: 0, // bought from พีคุง and ไข่ด้วง (weapons.js)
+    weapons: online ? ['stick', 'sling'] : [], arm: 'fist', ammo: online ? 10 : 0, shells: 0, slugs: 0, // bought from พีคุง and ไข่ด้วง (weapons.js)
     canMend: false,    // has learned from อิฐ how vehicles are repaired (repair.js)
     darkPsy: false,    // has taken น้องแว่น's course (talk.js)
     boutDay: -1,       // the day the last boxing prize was paid (bout.js)

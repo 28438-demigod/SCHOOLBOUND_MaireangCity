@@ -86,7 +86,7 @@ local random = R.random
     end
     local S_ = v.spec
     local was = v.cond
-    local keep = if (v.ai and T(v.rider) and v.rider.id == "nakob") or (T(v.route) and (v.route.by or 0) ~= 0) then 12 else 0
+    local keep = if (v.ai and T(v.rider) and v.rider.id == "nakob") or (T(v.route) and T(v.route.by)) then 12 else 0
     v.cond = math.max(math.min(was, keep), was - amount / clamp(nil, S_.mass / 1150, 0.75, 2.8) / TOUGH)
     v.hurtDay = G.clock.day
     v.hurtAt = G.time
@@ -149,7 +149,7 @@ local random = R.random
       G.hud:notify(if T(S_.engine) then "🔥 <b>ไฟลุกแล้ว รถจะระเบิด!</b> รีบลงจากรถ!" else "💥 <b>จักรยานพังแล้ว!</b>", "bad", 4)
     end
     if T(v.route) then
-      local _ = (if (v.route.by or 0) ~= 0 then v.route.by else G.force):halt(v)
+      local _ = (if T(v.route.by) then v.route.by else G.force):halt(v)
     elseif v.ai then
       if T(v.rider) and T(v.riderModel.mesh.visible) and not T(S_.car) then
         self.all:unseat(v, math.sin(v.heading), math.cos(v.heading), 3, "ram")
@@ -227,7 +227,7 @@ local random = R.random
       self.all:exit(P, true)
       toss(nil, P, { from = { x = P.pos.x, y = P.pos.y + 0.6, z = P.pos.z }, vx = (random() - 0.5) * 9, vy = 6.5, vz = (random() - 0.5) * 9, v = v })
       P:damage(80, "รถระเบิด")
-    elseif (d or nan) < reach and not P.vehicle then
+    elseif (d or nan) < reach and not T(P.vehicle) then
       local k = 1 - d / reach
       local dx = (P.pos.x - v.pos.x) / (if (d or 0) ~= 0 then d else 1)
       local dz = (P.pos.z - v.pos.z) / (if (d or 0) ~= 0 then d else 1)
@@ -322,7 +322,7 @@ local random = R.random
       local _t5 = v
       local _t4 = BLOW[ix(kind)]
       self:harm(_t5, if T(_t4) then _t4 else 1.4, wx, wz, if T(S_.car) then 0.75 else 0.5)
-      if not T(S_.car) and not v.driver and not v.ai and not T(v.route) and not v.tip and (kind == "kick" or kind == "stick") then
+      if not T(S_.car) and not T(v.driver) and not v.ai and not T(v.route) and not v.tip and (kind == "kick" or kind == "stick") then
         self.all:shove(v, fx * 2.4, fz * 2.4, wx, wz)
       end
       self:minds(v)

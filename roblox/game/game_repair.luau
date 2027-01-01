@@ -46,7 +46,7 @@ local random = R.random
   Repairs.inside = function(self, v) return hypot(v.pos.x - self.at.x, v.pos.z - self.at.z) < self.at.r + 0.3 and math.abs(v.pos.y - self.ring.position.y) < 1.5 end
   Repairs.offer = function(self)
     local v = G.player.vehicle
-    if not v or not self:inside(v) or not T(self.open) then
+    if not T(v) or not self:inside(v) or not T(self.open) then
       self.told = nil
       return self:self(v)
     end
@@ -81,7 +81,7 @@ local random = R.random
     if not G.state.canMend or not T(v) or self.mine or p.mount or v.tum or v.tip or (v.hold or 0) ~= 0 or math.abs(v.speed) > 1.5 or not ((v.cond or nan) < 99.5 or v.dented or (v.broken or 0) ~= 0) then
       return nil
     end
-    if not self.cur or self.cur.v ~= v or not self.cur.own then
+    if not self.cur or self.cur.v ~= v or not T(self.cur.own) then
       self.cur = { v = v, own = true, label = "ซ่อมเอง " .. S(OWN) .. " บาท", icon = "spanner", run = function(_) return self:begin(v) end }
     end
     return self.cur
@@ -96,7 +96,7 @@ local random = R.random
       G.hud:notify("🔧 ค่าอะไหล่ <b>" .. S(OWN) .. " บาท</b> เงินไม่พอ", "bad", 3)
       return
     end
-    if p.vehicle then
+    if T(p.vehicle) then
       G.vehicles:exit(p, true)
     end
     local q = self:spot(v, p)
@@ -121,7 +121,7 @@ local random = R.random
     local p = G.player
     local v = m.v
     m.t += dt
-    if (p.health or nan) < m.health - 0.5 or (G.conduct.busy or 0) ~= 0 or p.vehicle or (p.down or 0) ~= 0 or R.indexOf(G.vehicles.list, v) < 0 or hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) > v.spec.nose + 1.4 then
+    if (p.health or nan) < m.health - 0.5 or (G.conduct.busy or 0) ~= 0 or T(p.vehicle) or (p.down or 0) ~= 0 or R.indexOf(G.vehicles.list, v) < 0 or hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) > v.spec.nose + 1.4 then
       self:give()
       G.hud:notify("ซ่อมไม่เสร็จ ยังไม่เสียเงิน", "bad", 2.5)
       return

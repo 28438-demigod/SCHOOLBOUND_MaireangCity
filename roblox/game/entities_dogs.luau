@@ -139,7 +139,7 @@ local random = R.random
           best = d
         end
       end
-      return if best then { { x = best.pos.x, y = best.pos.y, z = best.pos.z, r = 1.5, label = "ลูบหัว " .. S(best.name), run = function(_) return self:pet(best) end } } else nil
+      return if T(best) then { { x = best.pos.x, y = best.pos.y, z = best.pos.z, r = 1.5, label = "ลูบหัว " .. S(best.name), run = function(_) return self:pet(best) end } } else nil
     end)
   end
   Dogs.pet = function(self, d)

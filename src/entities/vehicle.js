@@ -21,7 +21,7 @@ const rideY = (spec, H) => spec.seatY + 0.06 - 0.52 * H;
 
 // (user) what is not tuned: cars go up to 100 km/h, motorbikes to 80; how soon they get there is each one's own (accel)
 const CAR = 100 / 3.6, BIKE = 80 / 3.6;
-const SPECS = {
+export const SPECS = {
   bike: { name: 'เวฟ 110i', max: BIKE, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'bike', lean: true },
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
   pickup: { name: 'รถกระบะ', max: CAR, accel: 5.5, brake: 12, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },

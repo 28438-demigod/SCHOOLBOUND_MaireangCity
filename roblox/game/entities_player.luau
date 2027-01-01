@@ -17,7 +17,7 @@ local random = R.random
   local lerp = M["core/util"].lerp
   local angleDiff = M["core/util"].angleDiff
   local Humanoid = M["entities/humanoid"].Humanoid
-  local OUTFITS = M["entities/humanoid"].OUTFITS
+  local outfitOf = M["entities/humanoid"].outfitOf
   local SKIN = M["entities/humanoid"].SKIN
   local stripped = M["entities/humanoid"].stripped
   local paintOwn = M["entities/body"].paintOwn
@@ -38,10 +38,17 @@ local random = R.random
     if look == nil then
       look = {}
     end
-    local _t1 = OUTFITS[ix(look.outfit)]
-    local o = if T(_t1) then _t1 else OUTFITS.white
-    local _t2 = SKIN[ix(look.skin)]
-    return R.merge({ height = PLAYER_HEIGHT, female = false, skin = if T(_t2) then _t2 else SKIN.tan, hair = "#121212", hairStyle = if T(look.hair) then look.hair else "spiky" }, o, { build = 1, glasses = not not T(look.glasses), own = true })
+    local o = outfitOf(nil, look)
+    local girl = look.sex == "f"
+    local _t2 = girl
+    local _t1 = SKIN[ix(look.skin)]
+    return R.merge({
+      height = PLAYER_HEIGHT,
+      female = _t2,
+      skin = if T(_t1) then _t1 else SKIN.tan,
+      hair = "#121212",
+      hairStyle = if T(look.hair) then look.hair else if girl then "bob" else "spiky"
+    }, o, { build = 1, glasses = not not T(look.glasses), own = true })
   end
   E.playerLookOpts = playerLookOpts
   local UP = THREE.Vector3.new(0, 1, 0)
@@ -91,7 +98,7 @@ local random = R.random
     end
     paintOwn(nil, look.ink)
     local o = playerLookOpts(nil, look)
-    self.model = Humanoid.new(R.merge(if T(self.bare) then stripped(nil, o, if self.bare == true then nil else self.bare) else o, R.nul({ glove = if T(self.gloves) then self.gloves else nil }, "glove")))
+    self.model = Humanoid.new(R.merge(if T(self.bare) and not o.female then stripped(nil, o, if self.bare == true then nil else self.bare) else o, R.nul({ glove = if T(self.gloves) then self.gloves else nil }, "glove")))
     self.model.mesh.castShadow = true
     self.scene:add(self.model.mesh)
   end
@@ -188,15 +195,17 @@ local random = R.random
     if (n or nan) <= 0 or (self.health or nan) <= 0 or (T(G.bout) and T(G.bout.on)) then
       return
     end
-    self.health = math.max(0, self.health - (n or nan))
-    self.shake = math.min(1, self.shake + (n or nan) / 40)
+    self.health = math.max(0, self.health - n)
+    self.shake = math.min(1, self.shake + n / 40)
     G.audio:hit((self.health or nan) <= 0)
     if G.hud then
       G.hud:flashDamage()
     end
-    if (self.health or nan) <= 0 and (G.conduct or 0) ~= 0 then
-      local cop = if (by and by ~= 0) and not by.def.pistol then by else G.conduct:arrester()
-      if (cop and cop ~= 0) and (G.conduct.stars or nan) > 0 then
+    if (self.health or nan) <= 0 and G.online then
+      G.online:die(why)
+    elseif (self.health or nan) <= 0 and (G.conduct or 0) ~= 0 then
+      local cop = if T(by) and not by.def.pistol then by else G.conduct:arrester()
+      if T(cop) and (G.conduct.stars or nan) > 0 then
         G.conduct:caught(cop)
       else
         G.conduct:faint(why)
@@ -208,7 +217,7 @@ local random = R.random
     local phone = G.ui.modal == "phone"
     local canLook = (not T(G.ui.modal) or phone) and not G.cutCam
     if canLook then
-      if self.vehicle then
+      if T(self.vehicle) then
         local o = self.lookOffset - inp.look.x
         self.lookOffset = if self.mode == "fp" then clamp(nil, o, -2.2, 2.2) else math.atan2(math.sin(o), math.cos(o))
         if (inp.look.x or 0) ~= 0 or (inp.look.y or 0) ~= 0 then
@@ -225,7 +234,7 @@ local random = R.random
     if T(inp:pressed("camera")) and not T(G.ui.modal) then
       self.mode = if self.mode == "fp" then "tp" else "fp"
       self.forceShowHead = false
-      if self.vehicle then
+      if T(self.vehicle) then
         self:faceAhead()
       end
       G.hud:setVisible(true)
@@ -242,11 +251,11 @@ local random = R.random
     if (self.health or nan) > 0 and (self.health or nan) < 70 then
       self.health = math.min(70, self.health + (dt or nan) * 0.6)
     end
-    if self.vehicle or T(self.seat) then
+    if T(self.vehicle) or T(self.seat) then
       self.sprinting = false
       self:catchBreath(dt)
     end
-    if self.vehicle then
+    if T(self.vehicle) then
       self.model:set("ride", not self.mount and not (self.hauled and T(self.hauled.free)))
       self.model:set("sit", false)
       self.model:set("air", false)
@@ -522,7 +531,7 @@ local random = R.random
   end
   Player.tryClimb = function(self, fromGround, dx, dz)
     local P = G.physics
-    if self.vehicle or T(self.seat) or self.climb or not P or (T(G.bout) and T(G.bout.on)) then
+    if T(self.vehicle) or T(self.seat) or self.climb or not P or (T(G.bout) and T(G.bout.on)) then
       return false
     end
     local r = self.radius
@@ -785,7 +794,7 @@ local random = R.random
   end
   Player.attack = function(self)
     local a = self.atk
-    if not T(a) or self.vehicle or T(self.seat) then
+    if not T(a) or T(self.vehicle) or T(self.seat) then
       return
     end
     if (a.busy or nan) > 0.1 then
@@ -800,7 +809,7 @@ local random = R.random
       a.step = 0
     end
     local stick = G.arms:inHand() == "stick"
-    local kind = if G.npcs and G.npcs:downed(self) then "stomp" else if stick then "stick" else if a.step == 2 then "kick" else "punch"
+    local kind = if G.npcs and T(G.npcs:downed(self)) then "stomp" else if stick then "stick" else if a.step == 2 then "kick" else "punch"
     local side = if a.step == 1 then -1 else 1
     local dur = if kind == "stomp" then 0.62 else if kind == "stick" then WEAPONS.stick.dur else if kind == "kick" then 0.5 else 0.32
     self.model.punch = { kind = if kind == "stick" then "swipe" else kind, side = side, t = 0, dur = dur }
@@ -815,6 +824,9 @@ local random = R.random
     self.punchCam = { t = 0, dur = dur, side = if kind == "punch" then side else 0 }
     self.stamina = math.max(0, self.stamina - (if kind == "punch" then 3 else 6))
     G.audio:swing(1, kind == "stick")
+    if G.online then
+      G.online:did(kind, side)
+    end
   end
   Player.updateAttack = function(self, dt)
     local _t14 = self.atk
@@ -830,7 +842,7 @@ local random = R.random
     local _t16 = if T(_t15) then not ((self.down or 0) ~= 0) else _t15
     local _t17 = if T(_t16) then G.arms:inHand() == "fist" else _t16
     local _t18 = if T(_t17) then self.mode ~= "fp" else _t17
-    local _t19 = if T(_t18) then not self.vehicle else _t18
+    local _t19 = if T(_t18) then not T(self.vehicle) else _t18
     local _t20 = if T(_t19) then not T(self.seat) else _t19
     _t21:set("guard", if T(_t20) then not self.climb else _t20)
     if self.mode == "fp" and T(G.bout.on) and not ((self.down or 0) ~= 0) then
@@ -859,9 +871,9 @@ local random = R.random
     local _t23 = if T(_t22) then arm == "fist" else _t22
     local _t24 = if T(_t23) then not (self.atk and (self.atk.guardT or nan) > 0) else _t23
     local _t25 = if T(_t24) then not T(self.seat) else _t24
-    local _t26 = if T(_t25) then not self.vehicle else _t25
+    local _t26 = if T(_t25) then not T(self.vehicle) else _t25
     local light = if T(_t26) then not (T(G.bout) and T(G.bout.on)) else _t26
-    m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if arm == "fist" then nil else arm
+    m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if arm == "fist" then if T(self.carry) then self.carry else nil else arm
     m.inView = self.mode == "fp"
     local _t28 = m
     local _t27 = not not T(m.arm) and not T(self.tool) and (if T(light) then light else self.mode == "fp")
@@ -878,8 +890,8 @@ local random = R.random
     m.bones.armL.scale:setScalar(if T(hideArms) then 0.001 else 1)
     m.bones.armR.scale:setScalar(if T(hideArms) then 0.001 else 1)
   end
-  Player.get_ridePitch = function(self) return if self.mode == "fp" and self.vehicle and T(self.vehicle.spec.car) then -0.17 else -0.2 end
-  Player.get_lookedAway = function(self) return not not self.vehicle and not self.recentering and (math.abs(self.lookOffset) > 0.12 or math.abs(self.pitch - self:get_ridePitch()) > 0.3) end
+  Player.get_ridePitch = function(self) return if self.mode == "fp" and T(self.vehicle) and T(self.vehicle.spec.car) then -0.17 else -0.2 end
+  Player.get_lookedAway = function(self) return not not T(self.vehicle) and not self.recentering and (math.abs(self.lookOffset) > 0.12 or math.abs(self.pitch - self:get_ridePitch()) > 0.3) end
   Player.faceAhead = function(self)
     self.lookOffset = 0
     self.pitch = self:get_ridePitch()
@@ -887,7 +899,7 @@ local random = R.random
   end
   Player.updateCamera = function(self, dt, cam)
     local ride = self.vehicle
-    self.rush = damp(nil, if (self.rush or 0) ~= 0 then self.rush else 0, if ride and not ride.tum and not G.cutCam then clamp(nil, (math.abs(ride.speed) - 20) / 22, 0, 1) * 13 else 0, 2.5, dt)
+    self.rush = damp(nil, if (self.rush or 0) ~= 0 then self.rush else 0, if T(ride) and not ride.tum and not G.cutCam then clamp(nil, (math.abs(ride.speed) - 20) / 22, 0, 1) * 13 else 0, 2.5, dt)
     local fov = G.settings.fov + (if (self.rush or nan) > 0.05 then self.rush else 0)
     if math.abs(cam.fov - fov) > 0.02 then
       cam.fov = fov
@@ -909,9 +921,9 @@ local random = R.random
     local mo = self.mount
     local ro = self.roll
     local off = self.dismount
-    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then if ro.toss and not T(ro.v) then 0 else 1 - smooth01(nil, ro.t / (if (ro.blend or 0) ~= 0 then ro.blend else 0.6)) else if v then 1 else 0
+    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then if ro.toss and not T(ro.v) then 0 else 1 - smooth01(nil, ro.t / (if (ro.blend or 0) ~= 0 then ro.blend else 0.6)) else if T(v) then 1 else 0
     local yaw = self.yaw
-    if v then
+    if T(v) then
       if self.recentering then
         self.lookOffset = damp(nil, self.lookOffset, 0, 12, dt)
         self.pitch = damp(nil, self.pitch, self:get_ridePitch(), 12, dt)
@@ -931,8 +943,8 @@ local random = R.random
       yaw = (if self.mode == "fp" then v.heading else self.camH) + self.lookOffset
       self.yaw = yaw
     end
-    self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if v then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
-    local _t31 = v or (off and off.v)
+    self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if T(v) then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
+    local _t31 = if T(v) then v else off and off.v
     if not T(_t31) then
       local _t29 = if (ro or 0) ~= 0 then ek > 0 else ro
       local _t30 = if (_t29 or 0) ~= 0 then self.mode ~= "fp" else _t29
@@ -945,10 +957,10 @@ local random = R.random
       local ex
       local ey
       local ez
-      if v or off then
+      if T(v) or off then
         local m = self.model
-        local h = (if v then v.heading else self.heading) + (if gl then gl.yaw * gl.k else 0)
-        local k = if v then 0.1 + (if gl then 0.12 * gl.k else 0) else 0.13
+        local h = (if T(v) then v.heading else self.heading) + (if gl then gl.yaw * gl.k else 0)
+        local k = if T(v) then 0.1 + (if gl then 0.12 * gl.k else 0) else 0.13
         m.mesh:updateMatrixWorld(true)
         m.bones.head:getWorldPosition(tmpV)
         local fx_ = math.sin(h)
@@ -980,8 +992,8 @@ local random = R.random
         ex = self.pos.x + fx_ * 0.13
         ez = self.pos.z + fz * 0.13
         self.landCam = math.max(0, (if (self.landCam or 0) ~= 0 then self.landCam else 0) - dt * 4)
-        ey = self.pos.y + self:get_eyeHeight() + math.abs(math.sin(self.bobPhase)) * 0.04 * (b or nan) - 0.02 * (b or nan) - 0.12 * math.sin(math.min(1, self.landCam) * math.pi * 0.5)
-        ex += math.cos(self.heading) * math.sin(self.bobPhase) * 0.02 * (b or nan)
+        ey = self.pos.y + self:get_eyeHeight() + math.abs(math.sin(self.bobPhase)) * 0.04 * b - 0.02 * b - 0.12 * math.sin(math.min(1, self.landCam) * math.pi * 0.5)
+        ex += math.cos(self.heading) * math.sin(self.bobPhase) * 0.02 * b
         if (ro and ro ~= 0) then
           ex += if (ro.x or 0) ~= 0 then ro.x else 0
           ey += if (ro.y or 0) ~= 0 then ro.y else 0

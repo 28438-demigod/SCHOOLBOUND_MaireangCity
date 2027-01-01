@@ -157,6 +157,22 @@ local random = R.random
   }, "shirt|socks"))
   }, "white|pe|scout|houseRed|houseYellow|houseGreen|housePurple|suit|casual|farm|optic|reggae")
   E.OUTFITS = OUTFITS
+  local GIRL = R.ord({
+    white = WEAR.uniform.girl,
+    pe = WEAR.pe.girl,
+    scout = WEAR.scout.girl,
+    suit = R.merge(BARE, { shirt = "#1b1d25", suit = "#23262f", shirtStyle = "long", skirt = "#1b1d25", pants = "#1b1d25", shoes = "#0e0e10", socks = "#1b1d25", emb = "#1b1d25", tieColor = "#8c1d2f" }),
+    casual = R.merge(BARE, { shirt = "#e58fb0", shirtStyle = "tee", skirt = "#3b5f8f", long = true, pants = "#3b5f8f", shoes = "#f4f4f4", emb = "#ffffff" })
+  }, "white|pe|scout|suit|casual")
+  local function outfitOf(_, look)
+    local _t1 = OUTFITS[ix(look.outfit)]
+    local _t3 = if T(_t1) then _t1 else OUTFITS.white
+    local _t2 = look.sex == "f" and GIRL[ix(look.outfit)]
+    return R.merge(_t3, if T(_t2) then _t2 else {})
+  end
+  E.outfitOf = outfitOf
+  local HAIR_GIRL = R.ord({ bob = "บ๊อบ", ear = "สั้นทัดหู", long = "ผมยาว", wavy = "ลอน", half = "มัดครึ่ง", pony = "หางม้า", low = "มัดต่ำ", twin = "แกละ", braids = "เปียคู่", bun = "มวย" }, "bob|ear|long|wavy|half|pony|low|twin|braids|bun")
+  E.HAIR_GIRL = HAIR_GIRL
   local HAIR_CHOICES = R.ord({
     short = "สั้นเรียบ",
     crew = "เกรียน",
@@ -233,17 +249,17 @@ local random = R.random
     if far == nil then
       far = false
     end
-    local _t1 = R.merge(DEFAULTS, o)
-    o = _t1
-    self.o = _t1
+    local _t4 = R.merge(DEFAULTS, o)
+    o = _t4
+    self.o = _t4
     local H = o.height
     self.H = H
-    local _t3 = R.O_fromEntries(R.map(R.O_entries(JOINT), function(_, _p2)
-      local k, v = _p2[1], _p2[2]
+    local _t6 = R.O_fromEntries(R.map(R.O_entries(JOINT), function(_, _p5)
+      local k, v = _p5[1], _p5[2]
       return { k, v * H }
     end))
-    self.J = _t3
-    local J = _t3
+    self.J = _t6
+    local J = _t6
     J.sx = shoulderX(nil, o) * H
     local hx = J.hx * math.min(1.12, math.pow(o.build, 0.95)) * (if o.female then 1.02 else 1)
     local at = {
@@ -266,13 +282,13 @@ local random = R.random
       lapL = { hx, J.hip },
       lapR = { -hx, J.hip }
     }
-    local _t4 = {}
-    self.bones = _t4
-    local bones = _t4
+    local _t7 = {}
+    self.bones = _t7
+    local bones = _t7
     for _, n in BONES do
       local b = THREE.Bone.new()
-      local _t5 = at[ix(PARENT[n])]
-      local p = if T(_t5) then _t5 else { 0, 0 }
+      local _t8 = at[ix(PARENT[n])]
+      local p = if T(_t8) then _t8 else { 0, 0 }
       b.name = n
       b.position:set(at[n][1] - p[1], at[n][2] - p[2], 0)
       bones[n] = b
@@ -498,9 +514,9 @@ local random = R.random
     end
     local mo = self.mount
     if T(mo) then
-      local _t6 = ss(nil, if T(mo.car) then 0.36 else 0.34, 0.9, mo.u)
-      self.target.ride = _t6
-      self.blend.ride = _t6
+      local _t9 = ss(nil, if T(mo.car) then 0.36 else 0.34, 0.9, mo.u)
+      self.target.ride = _t9
+      self.blend.ride = _t9
     end
     self.speed = damp(nil, self.speed, speed, 10, dt)
     local sp = self.speed
@@ -529,15 +545,15 @@ local random = R.random
       legL = lerp(nil, legL, s * 0.68 - 0.22, k)
       legR = lerp(nil, legR, -s * 0.68 - 0.22, k)
     end
-    local thL = legL - sit * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
-    local thR = legR - sit * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
-    local shL = kneeL + sit * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
-    local shR = kneeR + sit * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
+    local thL = legL - sit * SIT - ride * 1.15 - R.num(crouch) * 1.1
+    local thR = legR - sit * SIT - ride * 1.15 - R.num(crouch) * 1.1
+    local shL = kneeL + sit * SIT + ride * 1.25 + R.num(crouch) * 2
+    local shR = kneeR + sit * SIT + ride * 1.25 + R.num(crouch) * 2
     local bob = math.abs(c) * 0.025 * moving * still * (1 + run)
     local sitDrop = sit * (J.hip - J.knee - 0.045) + R.num(crouch) * 0.32 * ((H or nan) / 1.7)
     local hipY = J.hip + bob - sitDrop
     local breathe = math.sin(self.t * 1.8) * 0.012
-    local spX = run * 0.22 * still + breathe + (ride or nan) * 0.25 + R.num(self.blend.phone) * 0.12 + R.num(crouch) * 0.3
+    local spX = run * 0.22 * still + breathe + ride * 0.25 + R.num(self.blend.phone) * 0.12 + R.num(crouch) * 0.3
     local spY = s * 0.07 * moving * still
     local headX = -run * 0.12 - R.num(self.blend.phone) * 0.4
     local armAmp = (0.35 + run * 0.6) * moving * still * (1 - R.num(air))
@@ -923,7 +939,7 @@ local random = R.random
       end
     end
     if (aim or nan) > 0.01 and T(gun) then
-      local up = if (self.aimUp or 0) ~= 0 then self.aimUp else 0
+      local up = if T(self.aimUp) then self.aimUp else 0
       local kick = (if (self.recoil or 0) ~= 0 then self.recoil else 0) * 0.12
       if gun.two then
         aR = lerp(nil, aR, -0.76 - up * 0.6 + kick, aim)
@@ -950,10 +966,10 @@ local random = R.random
       thR = lerp(nil, thR, 0.2, aim * (1 - moving))
       shR = lerp(nil, shR, 0.12, aim * (1 - moving))
     elseif (aim or nan) > 0.01 then
-      aL = lerp(nil, aL, -1.5 - (if (self.aimUp or 0) ~= 0 then self.aimUp else 0), aim)
+      aL = lerp(nil, aL, -1.5 - (if T(self.aimUp) then self.aimUp else 0), aim)
       fL = lerp(nil, fL, -0.06, aim)
       zL = lerp(nil, zL, -0.24, aim)
-      aR = lerp(nil, aR, -1.35 - (if (self.aimUp or 0) ~= 0 then self.aimUp else 0) * 0.7, aim)
+      aR = lerp(nil, aR, -1.35 - (if T(self.aimUp) then self.aimUp else 0) * 0.7, aim)
       fR = lerp(nil, fR, -1.95 + 0.5 * (1 - (self.draw or 1)), aim)
       zR = lerp(nil, zR, -0.3, aim)
       inR = lerp(nil, inR, 0.5, aim)
@@ -961,7 +977,7 @@ local random = R.random
       headX = lerp(nil, headX, 0, aim)
     end
     local pu = self.punch
-    if (pu and pu ~= 0) then
+    if T(pu) then
       pu.t += dt
       local u = pu.t / pu.dur
       if u >= 1 then
@@ -1087,9 +1103,9 @@ local random = R.random
     local dg = self.dodge
     local bl = self.block
     if dg then
-      local _t7 = dg.t + dt
-      dg.t = _t7
-      local u = _t7 / dg.dur
+      local _t10 = dg.t + dt
+      dg.t = _t10
+      local u = _t10 / dg.dur
       if u >= 1 then
         self.dodge = nil
       else
@@ -1112,9 +1128,9 @@ local random = R.random
       end
     end
     if T(bl) then
-      local _t8 = bl.t + dt
-      bl.t = _t8
-      local u = _t8 / bl.dur
+      local _t11 = bl.t + dt
+      bl.t = _t11
+      local u = _t11 / bl.dur
       if u >= 1 then
         self.block = nil
       else
@@ -1177,7 +1193,7 @@ local random = R.random
       zL += up * 0.3
       zR -= up * 0.3
     end
-    b.thighL.rotation:set(thL, 0, (ride or nan) * 0.18 + (squat or nan) * 0.24 + swL)
+    b.thighL.rotation:set(thL, 0, ride * 0.18 + (squat or nan) * 0.24 + swL)
     b.thighR.rotation:set(thR, 0, -ride * 0.18 - (squat or nan) * 0.24 + swR)
     b.shinL.rotation:set(shL, 0, 0)
     b.shinR.rotation:set(shR, 0, 0)
@@ -1189,7 +1205,7 @@ local random = R.random
     b.footR.rotation:set(toe(nil, thR, shR), -fall * 0.3, 0)
     if step > 0.01 then
       local function reach(_, th, kn) return (J.hip - J.knee) * math.cos(th) + (J.knee - J.ankle) * math.cos(th + kn) end
-      hipY = lerp(nil, hipY, math.max(reach(nil, thL, shL), reach(nil, thR, shR), J.hip - J.ankle - (0.03 + 0.012 * run) * (H or nan)) + J.ankle + run * math.abs(c) * 0.015 * (H or nan), step * (1 - R.num(crouch)) * (if (self.landDip or nan) > 0.001 or self.climbT ~= nil or (self.punch or 0) ~= 0 then 0.4 else 1))
+      hipY = lerp(nil, hipY, math.max(reach(nil, thL, shL), reach(nil, thR, shR), J.hip - J.ankle - (0.03 + 0.012 * run) * (H or nan)) + J.ankle + run * math.abs(c) * 0.015 * (H or nan), step * (1 - R.num(crouch)) * (if (self.landDip or nan) > 0.001 or self.climbT ~= nil or T(self.punch) then 0.4 else 1))
     end
     local footX = 0
     local footZ = 0
@@ -1197,7 +1213,7 @@ local random = R.random
     if self.o.limp then
       local k = (1 - (fall or nan)) * (1 - math.max(sit, ride))
       local w = step * k
-      local busy = math.max(guard, phone, wave, eat, game_, aim, air, crouch, if (pu and pu ~= 0) then 1 else 0)
+      local busy = math.max(guard, phone, wave, eat, game_, aim, air, crouch, if T(pu) then 1 else 0)
       thR = lerp(nil, thR, thR * 0.55 - 0.36, k)
       shR = lerp(nil, shR, shR * 0.45 + 0.7, k)
       footX = 0.5 * (1 - (fall or nan) * 0.5)
@@ -1224,7 +1240,7 @@ local random = R.random
       headX += R.num(self.o.down) * (1 - (fall or nan)) * (1 - (if (self.lookUp or 0) ~= 0 then self.lookUp else 0)) * (1 - (guard or nan) * 0.7)
     end
     if (self.o.hunch or 0) ~= 0 then
-      local k = self.o.hunch * (1 - (fall or nan)) * (1 - (ride or nan))
+      local k = self.o.hunch * (1 - (fall or nan)) * (1 - ride)
       spX += k
       headX -= k * 0.62
       aL -= k * 0.85
@@ -1235,7 +1251,7 @@ local random = R.random
       local rb = self.o.robot
       local up = 1 - math.max(fall, ride, crouch)
       local k = up * (1 - run) * (1 - R.num(air)) * (1 - sit)
-      local free = k * (1 - math.max(guard, phone, wave, eat, game_, aim, if (pu and pu ~= 0) then 1 else 0))
+      local free = k * (1 - math.max(guard, phone, wave, eat, game_, aim, if T(pu) then 1 else 0))
       local q = clamp(nil, (if T(rb) then 2.4 else 1) * s, -1, 1) * moving
       twist = if T(rb) then 0.15 else 0.45
       spY = lerp(nil, spY, 0, 0.8 * up)
@@ -1290,7 +1306,7 @@ local random = R.random
     if T(self.gear) then
       self:stow(strum, drum, math.max(sit, ride))
     end
-    local grip = math.max(guard, if (pu and pu ~= 0) and pu.kind ~= "stomp" then 1 else 0, if (ja and ja ~= 0) or T(bl) then 0.9 else 0, ride, rope, carry, run * 0.8 * moving, if self.climbT ~= nil then 0.5 else 0)
+    local grip = math.max(guard, if T(pu) and pu.kind ~= "stomp" then 1 else 0, if (ja and ja ~= 0) or T(bl) then 0.9 else 0, ride, rope, carry, run * 0.8 * moving, if self.climbT ~= nil then 0.5 else 0)
     local lap = 1 - 0.5 * math.max(sit, ride, crouch)
     b.lapL.scale:set(lap, 1, lap)
     b.lapR.scale:set(lap, 1, lap)
@@ -1324,8 +1340,8 @@ local random = R.random
     at(nil, hipY, 0, 0.075, 0.3)
     at(nil, waist + 0.17 * (H or nan) * sc, 0.17 * (H or nan) * sn, 0.075, 0.4)
     at(nil, waist + 0.245 * (H or nan) * sc + 0.078 * (H or nan) * math.cos(spX + headX), 0.245 * (H or nan) * sn + 0.078 * (H or nan) * math.sin(spX + headX), 0.085, 0.1)
-    for _, _t9 in { { thL, shL }, { thR, shR } } do
-      local t, k_ = _t9[1], _t9[2]
+    for _, _t12 in { { thL, shL }, { thR, shR } } do
+      local t, k_ = _t12[1], _t12[2]
       local ky = hipY - (J.hip - J.knee) * math.cos(t)
       local kz = -(J.hip - J.knee) * math.sin(t)
       at(nil, ky, kz, 0.04, 0.1)

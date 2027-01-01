@@ -1,6 +1,7 @@
 --!nocheck
 -- Runs on the player's own device: puts the parts of the game together and starts it. (LocalScript in StarterPlayerScripts)
--- Every player has the whole school to themself: nothing of the play goes over the network but what is saved.
+-- Whoever plays alone has the whole school to themself. In the online game the players see and meet each other (lib/net.luau).
+-- What the others are told goes through the server (server.server.luau).
 local RunService, UIS, Http, Gui = game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("HttpService"), game:GetService("GuiService")
 local Players, Lighting, SoundService, Storage = game:GetService("Players"), game:GetService("Lighting"), game:GetService("SoundService"), game:GetService("ReplicatedStorage")
 local StarterGui, Text = game:GetService("StarterGui"), game:GetService("TextService")
@@ -66,6 +67,32 @@ local P = {
   reload = function() pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, me) end) end, -- (back to the first page: come in again)
   lock = function(on) UIS.MouseBehavior = if on then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default UIS.MouseIconEnabled = not on end
 }
+-- the other players
+do
+  local ok, move, act = pcall(function() local m, a = home:WaitForChild("Move", 15), home:WaitForChild("Act", 15) assert(m and a) return m, a end)
+  if ok then
+    local Market, Chat = game:GetService("MarketplaceService"), game:GetService("TextChatService")
+    local product, price = home:FindFirstChild("BreakerProduct"), nil product = if product then product.Value else 0
+    if product > 0 then task.spawn(function() for turn = 1, 3 do local good, i = pcall(Market.GetProductInfo, Market, product, Enum.InfoType.Product) if good and i then price = i.PriceInRobux return end task.wait(10 * turn) end end) end
+    local told
+    P.net = {
+      move = function(b) move:FireServer(b) end, act = function(...) act:FireServer(...) end,
+      on = function(f) told = f move.OnClientEvent:Connect(function(id, b) f("at", id, b) end) act.OnClientEvent:Connect(f) end,
+      owns = function() return me:GetAttribute("Breaker") == true end, robux = function() return price end,
+      buy = function() pcall(Market.PromptProductPurchase, Market, me, product) end,
+      -- is that place on the screen under the chat's window?
+      over = function(at)
+        if not told then return false end
+        local good, yes = pcall(function() local w = Chat.ChatWindowConfiguration local p, s = w.AbsolutePosition, w.AbsoluteSize return StarterGui:GetCore("ChatActive") and at.X >= p.X and at.X <= p.X + s.X and at.Y >= p.Y and at.Y <= p.Y + s.Y end) return good and yes == true
+      end,
+      -- Roblox's own chat, which Roblox filters: shut to begin with (its button is at the top); what is said also shows over the head
+      chat = function()
+        task.spawn(function() for _ = 1, 8 do if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Chat, true) then break end task.wait(0.5) end task.wait(1) pcall(StarterGui.SetCore, StarterGui, "ChatActive", false) end)
+        pcall(function() Chat.MessageReceived:Connect(function(m) local s = m.TextSource if s and s.UserId ~= me.UserId and told then told("say", s.UserId, m.Text) end end) end)
+      end
+    }
+  end
+end
 local R = module("lib/rt")
 local M = setmetatable({}, { __index = function(t, k) local v = {} rawset(t, k, v) return v end })
 local seen = {} R.report = function(e) local s = if type(e) == "table" then R.S(e) else tostring(e) local q = seen[s] if q then q[2] += 1 return end q = { s, 1 } seen[s] = q table.insert(P.said, q) warn("[Schoolbound] " .. s) end

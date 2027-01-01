@@ -302,11 +302,11 @@ local random = R.random
       local to = self:who()
       local d_ = flat(nil, to, n.pos)
       local dy = math.abs(to.y - n.pos.y)
-      if q then
+      if T(q) then
         local b = G.vehicles:beside(q, q:sideOf(n.pos.x, n.pos.z))
         R.O_assign(self.door, { x = R.index(b.at, 0), y = q.pos.y, z = R.index(b.at, 1) })
       end
-      local here = not T(G.bout.on) and (if q then flat(nil, self.door, n.pos) < 0.7 and math.abs(q.speed) < 1.5 else (d_ or nan) < 1.75) and dy < 1.3 and (p.health or nan) > 0
+      local here = not T(G.bout.on) and (if T(q) then flat(nil, self.door, n.pos) < 0.7 and math.abs(q.speed) < 1.5 else (d_ or nan) < 1.75) and dy < 1.3 and (p.health or nan) > 0
       if self.at == "give" then
         n.heading = dampAngle(nil, n.heading, math.atan2(to.x - n.pos.x, to.z - n.pos.z), 9, dt)
         n.model:set("point", (self.t or nan) < 1)
@@ -337,7 +337,7 @@ local random = R.random
         self:go("out")
         return 0
       end
-      return if q then R_:go(n, self.door, if (d_ or nan) > 12 then 3.4 else 2.3, dt, { hold = 0.1, near = 0.4 }) else R_:go(n, to, if (d_ or nan) > 12 then 3.4 else 2.3, dt, { hold = 1.2, near = 1.1 })
+      return if T(q) then R_:go(n, self.door, if (d_ or nan) > 12 then 3.4 else 2.3, dt, { hold = 0.1, near = 0.4 }) else R_:go(n, to, if (d_ or nan) > 12 then 3.4 else 2.3, dt, { hold = 1.2, near = 1.1 })
     end
     if not T(self.goal) or flat(nil, v.pos, self.goal.v) > 0.6 then
       local b = G.vehicles:beside(v, v:sideOf(n.pos.x, n.pos.z))
@@ -383,7 +383,7 @@ local random = R.random
     if n.state == "errand" then
       n.state = "idle"
     end
-    if not v.driver then
+    if not T(v.driver) then
       v.parked = true
       v.day = -1
     end
@@ -393,7 +393,7 @@ local random = R.random
     local n = self.n
     local v = self.v
     self:release()
-    if not v.driver then
+    if not T(v.driver) then
       v.pos:set(R.index(v.home, 0), R.index(v.home, 1), R.index(v.home, 2))
       v.heading = R.index(v.home, 3)
       calm(nil, v)

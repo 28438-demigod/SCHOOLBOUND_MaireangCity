@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, el, fmtMoney } from '../core/util.js';
-import { HAIR_CHOICES, HAIR_GOLF, OUTFITS } from '../entities/humanoid.js';
+import { HAIR_CHOICES, HAIR_GIRL, HAIR_GOLF, OUTFITS } from '../entities/humanoid.js';
 import { DESIGNS, ZONES } from '../entities/tattoos.js';
 import { saveGame } from './state.js';
 
@@ -129,6 +129,7 @@ export class Rings {
     const p = G.player, st = G.state, r = G.world.rooms.get('tattoo'), [x, y, z] = this.items[2].pos, [dx, dz] = r.dir, out = Math.atan2(dx, dz), mek = G.npcs.get('mek');
     const px = x - dx * 0.62, pz = z - dz * 0.62, say = (t, s = 3) => { mek.talkT = s; mek.say(t, s); G.hud.subtitle(mek.name, t, s); };
     // how far round the player turns, how high and from how near one looks
+    const girl = st.look.sex === 'f'; // (her shirt stays on: nothing on the chest or the back, user)
     const VIEW = { chest: [0, 1.24, 1.0], back: [Math.PI, 1.24, 1.0], armL: [-1.45, 1.17, 0.95], armR: [1.45, 1.17, 0.95], neck: [-0.75, 1.44, 0.68] };
     p.spawn(px, y, pz, out); p.bare = true; p.setLook(st.look); G.audio.rustle();
     const back = this.pose([px, y + 1.4, pz], [px, y + 1.2, pz]);
@@ -136,21 +137,22 @@ export class Rings {
     const name = (zone) => { const d = DESIGNS[zone][(st.look.ink || {})[zone]]; return d ? d.label : 'ว่าง'; };
     const end = () => { p.bare = null; p.setLook(st.look); G.audio.rustle(); back(); };
     let first = true;
+    const keysOf = () => Object.keys(ZONES).filter((z) => !girl || (z !== 'chest' && z !== 'back'));
     const zones = (at = 0) => {
-      let next = null; const keys = Object.keys(ZONES); face(keys[at]);
+      let next = null; const keys = keysOf(); face(keys[at]);
       G.ui.menu({
         title: 'เมฆแทททู', sub: `เงินของคุณ ${fmtMoney(st.money)} · จ่ายครั้งเดียว ลบแล้วใส่กลับได้`, ok: 'ดูลาย', name: 'inkzone', start: at,
         onFocus: (it) => face(it.id), items: keys.map((id) => ({ id, label: ZONES[id], right: name(id), onSelect: () => { next = id; } })),
         onClose: () => { if (next) designs(next); else end(); }
       });
-      if (first) { first = false; say('ถอดเสื้อเลยเพื่อน เลือกก่อนว่าจะเอาตรงไหน', 3); }
+      if (first) { first = false; say(girl ? 'นั่งเลยเพื่อน จะเอาที่แขนหรือที่คอ?' : 'ถอดเสื้อเลยเพื่อน เลือกก่อนว่าจะเอาตรงไหน', 3); }
     };
     const designs = (zone) => {
       const D = DESIGNS[zone], has = (id) => st.inkOwned.includes(zone + ':' + id); face(zone);
       this.tryOn({
         title: ZONES[zone], sub: `เงินของคุณ ${fmtMoney(st.money)}`, field: 'ink', part: zone, owned: st.inkOwned, ok: 'เอาลายนี้',
         choices: [['', { label: 'ไม่มีลาย' }], ...Object.entries(D).map(([id, d]) => [id, has(id) ? { label: d.label } : { label: d.label, price: d.price, owns: zone + ':' + id }])],
-        done: () => zones(Object.keys(ZONES).indexOf(zone)),
+        done: () => zones(keysOf().indexOf(zone)),
         onChosen: (label) => { const off = label === 'ไม่มีลาย'; if (!off) G.audio.needle(); say(off ? 'ลบเกลี้ยง! เสียดายฝีมือเราเหมือนกันนะ' : `${label} เสร็จแล้ว! คมกริบ ห้ามเกานะ`, 3.2); }
       });
     };
@@ -167,9 +169,9 @@ export class Rings {
     G.hud.subtitle('กอล์ฟ บาร์เบอร์', 'นั่งเลยเพื่อน วันนี้เอาทรงไหน?', 3);
     this.tryOn({
       title: 'กอล์ฟบาร์เบอร์', sub: 'ตัดฟรี · ⭐ มีที่กอล์ฟที่เดียว', field: 'hair', ok: 'ตัดทรงนี้',
-      choices: [...Object.entries(HAIR_GOLF).map(([id, label]) => [id, { label: '⭐ ' + label }]), ...Object.entries(HAIR_CHOICES).map(([id, label]) => [id, { label }])],
+      choices: [...Object.entries(HAIR_GOLF).map(([id, label]) => [id, { label: '⭐ ' + label }]), ...Object.entries(G.state.look.sex === 'f' ? HAIR_GIRL : HAIR_CHOICES).map(([id, label]) => [id, { label }])].filter(([id], i, l) => G.state.look.sex !== 'f' || i >= Object.keys(HAIR_GOLF).length),
       done: () => { p.stand(); back(); p.spawn(ring[0], ring[1], ring[2], seat.h + Math.PI); },
-      onChosen: (label) => G.hud.subtitle('กอล์ฟ บาร์เบอร์', `ทรง${label.replace('⭐ ', '')} เรียบร้อย หล่อเฉย! อย่าบอกครูนะว่าใครตัด`, 3)
+      onChosen: (label) => G.hud.subtitle('กอล์ฟ บาร์เบอร์', `ทรง${label.replace('⭐ ', '')} เรียบร้อย ${G.state.look.sex === 'f' ? 'สวย' : 'หล่อ'}เฉย! อย่าบอกครูนะว่าใครตัด`, 3)
     });
   }
 }

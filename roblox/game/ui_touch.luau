@@ -21,7 +21,7 @@ local random = R.random
   local KINDS = { { R.re("^(คุย|ทัก|ถาม|เรียก|สั่ง)", ""), "talk" }, { R.re("^นั่งกิน|^กิน", ""), "food" }, { R.re("^(นั่ง|นอน)", ""), "sit" }, { R.re("^(ลุก|เลิกเรียน)", ""), "up" }, { R.re("เรียนคาบ|อ่าน|หนังสือ", ""), "book" }, { R.re("^(ซื้อ|ขาย|จ่าย)", ""), "baht" }, { R.re("ขยะ", ""), "recycle" }, { R.re("กลับบ้าน|เข้า|ออก|ประตู", ""), "getoff" } }
   local function ride(_, v) return if T(v.spec.car) then "car" else if T(v.spec.engine) then "moto" else "bicycle" end
   local function kind(_, c)
-    local _t2 = if T(c.icon) then c.icon else if R.re("^(ขึ้น|ขโมย|ขับ|ขี่|ปั่น)", ""):test(c.label) and G.vehicles:byHand(G.player.pos.x, G.player.pos.z, 2.6) then ride(nil, G.vehicles:byHand(G.player.pos.x, G.player.pos.z, 2.6)) else ""
+    local _t2 = if T(c.icon) then c.icon else if R.re("^(ขึ้น|ขโมย|ขับ|ขี่|ปั่น)", ""):test(c.label) and T(G.vehicles:byHand(G.player.pos.x, G.player.pos.z, 2.6)) then ride(nil, G.vehicles:byHand(G.player.pos.x, G.player.pos.z, 2.6)) else ""
     return if _t2 ~= "" then _t2 else (R.find(KINDS, function(_, _p1)
       local re = _p1[1]
       return re:test(c.label)
@@ -327,8 +327,8 @@ local random = R.random
     if not p then
       return
     end
-    if not not p.vehicle ~= self.driving then
-      self:setDriving(not not p.vehicle)
+    if not not T(p.vehicle) ~= self.driving then
+      self:setDriving(not not T(p.vehicle))
     end
     if self.driving and G.input.phone ~= not not T(self.aside) then
       self:beside(G.input.phone)

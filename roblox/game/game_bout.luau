@@ -95,7 +95,7 @@ local random = R.random
     local ax, ay, az = _t1[1], _t1[2], _t1[3]
     local _t2 = R.dyn(self, "at", 1.25, 0.9)
     local bx, by, bz = _t2[1], _t2[2], _t2[3]
-    local h = math.atan2(bx - ax, bz - az)
+    local h = math.atan2(R.num(bx) - R.num(ax), R.num(bz) - R.num(az))
     if p.crouching then
       p.crouching = false
     end
@@ -112,7 +112,7 @@ local random = R.random
     if T(d1) and not ((d1.out or 0) ~= 0) and not R.includes(({ "chase", "fall" }), d1.state) and d1 ~= G.npcs.follower then
       local _t3 = R.dyn(self, "at", 0.2, 1.7)
       local x, y, z = _t3[1], _t3[2], _t3[3]
-      self:take(d1, x, y, z, math.atan2(r.x - x, r.z - z))
+      self:take(d1, x, y, z, math.atan2(r.x - R.num(x), r.z - R.num(z)))
     end
     self:gather()
     self.bar:querySelector(".me b").textContent = G.state.name
@@ -172,7 +172,7 @@ local random = R.random
       local _t4 = R.num(inside(nil, b)) - R.num(inside(nil, a))
       return if (_t4 or 0) ~= 0 then _t4 else a.pos:distanceToSquared(r) - b.pos:distanceToSquared(r)
     end)
-    local function face(_, x, z) return math.atan2(r.x - x, r.z - z) end
+    local function face(_, x, z) return math.atan2(r.x - R.num(x), r.z - R.num(z)) end
     local places = R.dyn(room.seats, "map", function(_, s) return { x = s.x, y = s.y, z = s.z, h = s.h, seat = s } end)
     for _, _t5 in { { -1.5, -2.85 }, { -0.6, -2.8 }, { 0.35, -2.9 }, { 1.25, -2.8 }, { 2.75, 0.4 }, { 2.8, 1.3 }, { 2.75, 2.2 }, { 0.9, 2.75 }, { -0.4, 2.8 }, { -1.4, 2.75 } } do
       local a, b = _t5[1], _t5[2]
@@ -225,7 +225,7 @@ local random = R.random
           n.guardUp = n.stunT + 0.6
         end
       end
-      n.pos.x += (fx or nan) * 0.14
+      n.pos.x += fx * 0.14
       n.pos.z += (fz or nan) * 0.14
       if random() < 0.35 then
         self:shout()
@@ -253,7 +253,7 @@ local random = R.random
     end
   end
   Bout.shout = function(self)
-    local c = R.filter(self.crowd, function(_, q) return q.n.def.id ~= "d1" and not q.n.speech end)
+    local c = R.filter(self.crowd, function(_, q) return q.n.def.id ~= "d1" and not T(q.n.speech) end)
     if #c ~= 0 then
       local n = pick(nil, c).n
       n:say(pick(nil, CHEER), 1.8)
@@ -427,7 +427,7 @@ local random = R.random
     local _t9 = R.dyn(self, "at", 2.95, -1.6)
     local x = _t9[1]
     local z = _t9[3]
-    p:spawn(x, G.world.rooms:get("boxing").center[2], z, math.atan2(r.x - x, r.z - z))
+    p:spawn(x, G.world.rooms:get("boxing").center[2], z, math.atan2(r.x - R.num(x), r.z - R.num(z)))
     p.stamina = 100
     n.model:set("fall", false)
     n.model:set("guard", false)

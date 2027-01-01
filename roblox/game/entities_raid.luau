@@ -225,9 +225,10 @@ local random = R.random
     if not T(r) or (r.out or 0) ~= 0 or not r.quarry or not r.present then
       local l = self.left
       local open = R.filter(l, function(_, q) return not R.some(self.squad, function(_, o) return o ~= n and o.mark == q end) end)
-      local _t2 = R.sort((if #open ~= 0 then open else l), function(_, a, b) return a.pos:distanceToSquared(n.pos) - b.pos:distanceToSquared(n.pos) end)[1] or nil
-      n.mark = _t2
-      r = _t2
+      local _t2 = R.sort((if #open ~= 0 then open else l), function(_, a, b) return a.pos:distanceToSquared(n.pos) - b.pos:distanceToSquared(n.pos) end)[1]
+      local _t3 = if T(_t2) then _t2 else nil
+      n.mark = _t3
+      r = _t3
       n.hits = 0
       if not T(r) then
         return 0
@@ -239,23 +240,23 @@ local random = R.random
       local s = if math.fmod(R.indexOf(self.squad, n), 2) ~= 0 then -1 else 1
       local mx = r.pos.x + bx * 0.75
       local mz = r.pos.z + bz * 0.75
-      local _t3 = n.aidAt
-      if not _t3 then
-        _t3 = { x = 0, y = 0, z = 0 }
-        n.aidAt = _t3
+      local _t4 = n.aidAt
+      if not _t4 then
+        _t4 = { x = 0, y = 0, z = 0 }
+        n.aidAt = _t4
       end
-      local at = _t3
+      local at = _t4
       at.x = mx + bz * s * 0.62
       at.z = mz - bx * s * 0.62
       at.y = r.pos.y
       r.fallT = math.max(r.fallT, 1.2)
-      local _t5 = (n.hits or nan) > 0
-      if _t5 then
-        local _t4 = n.hits - dt
-        n.hits = _t4
-        _t5 = _t4 <= 0
+      local _t6 = (n.hits or nan) > 0
+      if _t6 then
+        local _t5 = n.hits - dt
+        n.hits = _t5
+        _t6 = _t5 <= 0
       end
-      if _t5 then
+      if _t6 then
         self:stamp(n, r)
       end
       if hypot(at.x - n.pos.x, at.z - n.pos.z) > 0.45 and n.pos:distanceTo(r.pos) > 0.9 then
@@ -272,13 +273,13 @@ local random = R.random
     local d = n.pos:distanceTo(r.pos)
     if (n.hits or nan) > 0 then
       face(nil, r.pos.x, r.pos.z)
-      local _t6 = n.hits - dt
-      n.hits = _t6
-      if _t6 <= 0 and (d or nan) < 2.1 then
+      local _t7 = n.hits - dt
+      n.hits = _t7
+      if _t7 <= 0 and (d or nan) < 2.1 then
         local x = r.pos.x - n.pos.x
         local z = r.pos.z - n.pos.z
-        local _t7 = hypot(x, z)
-        local l = if (_t7 or 0) ~= 0 then _t7 else 1
+        local _t8 = hypot(x, z)
+        local l = if (_t8 or 0) ~= 0 then _t8 else 1
         G.audio:blow("kick", 1, r.pos)
         G.audio:ouch(r)
         M_:knock(r, x / l, z / l, 2.4, "fight")
@@ -305,8 +306,8 @@ local random = R.random
     r.model.hitT = 0.3
     r.model.hitSide = if random() < 0.5 then 1 else -1
     r.stamped += 1
-    local _t8 = r.stamped
-    if _t8 >= STAMPS then
+    local _t9 = r.stamped
+    if _t9 >= STAMPS then
       G.audio:ouch(r, true)
       self.mgr:finish(r)
       return

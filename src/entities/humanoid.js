@@ -46,7 +46,16 @@ export const OUTFITS = {
   reggae: { ...BARE, shirt: PRINT_SHIRT.che, shirtStyle: 'tee', baggy: 0.003, art: ['che', 0.728, 0.13], pants: '#ffffff', pantsStyle: 'shorts', rasta: true, wrap: true, socks: null, shoes: '#6a4526', label: 'เชกูวาร่า × บ็อบมาเล่' }
 };
 
+// the girls' (user): what differs from the boys' of the same name
+const GIRL = {
+  white: WEAR.uniform.girl, pe: WEAR.pe.girl, scout: WEAR.scout.girl,
+  suit: { ...BARE, shirt: '#1b1d25', suit: '#23262f', shirtStyle: 'long', skirt: '#1b1d25', pants: '#1b1d25', shoes: '#0e0e10', socks: '#1b1d25', emb: '#1b1d25', tieColor: '#8c1d2f' },
+  casual: { ...BARE, shirt: '#e58fb0', shirtStyle: 'tee', skirt: '#3b5f8f', long: true, pants: '#3b5f8f', shoes: '#f4f4f4', emb: '#ffffff' }
+};
+export const outfitOf = (look) => ({ ...(OUTFITS[look.outfit] || OUTFITS.white), ...((look.sex === 'f' && GIRL[look.outfit]) || {}) });
+
 // what the player can choose from
+export const HAIR_GIRL = { bob: 'บ๊อบ', ear: 'สั้นทัดหู', long: 'ผมยาว', wavy: 'ลอน', half: 'มัดครึ่ง', pony: 'หางม้า', low: 'มัดต่ำ', twin: 'แกละ', braids: 'เปียคู่', bun: 'มวย' };
 export const HAIR_CHOICES = { short: 'สั้นเรียบ', crew: 'เกรียน', shaved: 'โกน', spiky: 'ตั้งชี้', up: 'เจลตั้ง', bowl: 'หน้าม้า', side: 'ปัดข้าง', middle: 'แสกกลาง', curly: 'หยิก', mullet: 'รากไทร', mohawk: 'โมฮอว์ก' };
 // only กอล์ฟ cuts these: not offered when the player is made
 export const HAIR_GOLF = { twoblock: 'ทูบล็อก', fade: 'สกินเฟด', vintage: 'วินเทจปาดเรียบ', lines: 'แกะลายสายฟ้า', samurai: 'ซามูไรมัดจุก' };

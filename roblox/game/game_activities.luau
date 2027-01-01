@@ -184,7 +184,7 @@ local random = R.random
       z = wc.center[3],
       r = 3.2,
       label = "ขอบ๊วยจอมพลัง",
-      when = function(_) return math.abs(G.clock.minute + G.clock.day * 1440 - (self.plumAt or -1000000000)) > 30 and not not self:plumFriend() end,
+      when = function(_) return math.abs(G.clock.minute + G.clock.day * 1440 - (self.plumAt or -1000000000)) > 30 and not not T(self:plumFriend()) end,
       run = function(_)
       local n = self:plumFriend()
       self.plumAt = G.clock.minute + G.clock.day * 1440
@@ -544,9 +544,9 @@ local random = R.random
     local subj = clock:subject()
     self.attended:add(S(clock.day) .. ":" .. S(ph.id))
     local t = G.npcs:teacherOf(clock:subjectRoom(), subj)
-    G.hud:subtitle(if t then t.name else "ครู", "เอาล่ะ เปิดหนังสือวิชา" .. S(subj) .. "... ทำแบบฝึกหัดกันหน่อย", 3)
+    G.hud:subtitle(if T(t) then t.name else "ครู", "เอาล่ะ เปิดหนังสือวิชา" .. S(subj) .. "... ทำแบบฝึกหัดกันหน่อย", 3)
     G.player.seatLocked = true
-    local res = R.await(runQuiz(nil, { subject = subj, count = 3, teacher = if t then t.name else "ครู" }))
+    local res = R.await(runQuiz(nil, { subject = subj, count = 3, teacher = if T(t) then t.name else "ครู" }))
     G.player.seatLocked = false
     G.state.grades.attended += 1
     local reward = 5 + res.right * 10
@@ -922,7 +922,7 @@ local random = R.random
     elseif m ~= was then
       self.late = false
     end
-    if self.late and not self.forced and not self.asleep and p.control and not p.vehicle and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) then
+    if self.late and not self.forced and not self.asleep and p.control and not T(p.vehicle) and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) then
       self.forced = true
       self.late = false
       G.hud:notify("ตีสองแล้ว ง่วงจนหลับ 😴")

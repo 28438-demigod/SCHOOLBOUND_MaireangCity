@@ -477,6 +477,7 @@ local random = R.random
     car = true
   }
   }, "bike|bicycle|pickup|van|redbike|tuner|chengA|chengB|onew|filano|giorno|crystal|civic|camry|vios|corolla|tiger|palm|kapo|police|jeep|army")
+  E.SPECS = SPECS
   for _, _t1 in R.O_entries({
     bike = { seat = { 0, -0.15 }, stand = { 0.62, -0.05 }, mountT = 0.8 },
     redbike = { seat = { 0, -0.15 }, stand = { 0.62, -0.05 }, mountT = 0.8 },
@@ -792,7 +793,7 @@ local random = R.random
     end
     G:on("timeSkip", function(_)
       for _, v in iter(self.list) do
-        if T(v.round) and not v.ai and not v.driver then
+        if T(v.round) and not v.ai and not T(v.driver) then
           self:backToTraffic(v)
         end
       end
@@ -863,7 +864,7 @@ local random = R.random
     self:outing(R.dyn(self.outings, "at", -1), true)
     G.interact:provider(function(_, px, py, pz)
       local v = self:byHand(px, pz)
-      if not v then
+      if not T(v) then
         local w = self:nearest(px, pz, 2.6, true)
         return if T(w) then { R.merge({ x = w.pos.x, y = w.pos.y, z = w.pos.z, r = 2.6, any = true }, (G.missions and G.missions.repairs:self(w)) or { label = "รถพังแล้ว", run = function(_) return self:wreckWords() end }) } else w
       end
@@ -974,7 +975,7 @@ local random = R.random
     if want == o.away then
       return
     end
-    local yaw = if p then if G.player.vehicle or not R.includes(({ "fp", "tp" }), G.player.mode) then nil else G.player.yaw else 0
+    local yaw = if p then if T(G.player.vehicle) or not R.includes(({ "fp", "tp" }), G.player.mode) then nil else G.player.yaw else 0
     local function sees(_, x, z)
       if not p then
         return false
@@ -986,7 +987,7 @@ local random = R.random
     end
     local function seen(_, v) return sees(nil, v.pos.x, v.pos.z) end
     local from = if T(o.away) then o.away else want
-    if from.driver or (T(want) and want.driver) then
+    if T(from.driver) or (T(want) and T(want.driver)) then
       return
     end
     if not force and (seen(nil, from) or (n.present and seen(nil, n)) or (T(o.away) and sees(nil, R.index(from.home, 0), R.index(from.home, 2)))) then
@@ -1043,7 +1044,7 @@ local random = R.random
       force = false
     end
     local p = G.player and G.player.pos
-    if v.day == G.clock.day or v.driver or v.ai or T(v.route) or v.getOn then
+    if v.day == G.clock.day or T(v.driver) or v.ai or T(v.route) or v.getOn then
       return
     end
     if not force and p and math.min(v.pos:distanceTo(p), hypot(R.index(v.home, 0) - p.x, R.index(v.home, 2) - p.z)) < 60 then
@@ -1066,7 +1067,7 @@ local random = R.random
     local bd = maxD
     for _, v in iter(self.list) do
       local d = hypot(v.pos.x - x, v.pos.z - z)
-      if d < (bd or nan) and not v.driver and not v.tum and v.broken == wreck then
+      if d < (bd or nan) and not T(v.driver) and not v.tum and v.broken == wreck then
         bd = d
         best = v
       end
@@ -1080,7 +1081,7 @@ local random = R.random
     local best = nil
     local bd = most
     for _, v in iter(self.list) do
-      if v.driver or v.tum or (v.broken or 0) ~= 0 or math.abs(v.pos.x - x) > 6 or math.abs(v.pos.z - z) > 6 then
+      if T(v.driver) or v.tum or (v.broken or 0) ~= 0 or math.abs(v.pos.x - x) > 6 or math.abs(v.pos.z - z) > 6 then
         continue
       end
       local _t16 = self:side(v, x, z)
@@ -1107,17 +1108,17 @@ local random = R.random
   Vehicles.ridden = function(self, v) return not v.ai and not not T(v.riderModel) and v.riderModel.mesh.visible end
   Vehicles.tryEnter = function(self, player)
     local v = self:byHand(player.pos.x, player.pos.z)
-    if v and (T(v.route) or v.getOn or T(self:ridden(v))) then
+    if T(v) and (T(v.route) or v.getOn or T(self:ridden(v))) then
       if T(v.route) and T(v.wait) then
         G.hud:subtitle(v.rider.name, v.wait, 3)
       end
       return
     end
-    if v and not v.ai then
+    if T(v) and not v.ai then
       self:enter(player, v)
-    elseif v and v.ai and math.abs(v.speed) < 2.2 then
+    elseif T(v) and v.ai and math.abs(v.speed) < 2.2 then
       self:enter(player, v, true)
-    elseif not v and T(self:nearest(player.pos.x, player.pos.z, 2.8, true)) then
+    elseif not T(v) and T(self:nearest(player.pos.x, player.pos.z, 2.8, true)) then
       self:wreckWords()
     end
   end
@@ -1126,7 +1127,7 @@ local random = R.random
     if jacked == nil then
       jacked = false
     end
-    if player.vehicle then
+    if T(player.vehicle) then
       return
     end
     local side = v:sideOf(player.pos.x, player.pos.z)
@@ -1350,7 +1351,7 @@ local random = R.random
       quick = false
     end
     local v = player.vehicle
-    if not v then
+    if not T(v) then
       return
     end
     if player.hauled then
@@ -1465,7 +1466,7 @@ local random = R.random
       return nil
     end
     local car = v.spec.car
-    local _t21 = if (car and car ~= "") then { v:toWorld(R.num(if T(side) then side else 1) * (v.spec.half + 0.3), -0.35) } else { v.pos.x, v.pos.z }
+    local _t21 = if T(car) then { v:toWorld(R.num(if T(side) then side else 1) * (v.spec.half + 0.3), -0.35) } else { v.pos.x, v.pos.z }
     local x, z = _t21[1], _t21[2]
     local sp = v.speed
     local fx, fz = v:forward()
@@ -1496,7 +1497,7 @@ local random = R.random
     n.knockV.x += fx * sp * 0.5
     n.knockV.z += fz * sp * 0.5
     n.fallT = 3.2
-    if not (car and car ~= "") then
+    if not T(car) then
       n.pos.y += math.max(0, rideY(nil, v.spec, n.model.H))
       n.fly = if cause == "jack" then 1.6 else clamp(nil, 1.6 + force * 0.35, 2.2, 5)
       n.spin = (if random() < 0.5 then -1 else 1) * (if cause == "jack" then 1 else 4.5)
@@ -1536,7 +1537,7 @@ local random = R.random
   end
   Vehicles.toBike = function(self, n, dt)
     local v = n.def.rides
-    if v.driver or v.ai or n.pos:distanceTo(v.pos) > 45 then
+    if T(v.driver) or v.ai or n.pos:distanceTo(v.pos) > 45 then
       n.state = "idle"
       n.goalKey = ""
       return 0
@@ -1640,7 +1641,7 @@ local random = R.random
       v.restT = if math.abs(v.speed) < 0.7 and not v.tum and not v.knock then (v.restT or 99) + (dt or nan) else 0
       if v.tum then
         self:tumbling(v, dt)
-      elseif v.tip and (v.driver or v.ai or v.pos:distanceTo(player.pos) > 90) then
+      elseif v.tip and (T(v.driver) or v.ai or v.pos:distanceTo(player.pos) > 90) then
         v.tip.t += dt
         if v.driver == player then
           self:carry(v)
@@ -1648,7 +1649,7 @@ local random = R.random
         if v.driver == player and player.control and (not T(G.ui.modal) or G.ui.modal == "phone") and T(G.input:pressed("vehicle")) then
           G.input:consume("vehicle")
           self:exit(player, true)
-        elseif (v.tip.t or nan) > (if v.driver then 1.1 else 2.2) then
+        elseif (v.tip.t or nan) > (if T(v.driver) then 1.1 else 2.2) then
           right(nil, v)
           if v.ai then
             v.hitT = 1.1
@@ -1659,7 +1660,7 @@ local random = R.random
       elseif v.ai then
         self:traffic(v, dt)
       elseif T(v.route) then
-        local _ = (if (v.route.by or 0) ~= 0 then v.route.by else G.force):steer(v, dt)
+        local _ = (if T(v.route.by) then v.route.by else G.force):steer(v, dt)
       else
         local stray = self:stray(v)
         v.speed = damp(nil, v.speed, 0, if stray and T(v.spec.car) and math.abs(v.speed) > 2 then 0.4 else 3, dt)
@@ -1676,24 +1677,24 @@ local random = R.random
           end
         end
       end
-      if (v.fallen or nan) > 0 and not v.driver then
+      if (v.fallen or nan) > 0 and not T(v.driver) then
         v.fallen = math.min(1, v.fallen + (dt or nan) * 2.6)
       end
       if v.flap then
         local f = v.flap
         f.t += dt
-        local k = if v.driver then 0 else ss(nil, 0, 0.14, f.t) * (1 - ss(nil, 1.5, 1.72, f.t)) * (0.86 + 0.14 * math.sin(f.t * 9))
+        local k = if T(v.driver) then 0 else ss(nil, 0, 0.14, f.t) * (1 - ss(nil, 1.5, 1.72, f.t)) * (0.86 + 0.14 * math.sin(f.t * 9))
         v:openDoor(f.side, k)
-        if (f.t or nan) > 1.72 or v.driver then
+        if (f.t or nan) > 1.72 or T(v.driver) then
           v.flap = nil
-          if not v.driver then
+          if not T(v.driver) then
             G.audio:door(v.pos)
           end
         end
       end
       self:sync(v, dt)
     end
-    if not player.vehicle then
+    if not T(player.vehicle) then
       G.audio:roll(0, 0)
     end
     self.hauls:update(dt)
@@ -1710,9 +1711,9 @@ local random = R.random
     local A = G.audio
     local near = {}
     local function hush(_, v)
-      if v.heard then
+      if (v.heard or 0) ~= 0 then
         v.heard = false
-        if not v.driver and not T(v.route) then
+        if not T(v.driver) and not T(v.route) then
           A:engineStop(v.id)
         end
       end
@@ -2066,7 +2067,7 @@ local random = R.random
         v.hitT = math.max(if (v.hitT or 0) ~= 0 then v.hitT else 0, 0.9)
       end
       if T(v.route) then
-        local _ = (if (v.route.by or 0) ~= 0 then v.route.by else G.force):halt(v)
+        local _ = (if T(v.route.by) then v.route.by else G.force):halt(v)
       end
       return
     end
@@ -2099,10 +2100,10 @@ local random = R.random
           if d < m and d > 0.0001 then
             local push = (m - d) * 0.5
             self:nudge(v, dx / d * push, dz / d * push)
-            if (T(v.route) and (v.route.by or 0) ~= 0 and o.driver ~= G.player) or (T(o.route) and (o.route.by or 0) ~= 0 and not (isPlayer and isPlayer ~= 0)) then
+            if (T(v.route) and T(v.route.by) and o.driver ~= G.player) or (T(o.route) and T(o.route.by) and not (isPlayer and isPlayer ~= 0)) then
               continue
             end
-            if not o.driver and not T(o.route) and not o.tip and (not o.ai or (o.hitT or nan) > 0) then
+            if not T(o.driver) and not T(o.route) and not o.tip and (not o.ai or (o.hitT or nan) > 0) then
               self:nudge(o, -dx / d * push, -dz / d * push)
             end
             if (mine and mine ~= 0) and (o.ai or T(o.route)) and T(o.rider) and not T(o.spec.car) and o.driver ~= G.player then
@@ -2255,13 +2256,14 @@ local random = R.random
     local fx, fz = q:forward()
     local S_ = q.spec
     local dv = hypot(dx, dz)
-    local steered = (q.driver and not G.player.mount) or q.route
+    local _t30 = if T(q.driver) then not G.player.mount else q.driver
+    local steered = if T(_t30) then _t30 else q.route
     if q.tum then
       R.dyn(q.tum, "push", dx, dv * 0.08, dz, px, q.tum.p.y + 0.1, pz)
       return
     end
     local side = math.abs(dx * fz - dz * fx) / (if (dv or 0) ~= 0 then dv else 1)
-    if if T(S_.car) then dv > 10 - 4 * side else not q.driver and not q.ai and not T(q.route) and dv > 2 then
+    if if T(S_.car) then dv > 10 - 4 * side else not T(q.driver) and not q.ai and not T(q.route) and dv > 2 then
       local b = loosen(nil, q)
       local up = if T(S_.car) then 0.1 + 0.08 * side else 0.28
       R.dyn(b, "push", dx, dv * up, dz, px, b.p.y + (if T(S_.car) then S_.top * 0.2 else 0.05), pz, if T(S_.car) then 1 else 0.6)
@@ -2275,13 +2277,13 @@ local random = R.random
       R.dyn(b, "push", dx, dv * 0.1, dz, px, b.p.y, pz)
       return
     end
-    local _t31 = q.knock
-    if not _t31 then
-      local _t30 = { x = 0, z = 0, w = 0 }
-      q.knock = _t30
-      _t31 = _t30
+    local _t32 = q.knock
+    if not _t32 then
+      local _t31 = { x = 0, z = 0, w = 0 }
+      q.knock = _t31
+      _t32 = _t31
     end
-    local K = _t31
+    local K = _t32
     local rx = px - q.pos.x
     local rz = pz - q.pos.z
     K.w = clamp(nil, K.w + (rz * dx - rx * dz) / (S_.len * S_.len + 0.8) * (if T(steered) then clamp(nil, 0.25 + dv * 0.09, 0.3, 0.9) else 0.9), -3.6, 3.6)
@@ -2334,9 +2336,9 @@ local random = R.random
       return false
     end
     local M_ = v.riderModel
-    local _t32 = g.t + dt
-    g.t = _t32
-    local k = math.min(1, _t32 / 1.1)
+    local _t33 = g.t + dt
+    g.t = _t33
+    local k = math.min(1, _t33 / 1.1)
     local u = if T(g.off) then 1 - k else k
     local q = mountAt(nil, v.spec, M_.H, u, g.side)
     if T(g.at) then
@@ -2401,14 +2403,14 @@ local random = R.random
         want = math.min(want, math.max(0, (ahead - 4) * 1.2))
       end
     end
-    local pp = if player.vehicle then player.vehicle.pos else player.pos
-    if not player.vehicle then
+    local pp = if T(player.vehicle) then player.vehicle.pos else player.pos
+    if not T(player.vehicle) then
       checkObs(nil, pp.x, pp.z, 1.4)
     elseif not (way.skip and R.includes(way.skip, player.vehicle)) then
       checkObs(nil, pp.x, pp.z, 1.8)
     end
     for _, o in iter(self.list) do
-      if o ~= v and not (way.skip and R.includes(way.skip, o)) and (o.ai or o.driver or T(o.route)) then
+      if o ~= v and not (way.skip and R.includes(way.skip, o)) and (o.ai or T(o.driver) or T(o.route)) then
         checkObs(nil, o.pos.x, o.pos.z, 1.6)
         if T(o.route) then
           checkObs(nil, o.pos.x + math.sin(o.heading) * o.speed * 0.9, o.pos.z + math.cos(o.heading) * o.speed * 0.9, 1.8)
@@ -2426,8 +2428,8 @@ local random = R.random
       want = math.min(want, 2.6)
       way.slope = 1
     end
-    if not player.vehicle then
-      if (want or nan) < 1 and (v.speed or nan) < 1.5 and self:byHand(pp.x, pp.z, 3) then
+    if not T(player.vehicle) then
+      if (want or nan) < 1 and (v.speed or nan) < 1.5 and T(self:byHand(pp.x, pp.z, 3)) then
         ai.stayT = 2.5
       elseif (ai.stayT or nan) > 0 then
         ai.stayT -= dt
@@ -2500,7 +2502,7 @@ local random = R.random
     if G.npcs and (v.speed or nan) > 3 then
       G.npcs:hitAt(v.pos.x + fx * v.spec.len, v.pos.z + fz * v.spec.len, v.spec.r, fx * v.speed, fz * v.speed, v.speed, false, 1, v.pos.y)
     end
-    if not player.vehicle and (v.speed or nan) > 4 then
+    if not T(player.vehicle) and (v.speed or nan) > 4 then
       local d = hypot(player.pos.x - (v.pos.x + fx * v.spec.len), player.pos.z - (v.pos.z + fz * v.spec.len))
       if d < v.spec.r + 0.35 and player.pos.y < 1 then
         player:damage(v.speed * 2.2, "ถูกรถชน")
@@ -2515,7 +2517,7 @@ local random = R.random
   Vehicles.sync = function(self, v, dt)
     local S_ = v.spec
     if (S_.lean or 0) ~= 0 then
-      local target = if v.driver or v.ai or (T(v.route) and not v.getOn) then clamp(nil, -v.steerAng * v.speed * 0.12, -0.55, 0.55) else 0.12
+      local target = if T(v.driver) or v.ai or (T(v.route) and not v.getOn) then clamp(nil, -v.steerAng * v.speed * 0.12, -0.55, 0.55) else 0.12
       v.lean = damp(nil, v.lean, target, 6, if (dt or 0) ~= 0 then dt else 1)
       if (v.fallen or nan) > 0 then
         v.lean = lerp(nil, v.lean, R.num(if T(v.fallSide) then v.fallSide else 1) * 1.36, v.fallen * v.fallen)
@@ -2525,7 +2527,7 @@ local random = R.random
     end
     pose(nil, v, dt)
     v.wheelRot += v.speed * (if (dt or 0) ~= 0 then dt else 0) / S_.wheelR
-    local still = not v.driver and not v.ai and not T(v.route) and not v.getOn and math.abs(v.speed) < 0.05 and not v.knock and not v.tum
+    local still = not T(v.driver) and not v.ai and not T(v.route) and not v.getOn and math.abs(v.speed) < 0.05 and not v.knock and not v.tum
     local whole = still and not v.dented
     if v.full.visible ~= whole then
       v.full.visible = whole

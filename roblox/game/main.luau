@@ -14,6 +14,8 @@ local random = R.random
   local damp = M["core/util"].damp
   local dampAngle = M["core/util"].dampAngle
   local wind = M["lib/builder"].wind
+  local Online = M["game/online"].Online
+  local useSave = M["game/state"].useSave
   local newState = M["game/state"].newState
   local loadGame = M["game/state"].loadGame
   local hasSave = M["game/state"].hasSave
@@ -34,12 +36,31 @@ local random = R.random
       G.render:setSize()
     end
   end
-  local function title(self)
+  local function title(self, chosen)
+    if chosen == nil then
+      chosen = false
+    end
     G.mode = "title"
     G.clock.minute = 1000
     G.clock.frozen = true
     G.npcs:placeAll()
-    showTitle(nil, uiRoot, { hasSave = hasSave(nil) and not not loadGame(nil), onNew = function(_) return creator(nil) end, onContinue = function(_) return startGame(nil, loadGame(nil), false) end })
+    if T(G.net) and not chosen then
+      showTitle(nil, uiRoot, {
+        onMode = function(_, on)
+        useSave(nil, on)
+        G.net.mode = on
+        title(nil, true)
+      end
+      })
+      return
+    end
+    showTitle(nil, uiRoot, R.nul({
+      onBack = if T(G.net) then function(_) return title(nil) end else nil,
+      online = not not (T(G.net) and T(G.net.mode)),
+      hasSave = hasSave(nil) and not not loadGame(nil),
+      onNew = function(_) return creator(nil) end,
+      onContinue = function(_) return startGame(nil, loadGame(nil), false) end
+    }, "onBack"))
   end
   E.title = title
   creator = function(self)
@@ -104,6 +125,10 @@ local random = R.random
       G.input:requestLock()
     else
       requestFullscreenLandscape(nil)
+    end
+    if T(G.net) and T(G.net.mode) then
+      G.online = Online.new(G.net)
+      G.online:begin()
     end
     if isNew then
       saveGame(nil, G.state)
@@ -264,7 +289,7 @@ local random = R.random
       G.render:render(dt, G.time)
       return
     end
-    local paused = G.paused
+    local paused = G.paused and not G.online
     G.dtGame = if paused then 0 else dt
     G.audio:still(paused)
     if not paused then
@@ -278,6 +303,9 @@ local random = R.random
       G.delivery:update(dt)
       G.joyride:update(dt)
       G.arms:update(dt)
+      if G.online then
+        G.online:update(dt)
+      end
       G.drops:update(dt)
       G.bout:update(dt)
       G.friends:update()

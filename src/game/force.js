@@ -105,6 +105,7 @@ export class Force {
   // ---- setting out
   send(star) {
     const law = star < 4; // (one to three: a villager called; so many cars, and nobody but policemen)
+    if (G.online) for (const n of G.npcs.list) if (n.def.star && n.out && !n.present) G.npcs.revive(n); // (others take their place)
     this.star = star; this.crew.clear(); this.t = 0; this.sirenT = 0; this.sees = false;
     const list = G.npcs.list.filter((n) => n.def.star === (law ? 4 : star) && !n.out && !(law && (n.type !== 'police' || n.def.ride >= star || n.present)));
     this.dropCars(false);
@@ -199,6 +200,7 @@ export class Force {
 
   // ---- npc.js asks for them one by one: true once this one is on the spot
   deliver(n, star) {
+    if (star > 5) star = 5; // (the last ones come on foot, to those who are here already)
     if (this.star !== star) { if (star < 4 && !CARS.prepare()) return false; this.send(star); }
     const c = this.crew.get(n.id);
     if (!c || c.foot) { G.npcs.arriveForce(n); return true; }
@@ -277,7 +279,7 @@ export class Force {
   reset() { this.star = 0; this.crew.clear(); this.sees = false; this.dropCars(true); if (this.heli && this.heli.on) this.heli.gone(); }
 
   update(dt) {
-    const stars = G.conduct.stars, h = this.heli;
+    const stars = Math.min(5, G.conduct.wave) || G.conduct.stars, h = this.heli;
     if (stars > 2 || G.conduct.law) CARS.prepare(); // (the police can only come after that)
     if (this.star && stars !== this.star && !(stars === 5 && this.star === 4)) { this.star = 0; this.crew.clear(); this.sees = false; if (h) h.leave(); for (const v of this.cars) v.hot = false; }
     if (this.star) this.t += dt;

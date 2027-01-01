@@ -263,10 +263,17 @@ local random = R.random
   end
   Force.who = function(self)
     local p = G.player
-    return if p.vehicle then p.vehicle.pos else p.pos
+    return if T(p.vehicle) then p.vehicle.pos else p.pos
   end
   Force.send = function(self, star)
     local law = star < 4
+    if G.online then
+      for _, n in iter(G.npcs.list) do
+        if T(n.def.star) and (n.out or 0) ~= 0 and not n.present then
+          G.npcs:revive(n)
+        end
+      end
+    end
     self.star = star
     self.crew:clear()
     self.t = 0
@@ -430,7 +437,7 @@ local random = R.random
     return { pts = pts, at = at, total = total, start = start }
   end
   Force.car = function(self, kind, way, i)
-    local v = self.pool and R.find(self.pool, function(_, q) return q.kind == kind and not q.driver and not R.includes(G.vehicles.list, q) end)
+    local v = self.pool and R.find(self.pool, function(_, q) return q.kind == kind and not T(q.driver) and not R.includes(G.vehicles.list, q) end)
     local back = R.index(way.at, way.start) - i * 9.5
     local k = way.start
     while (k or nan) > 0 and (R.index(way.at, k) or nan) > back do
@@ -527,6 +534,9 @@ local random = R.random
     return { x = q.x, y = q.y, z = q.z, hover = math.max(q.y + 13, top + 5) }
   end
   Force.deliver = function(self, n, star)
+    if star > 5 then
+      star = 5
+    end
     if self.star ~= star then
       if star < 4 and not CARS:prepare() then
         return false
@@ -690,7 +700,7 @@ local random = R.random
       if T(v.route) then
         self:halt(v)
       end
-      if v.driver then
+      if T(v.driver) then
         return true
       end
       local dx = v.pos.x - p.x
@@ -713,9 +723,10 @@ local random = R.random
     end
   end
   Force.update = function(self, dt)
-    local stars = G.conduct.stars
+    local _t22 = math.min(5, G.conduct.wave)
+    local stars = if (_t22 or 0) ~= 0 then _t22 else G.conduct.stars
     local h = self.heli
-    if (stars or nan) > 2 or G.conduct.law then
+    if stars > 2 or G.conduct.law then
       CARS:prepare()
     end
     if T(self.star) and stars ~= self.star and not (stars == 5 and self.star == 4) then
@@ -738,7 +749,7 @@ local random = R.random
       local near = math.huge
       for _, v in iter(self.cars) do
         if v.heads then
-          v.heads.visible = (G.sky.dayFactor or nan) < 0.5 and not not (v.hot or v.driver)
+          v.heads.visible = (G.sky.dayFactor or nan) < 0.5 and not not (v.hot or T(v.driver))
         end
         local on = v.hot and (self.star or nan) > 0 and (self.star or nan) < 5
         local d = v.pos:distanceTo(P.pos)

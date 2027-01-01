@@ -37,7 +37,7 @@ local random = R.random
     o.onRoad = _t1
     return _t1
   end
-  local function stands(_, o) return not o.tum and (o.restT or nan) > (if o.ai or T(o.route) then 4 else if o.driver then 1 else 0.2) end
+  local function stands(_, o) return not o.tum and (o.restT or nan) > (if o.ai or T(o.route) then 4 else if T(o.driver) then 1 else 0.2) end
   local function look(self, all, v, dt)
     local ai = v.ai
     local dir = ai.dir
@@ -97,7 +97,7 @@ local random = R.random
     local wait_ = false
     if best ~= nil and best - S_.half < 0.1 and now - S_.half > 0.1 then
       for _, o in iter(all.list) do
-        if o == v or (o.restT or nan) > 2.5 or not (o.ai or o.driver or T(o.route)) or math.abs(o.pos.x - v.pos.x) > 70 or math.abs(o.pos.z - v.pos.z) > 70 then
+        if o == v or (o.restT or nan) > 2.5 or not (o.ai or T(o.driver) or T(o.route)) or math.abs(o.pos.x - v.pos.x) > 70 or math.abs(o.pos.z - v.pos.z) > 70 then
           continue
         end
         local q = spot(nil, o)

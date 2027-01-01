@@ -125,7 +125,7 @@ local random = R.random
       d.money.position.y = 0.22 + math.sin(G.time * 3) * 0.04
       d.money.rotation.y = G.time * 1.2
       d.g.visible = far < 45 and (STAY - d.t > 10 or math.sin(d.t * 9) > -0.3)
-      local got = (d.t or nan) > 0.25 and far < 1.05 and math.abs(q.y - p.pos.y) < 1.2 and p.control and not p.vehicle and not ((p.down or 0) ~= 0) and (p.health or nan) > 0
+      local got = (d.t or nan) > 0.25 and far < 1.05 and math.abs(q.y - p.pos.y) < 1.2 and p.control and not T(p.vehicle) and not ((p.down or 0) ~= 0) and (p.health or nan) > 0
       if not got and (d.t or nan) < STAY then
         continue
       end

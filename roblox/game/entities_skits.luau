@@ -314,7 +314,7 @@ local random = R.random
         return
       end
     end
-    if p.vehicle then
+    if T(p.vehicle) then
       G.vehicles:exit(p, true)
     end
     p.climb = nil
@@ -333,7 +333,7 @@ local random = R.random
     if (d or nan) > 30 then
       return
     end
-    if n.state == "idle" and not self.met and (d or nan) < 9 and not v then
+    if n.state == "idle" and not self.met and (d or nan) < 9 and not T(v) then
       self.met = true
       n:say("หยุดก่อน โรงเรียนยังไม่เปิดนะ", 3)
       return
@@ -344,7 +344,7 @@ local random = R.random
     local s = math.sin(W_.rot)
     local u = dx * c - dz * s
     local w = dx * s + dz * c
-    local why = if v then if math.abs(if (v.speed or 0) ~= 0 then v.speed else 0) > 15 and (d or nan) < 22 then SLOW else nil else if (math.abs(u) < 3.6 and w > -0.95) or ((d or nan) < 22 and p.climb) then SHUT else nil
+    local why = if T(v) then if math.abs(if (v.speed or 0) ~= 0 then v.speed else 0) > 15 and (d or nan) < 22 then SLOW else nil else if (math.abs(u) < 3.6 and w > -0.95) or ((d or nan) < 22 and p.climb) then SHUT else nil
     if not why or (G.time or nan) < (self.blowT or 0) then
       return
     end
@@ -677,7 +677,7 @@ local random = R.random
       n.lookTo = if a < 0.2 then 0 else (if a < 0.6 then 1 else -1) * (0.6 + random() * 0.75)
     end
     m.lookYaw = damp(nil, if (m.lookYaw or 0) ~= 0 then m.lookYaw else 0, if calm then 0 else n.lookTo, 11, dt)
-    if n.present and not calm and not n.heed and not n.trip and (G.time or nan) > (n.scareT or 0) and n.pos:distanceTo(p) < 4.2 and not G.player.vehicle then
+    if n.present and not calm and not n.heed and not n.trip and (G.time or nan) > (n.scareT or 0) and n.pos:distanceTo(p) < 4.2 and not T(G.player.vehicle) then
       n.scareT = G.time + 16
       n.lookTo = 0
       m.landDip = 0.8
@@ -696,13 +696,13 @@ local random = R.random
   end
   Skits.cheer = function(self, dt)
     local _t15 = self.fan
-    if not ((_t15 or 0) ~= 0) then
+    if not T(_t15) then
       _t15 = R.find(self.mgr.list, function(_, n) return n.def.cheers end)
       self.fan = _t15
     end
     local b = _t15
-    local a = if (b or 0) ~= 0 then self.mgr:get(b.def.cheers.who) else b
-    local _t17 = not (a and a ~= 0)
+    local a = if T(b) then self.mgr:get(b.def.cheers.who) else b
+    local _t17 = not T(a)
     if not _t17 then
       local _t16 = (if (self.cheerT or 0) ~= 0 then self.cheerT else 0) - (dt or nan)
       self.cheerT = _t16
@@ -737,7 +737,7 @@ local random = R.random
     self:watch(dt)
     local p = G.player
     local q = R.find(R.O_values(G.world.spots.drains), function(_, d) return p.pos.x > d.x0 - 0.1 and p.pos.x < d.x1 + 0.1 and p.pos.z > d.z0 - 0.1 and p.pos.z < d.z1 + 0.1 end)
-    if T(q) and not p.vehicle and p.onGround and p.pos.y < q.y - 0.5 and p.pos.x > q.x0 - 0.1 and p.pos.x < q.x1 + 0.1 and p.pos.z > q.z0 - 0.1 and p.pos.z < q.z1 + 0.1 then
+    if T(q) and not T(p.vehicle) and p.onGround and p.pos.y < q.y - 0.5 and p.pos.x > q.x0 - 0.1 and p.pos.x < q.x1 + 0.1 and p.pos.z > q.z0 - 0.1 and p.pos.z < q.z1 + 0.1 then
       if not self.fell then
         self.fell = true
         G.audio:thud()

@@ -18,6 +18,7 @@ import { NPCs } from './entities/npc.js';
 import { Vehicles } from './entities/vehicle.js';
 import { Dogs } from './entities/dogs.js';
 import { Clock, myClass } from './game/clock.js';
+import { Online } from './game/online.js';
 import { Conduct } from './game/conduct.js';
 import { Missions } from './game/missions.js';
 import { Talk } from './game/talk.js';
@@ -31,7 +32,7 @@ import { Delivery } from './game/delivery.js';
 import { Joyride } from './game/joyride.js';
 import { Sports } from './game/sports.js';
 import { Interactions } from './game/interact.js';
-import { newState, loadGame, hasSave, loadSettings, deleteSave, saveGame } from './game/state.js';
+import { useSave, newState, loadGame, hasSave, loadSettings, deleteSave, saveGame } from './game/state.js';
 import { HUD } from './ui/hud.js';
 import { UI } from './ui/menus.js';
 import { Touch } from './ui/touch.js';
@@ -227,11 +228,14 @@ async function boot() {
 }
 
 // ------------------------------------------------------------- flows ---
-function title() {
+function title(chosen = false) {
   G.mode = 'title';
   G.clock.minute = 1000; G.clock.frozen = true;
   G.npcs.placeAll();
+  // Roblox: first of all alone, or with others? Each has a save of its own (user)
+  if (G.net && !chosen) { showTitle(uiRoot, { onMode: (on) => { useSave(on); G.net.mode = on; title(true); } }); return; }
   showTitle(uiRoot, {
+    onBack: G.net ? () => title() : null, online: !!(G.net && G.net.mode),
     hasSave: hasSave() && !!loadGame(),
     onNew: () => creator(),
     onContinue: () => startGame(loadGame(), false)
@@ -281,6 +285,7 @@ function startGame(state, isNew) {
   G.running = true;
   if (!G.touch) G.input.requestLock();
   else requestFullscreenLandscape();
+  if (G.net && G.net.mode) { G.online = new Online(G.net); G.online.begin(); }
   if (isNew) {
     saveGame(G.state);
     // free to go anywhere from the first step; the story waits beside the guard
@@ -390,7 +395,7 @@ function loop(now) {
     return;
   }
 
-  const paused = G.paused;
+  const paused = G.paused && !G.online; // (the others do not wait)
   G.dtGame = paused ? 0 : dt;
   G.audio.still(paused);
   if (!paused) {
@@ -404,6 +409,7 @@ function loop(now) {
     G.delivery.update(dt);
     G.joyride.update(dt);
     G.arms.update(dt);
+    if (G.online) G.online.update(dt);
     G.drops.update(dt);
     G.bout.update(dt);
     G.friends.update();

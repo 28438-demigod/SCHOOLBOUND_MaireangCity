@@ -26,6 +26,7 @@ export const OFFENCES = {
 };
 const SCHOOL_MAX = 3; // stars; past that the police come
 const OUT = [0, 0, 2, 5]; // so many teachers out cold in one chase for two stars, for three (user)
+const OUT_ONLINE = 4, COPS = 5, ARMY = 4; // among other players (user): teachers for two stars; policemen, and soldiers, for the next star
 const FINE = 100; // baht
 const CALL = ['ฮัลโหล ตำรวจไหม! มีคนทำร้ายกัน!', 'แจ้งตำรวจเดี๋ยวนี้เลย!', 'ช่วยด้วย! ใครก็ได้โทรเรียกตำรวจที!'];
 const isTown = (n) => n.type === 'villager' || n.type === 'shopkeeper';
@@ -47,6 +48,10 @@ export class Conduct {
     this.wasInside = null; // not looked at yet
   }
   forget() { this.who = new Set(); this.down = new Set(); this.law = false; } // (law: a villager has called the police)
+  // Who comes: 4 the police with ซ้อน้ำ, 5 the army, 6 all of them and the two brothers; 0: only the school's own people
+  // (or the policemen a villager has called). Online one star earlier than alone (user).
+  get wave() { return G.online ? (this.stars >= 3 ? this.stars + 1 : 0) : this.stars >= 4 ? this.stars : 0; }
+  need(k) { return !G.online ? OUT[k] : k === 2 ? OUT_ONLINE : Math.ceil(G.npcs.list.filter((n) => isStaff(n) || n.type === 'guard').length / 2); }
   // How bad it is by now, with this one added. { fresh: somebody new, level: stars }
   count(type, who) {
     const o = OFFENCES[type], id = who ? who.id : '', fresh = !id || !this.who.has(id);
@@ -56,7 +61,7 @@ export class Conduct {
   }
   // the stars there are for anything now: by how many teachers lie there
   // (with the police called: by villagers too, just as many)
-  level() { const k = Math.max(this.staffOut().now, this.law ? this.townOut() : 0); return k >= OUT[3] ? 3 : k >= OUT[2] ? 2 : 1; }
+  level() { const s = this.staffOut().now, t = this.law ? this.townOut() : 0; return s >= this.need(3) || t >= OUT[3] ? 3 : s >= this.need(2) || t >= OUT[2] ? 2 : 1; }
   setStars(k) {
     const before = this.stars;
     if (k > before && k <= 3 && this.merit === G.clock.day) { // (they have paid their respects at the temple that day: oddities.js)
@@ -70,6 +75,10 @@ export class Conduct {
     this.arrived = false; this.sentAt = G.time;
     if (this.stars === 1 && !this.told) { this.told = true; G.hud.notify('ครูที่<b>เห็นเรา</b>จะวิ่งมาจับ หนีให้พ้นสายตา', 'bad', 4); }
     if (this.stars === 2) G.hud.notify('<b>ครูบอกต่อกันแล้ว!</b> ออกตามหากันเป็นวงกว้างขึ้นเรื่อย ๆ', 'bad', 4);
+    if (G.online && this.stars > 2) {
+      const [big, small] = [['ตำรวจมาแล้ว!', 'ซ้อน้ำมาด้วย คราวนี้ตำรวจถือปืน'], ['ทหารมาแล้ว!', 'เสี่ยหนูพาทหาร หน่วยจู่โจม และเฮลิคอปเตอร์มาเอง'], ['ท่านเปรมกับท่านปลื้มมาแล้ว!', 'วิ่งไว ล้มไม่ลง โดน 3 หมัดจอด หนีอย่างเดียว!']][this.stars - 3];
+      G.audio.siren(); G.hud.banner(big, small, { fail: true, time: 4 }); G.audio.fail(); return;
+    }
     if (this.stars === 3) G.hud.notify('<b>ครูรู้ที่อยู่ของเราตลอดแล้ว!</b> วิ่งให้ไว', 'bad', 4);
     if (this.stars === 4) { G.audio.siren(); G.hud.banner('ตำรวจมาแล้ว!', 'ครูหมดสภาพเกือบทั้งโรงเรียน ซ้อน้ำยกตำรวจมาทั้งโรงพัก', { fail: true, time: 4 }); G.audio.fail(); }
     if (this.stars === 5) { G.hud.banner('ทหารมาแล้ว!', 'ซ้อน้ำหมดสภาพ เสี่ยหนูพาทหาร หน่วยจู่โจม และเฮลิคอปเตอร์มาเอง', { fail: true, time: 4 }); G.audio.fail(); }
@@ -86,14 +95,22 @@ export class Conduct {
     if (this.stars > 0 && this.stars < SCHOOL_MAX) this.setStars(Math.max(this.stars, this.level()));
     this.escalate();
   }
+  // the player has killed another one who had not begun it (online.js)
+  murder() { this.merit = null; if (!this.busy && this.stars < 3) this.setStars(3); }
   townOut() { return G.npcs.list.filter((n) => isTown(n) && n.out && this.down.has(n)).length; }
   // how many of the staff are out cold today, how many of them in this chase (`now`), how many it takes for the police to come, and
   // how many for the next star
   staffOut() {
     const all = G.npcs.list.filter((n) => isStaff(n) || n.type === 'guard'), out = all.filter((n) => n.out && n.outDay === G.clock.day).length, need = Math.ceil(all.length * POLICE_AT), now = all.filter((n) => n.out && this.down.has(n)).length;
-    return { out, now, need, all: all.length, next: now < OUT[2] ? [OUT[2], 2] : now < OUT[3] ? [OUT[3], 3] : out < need ? [need, 4] : null };
+    return { out, now, need, all: all.length, next: now < this.need(2) ? [this.need(2), 2] : now < this.need(3) ? [this.need(3), 3] : out < need && !G.online ? [need, 4] : null };
   }
   escalate() {
+    if (G.online) { // (user) ซ้อน้ำ or five policemen down, then เสี่ยหนู or four soldiers; after that nothing ends it but getting away
+      const fell = (t) => [...this.down].filter((n) => n.type === t || n.id === t).length;
+      if (this.stars === 3 && (fell('sonam') || fell('police') >= COPS)) this.setStars(4);
+      else if (this.stars === 4 && (fell('sia') || fell('soldier') >= ARMY)) this.setStars(5);
+      return;
+    }
     const day = G.clock.day, out = (id) => { const n = G.npcs.get(id); return n && n.out && n.outDay === day; };
     if (this.stars === 3 && !out('sia')) { const s = this.staffOut(); if (s.out >= s.need) this.setStars(4); }
     if (this.stars === 4 && out('sonam')) this.setStars(5);
@@ -162,11 +179,11 @@ export class Conduct {
     this.checkT -= dt;
     const pos = p.vehicle ? p.vehicle.pos : p.pos;
     if (this.stars > 0) {
-      const seen = G.npcs.pursuers.some((n) => n.canSee) || (this.stars > 4 && G.force.sees) || (this.checkT <= 0 && G.npcs.witnesses(pos.x, pos.y, pos.z, 18).length > 0);
+      const seen = G.npcs.pursuers.some((n) => n.canSee) || (this.wave > 4 && G.force.sees) || (this.checkT <= 0 && G.npcs.witnesses(pos.x, pos.y, pos.z, 18).length > 0);
       if (seen) this.unseen = 0; else this.unseen += dt;
       this.seen = seen;
       // (the clock starts once the police or the soldiers are here)
-      if ((this.stars > SCHOOL_MAX || this.law) && !this.arrived) { this.unseen = 0; this.arrived = G.npcs.pursuers.some((n) => n.def.star && n.canSee) || G.time - this.sentAt > (this.stars > SCHOOL_MAX ? 45 : 28); }
+      if ((this.wave || this.law) && !this.arrived) { this.unseen = 0; this.arrived = G.npcs.pursuers.some((n) => n.def.star && n.canSee) || G.time - this.sentAt > (this.wave ? 45 : 28); }
       const need = [0, 11, 18, 19, 20, 20][this.stars];
       if (this.unseen > need) this.clear();
     }
@@ -282,6 +299,7 @@ export class Conduct {
   }
 
   faint(why = '') {
+    if (G.online) { G.online.die(why); return; }
     if (this.busy) return;
     this.busy = true;
     const p = G.player;

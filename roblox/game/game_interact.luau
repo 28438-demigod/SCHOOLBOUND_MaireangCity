@@ -36,12 +36,12 @@ local random = R.random
   Interactions.update = function(self, dt)
     self.cooldown -= dt
     local p = G.player
-    if p and p.vehicle and p.control and self.riding and (not T(G.ui.modal) or G.ui.modal == "phone") then
+    if p and T(p.vehicle) and p.control and self.riding and (not T(G.ui.modal) or G.ui.modal == "phone") then
       self.current = self:riding()
       self:use(self.current)
       return
     end
-    if not p or p.vehicle or (p.roll or 0) ~= 0 or not p.control or T(G.ui.modal) or (T(G.bout) and T(G.bout.on)) then
+    if not p or T(p.vehicle) or (p.roll or 0) ~= 0 or not p.control or T(G.ui.modal) or (T(G.bout) and T(G.bout.on)) then
       self.current = nil
       return
     end

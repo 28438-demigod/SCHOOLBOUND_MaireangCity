@@ -69,7 +69,7 @@ local random = R.random
     self.dragging = false
     self.lastDevice = "kbm"
     W.addEventListener(nil, "keydown", function(_, e)
-      if (e.target or 0) ~= 0 and (e.target.tagName == "INPUT" or e.target.tagName == "TEXTAREA") then
+      if T(e.target) and (e.target.tagName == "INPUT" or e.target.tagName == "TEXTAREA") then
         return
       end
       if R.includes(({ "Tab", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Backquote" }), e.code) then
@@ -107,7 +107,7 @@ local random = R.random
         self.quick:add(e.button)
         self.late:delete(e.button)
       end
-      self.dragging = not ((e.target or 0) ~= 0 and T(e.target.closest) and T(e.target:closest(".phone")))
+      self.dragging = not (T(e.target) and T(e.target.closest) and T(e.target:closest(".phone")))
     end)
     W.addEventListener(nil, "mouseup", function(_, e)
       if T(self.quick:has(e.button)) then

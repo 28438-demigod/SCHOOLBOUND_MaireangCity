@@ -142,7 +142,7 @@ local random = R.random
       return
     end
     self.seenT = 0.35
-    local function free(_, n_) return not n_.scripted and not n_.def.keeps and not n_.def.holy and not R.includes(({ "errand", "chase", "fall", "box" }), n_.state) end
+    local function free(_, n_) return not n_.scripted and not T(n_.def.keeps) and not n_.def.holy and not R.includes(({ "errand", "chase", "fall", "box" }), n_.state) end
     local n = R.sort(R.filter(mgr:witnesses(big.pos.x, big.pos.y, big.pos.z, 40, true), free), function(_, a, b) return a.pos:distanceToSquared(big.pos) - b.pos:distanceToSquared(big.pos) end)[1]
     if T(n) then
       R.dyn(self, "join", n)

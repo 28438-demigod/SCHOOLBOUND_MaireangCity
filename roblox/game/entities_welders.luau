@@ -186,7 +186,7 @@ local random = R.random
     end
     local _t5 = self.buzz - dt
     self.buzz = _t5
-    if _t5 <= 0 and how and near < 26 and not G.cutCam then
+    if _t5 <= 0 and T(how) and near < 26 and not G.cutCam then
       local v = math.pow(1 - near / 26, 1.6) * how.k
       if (how.grind or 0) ~= 0 then
         self.buzz = 0.16
@@ -198,7 +198,7 @@ local random = R.random
         G.audio:tone(100, 0.12, { type = "sawtooth", vol = 0.014 * v })
       end
     end
-    if how and near < 8 and self.day ~= G.clock.day and not G.cutCam and G.player.control then
+    if T(how) and near < 8 and self.day ~= G.clock.day and not G.cutCam and G.player.control then
       self.day = G.clock.day
       G.hud:notify("⚡ <b>ระวังแสงเชื่อม</b> อย่ามองจ้องด้วยตาเปล่านะ", "", 4)
     end

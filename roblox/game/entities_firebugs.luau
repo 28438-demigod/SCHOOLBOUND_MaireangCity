@@ -94,7 +94,7 @@ local random = R.random
     return n.present and n.state == "idle" and n.goalKey == "stay:post" and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 0.4
   end
   Firebugs.update = function(self, dt)
-    if not self.lead then
+    if not T(self.lead) then
       return
     end
     local pp = G.player.pos

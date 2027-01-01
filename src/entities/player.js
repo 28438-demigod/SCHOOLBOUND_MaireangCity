@@ -4,7 +4,7 @@ import { torch } from '../world/nightlights.js';
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
-import { Humanoid, OUTFITS, SKIN, stripped } from './humanoid.js';
+import { Humanoid, outfitOf, SKIN, stripped } from './humanoid.js';
 import { paintOwn } from './body.js';
 import { WEAPONS, isGun } from './arms.js';
 import { place, tilt } from './chassis.js';
@@ -15,9 +15,9 @@ export const EYE = 1.60;
 export const runSpeed = (stage) => 6.4 + 0.25 * stage; // m/s, by stages of training
 
 export function playerLookOpts(look = {}) {
-  const o = OUTFITS[look.outfit] || OUTFITS.white;
+  const o = outfitOf(look), girl = look.sex === 'f';
   return {
-    height: PLAYER_HEIGHT, female: false, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || 'spiky',
+    height: PLAYER_HEIGHT, female: girl, skin: SKIN[look.skin] || SKIN.tan, hair: '#121212', hairStyle: look.hair || (girl ? 'bob' : 'spiky'),
     ...o, build: 1.0, glasses: !!look.glasses, own: true // (their own skin, tattoos and all: body.js)
   };
 }
@@ -57,8 +57,8 @@ export class Player {
     this.look = look;
     if (this.model) { this.scene.remove(this.model.mesh); this.model.dispose(); }
     paintOwn(look.ink);
-    const o = playerLookOpts(look); // `bare`: without a shirt, in the ring (the colour of the corner) or at เมฆ's (true)
-    this.model = new Humanoid({ ...(this.bare ? stripped(o, this.bare === true ? null : this.bare) : o), glove: this.gloves || undefined }); // (boxing gloves: bout.js)
+    const o = playerLookOpts(look); // `bare`: without a shirt (boys only), in the ring (the colour of the corner) or at เมฆ's (true)
+    this.model = new Humanoid({ ...(this.bare && !o.female ? stripped(o, this.bare === true ? null : this.bare) : o), glove: this.gloves || undefined }); // (boxing gloves: bout.js)
     this.model.mesh.castShadow = true;
     this.scene.add(this.model.mesh);
   }
@@ -124,7 +124,8 @@ export class Player {
     this.shake = Math.min(1, this.shake + n / 40);
     G.audio.hit(this.health <= 0);
     G.hud && G.hud.flashDamage();
-    if (this.health <= 0 && G.conduct) {
+    if (this.health <= 0 && G.online) G.online.die(why);
+    else if (this.health <= 0 && G.conduct) {
       const cop = by && !by.def.pistol ? by : G.conduct.arrester(); // (เอ็มออนิว arrests nobody)
       if (cop && G.conduct.stars > 0) G.conduct.caught(cop); else G.conduct.faint(why);
     }
@@ -469,6 +470,7 @@ export class Player {
     this.punchCam = { t: 0, dur, side: kind === 'punch' ? side : 0 };
     this.stamina = Math.max(0, this.stamina - (kind === 'punch' ? 3 : 6));
     G.audio.swing(1, kind === 'stick');
+    if (G.online) G.online.did(kind, side);
   }
   updateAttack(dt) {
     const a = this.atk || (this.atk = { busy: 0, step: 0, last: -9, queued: false, guardT: 0 });
@@ -489,7 +491,7 @@ export class Player {
   updateModel(dt, speed) {
     const m = this.model, arm = G.arms ? G.arms.inHand() : 'fist';
     const light = G.torch && !this.tool && arm === 'fist' && !(this.atk && this.atk.guardT > 0) && !this.seat && !this.vehicle && !(G.bout && G.bout.on); // (the phone held out in front, its light on)
-    m.arm = this.tool || (light ? 'phonelight' : arm === 'fist' ? null : arm); m.inView = this.mode === 'fp';
+    m.arm = this.tool || (light ? 'phonelight' : arm === 'fist' ? this.carry || null : arm); m.inView = this.mode === 'fp';
     m.set('armed', !!m.arm && !this.tool && (light || this.mode === 'fp') && !this.sprinting);
     if (!m.arm) m.set('aim', false);
     m.update(dt, speed);

@@ -11,6 +11,7 @@ local random = R.random
   local SKIN = M["lib/face"].SKIN
   local PALE = M["lib/face"].PALE
   local FAIR = M["lib/face"].FAIR
+  local WEAR = M["entities/humanoid"].WEAR
   local M_
   local KHAKI = R.ord({ shirt = "#b9a57a", pants = "#a8956a", shirtStyle = "long", emb = "#7a6a45" }, "shirt|pants|shirtStyle|emb")
   local ARMY = R.ord({ shirt = "#5d6845", pants = "#56613f", shirtStyle = "long", shoes = "#15130f", belt = "#2a2d1e", camo = { "#3d4a2c", "#7b7a52", "#4a3f2a", "#6f7d55" }, beret = "#3a1f24" }, "shirt|pants|shirtStyle|shoes|belt|camo|beret")
@@ -635,6 +636,7 @@ local random = R.random
     emb = "#dca253",
     pants = "#dca253",
     leopard = true,
+    apron = "#7b46b8",
     belt = nil,
     shoes = "#f4f4f4"
   }, "belt")),
@@ -2356,6 +2358,22 @@ local random = R.random
       life = 10,
       look = RAID(nil, { height = height, skin = TONES[ix(i)] }),
       say = { "บุก!", "เข้าเคลียร์พื้นที่!", "เจอเป้าหมาย!", "หมอบลง!" }
+    }
+  end), true, R.map(({ { "bossprem", "ท่านเปรม", 1.75, SKIN.tan }, { "bosspluem", "ท่านปลื้ม", 1.65, SKIN.light } }), function(_, _p5)
+    local id, name, height, skin = _p5[1], _p5[2], _p5[3], _p5[4]
+    return {
+      id = id,
+      type = "boss",
+      star = 6,
+      boss = true,
+      ever = true,
+      run = 8.4,
+      blow = 34,
+      name = name,
+      title = "มาจัดการเอง",
+      life = 99,
+      look = M_(nil, R.merge(WEAR.pe.boy, R.nul({ height = height, skin = skin, build = 1.24, belly = 1.1, hairStyle = "crew", glasses = true, cape = "#3f8fe0" }, "height|skin"))),
+      say = { "หยุดอยู่ตรงนั้น!", "พี่น้องมาแล้ว!", "หนีไม่พ้นหรอก!", "วิ่งไปก็เท่านั้น!" }
     }
   end))
   E.FORCES = FORCES

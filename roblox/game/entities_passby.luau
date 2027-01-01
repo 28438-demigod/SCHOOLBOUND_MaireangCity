@@ -193,7 +193,7 @@ local random = R.random
     local nav = G.world.nav
     local all = self.list
     local from = if (n.pathI or nan) > 0 then n.path[n.pathI - 1 + 1] else self.npcs:nodeAt(n)
-    local to = if (n.target or 0) ~= 0 then n.target.node else n.target
+    local to = if T(n.target) then n.target.node else n.target
     if from == nil or to == nil then
       return
     end
@@ -254,7 +254,7 @@ local random = R.random
       n.aside = nil
       return 0
     end
-    if self:covers(q.x, q.y, q.z) then
+    if T(self:covers(q.x, q.y, q.z)) then
       return 0
     end
     if not T(n.pose) and hypot(q.x - n.pos.x, q.z - n.pos.z) > 0.06 and self:walk(n, q, 1.3, dt) > 0.05 then

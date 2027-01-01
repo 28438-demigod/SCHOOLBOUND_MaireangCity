@@ -10,9 +10,9 @@ import { Repairs } from './repair.js';
 import { inRoom } from './conduct.js';
 import { myClass } from './clock.js';
 import { saveGame } from './state.js';
-import { PLAYER_CLASS, TRACK_ROUTE } from '../entities/npc.js';
+import { PLAYER_CLASS, TRACK_ROUTE, isStaff } from '../entities/npc.js';
 import { runSpeed } from '../entities/player.js';
-import { P as CP } from '../world/campus.js';
+import { P as CP, roadNearest } from '../world/campus.js';
 import { Vehicle } from '../entities/vehicle.js';
 
 class Abort extends Error { constructor(reason) { super(reason); this.reason = reason; } }
@@ -45,41 +45,104 @@ export const DEFS = [
   {
     id: 'first_day', title: 'วันแรกที่ ม.ป.', icon: 'star', desc: 'เนื้อเรื่องเสริม: วันแรกของนักเรียนใหม่ ม.4/1 (ไม่ทำก็ได้)', where: 'ข้างลุงยามที่ประตูโรงเรียน', whenText: '06:00–14:30 (วันเรียน)', story: true,
     pos: [72.8, 0, 62], when: (c) => isSchoolDay(c) && c.minute >= 360 && c.minute < 870 && myClass() === '4/1', // (it is the first day in that class)
-    run: tutorial
+    who: 'ลุงยาม', ask: 'เด็กใหม่หรือหู? เดี๋ยวลุงบอกทางให้ไปเข้าแถวกับเข้าห้องเรียนวันแรก เอาม้าย?', run: tutorial
   },
   {
     id: 'lunch', title: 'ข้าวเที่ยงหรอยจังหู', icon: 'food', desc: 'พาเพื่อนไปกินข้าวที่โรงอาหาร', where: 'หน้าโรงอาหาร', whenText: 'พักเที่ยง 11:50–12:50 (วันเรียน)',
-    pos: [CP.canteen.x + 9.4, -2.1, CP.canteen.z], when: (c) => isSchoolDay(c) && c.minute >= 705 && c.minute < 765, reward: 40, run: lunchMission
+    pos: [CP.canteen.x + 9.4, -2.1, CP.canteen.z], when: (c) => isSchoolDay(c) && c.minute >= 705 && c.minute < 765, reward: 40, who: 'ธีร์', ask: 'หิวจังหู ตังค์หมดพอดี เลี้ยงข้าวมันไก่พี่เต้ยกับชาเย็นลุงเล็กเราหน่อยได้ม้าย?', run: lunchMission
   },
   {
     id: 'notebook', title: 'สมุดการบ้านหาย', icon: 'book', desc: 'ช่วยครูตาตามหาสมุดการบ้าน', where: 'ห้องวิชาการ (อาคาร 1 ชั้น 2)', whenText: 'ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน',
-    pos: null, room: 'academic', when: (c) => isSchoolDay(c) && phaseIn(c, 'morning', 'break', 'lunch', 'after'), reward: 50, run: notebookMission
+    pos: null, room: 'academic', when: (c) => isSchoolDay(c) && phaseIn(c, 'morning', 'break', 'lunch', 'after'), reward: 50, who: 'ครูตา', ask: 'สมุดการบ้านของครูหายแถวศาลาแดง ห้องสมุด หรือโรงอาหาร ช่วยหาให้ครูภายใน 150 วินาทีได้ไหม?', run: notebookMission
   },
   {
     id: 'recycle', title: '3R รักษ์โลก', icon: 'recycle', desc: 'เก็บขยะ 8 ชิ้นไปธนาคารขยะ', where: 'ธนาคารขยะ 3R', whenText: '07:00–18:00',
-    pos: [CP.recycle[0], 0.12, CP.recycle[1] - 3], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, run: recycleMission
+    pos: [CP.recycle[0], 0.12, CP.recycle[1] - 3], when: (c) => c.minute >= 420 && c.minute < 1080, reward: 60, who: 'ครูธร', ask: 'ช่วยครูเก็บขยะรอบโรงเรียน 8 ชิ้น มาส่งที่ธนาคารขยะภายใน 4 นาทีหน่อยได้ไหม?', run: recycleMission
   },
   {
     id: 'snack', title: 'ภารกิจลับ: ขนมร้านป้าจิ๊บ', icon: 'sneak', desc: 'แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น', where: 'ห้อง ม.4/1 (อาคารขาว ชั้น 3)', whenText: 'ระหว่างคาบเรียน 2–6',
-    pos: null, room: 'm41', when: (c) => isSchoolDay(c) && phaseIn(c, 'p2', 'p3', 'p4', 'p5', 'p6') && c.minute < c.phase().end - 12, reward: 80, run: snackMission
+    pos: null, room: 'm41', when: (c) => isSchoolDay(c) && phaseIn(c, 'p2', 'p3', 'p4', 'p5', 'p6') && c.minute < c.phase().end - 12, reward: 80, who: 'เพื่อน', ask: 'แอบไปซื้อขนมร้านป้าจิ๊บมาให้ 2 อย่าง ใน 270 วินาที อย่าให้ครูกับลุงยามเห็นนะ เอาม้าย?', run: snackMission
   },
   {
     id: 'penalty', title: 'ดวลจุดโทษกับครูด้วง', icon: 'football', desc: 'ยิงจุดโทษให้เข้า 3 ใน 5 ลูก', where: 'สนามฟุตบอล', whenText: 'หลังเลิกเรียน / วันหยุด',
-    pos: null, when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1090, reward: 70, run: penaltyMission
+    pos: null, when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1090, reward: 70, who: 'ครูด้วง', ask: 'ดวลจุดโทษกับครูไหม ยิง 5 ลูก เข้า 3 ลูกครูยอมแพ้?', run: penaltyMission
   },
   {
     id: 'hoops', title: 'ชู้ตบาสท้าเพื่อน', icon: 'basketball', desc: 'ชู้ตลงห่วง 5 ลูกใน 60 วินาที', where: 'แป้นบาส ลานคอนกรีต', whenText: 'พัก / พักเที่ยง / หลังเลิกเรียน',
-    pos: [CP.hoopCourt.x - 6.5, 0.05, CP.hoopCourt.z + 1], when: (c) => !c.isSchoolTime() && c.minute > 420 && c.minute < 1100, reward: 100, run: hoopsMission
+    pos: [CP.hoopCourt.x - 6.5, 0.05, CP.hoopCourt.z + 1], when: (c) => !c.isSchoolTime() && c.minute > 420 && c.minute < 1100, reward: 100, who: 'แดน', ask: 'มาท้ากันม้าย ชู้ตลง 5 ลูกใน 60 วินาที เดี๋ยวให้ร้อยนึงเลย?', run: hoopsMission
   },
   {
     id: 'race', title: 'จักรยานรอบลู่', icon: 'bicycle', desc: 'ปั่นจักรยาน 2 รอบลู่ให้ทันเวลา', where: 'ลู่วิ่งข้างสนาม', whenText: 'หลังเลิกเรียน / วันหยุด',
-    pos: [40, 0.05, 27], when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1100, reward: 80, run: raceMission
+    pos: [40, 0.05, 27], when: (c) => (isSchoolDay(c) ? c.minute >= 920 : c.minute >= 480) && c.minute < 1100, reward: 80, who: 'จักรยานรอบลู่', ask: 'ปั่นจักรยานรอบลู่ 2 รอบ ให้จบใน 78 วินาที จะลองไหม?', run: raceMission
   },
   {
     id: 'letter', title: 'จดหมายด่วนถึงลุงยาม', icon: 'mail', desc: 'นำจดหมายจากฝ่ายทะเบียนไปให้ลุงยามให้ทันเวลา', where: 'ห้องพักครู (ตึกฟ้า ชั้น 2)', whenText: '08:00–16:00 วันเรียน',
-    pos: null, room: 'office', atDoor: true, when: (c) => isSchoolDay(c) && c.minute >= 480 && c.minute < 960, reward: 40, run: letterMission
+    pos: null, room: 'office', atDoor: true, when: (c) => isSchoolDay(c) && c.minute >= 480 && c.minute < 960, reward: 40, who: 'นายทะเบียนเบิ้ม', ask: 'น้อง ช่วยเอาจดหมายด่วนไปให้ลุงยามที่ประตูโรงเรียนภายใน 80 วินาทีหน่อยได้ไหม?', run: letterMission
+  },
+  // carrying things to a house somewhere on the map, as often as one likes (user)
+  {
+    id: 'plumjob', job: true, title: 'ส่งบ๊วยจอมพลัง', icon: 'sneak', desc: 'เอาบ๊วยไปส่งที่บ้านที่สุ่มมา ภายใน 150 วินาที อย่าให้ครูที่หันมาทางเราอยู่ใกล้กว่า 7.5 เมตร', where: 'ข้างหลังเอเย่นต์นะโม 6/4 หลังห้องน้ำข้างโรงยิม', whenText: 'ทั้งวัน',
+    at: () => behind('namo', 1.25), when: () => keeper('namo', 6), reward: 200, who: 'เอเย่นต์นะโม 6/4', ask: () => (pickHome('namo'), 'เอาบ๊วยไปส่งลูกค้าที่' + goal.name + 'ให้หน่อย 200 บาท ภายใน 150 วินาที อย่าเข้าใกล้ครูที่หันมาทางเราล่ะ เอาม้าย?'), run: plumJob
+  },
+  {
+    id: 'ricejob', job: true, title: 'ส่งข้าวให้ป้าจิ๊บ', icon: 'food', desc: 'เอาข้าวกล่องไปส่งที่บ้านที่สุ่มมา ภายใน 150 วินาที', where: 'ข้างหลังป้าจิ๊บในครัวของร้าน', whenText: '06:00–20:15',
+    at: () => behind('shopkeeper', 1.05), when: (c) => c.minute >= 360 && c.minute < 1215 && !G.delivery.at && keeper('shopkeeper', 4), reward: 100, who: 'ป้าจิ๊บ', ask: () => (pickHome('shopkeeper'), 'เอาข้าวไปส่งที่' + goal.name + 'ให้ป้าหน่อยได้ไหมลูก ให้เที่ยวละ 100 บาท ต้องถึงภายใน 150 วินาทีนะ?'), run: riceJob
   }
 ];
+
+// ---- the houses things are carried to
+const HOMES = { th1: 'บ้านพักครูหลังซ้าย', th2: 'บ้านพักครูหลังกลาง', th3: 'บ้านพักครูหลังขวา', rh1: 'บ้านริมถนนฝั่งตะวันออก', rh2: 'บ้านครีมริมถนน', rh3: 'บ้านข้างร้านป้าจิ๊บ', rh4: 'บ้านใต้ถุนสูงตรงข้ามโรงเรียน', rh6: 'บ้านขาวตรงข้ามโรงเรียน', h0: 'บ้านริมถนนฝั่งตะวันตก', h1: 'บ้านทางไปฝั่งตะวันตก', h2: 'บ้านหลังแรกฝั่งตะวันตก', h4: 'บ้านท้ายถนนฝั่งตะวันตก', h7: 'บ้านในสวนฝั่งตะวันตก' };
+const JOB_TIME = 150, SEEN = 7.5;
+let goal = null, lastGoal = '';
+const spotOf = (id) => G.npcs.get(id);
+// the place behind somebody's back where they always stand
+function behind(id, d) {
+  const rs = G.world.spots.roadShop;
+  if (id === 'shopkeeper') return [rs.keeper[0] + Math.sin(rs.h) * d, rs.keeper[1], rs.keeper[2] + Math.cos(rs.h) * d];
+  const t = BACKWC_AGENT; return [t[0], 0, t[1] - d];
+}
+const BACKWC_AGENT = [-51.5, -57.75]; // (they look over their plums at the wall of the toilets: places.js)
+function keeper(id, r) { const n = spotOf(id), q = behind(id, 0); return n.present && !n.out && !n.scripted && ['idle', 'pause', 'sit'].includes(n.state) && Math.hypot(n.pos.x - q[0], n.pos.z - q[2]) < r; }
+// before the door: the side of the house nearest to a way or to the road, where one can stand
+function doorstep(b) {
+  let best = null, bd = Infinity;
+  for (let a = 0; a < 4; a++) {
+    const h = b.rot + a * Math.PI / 2, d = (a % 2 ? b.hx : b.hz) + 1.6, x = b.x + Math.sin(h) * d, z = b.z + Math.cos(h) * d, y = G.physics.groundAt(x, z, G.terrain.h(x, z) + 0.6);
+    if (!G.physics.free(x, y + 0.35, z, 0.35, 1.3)) continue;
+    let e = roadNearest(x, z).dist; for (const q of G.world.nav.nodes) e = Math.min(e, Math.hypot(q.x - x, q.z - z));
+    if (e < bd) { bd = e; best = [x, y, z]; }
+  }
+  return best;
+}
+function pickHome(from) {
+  const q = behind(from, 0), l = G.world.buildings.filter((b) => HOMES[b.id] && b.id !== lastGoal && Math.hypot(b.x - q[0], b.z - q[2]) > 60 && Math.hypot(b.x - q[0], b.z - q[2]) < 330), b = l[Math.floor(Math.random() * l.length)];
+  lastGoal = b.id; goal = { id: b.id, name: HOMES[b.id], at: doorstep(b) };
+}
+async function carry(c, what, thanks) {
+  const [x, y, z] = goal.at, name = goal.name;
+  c.excuse('skip', 'escape', 'borrow');
+  G.player.carry = what; c.onCleanup(() => { G.player.carry = null; });
+  c.timer(JOB_TIME);
+  c.obj(`เอาของไปส่งที่ <b>${name}</b> <small>ใช้รถได้</small>`);
+  await c.go(x, y, z, { r: 2.6, dy: 2.5 });
+  c.stopTimer(); G.audio.door(G.player.pos);
+  return { msg: `${thanks} ส่งถึง${name}แล้ว` };
+}
+async function plumJob(c) {
+  let warned = -9;
+  c.every(() => { // a teacher near by whose face is turned this way (the half of the world in front of them)
+    const p = G.player, at = p.vehicle ? p.vehicle.pos : p.pos;
+    for (const n of G.npcs.list) {
+      if (!isStaff(n) || !n.present || n.out || n.state === 'fall' || Math.abs(n.pos.y - at.y) > 2) continue;
+      const dx = at.x - n.pos.x, dz = at.z - n.pos.z, d = Math.hypot(dx, dz);
+      if (d > 13 || dx * Math.sin(n.heading) + dz * Math.cos(n.heading) <= 0 || !G.physics.lineOfSight(n.pos.x, n.pos.y + 1.5, n.pos.z, at.x, at.y + 1.2, at.z)) continue;
+      if (d < SEEN) { n.say('ถืออะไรมาน่ะ เอามาให้ครูดูหน่อย!'); c.m.fail(`${n.name}เห็นถุงบ๊วย โดนยึดไปแล้ว`); return; }
+      if (G.time - warned > 4) { warned = G.time; G.hud.notify(`⚠️ <b>${n.name}</b>หันมาทางนี้ อย่าเข้าใกล้กว่า 7.5 เมตร`, 'bad', 2.5); }
+    }
+  });
+  return carry(c, 'lunch', 'ไม่มีครูคนไหนเห็น!');
+}
+function riceJob(c) { return carry(c, 'lunch', 'ข้าวยังร้อนอยู่เลย!'); }
 
 // a basic of the open world, no mission needed first: started from the red ring beside ไข่โอ้ต, any number of times
 const TRAIN = { id: 'train', title: 'ซ้อมวิ่งกับไข่โอ้ต 6/1', training: true, pos: [31, 0, 31.2], from: 330, to: 1200, reward: 0, run: trainRun };
@@ -104,8 +167,9 @@ export class Missions {
     for (const d of this.defs) {
       if (d.room && !d.pos) { const r = W.rooms.get(d.room); const q = r && d.atDoor && W.nav.nodes[r.nodes.door]; if (r) d.pos = q ? [q.x, q.y, q.z] : [...r.center]; }
       if (d.id === 'penalty') { const ps = W.spots.penalty[0]; d.pos = [ps[0] - 2, 0.05, ps[2] + 2]; }
+      if (d.at) d.pos = d.at();
       if (!d.pos) continue;
-      if (d.story) d.pos[1] = G.physics.footing(d.pos[0], 0, d.pos[2]);
+      d.pos[1] = G.physics.footing(d.pos[0], d.story ? 0 : d.pos[1], d.pos[2]); // (the field lies lower than the buildings: where the player really stands)
       const m = makeMarker(this.scene, d.pos[0], d.pos[1], d.pos[2]);
       this.starts.push({ def: d, mesh: m });
     }
@@ -154,9 +218,9 @@ export class Missions {
       blips.push({ x: s.def.pos[0], y: s.def.pos[1], z: s.def.pos[2], color: this.isDone(s.def.id) ? '#bfa640' : '#ffd21f', icon: s.def.icon });
       const pp = p.vehicle ? p.vehicle.pos : p.pos;
       if (this.cooldown <= 0 && Math.hypot(pp.x - s.def.pos[0], pp.z - s.def.pos[2]) < 1.0 && Math.abs(pp.y - s.def.pos[1]) < 1.2 && !G.conduct.busy && G.conduct.stars === 0 && !p.seat) {
-        if (p.vehicle && s.def.id !== 'race') continue;
-        this.start(s.def);
-      }
+        if ((p.vehicle && s.def.id !== 'race') || s.asked || G.ui.modal || !p.control) continue;
+        s.asked = true; this.offer(s.def);
+      } else if (s.asked && !G.ui.modal && Math.hypot(pp.x - s.def.pos[0], pp.z - s.def.pos[2]) > 1.7) s.asked = false;
     }
     // the red ring: ไข่โอ้ต asks once, and again after the player has stepped out of it
     const can = this.canTrain(), away = Math.hypot(p.pos.x - TRAIN.pos[0], p.pos.z - TRAIN.pos[2]);
@@ -172,6 +236,7 @@ export class Missions {
       }
     }
     this.rings.update(blips); this.repairs.update(dt, blips);
+    if (G.online) G.online.blips(blips);
     G.friends.blips(blips); G.delivery.blips(blips);
     { const s = G.npcs.get('peekung'); if (s.present && s.goalKey === 'sell') blips.push({ x: s.pos.x, y: s.pos.y, z: s.pos.z, color: '#c9a06a', icon: 'sling' }); }
     // shops as permanent blips
@@ -192,6 +257,15 @@ export class Missions {
       G.hud.timer(Math.max(0, this.timerT), this.timerT < 10);
       if (this.timerT <= 0) { this.timerT = null; this.fail('หมดเวลา'); }
     }
+  }
+
+  // one sentence, and the player says yes or no (user)
+  offer(d) {
+    const ask = typeof d.ask === 'function' ? d.ask() : d.ask;
+    G.audio.message();
+    G.ui.panel(`<p style="font-size:17px"><b>${d.who}:</b> ${ask}</p>${d.reward ? `<p style="opacity:.8">รางวัล ${fmtMoney(d.reward)}</p>` : ''}`, {
+      title: d.title, name: 'quest', buttons: [{ label: 'ตกลง', onClick: () => { this.start(d); } }, { label: 'ปฏิเสธ' }]
+    });
   }
 
   start(def) {
@@ -231,12 +305,12 @@ export class Missions {
       const res = r || {};
       const money = res.money ?? a.def.reward ?? 0;
       if (money) G.state.money += money;
-      if (!a.def.training && !G.state.missions.done.includes(a.def.id)) G.state.missions.done.push(a.def.id);
-      G.hud.banner(a.def.training ? 'ซ้อมเสร็จ!' : 'ภารกิจสำเร็จ!', `${res.msg || a.def.title}${money ? `  +${fmtMoney(money)}` : ''}`, { time: 4 });
+      if (!a.def.training && !a.def.job && !G.state.missions.done.includes(a.def.id)) G.state.missions.done.push(a.def.id);
+      G.hud.banner(a.def.training ? 'ซ้อมเสร็จ!' : a.def.job ? 'ส่งของแล้ว!' : 'ภารกิจสำเร็จ!', `${res.msg || a.def.title}${money ? `  +${fmtMoney(money)}` : ''}`, { time: 4 });
       G.audio.success();
       G.ui.doSave();
     } else {
-      G.hud.banner(a.def.training ? 'เลิกซ้อม' : 'ภารกิจล้มเหลว', r, { fail: true, time: 3.5 });
+      G.hud.banner(a.def.training ? 'เลิกซ้อม' : a.def.job ? 'ส่งของไม่สำเร็จ' : 'ภารกิจล้มเหลว', r, { fail: true, time: 3.5 });
       G.audio.fail();
     }
   }
@@ -380,11 +454,7 @@ async function tutorial(c) {
   c.control(false);
   c.faceEachOther(guard);
   await c.talk([
-    ['ลุงยาม', 'อ้าว! เด็กใหม่หรือหู? ยินดีต้อนรับสู่ ม.ป. นะ'],
-    [name, 'ครับลุง ผมย้ายมาอยู่ ม.4/1 ครับ'],
-    ['ลุงยาม', 'เจ็ดโมงสี่สิบห้าเขาเข้าแถวเคารพธงชาติกันที่ลานหน้าเสาธง'],
-    ['ลุงยาม', 'แถว ม.4/1 อยู่แถวที่เจ็ด เดินตามถนนเข้าไป แล้วเลี้ยวซ้ายไปลานปูนกว้าง ๆ นู่น'],
-    ['ลุงยาม', 'กลัวหลงก็ดูเส้นสีเหลืองในแผนที่วงกลมเอานะหู']
+    ['ลุงยาม', 'เดินตามเส้นสีเหลืองในแผนที่ไปเข้าแถว ม.4/1 ที่ลานหน้าเสาธงเลยหู']
   ]);
   c.control(true);
   const [lx, lz] = sp.playerLine;
@@ -459,11 +529,6 @@ async function lunchMission(c) {
   const friend = c.bring('thee', CP.canteen.x + 8.6, -2.1, CP.canteen.z - 1.6, Math.PI / 2);
   c.control(false);
   c.faceEachOther(friend);
-  await c.talk([
-    [friend.name, 'หิวจังหู! ตังค์หมดพอดีเลย เลี้ยงข้าวหน่อยได้ม้าย?'],
-    [G.state.name, 'ได้เลย วันนี้เลี้ยงเอง'],
-    [friend.name, 'ขอข้าวมันไก่พี่เต้ยจานนึง กับชาเย็นลุงเล็กนะ หรอยนัก!']
-  ]);
   c.control(true);
   const sells = (what) => G.world.rooms.get('canteen').stalls.find((st) => st.items.some((it) => it[0] === what)), st0 = sells('ข้าวมันไก่'), st4 = sells('ชาเย็น');
   c.obj('ซื้อ <b>ข้าวมันไก่</b> ที่ร้านข้าวมันไก่พี่เต้ย');
@@ -500,11 +565,6 @@ async function notebookMission(c) {
   const t0 = c.bring('t0', r.center[0] + 1, r.center[1], r.center[2], null);
   c.control(false);
   c.faceEachOther(t0);
-  await c.talk([
-    ['ครูตา', 'อ้าว มาพอดีเลย ครูทำสมุดการบ้านของ ม.4/1 หายไปเล่มนึง'],
-    ['ครูตา', 'จำได้ว่าวางไว้แถว ๆ ศาลาแดง ห้องสมุด หรือไม่ก็โรงอาหาร'],
-    ['ครูตา', 'ช่วยไปหามาให้ครูหน่อยได้ไหม ก่อนเข้าคาบหน้านะ']
-  ]);
   c.control(true);
   // on the table in front of a seat
   const onTable = (room, i, top) => { const r = G.world.rooms.get(room), st = r.seats[i] || r.seats[0]; return [st.x + Math.sin(st.h) * 0.65, st.y + top, st.z + Math.cos(st.h) * 0.65]; };
@@ -548,11 +608,6 @@ async function recycleMission(c) {
   const t = c.bring('t8', CP.recycle[0] + 2, 0.12, CP.recycle[1] - 2.7, Math.PI);
   c.control(false);
   c.faceEachOther(t);
-  await c.talk([
-    ['ครูธร', 'มาช่วยครูหน่อย! ช่วงนี้ขยะเยอะเหลือเกิน'],
-    ['ครูธร', 'เก็บขวด ถุง ขยะรอบโรงเรียนมาให้ได้ 8 ชิ้น แล้วเอามาที่ธนาคารขยะนะ'],
-    ['ครูธร', 'Reduce Reuse Recycle — 3R รักษ์โลก!']
-  ]);
   c.control(true);
   if (G.activities.litter.length < 10) G.activities.spawnLitter();
   let n = 0;
@@ -579,13 +634,6 @@ async function snackMission(c) {
   c.bring(friend.id, room.center[0] + 1, room.center[1], room.center[2] + 1, null);
   c.control(false);
   c.faceEachOther(friend);
-  await c.talk([
-    [friend.name, 'ชู่ว์... ครูยังไม่เข้าห้องเลย'],
-    [friend.name, 'แอบไปซื้อขนมร้านป้าจิ๊บให้หน่อย ตรงข้ามโรงเรียนวัดไม้เรียงนั่นแหละ ซื้อมา 2 อย่างนะ เดี๋ยวให้ค่าขนม'],
-    [friend.name, 'มันไกลหน่อย เอาจักรยานหรือมอไซไปก็ได้ แต่อย่าให้ใครจับได้!'],
-    [friend.name, 'ระวังอย่าให้ครูหรือลุงยามเห็นล่ะ! ลุงยามชอบหันมองไปมา'],
-    [friend.name, 'จุดสีฟ้าบนแผนที่คือครู หลบให้พ้นสายตา แล้วย่อตัวเดินจะเห็นยากกว่า']
-  ]);
   c.control(true);
   c.timer(270); // (the shop is 370 metres away)
   c.excuse('skip', 'escape', 'borrow');
@@ -622,10 +670,6 @@ async function penaltyMission(c) {
   const keeper = c.bring('t5', kx, 0.05, kz, -Math.PI / 2 - rot);
   c.control(false);
   c.faceEachOther(keeper);
-  await c.talk([
-    ['ครูด้วง', 'อยากดวลจุดโทษกับครูหรือ? ครูเคยเป็นผู้รักษาประตูทีมอำเภอนะ!'],
-    ['ครูด้วง', 'ยิง 5 ลูก เข้า 3 ลูกครูยอมแพ้ เงยกล้องขึ้นถ้าอยากเตะโด่ง เอาเลย!']
-  ]);
   c.control(true);
   keeper.appear(kx, 0.05, kz, -Math.PI / 2 - rot);
   keeper.targetHeading = Math.atan2(ps[0] - kx, ps[2] - kz);
@@ -679,10 +723,6 @@ async function hoopsMission(c) {
   const friend = c.bring('dan', CP.hoopCourt.x - 7.5, 0.05, CP.hoopCourt.z + 2, Math.PI / 2);
   c.control(false);
   c.faceEachOther(friend);
-  await c.talk([
-    [friend.name, 'มาท้ากันม้าย? ชู้ตลง 5 ลูกใน 60 วิ'],
-    [friend.name, 'ถ้าทำได้ เดี๋ยวให้ร้อยนึงเลย!']
-  ]);
   c.control(true);
   sports.pickBasket();
   let n = 0;
@@ -771,10 +811,6 @@ async function trainRun(c) {
 async function letterMission(c) {
   const r = G.world.rooms.get('office');
   c.control(false);
-  await c.talk([
-    ['นายทะเบียนเบิ้ม', 'น้อง ๆ ช่วยเอาจดหมายด่วนนี้ไปให้ลุงยามที่หน้าประตูหน่อย'],
-    ['นายทะเบียนเบิ้ม', 'บุรุษไปรษณีย์รออยู่ ต้องถึงภายใน 80 วินาทีนะ!']
-  ]);
   c.control(true);
   const guard = c.bring('guard', 69.5, 0, 63.5, Math.PI);
   c.timer(80);

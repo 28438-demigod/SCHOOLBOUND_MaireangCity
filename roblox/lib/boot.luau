@@ -75,6 +75,7 @@ function E.boot(D, step)
     elseif ph.id == "after" then G.hud:notify("🔔 เลิกเรียนแล้ว! เล่นกีฬา ทำภารกิจ หรือกลับบ้านที่ประตูโรงเรียน")
     elseif R.T(ph.period) and R.T(subj) then G.hud:notify(`🔔 {ph.name}: {subj}`) end
   end)
+  G.net = M["lib/net"].start(P.net)
   M["main"].title(nil) if M["lib/report"].sign then M["lib/report"].sign() end
   W.requestAnimationFrame(nil, M["main"].loop)
 end

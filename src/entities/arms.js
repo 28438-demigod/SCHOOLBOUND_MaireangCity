@@ -41,9 +41,12 @@ export const GUNS = {
   goldgun: { dmg: 11, burst: 1, gap: 0.2, rest: [0.8, 1.25], hit: 0.6, range: [4, 9], muzzle: [0, -0.2, 0.04], two: false, run: 4.7 },
   // เอ็มออนิว's: every shot twice a soldier's (user)
   pistol: { dmg: 8, burst: 2, gap: 0.26, rest: [1.0, 1.6], hit: 0.5, range: [4, 10], muzzle: [0, -0.19, 0.04], two: false, run: 4.4 },
+  police: { dmg: 4, burst: 1, gap: 0.26, rest: [1.1, 1.9], hit: 0.42, range: [5, 11], muzzle: [0, -0.19, 0.04], two: false, run: 4.5, arm: 'pistol' },
   popgun: { muzzle: [0, -0.56, 0.05], two: true }, breaker: { muzzle: [0, -0.3, 0.05], two: false }
 };
 export const AMMO = { pack: 15, price: 20, max: 200 };
+// among other players (online.js, user): dearer, and little can be carried. The stick and the slingshot everybody has.
+export const ONLINE = { stick: { price: 0 }, sling: { price: 0 }, popgun: { price: 3000, shell: 50, pack: 10, max: 10 }, breaker: { price: 30000, shell: 75, pack: 5, max: 5 }, ammo: { pack: 10, price: 20, max: 20 } };
 
 const can = (color, dark, k) => {
   const soft = (c, x, y, z, w, h, d, r) => { const g = new RoundedBoxGeometry(w * k, h * k, d * k, 2, r * k); g.translate(x * k, y * k, z * k); return paint(g, c); }, p = [soft(color, 0, -0.2, 0, 0.15, 0.3, 0.24, 0.022)];

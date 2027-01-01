@@ -357,7 +357,7 @@ local random = R.random
         self:restore()
       end
     end
-    if p and not p.vehicle and not T(p.seat) then
+    if p and not T(p.vehicle) and not T(p.seat) then
       for _, o in iter(self.light) do
         local b = o.body
         if T(b) and math.abs(b.p.x - p.pos.x) < 0.4 and math.abs(b.p.z - p.pos.z) < 0.4 and math.abs(b.p.y - p.pos.y) < 0.6 and hypot(p.vel.x, p.vel.z) > 1.2 and G.time - o.hitAt > 0.4 then
@@ -432,7 +432,7 @@ local random = R.random
     self:hang(R.filter(self.spans, function(_, S_) return R.includes(S_, o) end))
   end
   Loose.away = function(self, p)
-    local at = if p.vehicle then p.vehicle.pos else p.pos
+    local at = if T(p.vehicle) then p.vehicle.pos else p.pos
     local function near(_, o) return hypot(o.x - at.x, o.z - at.z) < 70 or (if T(o.body) then hypot(o.body.p.x - at.x, o.body.p.z - at.z) < 70 else o.body) end
     return not R.some(R.join_(true, R.filter(self.light, function(_, o) return o.body end), true, R.filter(self.posts, function(_, o) return o.body end), true, R.filter(self.poles, function(_, o)
       local _t10 = R.index(o.to, 0)

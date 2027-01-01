@@ -2,7 +2,8 @@
 import { G } from '../core/game.js';
 import { el, cleanName } from '../core/util.js';
 import { pic } from './icons.js';
-import { SKIN, HAIR_CHOICES } from '../entities/humanoid.js';
+import { UPPER_ROOMS } from '../game/clock.js';
+import { SKIN, HAIR_CHOICES, HAIR_GIRL } from '../entities/humanoid.js';
 
 // The game's logo (artwork by the project's author), with a text fallback.
 const LOGO = `<div class="logo"><img src="assets/logo.png" alt="SCHOOLBOUND: MAIREANGCITY" draggable="false"
@@ -39,7 +40,7 @@ export function showLoading(root) {
   };
 }
 
-export function showTitle(root, { hasSave, onNew, onContinue }) {
+export function showTitle(root, { hasSave, onNew, onContinue, onMode, onBack, online }) {
   const s = el('div', 'screen');
   s.id = 'title';
   s.innerHTML = LOGO;
@@ -50,16 +51,20 @@ export function showTitle(root, { hasSave, onNew, onContinue }) {
     b.onpointerenter = () => b.focus({ preventScroll: true });
     btns.appendChild(b); return b;
   };
-  if (hasSave) mk('เล่นต่อ', 'primary', () => { s.remove(); onContinue(); });
-  mk(hasSave ? 'เริ่มเกมใหม่' : 'เริ่มเกม', hasSave ? '' : 'primary', () => {
+  if (onMode) {
+    mk('เล่นออนไลน์ (10 คน)', 'primary', () => { s.remove(); onMode(true); });
+    mk('เล่นคนเดียว', '', () => { s.remove(); onMode(false); });
+  } else if (hasSave) mk('เล่นต่อ', 'primary', () => { s.remove(); onContinue(); });
+  if (!onMode) mk(hasSave ? 'เริ่มเกมใหม่' : 'เริ่มเกม', hasSave ? '' : 'primary', () => {
     const go = () => { s.remove(); onNew(); };
     if (!hasSave) return go();
     // asked inside the game: a page shown in a frame may not open the browser's own confirm()
-    G.ui.panel('<p>เซฟเดิมจะถูกลบ (เงิน ภารกิจ ใบยางทองคำ และคะแนนที่สะสมไว้)</p>', {
+    G.ui.panel(`<p>เซฟ${onBack ? (online ? 'ออนไลน์' : 'เล่นคนเดียว') : ''}เดิมจะถูกลบ (เงิน ภารกิจ ใบยางทองคำ และคะแนนที่สะสมไว้)</p>`, {
       title: 'เริ่มเกมใหม่?', name: 'newgame', pause: false,
       buttons: [{ label: 'เริ่มใหม่เลย', onClick: go }, { label: 'ยกเลิก' }]
     });
   });
+  if (onBack) mk('◀ เปลี่ยนโหมด', '', () => { s.remove(); onBack(); });
   mk('ตั้งค่า', '', () => G.ui.openSettings());
   mk('วิธีเล่น', '', () => G.ui.openHelp());
   mk('เกี่ยวกับ', '', () => G.ui.openAbout());
@@ -80,7 +85,8 @@ export function showTitle(root, { hasSave, onNew, onContinue }) {
 }
 
 export function showCreator(root, onDone) {
-  const look = { name: '', outfit: 'white', skin: 'tan', hair: 'spiky', glasses: false };
+  const look = { name: '', outfit: 'white', skin: 'tan', hair: 'spiky', glasses: false, sex: 'm', cls: '4/1' }, last = { m: 'spiky', f: 'bob' };
+  const hair = (list, sex) => `<div class="choices" data-k="hair" data-sex="${sex}">${Object.entries(list).map(([k, n]) => `<button class="choice" data-v="${k}">${n}</button>`).join('')}</div>`;
   const s = el('div', 'screen');
   s.id = 'creator';
   const wrap = el('div', 'creator-wrap');
@@ -88,15 +94,18 @@ export function showCreator(root, onDone) {
   const form = el('div', 'panel creator-form');
   form.innerHTML = `<div class="creator-scroll"><h2>สร้างตัวละคร</h2>
     <div class="field"><label>ชื่อเล่น (แสดงในเกม)</label><input type="text" id="cr-name" maxlength="16" placeholder="เช่น บ่าวเก่ง" autocomplete="off"></div>
+    <div class="field"><label>เพศ</label><div class="choices" data-k="sex">
+      <button class="choice" data-v="m">ชาย</button><button class="choice" data-v="f">หญิง</button></div></div>
+    <div class="field"><label>ห้องเรียน</label><div class="choices" data-k="cls">
+      ${UPPER_ROOMS.map((c) => `<button class="choice" data-v="${c}">ม.${c}</button>`).join('')}</div></div>
     <div class="field"><label>ชุด</label><div class="choices" data-k="outfit">
       <button class="choice" data-v="white">ชุดนักเรียน</button><button class="choice" data-v="pe">ชุดพละ</button></div></div>
     <div class="field"><label>สีผิว</label><div class="choices" data-k="skin">
       ${Object.entries(SKIN).map(([k, c]) => `<button class="choice swatch" data-v="${k}" style="background:${c}" title="${k}"></button>`).join('')}</div></div>
-    <div class="field"><label>ทรงผม</label><div class="choices" data-k="hair">
-      ${Object.entries(HAIR_CHOICES).map(([k, n]) => `<button class="choice" data-v="${k}">${n}</button>`).join('')}</div></div>
+    <div class="field"><label>ทรงผม</label>${hair(HAIR_CHOICES, 'm')}${hair(HAIR_GIRL, 'f')}</div>
     <div class="field"><label>แว่นตา</label><div class="choices" data-k="glasses">
       <button class="choice" data-v="0">ไม่ใส่</button><button class="choice" data-v="1">ใส่แว่น</button></div></div>
-    <p style="font-size:13px;opacity:.75">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่ ชั้น ม.4/1</p></div>`;
+    <p style="font-size:13px;opacity:.75">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่</p></div>`;
   const go = el('button', 'btn primary', 'เริ่มวันแรกที่ ม.ป. ▶');
   form.appendChild(go);
   wrap.append(preview, form);
@@ -104,13 +113,14 @@ export function showCreator(root, onDone) {
   root.appendChild(s);
   const sync = () => {
     form.querySelectorAll('.choices').forEach((c) => {
-      const k = c.dataset.k;
+      const k = c.dataset.k; if (c.dataset.sex) c.style.display = c.dataset.sex === look.sex ? '' : 'none';
       c.querySelectorAll('.choice').forEach((b) => b.classList.toggle('on', String(k === 'glasses' ? (look.glasses ? 1 : 0) : look[k]) === b.dataset.v));
     });
     G.player.setLook(look);
   };
   form.querySelectorAll('.choices').forEach((c) => c.querySelectorAll('.choice').forEach((b) => {
-    b.onclick = () => { const k = c.dataset.k; look[k] = k === 'glasses' ? b.dataset.v === '1' : b.dataset.v; G.creatorHead = k !== 'outfit'; G.audio.click(); sync(); };
+    b.onclick = () => { const k = c.dataset.k; if (k === 'sex' && b.dataset.v !== look.sex) { last[look.sex] = look.hair; look.hair = last[b.dataset.v]; }
+      look[k] = k === 'glasses' ? b.dataset.v === '1' : b.dataset.v; G.creatorHead = !['outfit', 'sex', 'cls'].includes(k); G.audio.click(); sync(); };
   }));
   // drag to rotate
   let drag = null;

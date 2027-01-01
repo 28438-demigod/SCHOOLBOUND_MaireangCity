@@ -362,7 +362,7 @@ local random = R.random
       k = 7
     end
     local l = {}
-    for _, n in iter(self:get_net()) do
+    for _, n in iter(self.net) do
       local dy = math.abs(n.y - a.y)
       if dy > 1.8 or T(n.shut) then
         continue
@@ -384,7 +384,7 @@ local random = R.random
   Runner.inSight = function(self, a)
     local best = nil
     local bd = 12
-    for _, n in iter(self:get_net()) do
+    for _, n in iter(self.net) do
       local d = hypot(n.x - a.x, n.z - a.z)
       if d < bd and math.abs(n.y - a.y) < 1 and G.physics:lineOfSight(a.x, a.y + 1.6, a.z, n.x, n.y + 1.6, n.z) then
         bd = d
@@ -533,7 +533,7 @@ local random = R.random
       local aim = nil
       if d < 45 and not ((n.wayJam or nan) > (G.time or nan)) then
         self:around(a, tgt)
-        local k = if lead and d > 2.5 and hypot(lead.x, lead.z) > 1 then clamp(nil, d / add(speed, 2), 0, 0.9) * 0.75 else 0
+        local k = if T(lead) and d > 2.5 and hypot(lead.x, lead.z) > 1 then clamp(nil, d / add(speed, 2), 0, 0.9) * 0.75 else 0
         if (k and k ~= 0) and self:clear(a, R.nul({ x = tgt.x + lead.x * k, y = nil, z = tgt.z + lead.z * k }, "y")) then
           aim = { lead.x * k, lead.z * k }
         elseif self:clear(a, tgt) then
@@ -746,5 +746,6 @@ local random = R.random
     end
     return n.awayTo
   end
+  R.getters(Runner, { "net" })
   E.Runner = Runner
 end

@@ -20,7 +20,7 @@ export class Wheel {
     r.addEventListener('pointerup', (e) => { const k = this.at(e.clientX, e.clientY); if (k) this.pick(k); else this.close(); });
     r.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
   }
-  get speed() { return this.on ? SLOW : 1; }
+  get speed() { return this.on && !G.online ? SLOW : 1; }
   get slots() { return Object.keys(WEAPONS); }
 
   open() {

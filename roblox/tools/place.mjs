@@ -8,7 +8,8 @@ const prop = (k, v) => { const [t, x] = v; return t === 'Content' ? `<Content na
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
 const SOUNDS = '110682868297770'; // roblox/sounds/Schoolbound_sounds.ogg as it is on Roblox
-export const VERSION = '53'; // (shown on the first page: which file is it that one is playing?)
+const BREAKER_PRODUCT = '0'; // the developer product for ปืนหักคอ (50 Robux), made by the map's owner; 0: not for sale yet
+export const VERSION = '54'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 // The game's own surfaces (drawn by surfaces.py, put on Roblox by upload.sh): one for each of Roblox's materials. They are only
@@ -43,9 +44,10 @@ export function writePlace() {
     + item('Players', 'Players', { CharacterAutoLoads: ['bool', false] })
     + item('Lighting', 'Lighting', { Technology: ['token', 3], LightingStyle: ['token', 1], PrioritizeLightingQuality: ['bool', true], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
     + item('MaterialService', 'MaterialService', { Use2022MaterialsXml: ['bool', true] }, surfaces()) // (the finer grass, concrete, wood … of Roblox)
-    + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, item('IntValue', 'SoundFile', { Value: ['int64', SOUNDS] })])])
+    + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, item('IntValue', 'SoundFile', { Value: ['int64', SOUNDS] }), item('IntValue', 'BreakerProduct', { Value: ['int64', BREAKER_PRODUCT] })])])
     + item('ReplicatedFirst', 'ReplicatedFirst', {}, [item('LocalScript', 'Loading', { Source: ['source', loadingPage(read('loading.client.luau'))] })]) // (runs before the rest of the place has come)
     + item('ServerScriptService', 'ServerScriptService', {}, [item('Script', 'Server', { Source: ['source', read('server.server.luau')] })])
+    + item('TextChatService', 'TextChatService', { ChatVersion: ['token', 1], CreateDefaultTextChannels: ['bool', true], CreateDefaultCommands: ['bool', true] })
     + item('StarterGui', 'StarterGui', { ScreenOrientation: ['token', 2], ResetPlayerGuiOnSpawn: ['bool', false] })
     // (empty ones under these names keep Roblox's own camera and walking controls away)
     + item('StarterPlayer', 'StarterPlayer', { EnableMouseLockOption: ['bool', false] }, [item('StarterPlayerScripts', 'StarterPlayerScripts', {}, [

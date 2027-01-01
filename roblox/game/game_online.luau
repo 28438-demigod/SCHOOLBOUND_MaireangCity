@@ -1,0 +1,477 @@
+-- Made from the web game's src/game/online.js by roblox/tools/build.mjs. Change that file, not this one.
+--!nocheck
+--!nolint
+return function(R, M, W)
+local E = M["game/online"]
+local len, ix, T, S, add, iter, nan = R.len, R.ix, R.T, R.S, R.add, R.iter, 0 / 0
+local function round(x) return math.floor(x + 0.5) end
+local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
+local function hypot(a, b) return math.sqrt(a * a + b * b) end
+local random = R.random
+  local THREE = M["lib/three"]
+  local G = M["core/game"].G
+  local clamp = M["core/util"].clamp
+  local dampAngle = M["core/util"].dampAngle
+  local Humanoid = M["entities/humanoid"].Humanoid
+  local OUTFITS = M["entities/humanoid"].OUTFITS
+  local SKIN = M["entities/humanoid"].SKIN
+  local HAIR_CHOICES = M["entities/humanoid"].HAIR_CHOICES
+  local HAIR_GIRL = M["entities/humanoid"].HAIR_GIRL
+  local HAIR_GOLF = M["entities/humanoid"].HAIR_GOLF
+  local playerLookOpts = M["entities/player"].playerLookOpts
+  local Vehicle = M["entities/vehicle"].Vehicle
+  local SPECS = M["entities/vehicle"].SPECS
+  local isGun = M["entities/arms"].isGun
+  local EVERY = 0.1
+  local HANDS = { "", "stick", "sling", "popgun", "breaker", "lunch", "phonelight", "wrench" }
+  local MODES = { "crouch", "sit", "air", "fall", "guard", "aim", "armed", "phone", "squat" }
+  local GONE = 6
+  local function KINDS(_) return R.sort(R.O_keys(SPECS)) end
+  local TAG = R.ord({ text = "", t = 1, dur = 1 }, "text|t|dur")
+  local LIE = 10
+  local PLACES = { { 66.5, 0, 87, math.pi }, { -8, 0, -18, math.pi / 2 }, { 32, 0, -36, 0 } }
+  local WAYS = R.ord({ punch = "โดนต่อย", kick = "โดนเตะ", stomp = "โดนกระทืบ", stick = "โดนไม้คมแฝก", sling = "โดนหนังสติ๊ก", popgun = "โดนฉับโผง", breaker = "โดนปืนหักคอ" }, "punch|kick|stomp|stick|sling|popgun|breaker")
+  local function plain(_, t, most) return R.slice(R.replace(S(t), R.re("[<>&]", "g"), ""), 0, most) end
+  local function tidy(self, l)
+    local sex = if T(l) and l.sex == "f" then "f" else "m"
+    local hair = if sex == "f" then HAIR_GIRL else R.merge(HAIR_CHOICES, HAIR_GOLF)
+    return {
+      sex = sex,
+      outfit = if T(l) and T(OUTFITS[ix(l.outfit)]) then l.outfit else "white",
+      skin = if T(l) and T(SKIN[ix(l.skin)]) then l.skin else "tan",
+      hair = if T(l) and T(hair[l.hair]) then l.hair else if sex == "f" then "bob" else "spiky",
+      glasses = not not (T(l) and T(l.glasses))
+    }
+  end
+  local function wears(_, look) return R.merge(playerLookOpts(nil, look), { own = false }) end
+  local Peer = R.class("Peer")
+  Peer.constructor = function(self, id, name, look)
+    self.id = id
+    self.name = name
+    self.look = tidy(nil, look)
+    self.peer = true
+    self.def = { id = "player" .. S(id), look = wears(nil, self.look) }
+    self.model = Humanoid.new(self.def.look)
+    self.pos = THREE.Vector3.new()
+    self.to = THREE.Vector3.new()
+    self.vel = THREE.Vector3.new()
+    self.toH = 0
+    self.heading = 0
+    self.present = false
+    self.heard = -99
+    self.state = "idle"
+    self.health = 100
+    self.words = nil
+    self.v = nil
+    self.ride = ""
+    self.model.mesh.visible = false
+    G.scene:add(self.model.mesh)
+  end
+  Peer.get_speech = function(self) return if T(self.words) then self.words else TAG end
+  Peer.say = function(self, text, t)
+    if t == nil then
+      t = 4
+    end
+    self.words = { text = text, t = t, dur = t }
+  end
+  Peer.wear = function(self, look)
+    self.look = tidy(nil, look)
+    self.def.look = wears(nil, self.look)
+    self.model:wear(self.def.look)
+  end
+  R.getters(Peer, { "speech" })
+  local Online = R.class("Online")
+  Online.constructor = function(self, net)
+    self.net = net
+    self.peers = R.Map.new()
+    self.list = {}
+    self.sendT = 0
+    self.safe = 0
+    self.by = nil
+    self.kinds = KINDS(nil)
+    self.own = if len(G.vehicles.list) ~= 0 then R.max(R.unpack(R.dyn(G.vehicles.list, "map", function(_, v) return R.num(R.slice(v.id, 3)) end))) else 0
+    net:listen(function(_, kind, id, a, b, c) return self:hear(kind, id, a, b, c) end)
+  end
+  Online.begin = function(self)
+    local s = G.state
+    self.net:act("join", s.name, self:mine())
+    if T(self.net:owns()) then
+      self:given()
+    end
+  end
+  Online.mine = function(self)
+    local l = G.state.look
+    return { sex = if T(l.sex) then l.sex else "m", outfit = l.outfit, skin = l.skin, hair = l.hair, glasses = not not T(l.glasses) }
+  end
+  Online.hear = function(self, kind, id, a, b, c)
+    if kind == "join" then
+      self:leave(id, true)
+      local p_ = Peer.new(id, plain(nil, a, 20), b)
+      self.peers:set(id, p_)
+      self.list = R.arr(R.values(self.peers), true)
+      if T(c) then
+        G.hud:notify("🟢 <b>" .. S(p_.name) .. "</b> เข้ามาแล้ว", "money", 3)
+      end
+      return
+    end
+    if kind == "owned" then
+      self:given()
+      return
+    end
+    if kind == "killed" then
+      G.hud:banner("ล้มคู่ต่อสู้ได้", if T(b) then "ป้องกันตัว ไม่ติดดาว" else "ติด 3 ดาว ตำรวจกำลังมา", { time = 3 })
+      if not T(b) then
+        G.conduct:murder()
+      end
+      return
+    end
+    if kind == "hurt" then
+      self:hurt(id, a, b, c)
+      return
+    end
+    local p = self.peers:get(id)
+    if not T(p) then
+      return
+    end
+    if kind == "leave" then
+      self:leave(id)
+    elseif kind == "look" then
+      p:wear(a)
+    elseif kind == "at" then
+      R.dyn(self, "at", p, a)
+    elseif kind == "did" then
+      self:seen(p, a, b)
+    elseif kind == "say" then
+      p:say(plain(nil, a, 120), 5)
+      G.hud:notify("💬 <b>" .. S(p.name) .. ":</b> " .. S(p.words.text), "", 5)
+    elseif kind == "died" then
+      p.health = 0
+    end
+  end
+  Online.leave = function(self, id, quiet)
+    if quiet == nil then
+      quiet = false
+    end
+    local p = self.peers:get(id)
+    if not T(p) then
+      return
+    end
+    self:alight(p)
+    G.scene:remove(p.model.mesh)
+    p.model:dispose()
+    p.present = false
+    self.peers:delete(id)
+    self.list = R.arr(R.values(self.peers), true)
+    if not quiet then
+      G.hud:notify("⚪ <b>" .. S(p.name) .. "</b> ออกไปแล้ว", "", 3)
+    end
+  end
+  Online.given = function(self)
+    local st = G.state
+    if not R.includes(st.weapons, "breaker") then
+      R.dyn(st.weapons, "push", "breaker")
+      st.slugs = math.min(5, st.slugs + 5)
+      G.hud:notify("ได้ <b>ปืนหักคอ</b> แล้ว แถมลูก 5 นัด", "money", 4)
+      G.audio:cash()
+    end
+  end
+  Online.tell = function(self)
+    local p = G.player
+    local m = p.model
+    local v = if T(p.vehicle) and not p.mount then p.vehicle else nil
+    local at = if T(v) then v.pos else p.pos
+    local id = if T(v) then R.num(R.slice(v.id, 3)) else 0
+    local bits = 0
+    R.forEach(MODES, function(_, k, i)
+      if (m.target[ix(k)] or nan) > 0.5 then
+        bits += 2 ^ i
+      end
+    end)
+    self.net:send({ at.x, at.y, at.z, if T(v) then v.heading else p.heading, if T(v) then v.speed else hypot(p.vel.x, p.vel.z), bits, math.max(0, R.indexOf(HANDS, if T(m.arm) then m.arm else "")), p.health, if T(v) then R.indexOf(self.kinds, v.kind) + 1 else 0, if id > (self.own or nan) then 0 else id, if T(v) then THREE.Color.new(v.color):getHex() else 0, if T(v) then 0 else p.vel.x, if T(v) then 0 else p.vel.z, if T(m.aimUp) then m.aimUp else 0, if T(v) then v.steerAng else 0, if T(v) then v.pitch else 0, if T(v) then v.roll else 0 })
+  end
+  Online.at = function(self, p, n)
+    local first = not p.present or p.pos:distanceTo(p.to:set(n[1], n[2], n[3])) > 12
+    p.to:set(n[1], n[2], n[3])
+    p.toH = n[4]
+    p.speed = n[5]
+    p.bits = n[6]
+    local _t1 = HANDS[ix(n[7])]
+    p.hand = if T(_t1) then _t1 else nil
+    p.health = n[8]
+    p.veh = R.slice(n, 8, 11)
+    p.vel:set(n[12], 0, n[13])
+    p.aimUp = n[14]
+    p.steer = n[15]
+    p.pitch = n[16]
+    p.roll = n[17]
+    if T(p.veh[1]) then
+      p.vel:set(math.sin(p.toH) * p.speed, 0, math.cos(p.toH) * p.speed)
+    end
+    if first then
+      p.pos:copy(p.to)
+      p.heading = p.toH
+    end
+    p.heard = G.time
+    p.present = true
+  end
+  Online.update = function(self, dt)
+    self.safe -= dt
+    self.sendT -= dt
+    if (self.sendT or nan) <= 0 then
+      self.sendT = EVERY
+      self:tell()
+      local l = R.JSON_stringify(self:mine())
+      if self.worn ~= nil and self.worn ~= l then
+        self.net:act("look", self:mine())
+      end
+      self.worn = l
+    end
+    for _, p in iter(self.list) do
+      self:move(p, dt)
+    end
+  end
+  Online.move = function(self, p, dt)
+    local m = p.model
+    if p.present and G.time - R.num(p.heard) > GONE then
+      p.present = false
+      self:alight(p)
+    end
+    local _t3 = T(p.words)
+    if _t3 then
+      local _t2 = p.words.t - dt
+      p.words.t = _t2
+      _t3 = _t2 <= 0
+    end
+    if _t3 then
+      p.words = nil
+    end
+    if not p.present then
+      m.mesh.visible = false
+      return
+    end
+    local late = math.min(0.25, G.time - R.num(p.heard))
+    local k = 1 - math.exp(-11 * (dt or nan))
+    p.pos.x += (p.to.x + p.vel.x * late - p.pos.x) * k
+    p.pos.z += (p.to.z + p.vel.z * late - p.pos.z) * k
+    p.pos.y += (p.to.y - p.pos.y) * k
+    p.heading = dampAngle(nil, p.heading, p.toH, 12, dt)
+    R.forEach(MODES, function(_, q, i) return m:set(q, math.fmod(math.floor(p.bits / 2 ^ i), 2) == 1) end)
+    p.state = if (m.target.fall or 0) ~= 0 then "fall" else if T(m.target.sit) then "sit" else "idle"
+    m.arm = p.hand
+    m.aimUp = p.aimUp
+    local far = G.camera.position:distanceToSquared(p.pos)
+    m.mesh.visible = (far or nan) < 150 * 150
+    if T(p.veh[1]) then
+      self:drive(p, dt)
+      return
+    end
+    self:alight(p)
+    if T(m.mesh.visible) then
+      m:setFar((far or nan) > 170)
+      m:update(dt, p.speed)
+    end
+    m.mesh.position:copy(p.pos)
+    m.mesh.rotation:set(0, p.heading, 0)
+  end
+  Online.drive = function(self, p, dt)
+    local k, id, colour = p.veh[1], p.veh[2], p.veh[3]
+    local kind = self.kinds[k - 1 + 1]
+    local key = S(kind) .. ":" .. S(id) .. ":" .. S(colour)
+    local m = p.model
+    if not (kind and kind ~= "") then
+      return
+    end
+    if p.ride ~= key then
+      self:alight(p)
+      p.ride = key
+      local L = G.vehicles
+      local same = if T(id) then R.find(L.list, function(_, v__)
+        return v__.id == "veh" .. S(id) and v__.kind == kind and v__.parked and not v__.ai and not T(v__.driver) and not T(v__.route) and not v__.getOn and not ((v__.broken or 0) ~= 0) and not R.some((L.outings or {}), function(_, o) return o.away == v__ end)
+      end) else nil
+      local _t4 = if T(same) then same else Vehicle.new(kind, "#" .. R.padStart(R.toString(round(colour), 16), 6, "0"), p.pos.x, p.pos.z, p.heading)
+      p.v = _t4
+      local v_ = _t4
+      p.lent = not not T(same)
+      if T(same) then
+        L:remove(v_)
+      end
+      G.scene:add(v_.group)
+      v_.driver = p
+      v_.parked = false
+      v_.keeps = if T(v_.riderModel) then v_.riderModel else nil
+      v_.riderModel = m
+      v_.group:add(m.mesh)
+      m.mount = nil
+      m:clearModes()
+      m.target.ride = 1
+      m.blend.ride = 1
+      if T(v_.spec.engine) then
+        G.audio:engineStart(v_.id, v_.spec.voice)
+      end
+    end
+    local v = p.v
+    local S_ = v.spec
+    m:set("ride", true)
+    m:set("sit", false)
+    v.pos:copy(p.pos)
+    v.heading = p.heading
+    v.speed = p.speed
+    v.steerAng = p.steer
+    v.pitch = p.pitch
+    v.roll = p.roll
+    m.mesh.position:set(S_.seat[1], v:seatY(m.H), S_.seat[2])
+    m.mesh.rotation:set(0, 0, 0)
+    if S_.tinted then
+      m.mesh.visible = false
+    end
+    G.vehicles:sync(v, dt)
+    if T(S_.engine) then
+      local _t5 = G.audio:from(v.pos, 7, 75)
+      local loud, side = _t5[1], _t5[2]
+      G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) + 0.12, loud, side)
+    end
+  end
+  Online.alight = function(self, p)
+    local v = p.v
+    p.ride = ""
+    if not T(v) then
+      return
+    end
+    p.v = nil
+    v.driver = nil
+    v.riderModel = v.keeps
+    v.speed = 0
+    v.steerAng = 0
+    G.audio:engineStop(v.id)
+    v.group:remove(p.model.mesh)
+    G.scene:add(p.model.mesh)
+    p.model:set("ride", false)
+    p.model.blend.ride = 0
+    G.scene:remove(v.group)
+    if p.lent then
+      v.parked = true
+      G.vehicles:add(v)
+    end
+  end
+  Online.get_targets = function(self) return R.filter(self.list, function(_, p) return p.present and (p.health or nan) > 0 end) end
+  Online.strike = function(self, p, kind, k)
+    if k == nil then
+      k = 1
+    end
+    if (self.safe or nan) > 0 then
+      self.safe = 0
+    end
+    self.net:act("hit", p.id, kind, clamp(nil, k, 0, 1))
+    G.audio:blow(if kind == "sling" or isGun(nil, kind) then "shot" else kind, 1, p.pos)
+    G.audio:ouch(p, false)
+    p.model.hitT = 0.3
+    p.model.hitSide = if random() < 0.5 then 1 else -1
+  end
+  Online.hurt = function(self, id, n, kind, theirs)
+    if theirs == nil then
+      theirs = false
+    end
+    local q = self.peers:get(id)
+    local P = G.player
+    if (G.conduct.busy or 0) ~= 0 or (self.safe or nan) > 0 then
+      return
+    end
+    self.by = { id = id, t = G.time }
+    local _t7 = n
+    local _t6 = WAYS[ix(kind)]
+    P:damage(_t7, S(if T(_t6) then _t6 else "โดน") .. (if T(q) then " โดย " .. S(q.name) else ""), nil)
+    if T(theirs) and (P.health or nan) > 0 and T(q) and not (G.time - (self.warnT or -99) < 20) then
+      self.warnT = G.time
+      G.hud:notify("⚔️ <b>" .. S(q.name) .. "</b> ทำร้ายคุณ สู้กลับได้ <b>ไม่ติดดาว</b>", "bad", 4)
+    end
+  end
+  Online.did = function(self, kind, side, from, to)
+    if side == nil then
+      side = 1
+    end
+    if from == nil then
+      from = nil
+    end
+    if to == nil then
+      to = nil
+    end
+    self.net:act("did", kind, if from then R.join_(false, side, true, from, true, to) else { side })
+  end
+  Online.seen = function(self, p, kind, n)
+    if not p.present or p.pos:distanceTo(G.camera.position) > 90 then
+      return
+    end
+    if len(n) < 7 then
+      local swing = kind == "stick"
+      local _t8 = ({ stomp = 0.62, stick = 0.56, kick = 0.5 })[ix(kind)]
+      local dur = if T(_t8) then _t8 else 0.32
+      p.model.punch = { kind = if swing then "swipe" else kind, side = if (n[1] or nan) < 0 then -1 else 1, t = 0, dur = dur }
+      G.audio:swing(1, swing, p.pos)
+      return
+    end
+    G.arms:ghost(p, kind, R.slice(n, 1, 4), R.slice(n, 4, 7))
+    p.model.recoil = 1
+  end
+  Online.die = function(self, why)
+    local C_ = G.conduct
+    local p = G.player
+    if (C_.busy or 0) ~= 0 then
+      return
+    end
+    C_.busy = true
+    p.control = false
+    if T(p.vehicle) then
+      G.vehicles:exit(p, true)
+    end
+    if T(p.seat) then
+      p:stand()
+    end
+    if T(G.ui.close) and T(G.ui.modal) then
+      G.ui:close()
+    end
+    p.model:set("fall", true)
+    p.down = true
+    G.state.stats.fainted += 1
+    G.audio:fail()
+    self.net:act("dead", if T(self.by) and G.time - self.by.t < 0.5 then self.by.id else 0)
+    self.by = nil
+    local words = (if T(why) then S(why) .. " · " else "") .. C_:fine(false)
+    if G.missions then
+      G.missions:fail("เสียชีวิต")
+    end
+    do
+      for s = 0, LIE - 1 do
+        W.setTimeout(nil, function(_)
+          if (C_.busy or 0) ~= 0 then
+            G.hud:timer(LIE - s, true)
+          end
+        end, s * 1000)
+      end
+    end
+    G.hud:banner("เสียชีวิต", words, { fail = true, time = 5 })
+    W.setTimeout(nil, function(_) return G.hud:fade(true) end, LIE * 1000 - 700)
+    W.setTimeout(nil, function(_)
+      local at = PLACES[math.floor(random() * #PLACES) + 1]
+      C_.stars = 0
+      C_.unseen = 0
+      C_:forget()
+      p:spawn(at[1], at[2], at[3], at[4])
+      p.health = 100
+      p.stamina = 100
+      p.control = true
+      C_.busy = false
+      self.safe = 3
+      G.hud:timer(nil)
+      G.hud:fade(false)
+      self.net:act("alive")
+    end, LIE * 1000)
+  end
+  Online.blips = function(self, l)
+    for _, p in iter(self.list) do
+      if p.present then
+        R.dyn(l, "push", { x = p.pos.x, y = p.pos.y, z = p.pos.z, color = "#4fa8ff", icon = if T(p.veh) and T(p.veh[1]) then "moto" else "face" })
+      end
+    end
+  end
+  E.Online = Online
+end

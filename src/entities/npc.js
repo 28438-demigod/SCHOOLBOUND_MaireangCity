@@ -43,6 +43,8 @@ const REACT = ['chase', 'lost', 'search', 'angry', 'scared', 'thanks', 'staffHit
 const TEACHERS = CAST.filter((o) => o.type === 'teacher').sort((a, b) => (a.id < b.id ? -1 : 1));
 const STAFF = ['teacher', 'discipline', 'director', 'office'];
 export const PUPILS = ['student', 'athlete', 'barber', 'roamer', 'seller'];
+// what they shoot with. The policemen only in the online game, from three stars on (user)
+export const gunOf = (n) => n.def.gun || (G.online && n.type === 'police' && G.conduct.wave ? 'police' : null);
 export const isStaff = (n) => STAFF.includes(n.type);
 const HUNTERS = (n) => (STAFF.includes(n.type) || n.type === 'guard') && n.type !== 'director'; // who runs after the player
 // Pairs of rooms the classes go round (see lessons)
@@ -986,14 +988,14 @@ export class NPCs {
 
   // ------------------------------------------------------------ pursuit --
   updatePursuit(dt) {
-    const stars = G.conduct ? G.conduct.stars : 0, p = G.player, pp = p.pos, at = p.vehicle ? p.vehicle.pos : pp;
+    const stars = G.conduct ? G.conduct.stars : 0, wave = G.conduct ? G.conduct.wave : 0, p = G.player, pp = p.pos, at = p.vehicle ? p.vehicle.pos : pp;
     // ครูปอ comes first, with the stick; then the other PE teachers, the gate
     // guard and the rest.
     let want = [];
     const up = (id) => { const n = this.byId.get(id); return n && !n.out; };
     // three stars is as far as the school goes. With several teachers out cold the
     // police come, with ซ้อน้ำ, and after ซ้อน้ำ soldiers with เสี่ยหนู (conduct.js).
-    if (stars >= 4) { for (const n of this.list) if (n.def.star === stars && !n.out) want.push(n.id); }
+    if (wave) { for (const n of this.list) if ((n.def.star === wave || (wave === 6 && (n.def.star === 5 || n.type === 'police'))) && !n.out) want.push(n.id); }
     else if (stars === 3) { // they always know where the player is
       want.push(['d1', 'thong', 't5', 'guard', 't1', 't8'].find(up) || 'd0', 'thong', 'd0', 'guard', 't5');
       // the place of one who is out cold is taken by the next: it goes on until nearly
@@ -1006,7 +1008,7 @@ export class NPCs {
       want = on;
     } else if (stars) want = this.hunters(stars, at, dt);
     // a villager called the police: a few of them with one star, more with two and three; not ซ้อน้ำ (user)
-    if (G.conduct && G.conduct.law && stars > 0 && stars < 4) for (const n of this.list) if (n.type === 'police' && n.def.ride < stars && !n.out) want.push(n.id);
+    if (G.conduct && G.conduct.law && stars > 0 && !wave) for (const n of this.list) if (n.type === 'police' && n.def.ride < stars && !n.out) want.push(n.id);
     // release
     for (const n of this.pursuers) {
       if (!want.includes(n.id)) { if (n.state === 'chase') { n.state = 'idle'; if (stars && stars < 4 && G.time - n.lastSay > 2 && !n.out) n.sayRandom('lost'); } n.goalKey = ''; n.scripted = false; n.way = n.spot = null; n.model.set('guard', false); n.model.set('armed', false); n.model.set('aim', false); n.hitPending = 0; n.striker = n.shooter = false; n.canSee = false; if (n.state === 'rope') { n.model.set('rope', false); n.state = 'idle'; } }
@@ -1020,7 +1022,7 @@ export class NPCs {
         n.releaseSeat(); n.setPose(null);
         n.model.set('guard', false); n.after = null;
         if (n.state === 'rope') { this.pursuers.push(n); n.canSee = false; continue; } // on the way down
-        if (!n.present && n.def.star) { if (!G.force.deliver(n, stars)) continue; if (n.state === 'rope') { this.pursuers.push(n); continue; } } // (still on the way here)
+        if (!n.present && n.def.star) { if (!G.force.deliver(n, wave || stars)) continue; if (n.state === 'rope') { this.pursuers.push(n); continue; } } // (still on the way here)
         else if (!n.present) {
           // reinforcements arrive from the admin building
           const nav = G.world.nav;
@@ -1037,18 +1039,18 @@ export class NPCs {
     near.sort((a, b) => a.pos.distanceToSquared(pp) - (a.striker ? 1.5 : 0) - b.pos.distanceToSquared(pp) + (b.striker ? 1.5 : 0));
     for (const n of this.pursuers) n.striker = false;
     near.slice(0, 3).forEach((n) => { n.striker = true; });
-    if (stars >= 4) {
+    if (wave) {
       // where the player was seen last; out of sight for a while, they have to search
       const known = near.length || G.force.sees || !this.lastSeen || !G.conduct.arrived; // (somebody told them on the way here)
       if (known || G.time - this.lastSeen.t < 2) this.sighted(at, known ? G.time : this.lastSeen.t);
       // three soldiers shoot at a time, taking turns, and always เสี่ยหนู
-      const guns = near.filter((n) => n.def.gun), now = guns.filter((n) => n.shooter && !n.def.boss);
+      const guns = near.filter(gunOf), now = guns.filter((n) => n.shooter && !n.def.boss);
       this.turnT = (this.turnT || 0) - dt;
       if (this.turnT <= 0 || now.length < Math.min(3, guns.filter((n) => !n.def.boss).length)) {
         if (this.turnT <= 0) { this.turnT = 3; now.length = 0; }
         for (const n of guns.filter((q) => !q.def.boss && !now.includes(q)).sort(() => Math.random() - 0.5)) if (now.length < 3) now.push(n);
       }
-      for (const n of this.pursuers) n.shooter = n.def.gun && (n.def.boss ? guns.includes(n) : now.includes(n));
+      for (const n of this.pursuers) n.shooter = !!gunOf(n) && (n.def.boss ? guns.includes(n) : now.includes(n));
     } else if (stars === 1 || stars === 2) { if (near.length || !this.lastSeen) this.sighted(at); } else this.lastSeen = null;
     this.spread(this.pursuers.slice(), pp, dt);
   }
@@ -1105,7 +1107,7 @@ export class NPCs {
   // Once the player has slipped away they have to come upon them again: they see what is in front
   // of them, and somebody crouching only from nearby.
   notices(n, dx, dz, d) {
-    const s = G.conduct.stars;
+    const s = G.conduct.wave || G.conduct.stars;
     if (s === 3 || !this.lastSeen || G.time - this.lastSeen.t < (s > 3 ? 3 : 1) || d < (s > 3 ? 4 : 2.5)) return true;
     return d < (G.player.crouching ? 13 : 26) && dx * Math.sin(n.heading) + dz * Math.cos(n.heading) > d * (s > 3 ? 0.3 : 0);
   }
@@ -1114,7 +1116,7 @@ export class NPCs {
   // which way; then to the place where they were last seen; then, two stars and more, from one
   // point to another round about it. null: stands and looks round.
   hunted(n, tgt) {
-    const L = this.lastSeen, s = G.conduct.stars;
+    const L = this.lastSeen, s = G.conduct.wave || G.conduct.stars;
     if (s === 3 || !L || G.time - L.t < (s > 3 ? 3 : s === 2 ? 2 : 1.1)) { n.spot = null; return tgt; }
     const here = n.spot && Math.hypot(n.spot.x - n.pos.x, n.spot.z - n.pos.z) < 1.2;
     if (!n.spot || n.spotFor !== L) { // (a little further on, the way they were running)
@@ -1152,10 +1154,10 @@ export class NPCs {
   // Somebody with a gun: keeps a few metres off, aims, shoots in bursts when it is their
   // turn and nobody stands in the way. Up close the butt of the rifle does (chaseStep).
   gunStep(n, dt) {
-    const p = G.player, g = GUNS[n.def.gun], m = n.model, tgt = p.vehicle ? p.vehicle.pos : p.pos, dx = tgt.x - n.pos.x, dy = tgt.y - n.pos.y, dz = tgt.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
+    const p = G.player, gun = gunOf(n), g = GUNS[gun], m = n.model, tgt = p.vehicle ? p.vehicle.pos : p.pos, dx = tgt.x - n.pos.x, dy = tgt.y - n.pos.y, dz = tgt.z - n.pos.z, d = Math.hypot(dx, dz) || 1;
     const open = p.control && p.health > 0 && !G.cutCam && !G.conduct.busy, ph = p.vehicle ? 1.1 : p.crouching ? 0.75 : 1.3;
     n.canSee = d < 40 && Math.abs(dy) < 14 && this.notices(n, dx, dz, d) && G.physics.sees(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z);
-    m.arm = n.def.gun; m.set('guard', false); n.swingT = 0; n.hitPending = 0;
+    m.arm = g.arm || gun; m.set('guard', false); n.swingT = 0; n.hitPending = 0;
     n.whistleT -= dt; if (n.whistleT <= 0 && d < 40) { n.whistleT = 5 + Math.random() * 5; if (Math.random() < 0.4) n.shout(); }
     if (!n.canSee) { m.set('aim', false); m.set('armed', g.two); n.seenT = 0; n.burst = 0; const to = this.hunted(n, tgt); return to ? this.navTo(n, to, g.run, dt) : this.peer(n, dt); }
     n.seenT = (n.seenT || 0) + dt;
@@ -1194,7 +1196,7 @@ export class NPCs {
   }
   muzzle(n, g, ux, uz) {
     const at = [n.pos.x + ux * 0.75, n.pos.y + 1.33, n.pos.z + uz * 0.75], pr = n.model.prop;
-    if (pr && n.model.held === (n.def.gun || 'pistol') && n.mesh.visible && n.pos.distanceTo(G.camera.position) < 40) {
+    if (pr && n.model.held === (g.arm || n.def.gun || 'pistol') && n.mesh.visible && n.pos.distanceTo(G.camera.position) < 40) {
       const v = new THREE.Vector3(...g.muzzle); pr.updateWorldMatrix(true, false); pr.localToWorld(v);
       if (Math.hypot(v.x - n.pos.x, v.z - n.pos.z) < 1.3 && Math.abs(v.y - n.pos.y - 1.3) < 0.8) { at[0] = v.x; at[1] = v.y; at[2] = v.z; }
     }
@@ -1227,13 +1229,13 @@ export class NPCs {
     const p = G.player;
     const tgt = p.vehicle ? p.vehicle.pos : p.pos;
     const stars = G.conduct.stars;
-    if (n.def.gun) { // guns from afar, a blow when the player is within reach
+    if (gunOf(n)) { // guns from afar, a blow when the player is within reach
       const near = Math.hypot(tgt.x - n.pos.x, tgt.z - n.pos.z), reach = !p.vehicle && Math.abs(tgt.y - n.pos.y) < 1.1 && near < (n.close ? 2.4 : 1.6);
       n.close = reach && (n.def.boss || n.striker || n.close);
       if (!n.close) return this.gunStep(n, dt);
       n.model.arm = n.def.look.arm; n.model.set('aim', false); n.burst = 0;
     }
-    const speed = [3.4, 3.4, 3.8, 4.2, 4.5, 4.8][stars] + (n.def.boss ? 0.35 : 0);
+    const speed = n.def.run || [3.4, 3.4, 3.8, 4.2, 4.5, 4.8][stars] + (n.def.boss ? 0.35 : 0);
     const dx = tgt.x - n.pos.x, dz = tgt.z - n.pos.z, dy = tgt.y - n.pos.y;
     const d = Math.hypot(dx, dz);
     n.whistleT -= dt;
@@ -1271,7 +1273,7 @@ export class NPCs {
         n.hitPending -= dt;
         if (n.hitPending <= 0 && inReach && open) {
           if (p.seat) p.stand();
-          p.damage(([6, 6, 7, 8, 8, 9][stars] + Math.random() * 3 + (armed ? 1.5 : 0)) * (n.def.power || 1), 'โดนจับได้', n);
+          p.damage(n.def.blow || ([6, 6, 7, 8, 8, 9][stars] + Math.random() * 3 + (armed ? 1.5 : 0)) * (n.def.power || 1), 'โดนจับได้', n);
           p.pos.x += dx / (d || 1) * 0.18; p.pos.z += dz / (d || 1) * 0.18;
           if (Math.random() < 0.3) n.sayRandom('chase');
         }
@@ -1309,7 +1311,7 @@ export class NPCs {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     const reach = kind === 'stick' ? WEAPONS.stick.reach : kind === 'kick' ? 1.7 : 1.5;
     let best = null, bs = -Infinity;
-    for (const n of this.list) {
+    for (const n of this.around) {
       if (!n.present || n.state === 'fall' || (ring && n !== ring) || n.def.holy) continue; // (nobody lifts a hand against หลวงพ่อ)
       const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z;
       const d = Math.hypot(dx, dz);
@@ -1365,6 +1367,7 @@ export class NPCs {
   // A blow of the player's reaches somebody: fist, foot, stave or a shot.
   // `k`: a part of the body that hurts more; `pull`: how far a slingshot was drawn, 0 to 1
   land(player, n, kind, fx, fz, k = 1, pull = 0) {
+    if (n.peer) { G.online.strike(n, kind, kind === 'sling' ? pull : kind === 'breaker' ? k / 6 : k); return; } // (another player)
     const W = WEAPONS[kind], shot = kind === 'sling' || isGun(kind), of = (q) => (W.full ? lerp(W[q], W.full[q], pull) : W[q]);
     const dmg = (W ? of('dmg') : kind === 'kick' ? 45 : 24) * (player.sprinting && !shot ? 1.3 : 1) * k;
     n.hp -= dmg * (n.def.boss ? 0.4 : 1) / (n.def.tough || 1); // (ซ้อน้ำ and เสี่ยหนู do not go down so easily)
@@ -1436,7 +1439,7 @@ export class NPCs {
   }
   // one blow less to take; true when that was the last. A minute's peace and they have recovered.
   hurt(n, k = 1) {
-    if (n.def.holy || n.def.spell) return false;
+    if (n.def.holy || n.def.spell || n.def.ever) return false; // (ever: nobody gets them down for good)
     if (G.time - n.hurtAt > 60) n.life = n.def.life || LIFE;
     n.hurtAt = G.time; n.life -= k;
     if (n.scripted && !n.quarry) n.life = Math.max(1, n.life); // a mission needs them (quarry: raid.js)
@@ -1881,7 +1884,9 @@ export class NPCs {
     if (!n.present) n.appear(x, y, z);
     this.requestPath(n);
   }
-  speechList() { return this.list.filter((n) => n.present && n.speech); }
+  speechList() { return this.around.filter((n) => n.present && n.speech); }
+  // everybody who can be met: with the other players, if there are any (online.js)
+  get around() { return G.online && G.online.list.length ? [...this.list, ...G.online.targets] : this.list; }
   // who of that name is near enough to be the one speaking
   speaker(name) {
     let best = null, bd = 16;

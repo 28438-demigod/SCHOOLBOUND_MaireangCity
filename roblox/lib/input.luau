@@ -157,13 +157,13 @@ function E.connect(UIS, all, menu, bar) -- menu(): is Roblox's own open? bar(x):
   local MOUSE = { [I.MouseButton1] = 0, [I.MouseButton2] = 2, [I.MouseButton3] = 1 }
   -- What Roblox has made use of itself (`taken`) is only not meant for the game when it was its own menu, or one of its
   -- buttons in the bar at the top (above 0). Anything else is ours, whatever Roblox thinks of it.
-  local function theirs(o, taken) if not taken then return false end if menu and menu() then return true end return o.Position.Y < 0 and (bar == nil or bar(o.Position.X - all.AbsolutePosition.X + off.X[3])) end
+  local function theirs(o, taken) if not taken then return false end if menu and menu() then return true end if W.P.net and W.P.net.over(o.Position) then return true end return o.Position.Y < 0 and (bar == nil or bar(o.Position.X - all.AbsolutePosition.X + off.X[3])) end
   UIS.InputBegan:Connect(function(o, taken)
     local t = o.UserInputType
     if (t == I.Touch or MOUSE[t]) and theirs(o, taken) then local x, y = at(o.Position) told(x, y, { tag = "(Roblox)" }) return end
     if t == I.Touch then if not G.touch then W.P.touch = true M["main"].useTouch(nil) end n += 1 ids[o] = n local x, y = at(o.Position) E.begin(n, x, y, "touch", 0) told(x, y, down[n] and down[n].t) if down[n] then down[n].o = o end
     elseif MOUSE[t] then local x, y = at(o.Position) E.begin("m" .. MOUSE[t], x, y, "mouse", MOUSE[t])
-    elseif t == I.Keyboard then if UIS:GetFocusedTextBox() == nil then E.key(o.KeyCode.Name, true) end
+    elseif t == I.Keyboard then if UIS:GetFocusedTextBox() == nil and not (taken and G.online) then E.key(o.KeyCode.Name, true) end -- (taken: written into Roblox's chat)
     elseif string.sub(t.Name, 1, 7) == "Gamepad" then E.pad(o.KeyCode.Name, true, o.Position.X, o.Position.Y) end
   end)
   UIS.InputChanged:Connect(function(o)

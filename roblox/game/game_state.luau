@@ -8,7 +8,15 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
+  local memSave
   local KEY = "sbmc_save_v1"
+  local online = false
+  local function useSave(self, on)
+    online = on
+    KEY = if T(on) then "sbmc_online_v1" else "sbmc_save_v1"
+    memSave = nil
+  end
+  E.useSave = useSave
   local SET_KEY = "sbmc_settings_v1"
   local DEFAULT_SETTINGS = R.ord({
     sensitivity = 1,
@@ -35,8 +43,8 @@ local random = R.random
       version = 1,
       created = W.Date:now(),
       name = if T(look.name) then look.name else "นักเรียนใหม่",
-      cls = "4/1",
-      look = R.O_assign({ outfit = "white", skin = "tan", hair = "spiky" }, look),
+      cls = if T(look.cls) then look.cls else "4/1",
+      look = R.O_assign({ outfit = "white", skin = "tan", hair = "spiky", sex = "m" }, look),
       money = 120,
       day = 0,
       minute = 435,
@@ -52,9 +60,9 @@ local random = R.random
       ig = {},
       igMore = 0,
       igFav = {},
-      weapons = {},
+      weapons = if online then { "stick", "sling" } else {},
       arm = "fist",
-      ammo = 0,
+      ammo = if online then 10 else 0,
       shells = 0,
       slugs = 0,
       canMend = false,
@@ -98,7 +106,7 @@ local random = R.random
     end
   end
   E.saveSettings = saveSettings
-  local memSave = nil
+  memSave = nil
   local function readSave(self)
     local _t8, _t9, _t10 = pcall(function()
       local v = W.localStorage:getItem(KEY)

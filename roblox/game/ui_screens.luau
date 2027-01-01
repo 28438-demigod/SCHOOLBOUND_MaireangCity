@@ -12,8 +12,10 @@ local random = R.random
   local el = M["core/util"].el
   local cleanName = M["core/util"].cleanName
   local pic = M["ui/icons"].pic
+  local UPPER_ROOMS = M["game/clock"].UPPER_ROOMS
   local SKIN = M["entities/humanoid"].SKIN
   local HAIR_CHOICES = M["entities/humanoid"].HAIR_CHOICES
+  local HAIR_GIRL = M["entities/humanoid"].HAIR_GIRL
   local LOGO = "<div class=\"logo\"><img alt=\"SCHOOLBOUND: MAIREANGCITY\">\n  <span class=\"l3\">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>"
   local TIPS = { "โรงเรียนไม้เรียงประชาสรรค์ (ม.ป.) เปิดสอนครั้งแรกปี 2537 เป็นสาขาของโรงเรียนฉวางรัชดาภิเษก", "สีประจำโรงเรียนคือ น้ำเงิน–เหลือง และต้นไม้ประจำโรงเรียนคือ พญาสัตบรรณ", "รอบโรงเรียนเต็มไปด้วยสวนยางพารา — พืชเศรษฐกิจหลักของ ต.ไม้เรียง", "ภาษาใต้: \"หรอยจังหู\" = อร่อยมาก, \"แหลง\" = พูด, \"หลบบ้าน\" = กลับบ้าน", "ติดดาวแล้วครูจะตามมาตี เลือดหมดเมื่อไหร่คือโดนจับ — วิ่งหนีให้พ้นสายตาจนดาวหาย!", "1 ดาว ครูไม่รู้ว่าเราอยู่ไหน แต่ถ้าใครเห็นเราจะวิ่งมาจับ · 3 ดาวขึ้นไป หนีไปไหนครูก็รู้", "หลังห้องน้ำข้างโรงยิมมีเอเย่นต์นะโม 6/4 ขายบ๊วยจอมพลังทั้งวัน กินแล้ววิ่งไม่เหนื่อย", "เข้าแถวเคารพธงชาติ 07:45 น. ทุกเช้า อย่ามาสายนะ", "นั่งที่โต๊ะในห้องเรียนแล้วกด E ระหว่างคาบเพื่อเข้าเรียน ได้คะแนนเก็บเป็นเงิน", "เก็บขยะไปขายที่ธนาคารขยะ 3R ได้ชิ้นละ 2 บาท", "มีใบยางทองคำ 20 ใบ ซ่อนอยู่ทั่วโรงเรียน ลองตามหาดู!", "ทางทิศตะวันตกของสนามคือหน้าผาบ่อลูกรังเก่า ที่เห็นในภาพสำรวจสนามฟุตบอลของโรงเรียน" }
   local function showLoading(self, root)
@@ -46,6 +48,9 @@ local random = R.random
     local hasSave = _p1.hasSave
     local onNew = _p1.onNew
     local onContinue = _p1.onContinue
+    local onMode = _p1.onMode
+    local onBack = _p1.onBack
+    local online = _p1.online
     local s = el(nil, "div", "screen")
     s.id = "title"
     s.innerHTML = LOGO
@@ -61,22 +66,39 @@ local random = R.random
       btns:appendChild(b)
       return b
     end
-    if T(hasSave) then
+    if T(onMode) then
+      mk(nil, "เล่นออนไลน์ (10 คน)", "primary", function(_)
+        s:remove()
+        onMode(nil, true)
+      end)
+      mk(nil, "เล่นคนเดียว", "", function(_)
+        s:remove()
+        onMode(nil, false)
+      end)
+    elseif T(hasSave) then
       mk(nil, "เล่นต่อ", "primary", function(_)
         s:remove()
         onContinue(nil)
       end)
     end
-    mk(nil, if T(hasSave) then "เริ่มเกมใหม่" else "เริ่มเกม", if T(hasSave) then "" else "primary", function(_)
-      local function go(_)
+    if not T(onMode) then
+      mk(nil, if T(hasSave) then "เริ่มเกมใหม่" else "เริ่มเกม", if T(hasSave) then "" else "primary", function(_)
+        local function go(_)
+          s:remove()
+          onNew(nil)
+        end
+        if not T(hasSave) then
+          return go(nil)
+        end
+        G.ui:panel("<p>เซฟ" .. (if T(onBack) then if T(online) then "ออนไลน์" else "เล่นคนเดียว" else "") .. "เดิมจะถูกลบ (เงิน ภารกิจ ใบยางทองคำ และคะแนนที่สะสมไว้)</p>", { title = "เริ่มเกมใหม่?", name = "newgame", pause = false, buttons = { { label = "เริ่มใหม่เลย", onClick = go }, { label = "ยกเลิก" } } })
+      end)
+    end
+    if T(onBack) then
+      mk(nil, "◀ เปลี่ยนโหมด", "", function(_)
         s:remove()
-        onNew(nil)
-      end
-      if not T(hasSave) then
-        return go(nil)
-      end
-      G.ui:panel("<p>เซฟเดิมจะถูกลบ (เงิน ภารกิจ ใบยางทองคำ และคะแนนที่สะสมไว้)</p>", { title = "เริ่มเกมใหม่?", name = "newgame", pause = false, buttons = { { label = "เริ่มใหม่เลย", onClick = go }, { label = "ยกเลิก" } } })
-    end)
+        onBack(nil)
+      end)
+    end
     mk(nil, "ตั้งค่า", "", function(_) return G.ui:openSettings() end)
     mk(nil, "วิธีเล่น", "", function(_) return G.ui:openHelp() end)
     mk(nil, "เกี่ยวกับ", "", function(_) return G.ui:openAbout() end)
@@ -101,19 +123,23 @@ local random = R.random
   end
   E.showTitle = showTitle
   local function showCreator(self, root, onDone)
-    local look = { name = "", outfit = "white", skin = "tan", hair = "spiky", glasses = false }
+    local look = { name = "", outfit = "white", skin = "tan", hair = "spiky", glasses = false, sex = "m", cls = "4/1" }
+    local last = { m = "spiky", f = "bob" }
+    local function hair(_, list, sex)
+      return "<div class=\"choices\" data-k=\"hair\" data-sex=\"" .. sex .. "\">" .. S(R.dyn(R.map(R.O_entries(list), function(_, _p2)
+        local k, n = _p2[1], _p2[2]
+        return "<button class=\"choice\" data-v=\"" .. S(k) .. "\">" .. S(n) .. "</button>"
+      end), "join", "")) .. "</div>"
+    end
     local s = el(nil, "div", "screen")
     s.id = "creator"
     local wrap = el(nil, "div", "creator-wrap")
     local preview = el(nil, "div", "creator-preview", "<div class=\"tag\">สูง 171 ซม. · ลากเพื่อหมุนตัวละคร</div>")
     local form = el(nil, "div", "panel creator-form")
-    form.innerHTML = "<div class=\"creator-scroll\"><h2>สร้างตัวละคร</h2>\n    <div class=\"field\"><label>ชื่อเล่น (แสดงในเกม)</label><input type=\"text\" id=\"cr-name\" maxlength=\"16\" placeholder=\"เช่น บ่าวเก่ง\" autocomplete=\"off\"></div>\n    <div class=\"field\"><label>ชุด</label><div class=\"choices\" data-k=\"outfit\">\n      <button class=\"choice\" data-v=\"white\">ชุดนักเรียน</button><button class=\"choice\" data-v=\"pe\">ชุดพละ</button></div></div>\n    <div class=\"field\"><label>สีผิว</label><div class=\"choices\" data-k=\"skin\">\n      " .. S(R.dyn(R.map(R.O_entries(SKIN), function(_, _p2)
-      local k, c = _p2[1], _p2[2]
+    form.innerHTML = "<div class=\"creator-scroll\"><h2>สร้างตัวละคร</h2>\n    <div class=\"field\"><label>ชื่อเล่น (แสดงในเกม)</label><input type=\"text\" id=\"cr-name\" maxlength=\"16\" placeholder=\"เช่น บ่าวเก่ง\" autocomplete=\"off\"></div>\n    <div class=\"field\"><label>เพศ</label><div class=\"choices\" data-k=\"sex\">\n      <button class=\"choice\" data-v=\"m\">ชาย</button><button class=\"choice\" data-v=\"f\">หญิง</button></div></div>\n    <div class=\"field\"><label>ห้องเรียน</label><div class=\"choices\" data-k=\"cls\">\n      " .. S(R.dyn(R.map(UPPER_ROOMS, function(_, c) return "<button class=\"choice\" data-v=\"" .. S(c) .. "\">ม." .. S(c) .. "</button>" end), "join", "")) .. "</div></div>\n    <div class=\"field\"><label>ชุด</label><div class=\"choices\" data-k=\"outfit\">\n      <button class=\"choice\" data-v=\"white\">ชุดนักเรียน</button><button class=\"choice\" data-v=\"pe\">ชุดพละ</button></div></div>\n    <div class=\"field\"><label>สีผิว</label><div class=\"choices\" data-k=\"skin\">\n      " .. S(R.dyn(R.map(R.O_entries(SKIN), function(_, _p3)
+      local k, c = _p3[1], _p3[2]
       return "<button class=\"choice swatch\" data-v=\"" .. S(k) .. "\" style=\"background:" .. S(c) .. "\" title=\"" .. S(k) .. "\"></button>"
-    end), "join", "")) .. "</div></div>\n    <div class=\"field\"><label>ทรงผม</label><div class=\"choices\" data-k=\"hair\">\n      " .. S(R.dyn(R.map(R.O_entries(HAIR_CHOICES), function(_, _p3)
-      local k, n = _p3[1], _p3[2]
-      return "<button class=\"choice\" data-v=\"" .. S(k) .. "\">" .. S(n) .. "</button>"
-    end), "join", "")) .. "</div></div>\n    <div class=\"field\"><label>แว่นตา</label><div class=\"choices\" data-k=\"glasses\">\n      <button class=\"choice\" data-v=\"0\">ไม่ใส่</button><button class=\"choice\" data-v=\"1\">ใส่แว่น</button></div></div>\n    <p style=\"font-size:13px;opacity:.75\">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่ ชั้น ม.4/1</p></div>"
+    end), "join", "")) .. "</div></div>\n    <div class=\"field\"><label>ทรงผม</label>" .. hair(nil, HAIR_CHOICES, "m") .. hair(nil, HAIR_GIRL, "f") .. "</div>\n    <div class=\"field\"><label>แว่นตา</label><div class=\"choices\" data-k=\"glasses\">\n      <button class=\"choice\" data-v=\"0\">ไม่ใส่</button><button class=\"choice\" data-v=\"1\">ใส่แว่น</button></div></div>\n    <p style=\"font-size:13px;opacity:.75\">ส่วนสูง 171 ซม. · นักเรียนย้ายมาใหม่</p></div>"
     local go = el(nil, "button", "btn primary", "เริ่มวันแรกที่ ม.ป. ▶")
     form:appendChild(go)
     wrap:append(preview, form)
@@ -122,6 +148,9 @@ local random = R.random
     local function sync(_)
       R.forEach(form:querySelectorAll(".choices"), function(_, c)
         local k = c.dataset.k
+        if T(c.dataset.sex) then
+          c.style.display = if c.dataset.sex == look.sex then "" else "none"
+        end
         R.forEach(c:querySelectorAll(".choice"), function(_, b) return b.classList:toggle("on", S(if k == "glasses" then if T(look.glasses) then 1 else 0 else look[ix(k)]) == b.dataset.v) end)
       end)
       G.player:setLook(look)
@@ -130,8 +159,12 @@ local random = R.random
       return R.forEach(c:querySelectorAll(".choice"), function(_, b)
         b.onclick = function(_)
           local k = c.dataset.k
+          if k == "sex" and b.dataset.v ~= look.sex then
+            last[look.sex] = look.hair
+            look.hair = last[ix(b.dataset.v)]
+          end
           look[ix(k)] = if k == "glasses" then b.dataset.v == "1" else b.dataset.v
-          G.creatorHead = k ~= "outfit"
+          G.creatorHead = not R.includes(({ "outfit", "sex", "cls" }), k)
           G.audio:click()
           sync(nil)
         end

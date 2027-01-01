@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { clamp, lerp, fmtMoney } from '../core/util.js';
-import { WEAPONS, AMMO, isGun } from '../entities/arms.js';
+import { WEAPONS, AMMO, ONLINE, isGun } from '../entities/arms.js';
 import { litMat } from '../world/builder.js';
 import { glowTex } from '../entities/models.js';
 import { saveGame } from './state.js';
@@ -47,7 +47,7 @@ export class Arms {
   // ---- shooting. `by`: the pupil who shoots, or null for the player
   fire(by, from, to, spread = 0, { speed = 30, target = null, dmg = 7, kind = 'sling', head = false, pull = 0, load = null } = {}) {
     const s = this.shots.find((q) => !q.on) || this.shots[0]; if (s.on) this.stop(s);
-    s.on = true; s.load = load; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.head = head; s.pull = pull; s.missed = null;
+    s.on = true; s.load = load; s.by = by; s.to = target; s.t = 0; s.dmg = dmg; s.kind = kind; s.ghost = false; s.head = head; s.pull = pull; s.missed = null;
     s.m.material = kind === 'popgun' ? this.fruit : load ? this.seed : this.clay; s.m.scale.setScalar(kind === 'popgun' ? 1.5 : load ? 0.6 : 1);
     s.pos.set(from[0], from[1], from[2]); s.trail = this.trails.start({ popgun: 'smoke', breaker: 'spark' }[kind] || 'wind', from[0], from[1], from[2]);
     d3.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
@@ -79,10 +79,15 @@ export class Arms {
     for (const k of [0.45, 0.62, 0.8]) this.puff(from[0] + ux * k, from[1] + uy * k, from[2] + uz * k);
     this.flash(from[0] + ux * 0.5, from[1] + uy * 0.5, from[2] + uz * 0.5, 0.55);
   }
+  // somebody else's shot, in the online game: to be seen and heard, it strikes nobody here (online.js)
+  ghost(by, kind, from, to) {
+    if (kind === 'breaker') this.burst(from, to, 52, by, 0); else this.fire(by, from, to, 0, { speed: kind === 'popgun' ? 52 : 40, kind });
+    for (const s of this.shots) if (s.on && s.by === by) s.ghost = true;
+  }
   // who stands in the way of it: up to four, those nearest to the line first
   group(from, ux, uz, up) {
     const W = WEAPONS.breaker, all = [];
-    for (const n of G.npcs.list) {
+    for (const n of G.npcs.around) {
       if (!n.present || n.out || n.state === 'fall' || n.def.holy || n.def.spell || n === G.npcs.follower) continue;
       const [x, y, z] = this.chest(n), dx = x - from[0], dz = z - from[2], d = Math.hypot(dx, dz);
       if (d > W.reach || d < 0.2 || Math.abs(y - from[1] - up * d) > 1.2 + d * 0.12) continue;
@@ -121,6 +126,7 @@ export class Arms {
       const [fx, fz] = ride.forward(); let t = 0;
       for (let i = 0; i < 3; i++) { to = [ride.pos.x + fx * ride.speed * t, ride.pos.y + 1.15, ride.pos.z + fz * ride.speed * t]; t = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / speed; }
     }
+    if (G.online) G.online.did(kind, 1, from, to);
     if (wide) this.burst(from, to, speed); else this.fire(null, from, to, target || ride ? 0 : 0.004, { speed, target, kind, head, pull: clamp((k - 0.35) / 0.65, 0, 1) });
     G.state.stats.shots = (G.state.stats.shots || 0) + 1;
     p.shake = Math.min(1, p.shake + (wide ? 0.4 : big ? 0.22 : 0.08));
@@ -131,7 +137,7 @@ export class Arms {
   chest(n) { return [n.pos.x, n.pos.y + (n.state === 'sit' ? 0.95 : n.model.H * 0.72), n.pos.z]; }
   near(o, dir, cone) {
     let best = null, ba = cone;
-    for (const n of G.npcs.list) {
+    for (const n of G.npcs.around) {
       if (!n.present || n.state === 'fall' || n === G.npcs.follower) continue;
       const [x, y, z] = this.chest(n), dx = x - o.x, dy = y - o.y, dz = z - o.z, d = Math.hypot(dx, dy, dz);
       if (d < 0.6 || d > 45) continue;
@@ -214,7 +220,7 @@ export class Arms {
       } else s.vel.y -= FALL * dt;
       const step = s.vel.length() * dt, ux = s.vel.x * dt / step, uy = s.vel.y * dt / step, uz = s.vel.z * dt / step;
       const stop = G.physics.raycast(s.pos.x, s.pos.y, s.pos.z, ux, uy, uz, step, false), car = this.atCar(s, stop, d3.set(ux, uy, uz)), metal = car < stop ? this.car : null;
-      const wall = Math.min(stop, car), hit = s.by ? this.atPlayer(s, ux, uy, uz, wall) : this.atPeople(s, ux, uy, uz, wall);
+      const wall = Math.min(stop, car), hit = s.ghost ? false : s.by ? this.atPlayer(s, ux, uy, uz, wall) : this.atPeople(s, ux, uy, uz, wall);
       if (hit) { this.trails.to(s.trail, s.pos.x + ux * wall * 0.5, s.pos.y + uy * wall * 0.5, s.pos.z + uz * wall * 0.5); this.stop(s); continue; }
       s.pos.x += ux * wall; s.pos.y += uy * wall; s.pos.z += uz * wall; this.trails.to(s.trail, s.pos.x, s.pos.y, s.pos.z);
       if (wall < step - 1e-4 || s.pos.y < G.terrain.h(s.pos.x, s.pos.z) || s.t > 3) {
@@ -245,7 +251,7 @@ export class Arms {
   }
   atPeople(s, ux, uy, uz, len) {
     let best = null, bt = Infinity, l = Math.hypot(ux, uz) || 1;
-    for (const n of G.npcs.list) {
+    for (const n of G.npcs.around) {
       if (!n.present || n.state === 'fall' || n.def.holy || n === s.missed || Math.abs(n.pos.x - s.pos.x) > 3 || Math.abs(n.pos.z - s.pos.z) > 3) continue;
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
@@ -262,7 +268,7 @@ export class Arms {
   // ---- the stall
   // stays open after a purchase, at the thing just bought or at what goes into it (user); `at`: that row
   shop(n, at = 0) {
-    const st = G.state, own = (k) => st.weapons.includes(k), W = WEAPONS;
+    const st = G.state, own = (k) => st.weapons.includes(k), on = !!G.online, W = on ? { ...WEAPONS, ...Object.fromEntries(['stick', 'sling', 'popgun', 'breaker'].map((k) => [k, { ...WEAPONS[k], ...ONLINE[k] }])) } : WEAPONS, AM = on ? ONLINE.ammo : AMMO;
     const ROWS = ['stick', 'sling', 'ammo', 'popgun', 'shell', 'breaker', 'slug'], NEXT = { sling: 'ammo', popgun: 'shell', breaker: 'slug' };
     const buy = (k, price, run, line) => () => {
       st.money -= price; run(); G.audio.cash(); saveGame(st);
@@ -277,11 +283,12 @@ export class Arms {
       items: [
         item('stick', `${pic(W.stick.icon, 'in')} ไม้คมแฝก`, W.stick.price, 'ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า', () => { st.weapons.push('stick'); st.arm = 'stick'; }, 'เลือกได้ดี ไม้นี้เหลาเองกับมือ', own('stick'), own('stick') ? 'มีแล้ว' : null),
         item('sling', `${pic(W.sling.icon, 'in')} หนังสติ๊ก`, W.sling.price, `ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
-        item('ammo', `🟤 กระสุนหนังสติ๊ก ${AMMO.pack} ลูก`, AMMO.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AMMO.max, st.ammo + AMMO.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AMMO.max),
+        item('ammo', `🟤 กระสุนหนังสติ๊ก ${AM.pack} ลูก`, AM.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AM.max, st.ammo + AM.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AM.max),
         item('popgun', `${pic(W.popgun.icon, 'in')} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
-        item('shell', `🟢 ลูกฉับโผง ${W.popgun.pack} นัด`, W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + W.popgun.pack); }, 'ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ', st.shells >= W.popgun.max),
+        item('shell', `🟢 ลูกฉับโผง ${W.popgun.pack} นัด`, W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + W.popgun.pack); }, on ? 'ห้าสิบบาทสิบนัด พกได้แค่นี้แหละ' : 'ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ', st.shells >= W.popgun.max),
         item('breaker', `${pic(W.breaker.icon, 'in')} ปืนหักคอ`, W.breaker.price, `ลำสั้นสีเงิน ด้ามไม้ หักลำใส่ลูก ยิงทีกระจายโดนหลายคนที่ยืนใกล้กัน ยิ่งใกล้ยิ่งแรง · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('breaker'); st.arm = 'breaker'; }, 'หักคอ ใส่ลูก สับกลับ แล้วยิงเลย', own('breaker'), own('breaker') ? 'มีแล้ว' : null),
-        item('slug', `🟠 ลูกปืนหักคอ ${W.breaker.pack} นัด`, W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + W.breaker.pack); }, 'ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
+        ...(on && !own('breaker') && G.net.robux() ? [{ label: `${pic(W.breaker.icon, 'in')} ปืนหักคอ (Robux)`, right: `${G.net.robux()} R$`, desc: 'ซื้อด้วย Robux ได้ของชิ้นเดียวกัน ใช้ได้เฉพาะในโหมดออนไลน์ ซื้อครั้งเดียวอยู่ตลอด', onSelect: () => { G.net.buy(); return true; } }] : []),
+        item('slug', `🟠 ลูกปืนหักคอ ${W.breaker.pack} นัด`, W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + W.breaker.pack); }, on ? 'เจ็ดสิบห้าบาทห้านัด เม็ดมะค่าคัดพิเศษนะ' : 'ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
       ]
     });
   }

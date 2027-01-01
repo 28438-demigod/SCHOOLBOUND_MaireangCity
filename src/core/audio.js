@@ -283,7 +283,7 @@ export class Audio {
   // The one who is hit cries out, just after the blow: `big` when it brings them down for good. Everybody has a
   // voice of their own (the player: no `n`), and enough breath for two cries a second.
   ouch(n = null, big = false) {
-    const who = n || G.player, L = n ? n.def.look || {} : {};
+    const who = n || G.player, L = n ? n.def.look || {} : { female: G.state.look.sex === 'f' };
     if (!big && G.time - (who.criedT ?? -9) < 0.45) return;
     if (!who.pitch) { let h = 7; for (const c of n ? n.def.id : 'me') h = (h * 31 + c.charCodeAt(0)) % 997; who.pitch = 0.95 + h / 997 * 0.12 + (n && (n.def.junior || n.def.cls < 6) ? 0.06 : 0) - (L.adult ? 0.07 : 0); }
     who.criedT = G.time;

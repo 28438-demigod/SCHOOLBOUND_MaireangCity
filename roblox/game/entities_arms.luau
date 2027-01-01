@@ -121,12 +121,21 @@ local random = R.random
     smg = { dmg = 3, burst = 5, gap = 0.08, rest = { 1.1, 1.8 }, hit = 0.42, range = { 4, 8.5 }, muzzle = { 0, -0.4, 0.06 }, two = true, run = 5.1 },
     goldgun = { dmg = 11, burst = 1, gap = 0.2, rest = { 0.8, 1.25 }, hit = 0.6, range = { 4, 9 }, muzzle = { 0, -0.2, 0.04 }, two = false, run = 4.7 },
     pistol = { dmg = 8, burst = 2, gap = 0.26, rest = { 1, 1.6 }, hit = 0.5, range = { 4, 10 }, muzzle = { 0, -0.19, 0.04 }, two = false, run = 4.4 },
+    police = { dmg = 4, burst = 1, gap = 0.26, rest = { 1.1, 1.9 }, hit = 0.42, range = { 5, 11 }, muzzle = { 0, -0.19, 0.04 }, two = false, run = 4.5, arm = "pistol" },
     popgun = { muzzle = { 0, -0.56, 0.05 }, two = true },
     breaker = { muzzle = { 0, -0.3, 0.05 }, two = false }
-  }, "rifle|smg|goldgun|pistol|popgun|breaker")
+  }, "rifle|smg|goldgun|pistol|police|popgun|breaker")
   E.GUNS = GUNS
   local AMMO = R.ord({ pack = 15, price = 20, max = 200 }, "pack|price|max")
   E.AMMO = AMMO
+  local ONLINE = R.ord({
+    stick = { price = 0 },
+    sling = { price = 0 },
+    popgun = { price = 3000, shell = 50, pack = 10, max = 10 },
+    breaker = { price = 30000, shell = 75, pack = 5, max = 5 },
+    ammo = { pack = 10, price = 20, max = 20 }
+  }, "stick|sling|popgun|breaker|ammo")
+  E.ONLINE = ONLINE
   local function can(_, color, dark, k)
     local function soft(_, c, x, y, z, w, h, d, r)
       local g_ = RoundedBoxGeometry.new(w * k, h * k, d * k, 2, r * k)
