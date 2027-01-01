@@ -4,13 +4,20 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const root = new URL('../..', import.meta.url).pathname, dir = root + 'roblox/';
 const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cdata = (s) => `<![CDATA[${s.split(']]>').join(']]]]><![CDATA[>')}]]>`;
-const prop = (k, v) => { const [t, x] = v; return t === 'source' ? `<ProtectedString name="Source">${cdata(x)}</ProtectedString>` : t === 'color' ? `<Color3 name="${k}"><R>${x[0]}</R><G>${x[1]}</G><B>${x[2]}</B></Color3>` : `<${t} name="${k}">${xml(String(x))}</${t}>`; };
+const prop = (k, v) => { const [t, x] = v; return t === 'Content' ? `<Content name="${k}">${x ? `<url>${xml(x)}</url>` : '<null></null>'}</Content>` : t === 'source' ? `<ProtectedString name="Source">${cdata(x)}</ProtectedString>` : t === 'color' ? `<Color3 name="${k}"><R>${x[0]}</R><G>${x[1]}</G><B>${x[2]}</B></Color3>` : `<${t} name="${k}">${xml(String(x))}</${t}>`; };
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
 const SOUNDS = '110682868297770'; // roblox/sounds/Schoolbound_sounds.ogg as it is on Roblox
-export const VERSION = '46'; // (shown on the first page: which file is it that one is playing?)
+export const VERSION = '47'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
+// The game's own surfaces (drawn by surfaces.py, put on Roblox by upload.sh): one for each of Roblox's materials. They are only
+// laid over those once a player's device has really got the pictures (place/client.client.luau). [picture, material, studs a side]
+const SURFACES = [['grass', 1280, 11, 1], ['earth', 1360, 15, 1], ['concrete', 816, 19, 0], ['asphalt', 1376, 13, 1], ['plaster', 2310, 17, 0], ['sheet', 256, 15, 0], ['leaves', 1284, 6, 1]];
+function surfaces() {
+  const ids = JSON.parse(readFileSync(dir + 'textures/ids.json', 'utf8')), url = (k) => ['Content', ids[k] ? 'rbxassetid://' + ids[k][0] : ''];
+  return [...SURFACES.map(([n, base, size, organic]) => item('MaterialVariant', 'Schoolbound ' + n, { BaseMaterial: ['token', base], ColorMap: url(n), NormalMap: url(n + '_n'), RoughnessMap: url(n + '_r'), MetalnessMap: ['Content', ''], StudsPerTile: ['float', size], MaterialPattern: ['token', organic] })), item('StringValue', 'Dirt', { Value: ['string', url('dirt')[1]] })];
+}
 export function writePlace() {
   n = 0;
   const mods = [], names = new Set();
@@ -28,7 +35,7 @@ export function writePlace() {
     + item('Workspace', 'Workspace', { StreamingEnabled: ['bool', false], FallenPartsDestroyHeight: ['float', -50000] })
     + item('Players', 'Players', { CharacterAutoLoads: ['bool', false] })
     + item('Lighting', 'Lighting', { Technology: ['token', 3], LightingStyle: ['token', 1], PrioritizeLightingQuality: ['bool', true], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
-    + item('MaterialService', 'MaterialService', { Use2022MaterialsXml: ['bool', true] }) // (the finer grass, concrete, wood … of Roblox)
+    + item('MaterialService', 'MaterialService', { Use2022MaterialsXml: ['bool', true] }, surfaces()) // (the finer grass, concrete, wood … of Roblox)
     + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, item('IntValue', 'SoundFile', { Value: ['int64', SOUNDS] })])])
     + item('ServerScriptService', 'ServerScriptService', {}, [item('Script', 'Server', { Source: ['source', read('server.server.luau')] })])
     + item('StarterGui', 'StarterGui', { ScreenOrientation: ['token', 2], ResetPlayerGuiOnSpawn: ['bool', false] })

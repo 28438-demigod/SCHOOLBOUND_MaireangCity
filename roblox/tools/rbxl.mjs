@@ -12,7 +12,7 @@ const ints = (vals) => inter(vals.map((v) => be32((v << 1) ^ (v >> 31))), 4);
 const refs = (vals) => ints(vals.map((v, i) => (i ? v - vals[i - 1] : v)));
 const chunk = (name, data) => Buffer.concat([Buffer.from(name.padEnd(4, '\0'), 'latin1'), u32(0), u32(data.length), u32(0), data]); // (0 = not compressed)
 const TYPES = {
-  string: [1, (v) => Buffer.concat(v.map(str))], ProtectedString: [1, (v) => Buffer.concat(v.map(str))],
+  string: [1, (v) => Buffer.concat(v.map(str))], Content: [1, (v) => Buffer.concat(v.map(str))], ProtectedString: [1, (v) => Buffer.concat(v.map(str))],
   bool: [2, (v) => Buffer.from(v.map((x) => (x === 'true' ? 1 : 0)))],
   float: [4, (v) => inter(v.map((x) => { const b = Buffer.alloc(4); b.writeFloatBE(+x); const n = b.readUInt32BE(); return be32((n << 1) | (n >>> 31)); }), 4)],
   token: [0x12, (v) => inter(v.map((x) => be32(+x)), 4)],
@@ -22,10 +22,10 @@ const plain = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>|&(lt|gt|quot|amp);/g,
 
 export function toBinary(xml) {
   const all = [], stack = [];
-  const re = /<Item class="(\w+)"[^>]*>|(<\/Item>)|<(string|ProtectedString|bool|float|token|int64) name="(\w+)">((?:<!\[CDATA\[[\s\S]*?\]\]>|[^<])*)<\/\3>/g;
+  const re = /<Item class="(\w+)"[^>]*>|(<\/Item>)|<(string|Content|ProtectedString|bool|float|token|int64) name="(\w+)">((?:<!\[CDATA\[[\s\S]*?\]\]>|<\/?url>|<null><\/null>|[^<])*)<\/\3>/g;
   for (let m; (m = re.exec(xml));) {
     if (m[1]) { const o = { id: all.length, cls: m[1], props: {}, parent: stack.length ? stack[stack.length - 1].id : -1 }; all.push(o); stack.push(o); } else if (m[2]) stack.pop();
-    else stack[stack.length - 1].props[m[4]] = [m[3], plain(m[5])];
+    else stack[stack.length - 1].props[m[4]] = [m[3], plain(m[5]).replace(/^<url>([\s\S]*)<\/url>$|^<null><\/null>$/, '$1')];
   }
   if (stack.length) throw new Error('items do not close');
   const classes = [...new Set(all.map((o) => o.cls))].sort(), out = [], head = Buffer.alloc(32);

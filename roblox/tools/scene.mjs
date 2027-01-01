@@ -95,8 +95,10 @@ function sheet(d, soil, wide, cap, fine, ground, rough) {
 
 // what a material of the web game is in Roblox
 const STUFF = [
-  [/^(concrete|grime|doorOld|plazaDecal|volleyDecal|trackDecal|gravelDecal|roofAsb|roofOld|drainWet)/, 'Concrete'], [/^(wood|carton)/, 'Wood'], [/^roofRust/, 'CorrodedMetal'], [/^roof(MaroonTile|Red|Orange)/, 'ClayRoofTiles'], [/^(roof|clad)/, 'Plastic'],
+  [/^(concrete|grime|doorOld|plazaDecal|volleyDecal|gravelDecal|roofAsb|roofOld|drainWet)/, 'Concrete'], [/^(wood|carton)/, 'Wood'], [/^roofRust/, 'CorrodedMetal'], [/^roof(MaroonTile|Red|Orange)/, 'ClayRoofTiles'], [/^(roof|clad)/, 'Plastic'],
   [/Tile$|^hallFloor/, 'CeramicTiles'], [/(Plain|Win|Vent)$|^(white|green|ceiling|turquoise|watGold|watSky|watWall|watRust|watBlue|watBay)$/, 'Plaster'], [/^(marble|watStone)/, 'Marble'], [/^(road|oldAsphalt)/, 'Asphalt'], [/^(potGreen|creeper)/, 'LeafyGrass'], [/^(fieldDecal|weed)/, 'Grass'],
+  [/^trackDecal/, 'Sand'], [/^brick/, 'Brick'], [/^stoneWall/, 'Cobblestone'], [/^(temple(Old|Sand|Red|Post)|lilac|lilacDark|blue|cream|sky|lime|yellow|pink)$/, 'Plaster'], [/^(metal|steel)$/, 'Metal'],
+  [/^(oldStone|hillStone)/, 'Rock'], [/^(court|templeDecal)$/, 'Concrete'], [/^(home(Ceil|Cream)|temple(Cream|Ped))$/, 'Plaster'], [/^(home(Cloth|Rug)|kioskCloth)$/, 'Fabric'], [/^(red|teal|orange|darkGray|kioskGreen|shutterSage|door(LightBlue|Yellow))$/, 'Plastic'],
   [/^dumpEarth|^trashHeap/, 'Ground'], [/^gravel/, 'Pebble'], [/^(fabric|curtain|awning|umbrella|tarp)/, 'Fabric'], [/^(glass|puddle)/, 'Glass'],
 ]; // (what is not in here is smooth)
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -113,21 +115,34 @@ function lookOf(m) {
   let s = 'SmoothPlastic'; if (!sign) for (const [r, n] of STUFF) if (r.test(m.key)) { s = n; break; }
   if (!sign) c = vivid(c, s === 'Asphalt' ? 0.4 : 1);
   if (m.key === 'plazaDecal') c = [205, 206, 201]; if (m.key === 'roadDecal') c = [106, 106, 110];
-  const o = { c, m: s }; if (/Decal$/.test(m.key)) o.flat = 1; // (lies on the ground: casts no shadow)
+  const o = { c, m: s }; if (s === 'Plaster' && m.key !== 'ceiling' || /^(concrete|concreteDark|brick|grime)$/.test(m.key) || face) o.wall = 1; // (gets streaks of rain and a damp foot)
+  if (/Decal$/.test(m.key)) o.flat = 1; // (lies on the ground: casts no shadow)
   if (m.key === 'gold') o.r = 0.12; else if (m.key === 'steel') o.r = 0.08; if (m.opacity < 1) o.t = s === 'Glass' && m.key === 'glass' ? 0.55 : Math.round((1 - m.opacity) * 100) / 100; if (m.key === 'netMesh') { o.t = 0.72; o.c = [240, 240, 240]; } if (m.key === 'creeper') o.t = 0.25; if (m.key === 'mirror') { o.t = 0; o.r = 0.35; } if (m.key === 'marble') o.r = 0.05;
   if (m.emissive) { if (m.key === 'lampOn') { o.m = 'Neon'; o.lamp = 1; } else if (m.key === 'screen') { o.c = [38, 70, 120]; o.m = 'Neon'; } }
   return o;
 }
 
+// Which faces of walls stand in the rain: nothing right in front of them, and two metres out (the eaves end before that) the open sky. [number of the part, faces: 1 right 2 left 4 back 8 front]
+function rained(walls, over) {
+  const grid = new Map(), cell = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4); for (const o of over) for (let i = Math.floor(o[0] / 4); i <= Math.floor(o[1] / 4); i++) for (let j = Math.floor(o[4] / 4); j <= Math.floor(o[5] / 4); j++) { const k = i + ',' + j; let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(o); }
+  const list = []; for (const [n, c, x, z, sx, sy, sz] of walls) { let f = 0, area = 0;
+    for (const [bit, a, s, D, W] of [[1, x, 1, sx, sz], [2, x, -1, sx, sz], [4, z, 1, sz, sx], [8, z, -1, sz, sx]]) { if (W < 0.28) continue; const t = a === x ? z : x; let free = 0;
+      const foot = c[1] - sy / 2, hit = (q, low, high, area) => (grid.get(cell(q[0], q[2])) || []).some((o) => o[6] !== n && q[0] > o[0] && q[0] < o[1] && q[2] > o[4] && q[2] < o[5] && o[3] > low && o[2] < high && (o[1] - o[0]) * (o[5] - o[4]) > area), to = (u, far) => add(add(c, mul(a, s * (D / 2 + far))), mul(t, u * W));
+      for (const u of [-0.3, 0, 0.3]) if (!hit(to(u, 0.12), foot + 0.5, foot + sy - 0.5, 0) && !hit(to(u, 2), foot + 1.2, 1e9, 0.4)) free++; // (right behind something; in a room)
+      if (free >= 2) { f |= bit; area += W * sy; } }
+    if (f) list.push([n, f, area]); }
+  return list;
+}
 export function writeScene(d, put) {
   const h = heights(d), M = d.mats, keys = M.map((m) => m.key), looks = M.map(lookOf), find = (k) => keys.indexOf(k);
   const extra = (o) => { looks.push(o); return looks.length - 1; };
   const paneDark = extra({ c: [58, 86, 106], m: 'Glass', r: 0.12 }), paneBar = extra({ c: [201, 214, 220], m: 'SmoothPlastic' }), hole = extra({ c: [96, 100, 98], m: 'SmoothPlastic' }), paint = extra({ c: [236, 236, 228], m: 'SmoothPlastic' }), blade = extra({ c: calm([118, 172, 58]), m: 'SmoothPlastic' }), farGreen = extra({ c: calm([92, 158, 62]), m: 'Grass' });
   const turns = new Map(), turnList = []; const turn = (x, y, z) => { const s = quat(x, y, z).map((v) => big((v + 1) * 389000, 3)).join(''); let i = turns.get(s); if (i === undefined) { i = turnList.length; turns.set(s, i); turnList.push(s); } return i; };
-  const out = [], count = {};
+  const out = [], count = {}, walls = [], over = [];
   // k: b box, c cylinder (along x), s ball, w wedge; layer 0: always there, 1: seen from 130 m, 2: from 45 m
   const part = (k, mi, c, x, y, z, sx, sy, sz, layer, why = 'part') => {
     if (dot(cross(x, y), z) < 0) z = mul(z, -1); const size = [sx, sy, sz].map((v) => Math.max(0.015, v));
+    if (+layer < 5) { const r = [0, 1, 2].map((i) => (Math.abs(x[i]) * sx + Math.abs(y[i]) * sy + Math.abs(z[i]) * sz) / 2); over.push([c[0] - r[0], c[0] + r[0], c[1] - r[1], c[1] + r[1], c[2] - r[2], c[2] + r[2], out.length]); if (k === 'b' && looks[mi].wall && y[1] > 0.995 && sy > 0.8) walls.push([out.length, c, x, z, sx, sy, sz]); }
     out.push(k + layer + big(mi, 2) + c.map((v, i) => (i === 1 ? big((v + 50) * 5000, 3) : big((v + 900) * 40000, 4))).join('') + size.map((v) => big(v * 40000, 4)).join('') + big(turn(x, y, z), 3)); count[why] = (count[why] || 0) + 1;
   };
   const layerOf = (m, detail) => (m < 0.34 ? 2 : m < 1.3 || detail ? 1 : 0);
@@ -402,6 +417,8 @@ export function writeScene(d, put) {
     if (ops.length > 420) { const area = (o) => (o[0] === 'r' ? o[3] * o[4] : 1e9); const keep = new Set([...ops].sort((a, b) => area(b) - area(a)).slice(0, 420)); ops = ops.filter((o) => keep.has(o)); }
     const books = keys[mi] === 'books'; if (books) ops = ops.filter((o) => !/^rgba/.test(o[5]));
     return { w: t.w, h: t.h, bg: t.avg, c: M[mi].color, ops, ...(books ? { far: 16 } : {}) }; });
+  const wet = rained(walls, over).sort((a, b) => b[2] - a[2]); console.log('walls', walls.length, 'in the rain', wet.length, 'faces', wet.reduce((a, w) => a + [1, 2, 4, 8].filter((b) => w[1] & b).length, 0), 'areas', [0, 100, 200, 400, 800].map((i) => wet[i] && Math.round(wet[i][2] * 10) / 10).join());
+  put('wet', JSON.stringify(wet.slice(0, 500).sort((a, b) => a[0] - b[0]).flatMap((w) => w.slice(0, 2))));
   put('looks', JSON.stringify({ looks, n: out.length, soil: [SOIL.x0, SOIL.z0, SOIL.nx, SOIL.nz], land: LAND })); put('signs', JSON.stringify({ pics, at: signs }));
   return { parts: out.length, count, turns: turnList.length, signs: signs.length, pics: pics.length, trees: trees.length };
 }

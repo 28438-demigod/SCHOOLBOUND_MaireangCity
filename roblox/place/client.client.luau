@@ -94,6 +94,25 @@ do
   end)
 end
 
+-- the surfaces drawn for the game (MaterialService has them, tools/surfaces.py): each is laid over Roblox's own material once its
+-- pictures have really come. Where they do not, all stays as Roblox makes it.
+do
+  local Service, Content, Scene = game:GetService("MaterialService"), game:GetService("ContentProvider"), M["lib/scene"]
+  P.surfaces = { 0, 0 }
+  local function came(list) local bad = #list == 0 local ok = pcall(function() Content:PreloadAsync(list, function(_, how) if how ~= Enum.AssetFetchStatus.Success then bad = true end end) end) return ok and not bad end
+  local function lay(v)
+    local m, name = v.BaseMaterial, v.Name
+    pcall(function() Service:SetBaseMaterialOverride(m, name) end)
+    local ok, now = pcall(function() return Service:GetBaseMaterialOverride(m) end) if ok and now == name then return end
+    Scene.cover(m, name, function() task.wait() end) -- (part by part, where it may not be said once for all)
+  end
+  local function try(what, f) P.surfaces[2] += 1 task.spawn(function() for turn = 1, 4 do if came(what) then P.surfaces[1] += 1 local ok, e = pcall(f) if not ok then R.report(e) end return end task.wait(15 * turn) end end) end
+  for _, v in Service:GetChildren() do
+    if v:IsA("MaterialVariant") then try({ v.ColorMap, v.NormalMap }, function() lay(v) end)
+    elseif v.Name == "Dirt" and v.Value ~= "" then try({ v.Value }, function() while not Scene.ready do task.wait(0.5) end Scene.dirt(v.Value, function() task.wait() end) end) end
+  end
+end
+
 -- something to write in
 P.typed = function(box, node)
   box:GetPropertyChangedSignal("Text"):Connect(function() local most = tonumber(node.attrs.maxlength) or 24 local t = box.Text if utf8.len(t) and utf8.len(t) > most then t = string.sub(t, 1, utf8.offset(t, most + 1) - 1) box.Text = t end if node.value ~= t then node.value = t M["lib/dom"].fire(node, "input", {}) end end)

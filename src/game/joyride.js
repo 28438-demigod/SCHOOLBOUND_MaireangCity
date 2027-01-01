@@ -86,7 +86,7 @@ export class Joyride extends Rider {
     if (flat(n.pos, { x: n.def.post[0], z: n.def.post[1] }) < 0.8 && G.npcs.decide(n).key === 'stay:post') this.stay();
   }
   // knocked or pulled off it: on foot now (vehicle.js unseat), and the scooter lies where it fell
-  thrown(v) { G.audio.engineStop(v.id); v.getOn = null; this.at = null; this.pause = 0; this.t = 0; this.rest = 60; }
+  thrown(v) { this.spilt = true; G.audio.engineStop(v.id); v.getOn = null; this.at = null; this.pause = 0; this.t = 0; this.rest = 60; }
   // everything in its place again at once
   settle() {
     const n = this.n, v = this.v;
@@ -110,7 +110,8 @@ export class Joyride extends Rider {
       if (!BIKES.grid && G.time % 0.12 < dt && this.t > 3) BIKES.prepare(); // (one row of the map at a time)
       // left lying about by the player: กีกี้ fetches it while nobody looks (vehicle.js carHome)
       this.gone = this.free && !v.getOn && flat(v.pos, { x: v.home[0], z: v.home[2] }) > 1.2 ? this.gone + dt : 0;
-      if (this.gone > 600) { this.gone = 0; v.day = -1; } // (not soon: what the player parks stays where it was parked, user)
+      if (G.player.vehicle === v) this.spilt = false;
+      if (this.gone > (this.spilt ? 40 : 600)) { this.gone = 0; this.spilt = false; v.day = -1; } // (not soon: what the player parks stays where it was parked, user)
       if (this.t > this.rest) { if (this.ready) this.start(); else this.t = this.rest - 3; }
       return;
     }

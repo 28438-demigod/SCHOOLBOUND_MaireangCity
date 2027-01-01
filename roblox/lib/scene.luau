@@ -28,7 +28,7 @@ local function mould(kind, look)
   return p
 end
 
-local folder, cells, list = nil, {}, {}
+local folder, cells, list, wet = nil, {}, {}, {}
 -- Metres from which things are there, at the four levels of detail (0 the best, 3 for the slowest phones): the small, the
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
 local FAR = { { 125, 105, 80, 60 }, { 42, 36, 28, 22 }, { 330, 230, 150, 100 }, { 1e6, 520, 290, 180 } }
@@ -63,6 +63,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
   local function read(s, i, k) local v = 0 for j = i, i + k - 1 do v = v * N + AT[byte(s, j)] end return v end
   for i = 1, #text, 12 do table.insert(turns, CF.new(0, 0, 0, read(text, i, 3) / 389000 - 1, read(text, i + 3, 3) / 389000 - 1, read(text, i + 6, 3) / 389000 - 1, read(text, i + 9, 3) / 389000 - 1)) end
   local signs = W.JSONDecode(whole("signs")) local shows = {} for _, s in signs.at do shows[s[2] + 1] = s[1] + 1 end
+  local rain, at = W.JSONDecode(whole("wet")), 1 -- (which pieces have walls in the rain, and which of their faces)
   text = whole("scene") local n, count = D.n, 0
   for i = 1, #text, 30 do
     count += 1
@@ -77,13 +78,34 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
       continue
     end
     if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 end end
+    if rain[at] == count - 1 then table.insert(wet, { p, rain[at + 1], sy }) at += 2 end
     local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
     if looks[look].lamp then E.lamps = E.lamps or {} table.insert(E.lamps, p) end
     if count % 1500 == 0 then step(count / n * 0.8) end
   end
   local Nature = M["lib/nature"] Nature.hills(folder) Nature.soil(whole("soil"), AT, table.unpack(D.soil)) Nature.trees(whole("trees"), AT, grove, function(k) step(0.8 + k * 0.2) end) Nature.start(folder)
-  folder.Parent = X.stage
+  folder.Parent = X.stage E.ready = true
+end
+
+-- Streaks of rain and a green foot on the walls out of doors (a picture that is clear elsewhere), and how dark they are
+-- on a wall: a white one shows more of it.
+function E.dirt(id, step)
+  for i, q in wet do
+    local p, faces, h = q[1], q[2], q[3] local c = p.Color local pale = min(c.R, c.G, c.B)
+    for bit, name in { [1] = "Right", [2] = "Left", [4] = "Back", [8] = "Front" } do if floor(faces / bit) % 2 == 1 then
+      local t = Instance.new("Texture") t.Name = "Dirt" t.Texture = id t.Face = Enum.NormalId[name] t.StudsPerTileV = h * S t.StudsPerTileU = max(1.6, min(h, 3.4)) * 2 * S t.OffsetStudsU = (i * 7.3) % 20 t.Transparency = if pale > 0.6 then 0.42 else 0.55 t.Parent = p
+    end end
+    if i % 40 == 0 then step() end
+  end
+end
+-- one of the game's own surfaces for everything of a material, piece by piece (where Roblox does not take it for all at once)
+function E.cover(mat, name, step)
+  for _, row in moulds do for _, p in row do if p.Material == mat then p.MaterialVariant = name end end end
+  while not E.ready do step() end
+  local function put(p) if p:IsA("BasePart") and p.Material == mat and p.MaterialVariant ~= name then p.MaterialVariant = name end end -- (one may have gone by now)
+  local all, n = { X.stage }, 0 for _, c in list do table.insert(all, c.folder) end for _, c in land do table.insert(all, c[5]) table.insert(all, c[6]) end
+  for _, f in all do for _, p in f:GetDescendants() do if pcall(put, p) then n += 1 if n % 1500 == 0 then step() end end end end
 end
 
 -- what is small comes and goes with the player; a few cells looked at a frame, few of them moved

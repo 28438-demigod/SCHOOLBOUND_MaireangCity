@@ -188,6 +188,7 @@ local random = R.random
     end
   end
   Joyride.thrown = function(self, v)
+    self.spilt = true
     G.audio:engineStop(v.id)
     v.getOn = nil
     self.at = nil
@@ -240,8 +241,12 @@ local random = R.random
         BIKES:prepare()
       end
       self.gone = if T(self.free) and not v.getOn and flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) > 1.2 then R.num(self.gone) + (dt or nan) else 0
-      if (self.gone or nan) > 600 then
+      if G.player.vehicle == v then
+        self.spilt = false
+      end
+      if (self.gone or nan) > (if self.spilt then 40 else 600) then
         self.gone = 0
+        self.spilt = false
         v.day = -1
       end
       if (self.t or nan) > (self.rest or nan) then
