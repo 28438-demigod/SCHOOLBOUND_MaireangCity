@@ -286,6 +286,7 @@ export class Vehicles {
     const c = G.clock, p = G.player ? G.player.pos : null, n = G.npcs.get(o.id);
     let want = c.weekend && !o.weekend && !(c.always && o.id !== 'nakob') ? null : o.when(c.minute);
     if (o.lost === c.day && !o.away) want = null; // (it was taken from them today)
+    if (want && !o.away && want.day === c.day && Math.hypot(want.pos.x - want.home[0], want.pos.z - want.home[2]) > 1.5) want = null; // (the player left it somewhere today: there it stays, user)
     if (want && !o.away && (n.out || ['brawl', 'flee', 'box', 'fall', 'chase'].includes(n.state) || n.def.type === 'student' && !n.present && !force)) want = null; // (not today, or busy just now)
     if (want === o.away) return;
     // (they stand by the yard, where the player often is: what is behind the player's back is not seen)

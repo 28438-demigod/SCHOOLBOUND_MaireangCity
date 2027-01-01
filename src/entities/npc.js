@@ -173,7 +173,7 @@ export class NPCs {
     CAST.forEach((o, i) => {
       const npc = this.add({ type: 'office', walk: 1.2, ...o }, R);
       npc.castK = i;
-      if (o.type === 'teacher') { npc.arrive = 400 + R() * 40; npc.leave = 990 + R() * 60; if (o.coach) npc.leave = 1050; }
+      if (o.type === 'teacher') { npc.arrive = 370 + R() * 40; npc.leave = 990 + R() * 60; if (o.coach) npc.leave = 1050; }
     });
     // ---- the athletes at the track
     for (const o of ATHLETES) this.add(o, R);
@@ -188,7 +188,9 @@ export class NPCs {
       const n = this.add(o, R2), sit = !!o.at && typeof o.at[0] === 'string';
       if (o.gang && !gangs.has(o.gang)) gangs.set(o.gang, i);
       const w = (o.gang ? gangs.get(o.gang) : i) % 19 * 2; // (a gang at one time)
-      n.seatIdx = o.k * 7 + o.cls * 3; n.arrive = 414 + w; n.stays = !o.home; n.leave = o.home ? 931 : 1002 + w;
+      n.seatIdx = o.k * 7 + o.cls * 3; n.stays = !o.home; n.leave = o.home ? 931 : 1002 + w;
+      // (user: the school is full from the first step on. Only one in twelve, nobody with a part to play, comes in by the road in the morning)
+      n.arrive = i % 12 === 5 && !o.gang && !o.post && !o.day && !o.sells && !o.carry && !o.route && !o.trips ? 420 + w : 366 + w;
       n.hang = sit || !o.at ? [-33, -20] : o.at; n.hangA = i; n.hangI = i; n.lineK = o.band || o.day ? 0 : ++lineEnd[o.cls];
       if (o.eats) { n.lunchStay = true; n.lunchSeat = eaters < 4 ? canteen.staffSeats + eaters : 7 + eaters * 5; n.stallK = eaters % nst; n.stallI = Math.floor(eaters++ / nst); }
       if (sit) n.table = [rm(o.at[0]), o.at[1]];
@@ -421,7 +423,7 @@ export class NPCs {
       return place();
     }
     if (t === 'discipline') {
-      if (weekend || min < 410 || min > 1000) return hideGoal('home', 'houses');
+      if (weekend || min < 380 || min > 1000) return hideGoal('home', 'houses');
       if (id === 'assembly') return spot('line', -24, 0.03, lineZ, Math.PI / 2);
       if (ph.period && ((ph.period + clock.dow) >> 1) % 2) return place(); // at his desk, or on his rounds
       return { key: 'patrol', type: 'patrol', route: n.id === 'd0' ? PATROL_A : this.patrolB() };
@@ -432,7 +434,7 @@ export class NPCs {
       return seatGoal(room('director'), 0);
     }
     if (t === 'office') {
-      if (weekend || min < 430 || min > 1000) return hideGoal('home', 'houses');
+      if (weekend || min < 385 || min > 1000) return hideGoal('home', 'houses');
       if (id === 'assembly' && LINE.includes(n.id)) return spot('line', -24, 0.03, lineZ, Math.PI / 2);
       if (id === 'lunch' && n.def.lunch) return seatGoal(room('canteen'), (220 + n.castK * 3) % room('canteen').staffSeats, 'eat');
       if (n.def.slides) return { key: 'slide', type: 'slide' };
@@ -448,7 +450,7 @@ export class NPCs {
       return spot('post', x, G.terrain.h(x, z), z, h);
     }
     if (t === 'nurse') {
-      if (weekend || min < 440 || min > 990) return hideGoal('home', 'houses');
+      if (weekend || min < 385 || min > 990) return hideGoal('home', 'houses');
       const r = room('nurse');
       return { ...spot('nurse', r.center[0], r.center[1], r.center[2], 0), node: r.nodes.center };
     }
@@ -487,11 +489,11 @@ export class NPCs {
     if (n.def.star) return hideGoal('gone', 'roadE'); // police and soldiers: only there while they are after the player
     if (n.def.guru) return min < 360 || min > 1140 ? hideGoal('home', n.def.from) : spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]);
     if (t === 'roamer') {
-      if (weekend || min < 425 || min > 1015) return hideGoal('home', 'roadW');
+      if (weekend || min < 380 || min > 1015) return hideGoal('home', 'roadW');
       return { key: 'roam', type: 'patrol', route: n.def.route || ROAM[n.def.loop] };
     }
     if (t === 'seller') {
-      if (weekend || min < 440 || min > 1000) return hideGoal('home', 'roadW');
+      if (min < 360 || min > 1110) return hideGoal('home', 'roadW'); // (user: they stand there waiting, whatever the day)
       const q = room('career1').sellers[n.def.stand];
       return { ...spot('sell', q.x, q.y, q.z, q.h), node: room('career1').nodes.center };
     }

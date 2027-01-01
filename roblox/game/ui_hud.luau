@@ -309,7 +309,7 @@ local random = R.random
         break
       end
       local d = n.pos:distanceTo(cam.position)
-      if (d or nan) > (if (n.def.loud or 0) ~= 0 then 32 else 20) then
+      if (d or nan) > (if T(n.def.loud) then 32 else 20) then
         continue
       end
       proj:set(n.pos.x, n.pos.y + n.model.H + 0.35, n.pos.z):project(cam)
@@ -323,7 +323,7 @@ local random = R.random
         R.dyn(self.bubblePool, "push", b)
       end
       local html = "<b>" .. S(n.name) .. "</b>" .. S(if (n.def.slow or 0) ~= 0 then slowly(nil, n.speech) else n.speech.text)
-      local s = clamp(nil, 8 / d, 0.65, 1.1) * (if (n.def.loud or 0) ~= 0 then 1.25 else 1)
+      local s = clamp(nil, 8 / d, 0.65, 1.1) * (if T(n.def.loud) then 1.25 else 1)
       local at = (proj.x * 0.5 + 0.5) * W_
       local x = at
       local y = (-proj.y * 0.5 + 0.5) * H

@@ -110,7 +110,7 @@ export class Joyride extends Rider {
       if (!BIKES.grid && G.time % 0.12 < dt && this.t > 3) BIKES.prepare(); // (one row of the map at a time)
       // left lying about by the player: กีกี้ fetches it while nobody looks (vehicle.js carHome)
       this.gone = this.free && !v.getOn && flat(v.pos, { x: v.home[0], z: v.home[2] }) > 1.2 ? this.gone + dt : 0;
-      if (this.gone > 40) { this.gone = 0; v.day = -1; }
+      if (this.gone > 600) { this.gone = 0; v.day = -1; } // (not soon: what the player parks stays where it was parked, user)
       if (this.t > this.rest) { if (this.ready) this.start(); else this.t = this.rest - 3; }
       return;
     }

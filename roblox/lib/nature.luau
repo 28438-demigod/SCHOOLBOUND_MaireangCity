@@ -22,10 +22,12 @@ local function ready()
   if LEAF then return end
   LEAF, WOOD, BLADE, SMOOTH, HILL, ROOT = mould("b", "LeafyGrass", true), mould("c", "Wood", true), mould("b", "Grass", true), mould("b", "SmoothPlastic"), mould("w", "Grass"), mould("w", "Wood") E.ball, E.blade, E.bit = mould("o", "SmoothPlastic"), mould("w", "Grass"), mould("b", "SmoothPlastic")
 end
+-- bright, not glaring (user): a third of the colour goes, as for the ground (tools/scene.mjs)
+local function calm(r, g, b) local l = 0.3 * r + 0.59 * g + 0.11 * b local function f(q) return max(0, min(1, (l + (q - l) * 0.68) * 0.93)) end return f(r), f(g), f(b) end
 local UP = CF.Angles(0, 0, pi / 2) -- (a cylinder lies along x)
 local home -- where the parts made now belong
 local function put(kind, r, g, b, sx, sy, sz, cf) -- in metres
-  local p = kind:Clone() p.Color = Color3.new(min(1, r), min(1, g), min(1, b)) p.Size = V3.new(sx * S, sy * S, sz * S) p.CFrame = CF.new(cf.Position * S) * cf.Rotation p.Parent = home return p
+  r, g, b = calm(r, g, b) local p = kind:Clone() p.Color = Color3.new(r, g, b) p.Size = V3.new(sx * S, sy * S, sz * S) p.CFrame = CF.new(cf.Position * S) * cf.Rotation p.Parent = home return p
 end
 local function beam(r, g, b, ax, ay, az, bx, by, bz, d) -- a round bar from a to b
   local A, B = V3.new(ax, ay, az), V3.new(bx, by, bz) local l = (B - A).Magnitude if l < 0.02 then return end
@@ -165,7 +167,7 @@ local function triangle(a, b, c, th, r, g, bl) -- two wedges back to back, as in
   local along = (c - b).Unit local foot = b + along * (a - b):Dot(along) local up = a - foot local h = up.Magnitude local u = up.Unit
   for _, q in { { b, 1 }, { c, -1 } } do
     local L = abs((foot - q[1]):Dot(along)) if L > 0.05 then local zz = along * q[2] local xx = u:Cross(zz) local m = (a + q[1]) / 2 - n * (th / 2)
-      local p = HILL:Clone() p.Color = Color3.new(r, g, bl) p.Size = V3.new(th * S, h * S, L * S) p.CFrame = CF.fromMatrix(m * S, xx, u, zz) p.Parent = home end
+      local p = HILL:Clone() p.Color = Color3.new(calm(r, g, bl)) p.Size = V3.new(th * S, h * S, L * S) p.CFrame = CF.fromMatrix(m * S, xx, u, zz) p.Parent = home end
   end
 end
 function E.hills(folder)
@@ -197,7 +199,7 @@ local function part(what, cell)
   if not p then if total[what] >= MOST[level + 1][if what == "w" then 1 else 2] then return nil end total[what] += 1 p = (if what == "w" then E.blade else E.bit):Clone() p.CFrame = NONE p.Parent = bed end
   table.insert(cell, { what, p }) return p
 end
-local function lay(cell, what, r, g, b, sx, sy, sz, cf) local p = part(what, cell) if not p then return end p.Color = Color3.new(min(1, r), min(1, g), min(1, b)) p.Size = V3.new(max(0.05, sx * S), max(0.05, sy * S), max(0.05, sz * S)) k += 1 moved[k] = p places[k] = CF.new(cf.Position * S) * cf.Rotation end
+local function lay(cell, what, r, g, b, sx, sy, sz, cf) local p = part(what, cell) if not p then return end p.Color = Color3.new(calm(r, g, b)) p.Size = V3.new(max(0.05, sx * S), max(0.05, sy * S), max(0.05, sz * S)) k += 1 moved[k] = p places[k] = CF.new(cf.Position * S) * cf.Rotation end
 local FLOWER = { { 0.98, 0.98, 0.95 }, { 1, 0.86, 0.2 }, { 0.98, 0.98, 0.95 }, { 0.95, 0.55, 0.75 }, { 0.72, 0.6, 0.95 } }
 local FALLEN = { { 0.72, 0.5, 0.2 }, { 0.82, 0.66, 0.25 }, { 0.55, 0.36, 0.18 }, { 0.5, 0.6, 0.2 } }
 local function sow(i, j) -- one square: always the same things on it

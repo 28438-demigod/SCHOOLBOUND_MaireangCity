@@ -267,7 +267,7 @@ local random = R.random
       local npc = self:add(R.merge({ type = "office", walk = 1.2 }, o), R_)
       npc.castK = i
       if o.type == "teacher" then
-        npc.arrive = 400 + R_(nil) * 40
+        npc.arrive = 370 + R_(nil) * 40
         npc.leave = 990 + R_(nil) * 60
         if o.coach then
           npc.leave = 1050
@@ -294,9 +294,9 @@ local random = R.random
       end
       local w = math.fmod(if T(o.gang) then gangs:get(o.gang) else i, 19) * 2
       n.seatIdx = o.k * 7 + o.cls * 3
-      n.arrive = 414 + w
       n.stays = not T(o.home)
       n.leave = if T(o.home) then 931 else 1002 + w
+      n.arrive = if math.fmod(i, 12) == 5 and not T(o.gang) and not T(o.post) and not ((o.day or 0) ~= 0) and not T(o.sells) and not ((o.carry or 0) ~= 0) and not T(o.route) and not T(o.trips) then 420 + w else 366 + w
       n.hang = if sit or not T(o.at) then { -33, -20 } else o.at
       n.hangA = i
       n.hangI = i
@@ -680,8 +680,8 @@ local random = R.random
       if G.vehicles and T(G.vehicles:isOut(n.id)) then
         return { key = "drive", type = "hide", node = "houses" }
       end
-      if n.def.post and not T(self.bully:off(n)) then
-        return spot(nil, "stay:post", n.def.post[1], G.terrain:h(n.def.post[1], n.def.post[2]), n.def.post[2], n.def.post[3], if T(n.def.pose) then n.def.pose else nil)
+      if T(n.def.post) and not T(self.bully:off(n)) then
+        return spot(nil, "stay:post", R.index(n.def.post, 0), G.terrain:h(R.index(n.def.post, 0), R.index(n.def.post, 1)), R.index(n.def.post, 1), R.index(n.def.post, 2), if T(n.def.pose) then n.def.pose else nil)
       end
       if (n.def.carry or 0) ~= 0 then
         return self.skits:goal(n)
@@ -786,7 +786,7 @@ local random = R.random
       return place(nil)
     end
     if t == "discipline" then
-      if weekend or (min or nan) < 410 or (min or nan) > 1000 then
+      if weekend or (min or nan) < 380 or (min or nan) > 1000 then
         return hideGoal(nil, "home", "houses")
       end
       if id == "assembly" then
@@ -807,7 +807,7 @@ local random = R.random
       return seatGoal(nil, room(nil, "director"), 0)
     end
     if t == "office" then
-      if weekend or (min or nan) < 430 or (min or nan) > 1000 then
+      if weekend or (min or nan) < 385 or (min or nan) > 1000 then
         return hideGoal(nil, "home", "houses")
       end
       if id == "assembly" and R.includes(LINE, n.id) then
@@ -838,7 +838,7 @@ local random = R.random
       return spot(nil, "post", x, G.terrain:h(x, z), z, h)
     end
     if t == "nurse" then
-      if weekend or (min or nan) < 440 or (min or nan) > 990 then
+      if weekend or (min or nan) < 385 or (min or nan) > 990 then
         return hideGoal(nil, "home", "houses")
       end
       local r = room(nil, "nurse")
@@ -896,7 +896,7 @@ local random = R.random
       return R.nul({ key = "monk", type = "seat", seat = G.world.spots.monk, node = nil }, "node")
     end
     if n.def.spell then
-      return spot(nil, "stay:post", n.def.post[1], G.terrain:h(n.def.post[1], n.def.post[2]), n.def.post[2], n.def.post[3])
+      return spot(nil, "stay:post", R.index(n.def.post, 0), G.terrain:h(R.index(n.def.post, 0), R.index(n.def.post, 1)), R.index(n.def.post, 1), R.index(n.def.post, 2))
     end
     if T(n.def.grocer) then
       local s = sp.grocery
@@ -909,16 +909,16 @@ local random = R.random
       return hideGoal(nil, "gone", "roadE")
     end
     if n.def.guru then
-      return if (min or nan) < 360 or (min or nan) > 1140 then hideGoal(nil, "home", n.def.from) else spot(nil, "stay:post", n.def.post[1], G.terrain:h(n.def.post[1], n.def.post[2]), n.def.post[2], n.def.post[3])
+      return if (min or nan) < 360 or (min or nan) > 1140 then hideGoal(nil, "home", n.def.from) else spot(nil, "stay:post", R.index(n.def.post, 0), G.terrain:h(R.index(n.def.post, 0), R.index(n.def.post, 1)), R.index(n.def.post, 1), R.index(n.def.post, 2))
     end
     if t == "roamer" then
-      if weekend or (min or nan) < 425 or (min or nan) > 1015 then
+      if weekend or (min or nan) < 380 or (min or nan) > 1015 then
         return hideGoal(nil, "home", "roadW")
       end
       return { key = "roam", type = "patrol", route = if T(n.def.route) then n.def.route else ROAM[ix(n.def.loop)] }
     end
     if t == "seller" then
-      if weekend or (min or nan) < 440 or (min or nan) > 1000 then
+      if (min or nan) < 360 or (min or nan) > 1110 then
         return hideGoal(nil, "home", "roadW")
       end
       local q = room(nil, "career1").sellers[ix(n.def.stand)]
@@ -935,8 +935,8 @@ local random = R.random
       if n.def.drives and G.vehicles and T(G.vehicles:isOut(n.id)) then
         return { key = "drive", type = "hide", node = "vroad7" }
       end
-      if n.def.post then
-        return spot(nil, "stay:post", n.def.post[1], G.terrain:h(n.def.post[1], n.def.post[2]), n.def.post[2], n.def.post[3])
+      if T(n.def.post) then
+        return spot(nil, "stay:post", R.index(n.def.post, 0), G.terrain:h(R.index(n.def.post, 0), R.index(n.def.post, 1)), R.index(n.def.post, 1), R.index(n.def.post, 2))
       end
       return { key = "road", type = "patrol", route = n.def.route }
     end
@@ -1799,10 +1799,10 @@ local random = R.random
     if (self.loudT or nan) <= 0 then
       self.loudT = self.R:range(9, 16)
       local n = R.find(self.list, function(_, q)
-        local _t38 = if (q.def.loud or 0) ~= 0 then q.present else q.def.loud
-        local _t39 = if (_t38 or 0) ~= 0 then q.state == "sit" or q.state == "idle" else _t38
-        local _t40 = if (_t39 or 0) ~= 0 then not q.heed else _t39
-        return if (_t40 or 0) ~= 0 then q.pos:distanceTo(player.pos) < 28 else _t40
+        local _t38 = if T(q.def.loud) then q.present else q.def.loud
+        local _t39 = if T(_t38) then q.state == "sit" or q.state == "idle" else _t38
+        local _t40 = if T(_t39) then not q.heed else _t39
+        return if T(_t40) then q.pos:distanceTo(player.pos) < 28 else _t40
       end)
       if n then
         n:sayRandom("student")

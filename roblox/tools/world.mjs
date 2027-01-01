@@ -21,6 +21,8 @@ export function prepare(d) {
   const W = at(d.world.roots.world), nav = at(prop(W, 'nav')), nodes = at(prop(nav, 'nodes')).slice(1).map((r) => { const o = at(r); return [prop(o, 'x'), prop(o, 'z')]; });
   const lines = at(prop(at(prop(W, 'map')), 'lines')).slice(1).map(at), roadL = lines.find((l) => prop(l, 'width') === 8), pts = at(prop(roadL, 'pts')).slice(1).map((r) => at(r).slice(1)), roadPts = [];
   for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < L; s += 10) roadPts.push([a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L]); }
+  // the drains with a cover gone: where the ground is left out, over the whole length of the covers
+  d.pits = at(d.world.roots.pits).slice(1).map((r) => { const o = at(r), q = (k) => (d.world.keys[o[1]].includes(k) ? prop(o, k) : null), run = at(q('run')).slice(1), E = 0.05; return q('along') === 'z' ? [q('x0') - E, q('x1') + E, run[0] - E, run[1] + E] : [run[0] - E, run[1] + E, q('z0') - E, q('z1') + E]; });
   d.nodes = nodes; d.roadPts = roadPts; d.road.pts = pts; return d;
 }
 export function writeData(d, out) {

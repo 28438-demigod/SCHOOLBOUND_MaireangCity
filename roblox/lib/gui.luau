@@ -173,7 +173,7 @@ local function resolve(n, d, up, tag)
   local ov = get("overflow") s.scroll = ov == "auto" s.clip = ov == "hidden" or s.scroll s.ellipsis = get("text-overflow") == "ellipsis"
   s.op = tonumber(get("opacity") or "1") or 1 s.tf = get("transform") if s.tf == "none" then s.tf = nil end s.origin = get("transform-origin")
   s.z = tonumber(get("z-index") or "0") or 0 s.pe = get("pointer-events") or up.pe s.anim = get("animation") if s.anim == "none" then s.anim = nil end s.trans = get("transition")
-  s.fill = get("fill") s.sw = tonumber(get("stroke-width") or "") s.stk = get("stroke") s.anchor = get("text-anchor")
+  s.fill = get("fill") s.sw = tonumber(get("stroke-width") or "") s.stk = get("stroke") if s.fill == "currentColor" then s.fill = s.color end if s.stk == "currentColor" then s.stk = s.color end s.anchor = get("text-anchor")
   s.content = get("content")
   s.bold = s.fw >= 600
   -- (a colour or a weight that differs from the parent's is what RichText must be told)
@@ -718,10 +718,14 @@ function paint(n, to, dx, dy, op, zi, now, moved)
   -- (a change of a bar's length takes a moment)
   if s.trans and string.find(s.trans, "width", 1, true) then local f = n.wide if not f then f = { v = w } n.wide = f end if abs(f.v - w) > 0.5 and now - (f.t or 0) < 400 then f.v += (w - f.v) * min(1, (now - f.t) / 70) moving[n] = true w = f.v else f.v = w end f.t = now end
   local b = if s.bt > 0 and s.bt == s.bl and s.bt == s.bb and s.bt == s.br then s.bt else 0
-  local tail = s.bt > 0 and s.bb == 0 and s.bl > 0 and L.iw == 0 -- (a triangle, made of borders only)
+  local tail = s.bt > 0 and s.bb == 0 and s.bl > 0 and w <= s.bl + s.br + 0.5 and s.bcl ~= s.bct -- (a triangle, made of borders only)
   local ox, oy = 0.5, 0.5 if s.origin == "50% 100%" then oy = 1 elseif s.origin == "0 50%" then ox = 0 end
   local fw, fh = max(0, w - 2 * b), max(0, h - 2 * b)
-  if tail then b = 0 fw = 9 fh = 9 set(o, I, "BackgroundColor3", (colour(s.bct))) set(o, I, "BackgroundTransparency", 1 - 0.92 * all) set(o, I, "AnchorPoint", Vector2.new(0.5, 0.5)) set(o, I, "Position", UDim2.fromOffset(x + s.bl, y)) set(o, I, "Size", UDim2.fromOffset(9, 9)) set(o, I, "Rotation", 45) set(o, I, "ZIndex", 0) return end
+  if tail then -- (bars, each shorter than the one above: a square turned by 45 degrees showed unturned on a phone)
+    local W, H, c = floor(s.bl * 2 + 0.5), max(1, floor(s.bt + 0.5)), (colour(s.bct)) set(o, I, "BackgroundTransparency", 1) set(o, I, "Position", UDim2.fromOffset(floor(x + 0.5), floor(y + 0.5) - 2)) set(o, I, "Size", UDim2.fromOffset(W, H)) set(o, I, "ZIndex", zi)
+    for k = 0, H - 1 do local r = piece(I, "row" .. k, "Frame", o) local w1 = max(1, W * (1 - (k + 0.5) / H)) set(r.o, r, "Position", UDim2.fromOffset((W - w1) / 2, k)) set(r.o, r, "Size", UDim2.fromOffset(w1, 1.6)) set(r.o, r, "BackgroundColor3", c) set(r.o, r, "BackgroundTransparency", 1 - all) end
+    return
+  end
   if tx ~= 0 or ty ~= 0 or sc ~= 1 or rot ~= 0 or I.turned then
     I.turned = true
     set(o, I, "AnchorPoint", Vector2.new(ox, oy)) set(o, I, "Position", UDim2.fromOffset(floor((x + w * ox + tx) * 4 + 0.5) / 4, floor((y + h * oy + ty) * 4 + 0.5) / 4)) set(o, I, "Rotation", rot)

@@ -15,11 +15,24 @@ const NUMBERS = 'still nose half top dur phase swingT fallT subT sideStep left r
 // methods that are written by hand for Roblox (lib/audio.luau)
 const DROP = { 'core/audio': ['load', 'unpack', 'due', 'init', 'sleep', 'setVolumes', 'still', 'play', 'hum', 'tone', 'noise', 'stopMusic', 'bed'], 'game/activities': ['buildFlag'] };
 // and functions (lib/shapes.luau)
-const HAND = { 'game/drops': { heap: 'shapes', moneyMat: 'shapes' }, 'entities/humanoid': { bendWrist: 'shapes' }, 'core/util': { rng: 'rng' }, 'ui/icons': { paint: 'icons', art: 'icons' }, 'entities/models': { loft: 'shapes', hull: 'shapes', dent: 'shapes', burn: 'shapes' } };
+const HAND = { 'game/drops': { heap: 'shapes', moneyMat: 'shapes' }, 'entities/humanoid': { bendWrist: 'shapes' }, 'core/util': { rng: 'rng' }, 'ui/icons': { paint: 'icons', art: 'icons' }, 'entities/models': { loft: 'shapes', hull: 'shapes', dent: 'shapes', burn: 'shapes', skin: 'shapes', patch: 'shapes', quad: 'shapes', guard: 'shapes' } };
 // what reads differently there: the logo is drawn by gui.luau (a picture would have to be uploaded to Roblox first), and it is always the whole screen
-const SAYS = { 'ui/icons': [[/const SIGN = new RegExp[^\n]*\n/, ''], [/export const art = [^\n]*\n/, 'export function art(html) { return html; }\n']], 'ui/screens': [[/<img src="assets\/logo\.png"[^]*?<\/i>'\}\)\)">/, '<img alt="SCHOOLBOUND: MAIREANGCITY">'], ['เล่นแนวนอน · แนะนำให้เปิดเต็มจอ', 'เล่นแนวนอน']],
+const SAYS = { 'entities/models': [["egg(P, K, 0.05, 0.09, 0.03, s * 0.82, 1.32, 1.36);", "lump(P, K, 0.11, 0.19, 0.05, s * 0.82, 1.32, 1.36); bx(P, '#8fa0ae', 0.084, 0.14, 0.008, s * 0.82, 1.32, 1.333); arch(P, color, s * 0.69, 0.3, 1.02, 0.285, 0.06, 0.034); for (const z of [-1.0]) bx(P, K, 0.16, 0.2, 0.016, s * 0.6, 0.34, z - 0.36);"],
+    ["for (const m of [-1, 1]) for (const z of [2.05, -1.55, -2.7]) addWheel(m * 0.92, 0.5, z, 0.5, 0.32);", "for (const m of [-1, 1]) { arch(P, dk, m * 0.98, 0.52, 2.05, 0.56, 0.24, 0.05, 7, 0.1, Math.PI - 0.1); bx(P, dk, 0.3, 0.05, 2.1, m * 0.95, 1.12, -2.12); bx(P, K, 0.3, 0.34, 0.03, m * 0.95, 0.75, -3.32); bx(P, dk, 0.3, 0.4, 0.9, m * 0.85, 0.72, 0.35); bx(P, K, 0.02, 0.9, 0.02, m * 1.045, 1.6, 1.3); bx(P, K, 0.03, 0.04, 0.16, m * 1.05, 1.75, 1.42); for (const z of [2.05, -1.55, -2.7]) add(steel(0.5, 0.32, color, dk), m * 0.92, 0.5, z); }"]],
+  'ui/icons': [[/const SIGN = new RegExp[^\n]*\n/, ''], [/export const art = [^\n]*\n/, 'export function art(html) { return html; }\n']], 'ui/screens': [[/<img src="assets\/logo\.png"[^]*?<\/i>'\}\)\)">/, '<img alt="SCHOOLBOUND: MAIREANGCITY">'], ['เล่นแนวนอน · แนะนำให้เปิดเต็มจอ', 'เล่นแนวนอน']],
   'ui/menus': [[/\$\{G\.touch \? `<label><input type="checkbox" id="st-fs"[^]*?<\/label>` : ''\}/, '']] };
-const read = (src, n) => (SAYS[n] || []).reduce((s, [a, b]) => { const t = s.replace(a, b); if (t === s) throw new Error('nothing to change in ' + n + ': ' + a); return t; }, readFileSync(`${src}/${n}.js`, 'utf8'));
+// the vehicles: what tools/vehicles.js draws for Roblox takes the place of what models.js draws for the web (whole functions, and whole kinds)
+const ownVehicles = (s) => {
+  for (const q of readFileSync(new URL('./vehicles.js', import.meta.url), 'utf8').split(/^\/\/= /m).slice(1)) {
+    const i = q.indexOf('\n'), [what, name] = q.slice(0, i).trim().split(' '), text = q.slice(i + 1);
+    if (what === 'new') { s = s.replace('// ---- a car: hatchback', () => text + '// ---- a car: hatchback'); continue; }
+    if (what === 'last') { const a = s.indexOf('{', s.indexOf('\n  } else { // police') + 9) + 1; s = s.slice(0, a) + '\n' + text.trimEnd() + s.slice(s.indexOf('\n  }\n  const W = wheels', a)); continue; }
+    const from = what === 'kind' ? s.indexOf(`kind === '${name}'`) : s.indexOf(`\nfunction ${name}(`); if (from < 0) throw new Error('no ' + q.slice(0, i));
+    if (what === 'kind') { const a = s.indexOf(') {', from) + 3, rest = s.slice(a), e = rest.search(/\n  } else/); s = s.slice(0, a) + '\n' + text.trimEnd() + rest.slice(e); } else { const e = s.indexOf('\n}\n', from) + 3; s = s.slice(0, from + 1) + text + s.slice(e); }
+  }
+  return s;
+};
+const read = (src, n) => (n === 'entities/models' ? ownVehicles : (s) => s)((SAYS[n] || []).reduce((s, [a, b]) => { const t = s.replace(a, b); if (t === s) throw new Error('nothing to change in ' + n + ': ' + a); return t; }, readFileSync(`${src}/${n}.js`, 'utf8')));
 // functions whose parameters are all numbers
 const NUMERIC = { 'core/util': ['clamp', 'lerp', 'damp', 'smooth', 'angleDiff', 'dampAngle', 'dist2', 'localToWorld', 'fmtMoney', 'fmtTime', 'n', 'h', 'fbm', 'range', 'int'], 'core/physics': ['key', 'query', 'groundAt', 'footing', 'obstacleTop', 'free', 'ceilingAt', 'lineOfSight', 'slab'], 'world/campus': ['roadZAt', 'roadNearest', 'roadAt', 'bow', 'wallZAt'], 'entities/humanoid': ['ss'], 'entities/vehicle': ['ss'] };
 export function transpile({ src, out, extern = {}, quiet = false }) {

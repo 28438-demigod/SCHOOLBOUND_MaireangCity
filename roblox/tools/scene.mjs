@@ -100,17 +100,19 @@ const STUFF = [
   [/^dumpEarth|^trashHeap/, 'Ground'], [/^gravel/, 'Pebble'], [/^(fabric|curtain|awning|umbrella|tarp)/, 'Fabric'], [/^(glass|puddle)/, 'Glass'],
 ]; // (what is not in here is smooth)
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+// Greens and earth as they are in the sun, not as a marker draws them (user: bright is right, glaring is not): a third of the colour goes.
+const calm = ([r, g, b], k = 0.66, v = 0.93) => { const l = 0.3 * r + 0.59 * g + 0.11 * b; return [r, g, b].map((q) => Math.round(Math.min(255, (l + (q - l) * k) * v))); };
 // Clearer and lighter than on the web: Roblox's materials take light away. Grey stays grey, and what is meant to be black, black.
 function vivid([r, g, b], little = 1) {
   const v = Math.max(r, g, b) / 255, s = v ? 1 - Math.min(r, g, b) / 255 / v : 0; if (v < 0.22) return [r, g, b];
-  const up = v + (1 - v) * (s < 0.12 ? 0.3 : 0.2) * little, S = s < 0.06 ? s : Math.min(1, s * (r > b && r > g * 1.08 && s < 0.6 ? 1.08 : 1.2) + 0.01);
+  const up = v + (1 - v) * (s < 0.12 ? 0.2 : 0.12) * little - (v > 0.9 ? (v - 0.9) * 0.5 : 0), S = s < 0.06 ? s : Math.min(0.8, s * (g > r && g > b ? 0.72 : 0.88));
   return [r, g, b].map((q) => Math.round(255 * up * (1 - S * (s ? (1 - q / 255 / v) / s : 0))));
 }
 function lookOf(m) {
   let c = hex(m.color); const face = /(Win|Vent)$/.test(m.key), sign = /^(sign:|tex:|board|whiteboard|emblem|flagTex|mural)/.test(m.key); if (m.tex && !face && m.tex.alpha > 0.01) c = c.map((v, i) => Math.round(v * m.tex.avg[i] / 255)); if (face) c = c.map((v) => Math.round(v * 0.97));
   let s = 'SmoothPlastic'; if (!sign) for (const [r, n] of STUFF) if (r.test(m.key)) { s = n; break; }
   if (!sign) c = vivid(c, s === 'Asphalt' ? 0.4 : 1);
-  if (m.key === 'plazaDecal') c = [205, 206, 201];
+  if (m.key === 'plazaDecal') c = [205, 206, 201]; if (m.key === 'roadDecal') c = [106, 106, 110];
   const o = { c, m: s }; if (/Decal$/.test(m.key)) o.flat = 1; // (lies on the ground: casts no shadow)
   if (m.key === 'gold') o.r = 0.12; else if (m.key === 'steel') o.r = 0.08; if (m.opacity < 1) o.t = s === 'Glass' && m.key === 'glass' ? 0.55 : Math.round((1 - m.opacity) * 100) / 100; if (m.key === 'netMesh') { o.t = 0.72; o.c = [240, 240, 240]; } if (m.key === 'creeper') o.t = 0.25; if (m.key === 'mirror') { o.t = 0; o.r = 0.35; } if (m.key === 'marble') o.r = 0.05;
   if (m.emissive) { if (m.key === 'lampOn') { o.m = 'Neon'; o.lamp = 1; } else if (m.key === 'screen') { o.c = [38, 70, 120]; o.m = 'Neon'; } }
@@ -120,7 +122,7 @@ function lookOf(m) {
 export function writeScene(d, put) {
   const h = heights(d), M = d.mats, keys = M.map((m) => m.key), looks = M.map(lookOf), find = (k) => keys.indexOf(k);
   const extra = (o) => { looks.push(o); return looks.length - 1; };
-  const paneDark = extra({ c: [58, 86, 106], m: 'Glass', r: 0.12 }), paneBar = extra({ c: [201, 214, 220], m: 'SmoothPlastic' }), hole = extra({ c: [96, 100, 98], m: 'SmoothPlastic' }), paint = extra({ c: [236, 236, 228], m: 'SmoothPlastic' }), blade = extra({ c: [118, 172, 58], m: 'SmoothPlastic' }), farGreen = extra({ c: [92, 158, 62], m: 'Grass' });
+  const paneDark = extra({ c: [58, 86, 106], m: 'Glass', r: 0.12 }), paneBar = extra({ c: [201, 214, 220], m: 'SmoothPlastic' }), hole = extra({ c: [96, 100, 98], m: 'SmoothPlastic' }), paint = extra({ c: [236, 236, 228], m: 'SmoothPlastic' }), blade = extra({ c: calm([118, 172, 58]), m: 'SmoothPlastic' }), farGreen = extra({ c: calm([92, 158, 62]), m: 'Grass' });
   const turns = new Map(), turnList = []; const turn = (x, y, z) => { const s = quat(x, y, z).map((v) => big((v + 1) * 389000, 3)).join(''); let i = turns.get(s); if (i === undefined) { i = turnList.length; turns.set(s, i); turnList.push(s); } return i; };
   const out = [], count = {};
   // k: b box, c cylinder (along x), s ball, w wedge; layer 0: always there, 1: seen from 130 m, 2: from 45 m
@@ -143,7 +145,7 @@ export function writeScene(d, put) {
   const grow = (a, b, c, m) => { const A = len(sub(b, c)), B = len(sub(c, a)), C = len(sub(a, b)), P = A + B + C, r = len(cross(sub(b, a), sub(c, a))) / P, i = mul(add(add(mul(a, A), mul(b, B)), mul(c, C)), 1 / P), f = Math.min(1.25, 1 + m / Math.max(1e-6, r)); return [a, b, c].map((v) => add(i, mul(sub(v, i), f))); };
 
   // ------------------------------------------------- what the web game paints, as thin bars --
-  const joint = extra({ c: [146, 147, 143], m: 'SmoothPlastic' }), turf = extra({ c: [104, 182, 60], m: 'Grass', flat: 1 }), turf2 = extra({ c: [90, 166, 52], m: 'Grass', flat: 1 });
+  const joint = extra({ c: [146, 147, 143], m: 'SmoothPlastic' }), turf = extra({ c: calm([104, 182, 60]), m: 'Grass', flat: 1 }), turf2 = extra({ c: calm([90, 166, 52]), m: 'Grass', flat: 1 });
   const cut = (pts, k, v) => { const q = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], u = a[k] - v, w = b[k] - v; if (Math.abs(u) < 1e-9) q.push(a); else if (u * w < 0) q.push(a.map((e, n) => e + (b[n] - e) * u / (u - w))); }); return q.length === 2 && len(sub(q[0], q[1])) > 0.12 ? q : null; }; // where the plane `coordinate k = v` cuts a flat piece
   // the joints between slabs of concrete, 4 m each way, on a piece of a yard
   const joints = (pts, n) => { for (const k of [0, 2]) { const v = pts.map((q) => q[k]); for (let i = Math.ceil((Math.min(...v) + 0.02) / 4); i * 4 < Math.max(...v) - 0.02; i++) { const q = cut(pts, k, i * 4); if (!q) continue; const f = unit(sub(q[1], q[0])), side = unit(cross(n, f)); part('b', joint, add(mul(add(q[0], q[1]), 0.5), mul(n, -0.006)), f, n, side, len(sub(q[1], q[0])) + 0.01, 0.022, 0.032, 2, 'joints'); } } };
@@ -158,7 +160,7 @@ export function writeScene(d, put) {
   // (without its small patches: the web lets grass and earth run into each other, here there is an edge between them)
   { const T = d.terrain, w = T.nx, n = T.nz; let a = Float32Array.from(T.earth); for (let k = 0; k < 3; k++) for (const [u, v] of [[1, 0], [0, 1]]) { const b = new Float32Array(a.length); for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) b[j * w + i] = (a[Math.max(0, j - v) * w + Math.max(0, i - u)] + 2 * a[j * w + i] + a[Math.min(n - 1, j + v) * w + Math.min(w - 1, i + u)]) / 4; a = b; } d.terrain.earth = a; }
   { const T = d.terrain, E = (a, b) => T.earth[Math.min(T.nz - 1, b) * T.nx + Math.min(T.nx - 1, a)]; for (let j = 0; j < SOIL.nz; j++) for (let i = 0; i < SOIL.nx; i++) { const u = (cx(i) - T.x0) / T.step, v = (cz(j) - T.z0) / T.step, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b; if ((E(a, b) * (1 - f) + E(a + 1, b) * f) * (1 - g) + (E(a, b + 1) * (1 - f) + E(a + 1, b + 1) * f) * g >= BARE) soil[j * SOIL.nx + i] = 1; } }
-  const SOFT = { dirtDecal: 1, shoulderDecal: 1, dryDecal: 2, gravelDecal: 3, stonyDecal: 3 }, kinds = [[116, 196, 66, 'Grass'], [211, 173, 124, 'Ground'], [172, 204, 82, 'Grass'], [212, 196, 166, 'Ground']].map(([r, g, b, m]) => [-2, -1, 0, 1, 2].map((k) => extra({ c: [r, g, b].map((v, i) => Math.min(255, Math.round(v * (1 + k * (i === 1 ? 0.022 : 0.034))))), m, flat: 1 })));
+  const SOFT = { dirtDecal: 1, shoulderDecal: 1, dryDecal: 2, gravelDecal: 3, stonyDecal: 3 }, kinds = [[116, 196, 66, 'Grass'], [211, 173, 124, 'Ground'], [172, 204, 82, 'Grass'], [212, 196, 166, 'Ground']].map(([r, g, b, m], i) => [...calm([r, g, b], i % 2 ? 0.74 : 0.64), m]).map(([r, g, b, m]) => [-2, -1, 0, 1, 2].map((k) => extra({ c: [r, g, b].map((v, i) => Math.min(255, Math.round(v * (1 + k * (i === 1 ? 0.022 : 0.034))))), m, flat: 1 })));
   // each kind of soft ground has five tones, in patches as large as a yard with smaller ones in them
   const rough = (x, z, s) => { const r = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + s) * 43758.5453; return v - Math.floor(v); }, u = x / s, v = z / s, i = Math.floor(u), j = Math.floor(v), a = (u - i) ** 2 * (3 - 2 * (u - i)), b = (v - j) ** 2 * (3 - 2 * (v - j)); return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b; };
   const tone = (kind, x, z) => kinds[kind][Math.max(0, Math.min(4, Math.round(((rough(x, z, 34) * 0.62 + rough(x, z, 9) * 0.38) - 0.5) * 7 + 2)))];
@@ -174,7 +176,46 @@ export function writeScene(d, put) {
   const level = ([lo, hi], soft) => (soft ? Math.min(0, 0.012 - hi) : Math.max(0, -0.004 - lo));
   // where the ground bows, a plate of earth (through P, upright n) lies lower than it in places: no grass comes through there
   const under = (P, n, box, test) => cells(...box, (k, x, z) => { for (let i = 0; i < 9; i++) { const [X, Z] = point(i, x, z); if (test(X, Z)) cap[k] = Math.min(cap[k], P[1] - ((X - P[0]) * n[0] + (Z - P[2]) * n[2]) / n[1] - h(X, Z) - 0.03); } });
+  // ------------------------------------------------- what years of traffic leave on a road --
+  // thin pieces a few millimetres over the plate they lie on (C: a point of it, f along, up, side). t: how far over it
+  const worn = (o) => { let i; return () => (i ??= extra(o)); }, TAR = worn({ c: [52, 52, 54], m: 'SmoothPlastic', flat: 1 }), PATCH = worn({ c: [70, 71, 75], m: 'Asphalt', flat: 1 }), PALE = worn({ c: [136, 134, 130], m: 'Asphalt', flat: 1 }), TRACK = worn({ c: [84, 84, 88], m: 'Asphalt', flat: 1 }), OIL = worn({ c: [60, 59, 60], m: 'SmoothPlastic', flat: 1 }), SKID = worn({ c: [58, 58, 60], m: 'Asphalt', flat: 1 }), IRON = worn({ c: [104, 106, 108], m: 'DiamondPlate', flat: 1 }), SAND = worn({ c: calm([202, 178, 142], 0.7), m: 'Sand', flat: 1 }), ZEBRA = worn({ c: [232, 232, 226], m: 'SmoothPlastic', flat: 1 }), RUMBLE = worn({ c: [226, 190, 78], m: 'SmoothPlastic', flat: 1 }), STUD = worn({ c: [244, 236, 200], m: 'SmoothPlastic', r: 0.2 }), DUST = worn({ c: [176, 174, 166], m: 'Concrete', flat: 1 }), DAMP = worn({ c: [150, 149, 143], m: 'Concrete', flat: 1 }), MOSS = worn({ c: [122, 134, 104], m: 'Concrete', flat: 1 });
+  let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed % 100000) / 100000 * (b - a); };
+  const onto = (C, f, up, side) => { const at = (u, v, t) => add(add(add(C, mul(f, u)), mul(side, v)), mul(up, t)), dir = (a) => add(mul(f, Math.cos(a)), mul(side, Math.sin(a)));
+    const flat = (m, u, v, a, l, w, t, layer) => { const x = dir(a); part('b', m, at(u, v, t - 0.0075), x, up, cross(x, up), l, 0.015, w, layer, 'wear'); };
+    const disc = (m, u, v, r, t, layer) => part('c', m, at(u, v, t - 0.0075), up, f, cross(up, f), 0.015, r * 2, r * 2, layer, 'wear');
+    const crack = (m, u, v, a, n, l, w, t, in_) => { for (let i = 0; i < n; i++) { const b = a + rnd(-0.75, 0.75), L = l * rnd(0.6, 1.3), U = u + Math.cos(b) * L, V = v + Math.sin(b) * L; if (in_ && !(in_(u, v) && in_(U, V))) break; flat(m, (u + U) / 2, (v + V) / 2, b, L + w * 0.7, w * rnd(0.7, 1.2), t, 2); if (i && rnd() < 0.35) { const q = b + (rnd() < 0.5 ? -1 : 1) * rnd(0.7, 1.2), k = L * rnd(0.5, 0.9), e = [U + Math.cos(q) * k, V + Math.sin(q) * k]; if (!in_ || in_(...e)) flat(m, (U + e[0]) / 2, (V + e[1]) / 2, q, k, w * 0.7, t, 2); } u = U; v = V; } };
+    return { flat, disc, crack }; };
+  // the road past the school: two lanes with their wheel tracks, mended places, cracks sealed with tar, sand along the edges, covers, studs
+  const traffic = (C, f, up, side, L, w, run) => {
+    const { flat, disc, crack } = onto(C, f, up, side), T0 = 0.0035, T1 = 0.006, T2 = 0.0085, T3 = 0.011, lane = w / 4, here = (u, v) => Math.abs(u) < L / 2 - 0.05 && Math.abs(v) < w / 2 - 0.35;
+    for (const s of [-1, 1]) for (const o of [-0.78, 0.78]) flat(TRACK(), 0, s * lane + o, 0, L + 0.06, 0.52, T0, 1); // where the wheels run
+    for (const s of [-1, 1]) for (let k = 0, n = Math.max(1, Math.round(L / 2.4)); k < n; k++) { const l = L / n, u = -L / 2 + (k + rnd(0.3, 0.7)) * l; if (rnd() < 0.75) for (let i = 0; i < 2; i++) { const e = s * (w / 2 + 0.05), q = rnd(0.25, 0.7), b = l * rnd(0.3, 0.75), c = u + rnd(-0.9, 0.9), at = (a, v) => add(add(add(C, mul(f, a)), mul(side, v)), mul(up, T3 + 0.004 + i * 0.0015)); tri(at(c - b, e), at(c + b, e), at(c + rnd(-0.6, 0.6) * b, e - s * q), 0.015, SAND(), 1, 'wear'); } for (let i = 0; i < 4; i++) if (rnd() < 0.55) { const g = rnd(0.05, 0.13); flat(rnd() < 0.5 ? PALE() : SAND(), u + rnd(-0.9, 0.9), s * (w / 2 - rnd(0.3, 0.95)), rnd(0, 3), g, g * 0.8, T3 + 0.01, 2); } } // sand and small stones
+    if (rnd() < 0.4) { const l = Math.min(L - 0.3, rnd(1.3, 3.4)), b = rnd(0.9, 1.9), s = rnd() < 0.5 ? -1 : 1, u = rnd(-1, 1) * (L - l) / 2 * 0.9, v = s * (lane + rnd(-0.5, 0.35)); flat(PATCH(), u, v, 0, l, b, T1, 1); for (const e of [-1, 1]) { flat(TAR(), u, v + e * b / 2, 0, l + 0.07, 0.07, T2, 2); flat(TAR(), u + e * l / 2, v, Math.PI / 2, b + 0.07, 0.07, T2, 2); } } // mended, its edges sealed
+    for (let i = 0; i < 2; i++) if (rnd() < 0.6) crack(TAR(), rnd(-L / 2, 0), rnd(-w / 2 + 0.6, w / 2 - 0.6), rnd(-0.5, 0.5), 5, 0.62, 0.035, T2, here);
+    if (rnd() < 0.34) crack(TAR(), rnd(-L / 3, L / 3), -w / 2 + 0.45, Math.PI / 2, 9, 0.72, 0.045, T2, here); // right across
+    if (rnd() < 0.4) { const r = rnd(0.07, 0.16), u = rnd(-L / 3, L / 3), v = (rnd() < 0.5 ? -1 : 1) * lane + rnd(-0.2, 0.2); for (let i = 0; i < 5; i++) disc(OIL(), u + rnd(-0.9, 0.9), v + rnd(-0.16, 0.16), r * rnd(0.4, 1), T1 + i * 0.0004, 2); }
+    if (rnd() < 0.1 && L > 3) { const s = rnd() < 0.5 ? -1 : 1, a = rnd(-0.05, 0.05), l = Math.min(L - 0.4, rnd(2.4, 5)); for (const o of [-0.72, 0.72]) flat(SKID(), 0, s * lane + o, a, l, 0.17, T1, 2); }
+    if (Math.floor(run / 52) !== Math.floor((run - L) / 52)) { const v = lane * (Math.floor(run / 52) % 2 ? 1 : -1); disc(TAR(), 0, v, 0.46, T1, 2); disc(IRON(), 0, v, 0.38, T3, 1); for (const e of [-0.14, 0, 0.14]) flat(TAR(), e, v, Math.PI / 2, 0.44, 0.03, T3 + 0.002, 2); }
+    // by the school's gate: a crossing, and yellow bars across the lanes before it on both sides
+    const u0 = gateRun - (run - L / 2); for (let k = 0, n = Math.floor((w - 0.9) / 0.9); k < n; k++) { const a = Math.max(-L / 2, u0 - 1.6), b = Math.min(L / 2, u0 + 1.6); if (b - a > 0.05) flat(ZEBRA(), (a + b) / 2, -w / 2 + 0.45 + (k + 0.5) * (w - 0.9) / n, 0, b - a + 0.004, 0.46, T3 + 0.004, 0); }
+    for (const e of [-1, 1]) { for (const far of [20, 32]) for (let k = 0; k < 5; k++) { const u = u0 + e * (far + k * 0.55); if (Math.abs(u) < L / 2) flat(RUMBLE(), u, 0, Math.PI / 2, w - 0.9, 0.18, T3 + 0.005, 1); } const u = u0 + e * 3.1; if (Math.abs(u) < L / 2) flat(ZEBRA(), u, e * -lane, Math.PI / 2, w / 2 - 0.55, 0.3, T3 + 0.004, 1); }
+    for (const e of [-1, 1]) if (Math.floor(run / 6) % 2) flat(STUD(), e * L / 4, 0, 0, 0.11, 0.12, 0.022, 2); // studs between the yellow dashes
+  };
+  // a yard of concrete or old asphalt: damp and dusty places, cracks, tyre marks, a little moss. P: its triangle, n upright
+  const yardWear = (P, n, old) => {
+    const A = len(cross(sub(P[1], P[0]), sub(P[2], P[0]))) / 2; if (A < 1.5) return; const f = unit(sub(P[1], P[0])), side = cross(f, n), { flat, disc, crack } = onto(P[0], f, n, side), q = P.map((v) => [dot(sub(v, P[0]), f), dot(sub(v, P[0]), side)]), in_ = (u, v) => inside(q, u, v) && !onRoad(...[0, 2].map((k) => P[0][k] + f[k] * u + side[k] * v));
+    for (let k = A / 15; k > 0 && (k >= 1 || rnd() < k); k--) {
+      let a = rnd(), b = rnd(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const u = q[1][0] * a + q[2][0] * b, v = q[1][1] * a + q[2][1] * b, r = rnd(), fits = (R) => [0, 1, 2, 3, 4, 5].every((i) => in_(u + Math.cos(i * 1.05) * R, v + Math.sin(i * 1.05) * R)); if (!in_(u, v)) continue;
+      if (r < 0.42) crack(old ? TAR() : joint, u, v, rnd(0, 6.28), 5, 0.55, 0.022, 0.0035, in_);
+      else if (r < 0.6) { const l = rnd(0.7, 1.7), w = l * rnd(0.4, 0.8), t = rnd(0, 3); if (fits(l * 0.62)) { flat(old ? PATCH() : DUST(), u, v, t, l, w, 0.0025, 2); flat(old ? PATCH() : DUST(), u, v, t, l * 0.72, w * 1.35, 0.0025, 2); } }
+      else if (r < 0.76) { const l = rnd(0.5, 1.2), t = rnd(0, 3); if (fits(l * 0.66)) { flat(old ? PALE() : DAMP(), u, v, t, l, l * 0.6, 0.002, 2); flat(old ? PALE() : DAMP(), u, v, t, l * 0.7, l * 0.85, 0.002, 2); } }
+      else if (r < 0.86) { const l = rnd(1.4, 2.8), t = rnd(0, 3); if (fits(l * 0.66)) for (const o of [-0.68, 0.68]) flat(old ? SKID() : DAMP(), u - Math.sin(t) * o, v + Math.cos(t) * o, t, l, 0.15, 0.003, 2); }
+      else if (r < 0.93) { const R = rnd(0.1, 0.24); if (fits(R * 2)) { for (let i = 0; i < 4; i++) disc(old ? OIL() : DAMP(), u + rnd(-R, R), v + rnd(-R, R), R * rnd(0.3, 0.7), 0.003 + i * 0.0004, 2); } }
+      else { const l = rnd(0.3, 0.8); if (fits(l)) flat(MOSS(), u, v, rnd(0, 3), l, l * 0.5, 0.003, 2); }
+    }
+  };
   const road = d.decals.find((q) => keys[q.m] === 'roadDecal').poly, onRoad = (x, z) => road.pts.some(([bx, bz], i) => { if (!i) return false; const [ax, az] = road.pts[i - 1], L = (bx - ax) ** 2 + (bz - az) ** 2 || 1, t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < road.width / 2 - 0.05; });
+  let gateRun = 0; { let r = 0, best = 1e9; road.pts.forEach(([bx, bz], i) => { if (!i) return; const [ax, az] = road.pts[i - 1], L = Math.hypot(bx - ax, bz - az) || 1, t = Math.min(1, Math.max(0, ((76 - ax) * (bx - ax) + (70 - az) * (bz - az)) / L / L)), e = Math.hypot(76 - ax - (bx - ax) * t, 70 - az - (bz - az) * t); if (e < best) { best = e; gateRun = r + L * t; } r += L; }); }
   for (const q of d.decals) {
     const key = keys[q.m], p = q.poly; if (key === 'dryDecal') { cells(...box2(p.pts), (k, x, z) => { if (inside(p.pts, x, z)) soil[k] = 2; }); continue; } const soft = SOFT[key], lift = lay(key, q.lift || 0), look = soft ? kinds[soft][2] : q.m;
     if (!q.frame && p && p.kind === 'line') { // a road: a plate for every piece of the way
@@ -193,7 +234,7 @@ export function writeScene(d, put) {
         for (const { e0, e1, f, up, side, M, Lb } of row) {
           if (soft) { const r = Math.hypot(Lb / 2 + Math.max(e0, e1), w / 2); under(M, up, [M[0] - r, M[0] + r, M[2] - r, M[2] + r], (X, Z) => { const v = [X - M[0], 0, Z - M[2]]; return Math.abs(dot(v, f)) < Lb / 2 + Math.max(e0, e1) && Math.abs(dot(v, side)) < w / 2; }); }
           const top = add(add(M, mul(f, (e1 - e0) / 2)), mul(up, -0.11)); part('b', soft ? tone(soft, M[0], M[2]) : look, top, f, up, side, Lb + e0 + e1, 0.22, w, 0, 'road');
-          if (key === 'roadDecal') { for (const o of [-1, 1]) part('b', paint, add(add(M, mul(side, o * (w / 2 - 0.24))), mul(up, 0.004)), f, up, side, Lb + 0.1, 0.015, 0.14, 0, 'road'); if (Math.floor(run / 6) % 2 === 0) part('b', extraYellow(), add(M, mul(up, 0.004)), f, up, side, Math.min(Lb, 3.4), 0.015, 0.13, 0, 'road'); }
+          if (key === 'roadDecal') { traffic(M, f, up, side, Lb, w, run + L / n); for (const o of [-1, 1]) part('b', paint, add(add(M, mul(side, o * (w / 2 - 0.24))), mul(up, 0.006)), f, up, side, Lb + 0.1, 0.015, 0.14, 0, 'road'); if (Math.floor(run / 6) % 2 === 0) part('b', extraYellow(), add(M, mul(up, 0.006)), f, up, side, Math.min(Lb, 3.4), 0.015, 0.13, 0, 'road'); }
           if (key === 'plazaDecal') for (let k = Math.ceil((run + 0.01) / 2) * 2; k < run + L / n; k += 2) part('b', joint, add(add(M, mul(f, (k - run) - L / n / 2)), mul(up, -0.006)), side, up, mul(f, -1), w, 0.022, 0.032, 2, 'joints');
           run += L / n;
         }
@@ -217,7 +258,7 @@ export function writeScene(d, put) {
       for (const [, a, b, m] of sides.sort((e, f) => f[0] - e[0])) { const o = corner.get(m); if (o) o.y = (a.y + b.y) / 2; } // (a corner on the side of a larger piece lies on that side)
       for (const own of pieces) {
         const P = own.map((o) => [o.v[0], o.y, o.v[1]]); tri(...grow(...P, 0.002), 0.2, soft ? tone(soft, (P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][2] + P[1][2] + P[2][2]) / 3) : look, 0, 'yard');
-        if (key === 'plazaDecal') { let n = unit(cross(sub(P[1], P[0]), sub(P[2], P[0]))); if (n[1] < 0) n = mul(n, -1); joints(P, n); }
+        if (key === 'plazaDecal') { let n = unit(cross(sub(P[1], P[0]), sub(P[2], P[0]))); if (n[1] < 0) n = mul(n, -1); joints(P, n); yardWear(P, n, false); } else if (key === 'oldAsphaltDecal') { let n = unit(cross(sub(P[1], P[0]), sub(P[2], P[0]))); if (n[1] < 0) n = mul(n, -1); yardWear(P, n, true); }
         if (soft) { const n = unit(cross(sub(P[1], P[0]), sub(P[2], P[0]))), Q = P.map((v) => [v[0], v[2]]); if (Math.abs(n[1]) > 0.1) under(P[0], n, box2(Q), (X, Z) => inside(Q, X, Z)); }
       }
       continue;
@@ -331,11 +372,18 @@ export function writeScene(d, put) {
   const wide = new Uint8Array(cover.length).map((_, k) => { if (!cover[k]) return 0; const i = k % SOIL.nx, j = (k - i) / SOIL.nx; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= SOIL.nx || y >= SOIL.nz || cover[y * SOIL.nx + x] !== 511) return 1; } return 2; });
   const SINK = [0, 0.006, 0.003, 0.009], TH = 0.6; // (every piece a little larger than its place, so there are no cracks; where two kinds overlap, grass is what one sees)
   const near = sheet(d, soil, wide, cap, fine, (i, j, y) => { low[j * d.terrain.nx + i] = Math.round(y * 1000 + 10); }), away = sheet(d, soil, wide, cap, fine, () => {}, true);
-  for (const [pieces, layer, far] of [[near, 5, ''], [away, 6, ' far']]) for (const { kind, A, B, C, E, ridge, over: edge } of pieces) {
+  // nothing of it inside a drain: what lies over one is cut along its sides
+  const side = (pts, k, v, s) => { const q = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], u = (a[k] - v) * s, w = (b[k] - v) * s; if (u >= 0) q.push(a); if (u * w < 0) q.push(add(a, mul(sub(b, a), u / (u - w)))); }); return q; };
+  const open = (pieces) => pieces.flatMap((t) => {
+    const P = t.E ? [t.A, t.B, t.C, t.E] : [t.A, t.B, t.C], lo = (k) => Math.min(...P.map((q) => q[k])), hi = (k) => Math.max(...P.map((q) => q[k])), D = d.pits.find((r) => lo(0) < r[1] && hi(0) > r[0] && lo(2) < r[3] && hi(2) > r[2]); if (!D) return [t];
+    const out = []; for (const T of t.E ? [[t.A, t.B, t.C], [t.B, t.A, t.E]] : [[t.A, t.B, t.C]]) { let rest = T; for (const [k, v, s] of [[0, D[0], 1], [0, D[1], -1], [2, D[2], 1], [2, D[3], -1]]) { const q = side(rest, k, v, -s); for (let i = 2; i < q.length; i++) if (len(cross(sub(q[i - 1], q[0]), sub(q[i], q[0]))) > 1e-3) out.push({ ...t, A: q[0], B: q[i - 1], C: q[i], E: null, cut: true }); rest = side(rest, k, v, s); if (rest.length < 3) break; } } return out;
+  });
+  for (const r of d.pits) cells(r[0] - 0.2, r[1] + 0.2, r[2] - 0.2, r[3] + 0.2, (k) => bald.add(k)); // (and no grass grows over its edge)
+  for (const [pieces, layer, far] of [[open(near), 5, ''], [open(away), 6, ' far']]) for (const { kind, A, B, C, E, ridge, over: edge, cut: clipped } of pieces) {
     let u = sub(A, C), v = sub(B, C); if (E) { u = mul(add(u, sub(E, B)), 0.5); v = mul(add(v, sub(E, A)), 0.5); } const U = unit(u), over = Math.abs(dot(U, v)), V = unit(sub(v, mul(U, dot(U, v)))), p = len(u), q = len(sub(v, mul(U, dot(U, v)))); let n = cross(V, U); if (n[1] < 0) n = mul(n, -1);
     const m = 0.002 + over * 0.6, down = mul(n, -TH / 2 - SINK[kind]), look = tone(kind, (A[0] + B[0] + C[0]) / 3, (A[2] + B[2] + C[2]) / 3);
     if (edge) { const g = unit(cross(sub(B, A), sub(C, A))), lift = mul(g, 0.008 * Math.sign(g[1])); tri(add(A, lift), add(B, lift), add(C, lift), 0.03, look, 1, 'edges'); continue; }
-    if (over < (ridge > 0.12 ? 0.02 : 0.05)) {
+    if (!clipped && over < (ridge > 0.12 ? 0.02 : 0.05)) {
       if (E) { const mid = mul(add(add(A, B), add(C, E)), 0.25); part('b', look, add(mid, down), U, n, cross(U, n), p + 2 * m, TH, q + 2 * m, layer, 'ground' + far); continue; }
       const f = 1 + (m * 2) / (p + q - Math.hypot(p, q)), corner = sub(C, mul(add(U, V), m)), mid = add(corner, mul(add(mul(U, p * f), mul(V, q * f)), 0.5)), z = mul(V, -1); part('w', look, add(mid, down), cross(U, z), U, z, TH, p * f, q * f, layer, 'wedge' + far); continue;
     }

@@ -948,6 +948,9 @@ local random = R.random
     if o.lost == c.day and not T(o.away) then
       want = nil
     end
+    if T(want) and not T(o.away) and want.day == c.day and hypot(want.pos.x - R.index(want.home, 0), want.pos.z - R.index(want.home, 2)) > 1.5 then
+      want = nil
+    end
     if T(want) and not T(o.away) and ((n.out or 0) ~= 0 or R.includes(({ "brawl", "flee", "box", "fall", "chase" }), n.state) or (n.def.type == "student" and not n.present and not force)) then
       want = nil
     end

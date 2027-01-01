@@ -141,7 +141,7 @@ local random = R.random
     for _, c in iter(self.light) do
       self:show(c)
     end
-    for _, p in self.posts do
+    for _, p in iter(self.posts) do
       self:show(p)
     end
     for _, p in self.poles do
@@ -252,7 +252,7 @@ local random = R.random
       v.speed *= if o.stake then if T(S_.car) then 0.93 else 0.75 else if T(S_.car) then 1 else 0.93
     end
     local broke = false
-    for _, o in self.posts do
+    for _, o in iter(self.posts) do
       if T(o.body) or math.abs(o.x - v.pos.x) > 4.5 or math.abs(o.z - v.pos.z) > 4.5 or math.abs(o.y - y) > 1.2 or sp < (if T(S_.car) then 4.5 else 7) or not into(nil, o.x, o.z, 0.08) then
         continue
       end

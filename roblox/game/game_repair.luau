@@ -41,7 +41,7 @@ local random = R.random
   Repairs.get_open = function(self)
     local n = self.n
     local p = n.def.post
-    return not not self.job or (n.present and not ((n.out or 0) ~= 0) and R.includes(({ "idle", "walk", "pause" }), n.state) and n.goalKey == "stay:post" and not n.scripted and hypot(n.pos.x - p[1], n.pos.z - p[2]) < 7)
+    return not not self.job or (n.present and not ((n.out or 0) ~= 0) and R.includes(({ "idle", "walk", "pause" }), n.state) and n.goalKey == "stay:post" and not n.scripted and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 7)
   end
   Repairs.inside = function(self, v) return hypot(v.pos.x - self.at.x, v.pos.z - self.at.z) < self.at.r + 0.3 and math.abs(v.pos.y - self.ring.position.y) < 1.5 end
   Repairs.offer = function(self)
@@ -214,7 +214,7 @@ local random = R.random
       return 0
     end
     if T(j.home) then
-      local d_ = hypot(p[1] - n.pos.x, p[2] - n.pos.z)
+      local d_ = hypot(R.index(p, 0) - n.pos.x, R.index(p, 1) - n.pos.z)
       if d_ < 0.15 or (j.t or nan) > 12 then
         self.job = nil
         n.scripted = false
@@ -223,7 +223,7 @@ local random = R.random
         n.model.arm = if T(n.def.look.arm) then n.def.look.arm else nil
         return 0
       end
-      G.npcs:stepToward(n, p[1], n.pos.y, p[2], 1.6, dt)
+      G.npcs:stepToward(n, R.index(p, 0), n.pos.y, R.index(p, 1), 1.6, dt)
       return 1.6
     end
     local _t4 = j.q

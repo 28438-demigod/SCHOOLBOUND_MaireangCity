@@ -183,7 +183,7 @@ local random = R.random
     n:setPose(nil)
     n.state = "idle"
     n.goalKey = ""
-    if flat(nil, n.pos, { x = n.def.post[1], z = n.def.post[2] }) < 0.8 and G.npcs:decide(n).key == "stay:post" then
+    if flat(nil, n.pos, { x = R.index(n.def.post, 0), z = R.index(n.def.post, 1) }) < 0.8 and G.npcs:decide(n).key == "stay:post" then
       self:stay()
     end
   end
@@ -240,7 +240,7 @@ local random = R.random
         BIKES:prepare()
       end
       self.gone = if T(self.free) and not v.getOn and flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) > 1.2 then R.num(self.gone) + (dt or nan) else 0
-      if (self.gone or nan) > 40 then
+      if (self.gone or nan) > 600 then
         self.gone = 0
         v.day = -1
       end

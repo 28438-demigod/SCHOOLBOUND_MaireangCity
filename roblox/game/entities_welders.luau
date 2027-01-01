@@ -86,7 +86,7 @@ local random = R.random
   end
   Welders.there = function(self, n)
     local p = n.def.post
-    return n.present and n.state == "idle" and n.goalKey == "stay:post" and n.pose == n.def.pose and hypot(n.pos.x - p[1], n.pos.z - p[2]) < 0.4
+    return n.present and n.state == "idle" and n.goalKey == "stay:post" and n.pose == n.def.pose and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 0.4
   end
   Welders.update = function(self, dt)
     local pp = G.player.pos

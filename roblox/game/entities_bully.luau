@@ -38,7 +38,7 @@ local random = R.random
   Bully.off = function(self, n) return (n == self.big or n == self.small) and self:get_freed() end
   Bully.there = function(self, n)
     local p = n.def.post
-    return n.present and n.state == "idle" and not ((n.out or 0) ~= 0) and n.goalKey == "stay:post" and hypot(n.pos.x - p[1], n.pos.z - p[2]) < 0.6
+    return n.present and n.state == "idle" and not ((n.out or 0) ~= 0) and n.goalKey == "stay:post" and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 0.6
   end
   Bully.get_on = function(self)
     local _t1 = not self:get_freed() and self:there(self.big)
