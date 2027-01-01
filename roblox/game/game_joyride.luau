@@ -235,6 +235,11 @@ local random = R.random
   Joyride.update = function(self, dt)
     local n = self.n
     local v = self.v
+    if (v.ghost or 0) ~= 0 or (G.online and not G.online.folk:get_hosting()) then
+      self.at = nil
+      self.t = 0
+      return
+    end
     self.t += dt
     if not T(self.at) then
       if not BIKES.grid and math.fmod(G.time, 0.12) < (dt or nan) and (self.t or nan) > 3 then

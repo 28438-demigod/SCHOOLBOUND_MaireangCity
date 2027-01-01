@@ -47,6 +47,7 @@ tell.Parent = home
 -- Each player's device says where its player is; that goes on to the others. What a blow does is settled here, from what the
 -- server itself knows: who stands where, how long since the last blow. Distances in metres, as in the game.
 local move, act = Instance.new("UnreliableRemoteEvent"), Instance.new("RemoteEvent") move.Name = "Move" act.Name = "Act"
+local folk = Instance.new("UnreliableRemoteEvent") folk.Name = "Folk"
 local Text, Market = game:GetService("TextService"), game:GetService("MarketplaceService")
 local here = {} -- [player] = what is known of them
 local HURT = { punch = 10, kick = 10, stomp = 10, stick = 20, sling = 10, popgun = 20, breaker = 50 } -- of a hundred
@@ -57,7 +58,9 @@ local function number(v) return type(v) == "number" and v == v and math.abs(v) <
 local function everybody(but, ...) for q in here do if q ~= but then act:FireClient(q, ...) end end end
 local function clothes(l)
   local o = {} if type(l) ~= "table" then return o end
-  for _, k in { "sex", "outfit", "skin", "hair" } do local v = l[k] if type(v) == "string" and #v <= 16 then o[k] = v end end o.glasses = l.glasses == true return o
+  for _, k in { "sex", "outfit", "skin", "hair" } do local v = l[k] if type(v) == "string" and #v <= 16 then o[k] = v end end o.glasses = l.glasses == true
+  if type(l.ink) == "table" then o.ink = {} for _, k in { "chest", "back", "armL", "armR", "neck" } do local v = l.ink[k] if type(v) == "string" and #v <= 16 and not (o.sex == "f" and (k == "chest" or k == "back")) then o.ink[k] = v end end end
+  return o
 end
 -- a name others will read goes through Roblox's filter; one it does not like gives way to the name the player has on Roblox
 local function named(p, s)
@@ -67,13 +70,24 @@ local function named(p, s)
 end
 local function often(h, k, gap) local t = os.clock() if t - (h.t[k] or -99) < gap then return true end h.t[k] = t return false end
 local function began(a, v) local t = a.began[v] return t ~= nil and os.clock() - t < BEGAN end -- did a begin with v?
+-- The school's people are led by one of the devices (`host`: who has been here longest and is heard of) and, one by one, by those
+-- who have to do with them (`lead`: which number, which player): src/game/folk.js.
+local host, lead, turns = nil, {}, 0
+local function choose()
+  local now, best = os.clock(), nil for q, o in here do if now - o.heard < 3 and (not best or o.turn < here[best].turn) then best = q end end
+  if best and best ~= host and not (host and here[host] and now - here[host].heard < 3) then host = best everybody(nil, "host", best.UserId) end
+end
+local function numbers(l) if type(l) ~= "table" or #l > 400 then return false end for i = 1, #l do local v = l[i] if not number(v) or v % 1 ~= 0 or v < 0 or v >= 2000 then return false end end return true end
+local function let(p) local l = {} for i, q in lead do if q == p then lead[i] = nil table.insert(l, i) end end if #l > 0 then everybody(nil, "lead", 0, l) end end
 local DO = {}
 function DO.join(p, name, look)
   if here[p] then return end
   local said = named(p, name) if not p.Parent or here[p] then return end
-  local h = { name = said, look = clothes(look), t = {}, began = {}, last = {}, dead = false, safe = os.clock() + SAFE }
+  turns += 1 local h = { turn = turns, heard = os.clock(), top = 0, name = said, look = clothes(look), t = {}, began = {}, last = {}, dead = false, safe = os.clock() + SAFE }
   for q, o in here do act:FireClient(p, "join", q.UserId, o.name, o.look, false) end
   here[p] = h everybody(p, "join", p.UserId, h.name, h.look, true)
+  if host and here[host] then act:FireClient(p, "host", host.UserId) end choose()
+  local by = {} for i, q in lead do by[q] = by[q] or {} table.insert(by[q], i) end for q, l in by do act:FireClient(p, "lead", q.UserId, l) end
 end
 function DO.look(p, look) local h = here[p] if not h or often(h, "look", 0.3) then return end h.look = clothes(look) everybody(p, "look", p.UserId, h.look) end
 function DO.hit(p, id, kind, k)
@@ -84,6 +98,23 @@ function DO.hit(p, id, kind, k)
   if kind == "sling" then hurt += 24 * k elseif kind == "breaker" then hurt *= math.clamp(1 - (far - 6) / 13, 0.2, 1) * k end
   if not began(o, p) then h.began[v] = now end o.last[p] = now
   act:FireClient(v, "hurt", p.UserId, hurt, kind, began(h, v))
+end
+function DO.take(p, l) if not here[p] or not numbers(l) then return end for _, i in l do lead[i] = p end everybody(nil, "lead", p.UserId, l) end
+function DO.free(p, l) if not here[p] or not numbers(l) then return end local o = {} for _, i in l do if lead[i] == p then lead[i] = nil table.insert(o, i) end end if #o > 0 then everybody(nil, "lead", 0, o) end end
+-- Run into with a vehicle. The speed is no more than what the server has seen of it, and whoever was not in its way by then has
+-- got out of it. Under 7 metres a second they only stagger; from there it costs 30 to 50, and only at 200 km/h (user) is it the end at once.
+local FAST = 192 / 3.6 -- (200 on the clock, less what is lost on the way here)
+function DO.ram(p, id, speed)
+  local h = here[p] if not h or h.dead or not number(speed) or not h.pos or not h.car then return end
+  local v, o = nil, nil for q, w in here do if q.UserId == id then v, o = q, w end end if not v or v == p or o.dead or not o.pos or o.car then return end
+  local now = os.clock() if now < o.safe then return end
+  speed = math.min(math.abs(speed), h.top + 0.5, h.went * 1.5 + 2)
+  local d, way = o.pos - h.pos, if h.speed < 0 then -1 else 1 local fx, fz = math.sin(h.head) * way, math.cos(h.head) * way
+  local on, off = d.X * fx + d.Z * fz, math.abs(d.X * fz - d.Z * fx)
+  if speed < 4.5 or on < -2.5 - speed * 0.06 or on > 4.5 + speed * 0.25 or off > 2 or math.abs(d.Y) > 2.2 or often(h, "ram" .. v.UserId, 1) then return end
+  local hurt = if speed < 7 then 0 elseif speed < FAST then 30 + 20 * (speed - 7) / (FAST - 7) else 100
+  h.safe = 0 if hurt > 0 then if not began(o, p) then h.began[v] = now end o.last[p] = now end
+  act:FireClient(v, "rammed", p.UserId, hurt, { fx * speed, fz * speed }, began(h, v))
 end
 function DO.did(p, kind, l)
   local h = here[p] if not h or h.dead or type(kind) ~= "string" or not HURT[kind] or type(l) ~= "table" or (#l ~= 1 and #l ~= 7) or often(h, "did", 0.12) then return end
@@ -98,10 +129,19 @@ end
 function DO.alive(p) local h = here[p] if h and h.dead then h.dead = false h.safe = os.clock() + SAFE end end
 act.OnServerEvent:Connect(function(p, what, a, b, c) local f = type(what) == "string" and DO[what] if f then f(p, a, b, c) end end)
 move.OnServerEvent:Connect(function(p, b)
-  local h = here[p] if not h or type(b) ~= "buffer" or buffer.len(b) ~= 68 or often(h, "move", 0.05) then return end
-  for i = 0, 16 do local v = buffer.readf32(b, i * 4) if v ~= v or math.abs(v) > 2e7 then return end end
+  local h = here[p] if not h or type(b) ~= "buffer" or buffer.len(b) ~= 72 or often(h, "move", 0.05) then return end
+  for i = 0, 17 do local v = buffer.readf32(b, i * 4) if v ~= v or math.abs(v) > 2e7 then return end end
   local x, y, z = buffer.readf32(b, 0), buffer.readf32(b, 4), buffer.readf32(b, 8) if not (number(x) and number(y) and number(z)) then return end
-  h.pos = Vector3.new(x, y, z) for q in here do if q ~= p then move:FireClient(q, p.UserId, b) end end
+  -- how fast it is said to go (the most of the last moment), and how fast it has really gone
+  local now, at = os.clock(), Vector3.new(x, y, z) local dt = math.max(now - h.heard, 0.05)
+  h.speed = buffer.readf32(b, 16) h.head = buffer.readf32(b, 12) h.car = buffer.readf32(b, 32) > 0 h.top = math.max(math.min(math.abs(h.speed), 60), h.top - 20 * dt)
+  h.went = math.max(if h.pos then math.min((at - h.pos).Magnitude / dt, 80) else 0, (h.went or 0) - 20 * dt) h.heard = now
+  if not often(h, "choose", 1) then choose() end
+  h.pos = at for q in here do if q ~= p then move:FireClient(q, p.UserId, b) end end
+end)
+folk.OnServerEvent:Connect(function(p, b)
+  local h = here[p] if not h or type(b) ~= "buffer" or buffer.len(b) > 870 or buffer.len(b) % 19 ~= 0 or often(h, "folk", 0.05) then return end
+  for q in here do if q ~= p then folk:FireClient(q, p.UserId, b) end end
 end)
 -- ปืนหักคอ for Robux: the number of the product is in BreakerProduct (place.mjs); 0: it is not for sale that way
 local product, bought = home:FindFirstChild("BreakerProduct"), nil if store then local ok, s = pcall(Stores.GetDataStore, Stores, "SchoolboundBought1") bought = if ok then s else nil end
@@ -116,8 +156,8 @@ if product and product.Value > 0 then
     return done
   end
 end
-move.Parent = home act.Parent = home
-Players.PlayerRemoving:Connect(function(p) if here[p] then here[p] = nil for _, o in here do o.began[p] = nil o.last[p] = nil end everybody(p, "leave", p.UserId) end end)
+folk.Parent = home move.Parent = home act.Parent = home
+Players.PlayerRemoving:Connect(function(p) if here[p] then here[p] = nil if host == p then host = nil end let(p) choose() for _, o in here do o.began[p] = nil o.last[p] = nil end everybody(p, "leave", p.UserId) end end)
 Players.PlayerRemoving:Connect(function(p) write(p) kept[p] = nil changed[p] = nil ready[p] = nil end)
 game:BindToClose(function() for _, p in Players:GetPlayers() do task.spawn(write, p) end task.wait(2) end)
 while true do task.wait(45) for _, p in Players:GetPlayers() do write(p) end end

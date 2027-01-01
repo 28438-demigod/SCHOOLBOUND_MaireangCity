@@ -85,8 +85,18 @@ local random = R.random
   E.roomOf = roomOf
   local SCHOOL_DAY = { 450, 1000 }
   E.SCHOOL_DAY = SCHOOL_DAY
+  local PACE = 0.25
+  local SINCE = 1798761600
+  local function shared(self, t)
+    local s = math.max(0, t - SINCE)
+    local long = (SCHOOL_DAY[2] - SCHOOL_DAY[1]) / PACE
+    local k = math.floor(s / long)
+    return math.floor(k / 5) * 7 + math.fmod(k, 5), SCHOOL_DAY[1] + (s - k * long) * PACE
+  end
+  E.shared = shared
   local Clock = R.class("Clock")
   Clock.constructor = function(self, state)
+    self.net = nil
     self.always = false
     self.minute = state.minute or 435
     self.day = state.day or 0
@@ -143,6 +153,9 @@ local random = R.random
   end
   Clock.get_over = function(self) return self.always and (self.weekend or (self.minute or nan) < (SCHOOL_DAY[1] or nan) or (self.minute or nan) >= (SCHOOL_DAY[2] or nan)) end
   Clock.toMorning = function(self)
+    if T(self.net) then
+      return
+    end
     local before = self.minute
     local day0 = self.day
     if (self.minute or nan) >= (SCHOOL_DAY[1] or nan) then
@@ -163,6 +176,9 @@ local random = R.random
     if nextDay == nil then
       nextDay = false
     end
+    if T(self.net) then
+      return
+    end
     local before = self.minute
     local day0 = self.day
     if nextDay or min <= (self.minute or nan) then
@@ -177,6 +193,9 @@ local random = R.random
     end
   end
   Clock.advance = function(self, minutes)
+    if T(self.net) then
+      return
+    end
     local m = self.minute + R.num(minutes)
     local day0 = self.day
     while m >= 1440 do
@@ -191,15 +210,42 @@ local random = R.random
       G:emit("newDay", self.day)
     end
   end
+  Clock.follow = function(self, net)
+    self.net = net
+    self.always = true
+    self.day, self.minute = shared(nil, net(nil))
+    self.last = self:phase()
+    self.lastMinute = math.floor(self.minute)
+  end
   Clock.update = function(self, dt)
-    if self.frozen or self.over then
+    if self.frozen then
       return
     end
-    self.minute += (dt or nan) * self.scale
-    if (self.minute or nan) >= 1440 then
-      self.minute -= 1440
-      self.day += 1
-      G:emit("newDay", self.day)
+    if T(self.net) then
+      local day, min = shared(nil, self:net())
+      local was = self.day
+      local gone = min - self.minute
+      self.day = day
+      self.minute = min
+      if day ~= was or gone > 15 or gone < -15 then
+        self.last = self:phase()
+        self.lastMinute = math.floor(min)
+        G:emit("timeSkip")
+        if day ~= was then
+          G:emit("newDay", day)
+        end
+        return
+      end
+    else
+      if self.over then
+        return
+      end
+      self.minute += (dt or nan) * self.scale
+      if (self.minute or nan) >= 1440 then
+        self.minute -= 1440
+        self.day += 1
+        G:emit("newDay", self.day)
+      end
     end
     local mi = math.floor(self.minute)
     if mi ~= self.lastMinute then

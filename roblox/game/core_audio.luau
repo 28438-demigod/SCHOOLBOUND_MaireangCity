@@ -1115,7 +1115,7 @@ local random = R.random
     self._bird -= dt
     if (self._bird or nan) <= 0 and day > 0.5 and rain < 0.3 then
       self._bird = 3 + random() * 8
-      if not T(self:play("bird", (0.1 + random() * 0.16) * out, { vary = 0.08, at = self:round(12), near = 12, far = 99, dest = self.amb })) and not T(self:due("bird")) then
+      if not T(self:play("bird", (0.1 + random() * 0.16) * out, { vary = 0.08, at = self:round(12), near = 12, far = 99, dest = self.amb })) and not self:due("bird") then
         local base = 2200 + random() * 1800
         local n = 2 + math.floor(random() * 4)
         do

@@ -105,6 +105,9 @@ local random = R.random
     if v.driver == G.player then
       return "เอารถป้ามาคืนก่อน แล้วค่อยสั่ง!"
     end
+    if G.online and not T(self.at) and ((G.online.folk:taken(self.n) or 0) ~= 0 or ((v.ghost or 0) ~= 0 and (v.ai or T(v.holder)))) then
+      return "ป้ากำลังไปส่งให้คนอื่นอยู่ลูก รอแป๊บแล้วโทรมาใหม่นะ"
+    end
     if not T(self.at) and (v.tip or flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) > 3) then
       return "รถป้าหายไปไหนก็ไม่รู้ วันนี้ไปส่งให้ไม่ได้ลูก เดินมาเอาที่ร้านนะ"
     end
@@ -124,6 +127,7 @@ local random = R.random
     G.audio:cash()
     saveGame(nil, s)
     if not T(self.at) then
+      G.npcs:take(self.n)
       self:go("cook")
     end
     G.hud:notify("ป้าจิ๊บกำลังทำ <b>" .. S(name) .. "</b> เดี๋ยวขี่รถมาส่งให้ <small>ดู 🛵 ในแผนที่</small>", "money", 4.5)

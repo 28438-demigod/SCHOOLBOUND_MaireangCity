@@ -208,7 +208,7 @@ local random = R.random
     local W_ = WEAPONS.breaker
     local all = {}
     for _, n in iter(G.npcs:get_around()) do
-      if not n.present or (n.out or 0) ~= 0 or n.state == "fall" or n.def.holy or n.def.spell or n == G.npcs.follower then
+      if not n.present or (n.out or 0) ~= 0 or n.state == "fall" or n:get_spared() or n.def.spell or n == G.npcs.follower then
         continue
       end
       local x, y, z = self:chest(n)
@@ -609,7 +609,7 @@ local random = R.random
     local _t24 = hypot(ux, uz)
     local l = if (_t24 or 0) ~= 0 then _t24 else 1
     for _, n in iter(G.npcs:get_around()) do
-      if not n.present or n.state == "fall" or n.def.holy or n == s.missed or math.abs(n.pos.x - s.pos.x) > 3 or math.abs(n.pos.z - s.pos.z) > 3 then
+      if not n.present or n.state == "fall" or n:get_spared() or n == s.missed or math.abs(n.pos.x - s.pos.x) > 3 or math.abs(n.pos.z - s.pos.z) > 3 then
         continue
       end
       local t = self:along(s, ux, uy, uz, len_, n.pos.x, n.pos.y, n.pos.y + (if n.state == "sit" then 1.3 else n.model.H + 0.03), n.pos.z, 0.3)

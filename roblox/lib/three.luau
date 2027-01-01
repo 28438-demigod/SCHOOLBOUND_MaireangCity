@@ -123,6 +123,7 @@ function Col:lerp(c, t) self.r += (c.r - self.r) * t self.g += (c.g - self.g) * 
 function Col:multiplyScalar(s) self.r *= s self.g *= s self.b *= s return self end
 function Col:getHSL(o) local r, g, b = self.r, self.g, self.b local hi, lo = max(r, g, b), min(r, g, b) local l, d = (hi + lo) / 2, hi - lo o.l = l o.s = if d == 0 then 0 else d / (1 - abs(2 * l - 1)) o.h = if d == 0 then 0 elseif hi == r then ((g - b) / d % 6) / 6 elseif hi == g then ((b - r) / d + 2) / 6 else ((r - g) / d + 4) / 6 return o end
 function Col:toArray(a, o) a, o = a or {}, o or 0 a[o + 1], a[o + 2], a[o + 3] = self.r, self.g, self.b return a end
+function Col:getHex() return math.round(self.r * 255) * 65536 + math.round(self.g * 255) * 256 + math.round(self.b * 255) end
 function Col:getHexString() return string.format("%02x%02x%02x", math.round(self.r * 255), math.round(self.g * 255), math.round(self.b * 255)) end
 
 -- ---------------------------------------------------------- geometries --

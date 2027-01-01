@@ -69,7 +69,7 @@ local P = {
 }
 -- the other players
 do
-  local ok, move, act = pcall(function() local m, a = home:WaitForChild("Move", 15), home:WaitForChild("Act", 15) assert(m and a) return m, a end)
+  local ok, move, act, folk = pcall(function() local m, a, f = home:WaitForChild("Move", 15), home:WaitForChild("Act", 15), home:WaitForChild("Folk", 15) assert(m and a and f) return m, a, f end)
   if ok then
     local Market, Chat = game:GetService("MarketplaceService"), game:GetService("TextChatService")
     local product, price = home:FindFirstChild("BreakerProduct"), nil product = if product then product.Value else 0
@@ -77,7 +77,8 @@ do
     local told
     P.net = {
       move = function(b) move:FireServer(b) end, act = function(...) act:FireServer(...) end,
-      on = function(f) told = f move.OnClientEvent:Connect(function(id, b) f("at", id, b) end) act.OnClientEvent:Connect(f) end,
+      folk = function(b) folk:FireServer(b) end, time = function() return workspace:GetServerTimeNow() end, me = function() return me.UserId end,
+      on = function(f) told = f folk.OnClientEvent:Connect(function(id, b) f("folk", id, b) end) move.OnClientEvent:Connect(function(id, b) f("at", id, b) end) act.OnClientEvent:Connect(f) end,
       owns = function() return me:GetAttribute("Breaker") == true end, robux = function() return price end,
       buy = function() pcall(Market.PromptProductPurchase, Market, me, product) end,
       -- is that place on the screen under the chat's window?

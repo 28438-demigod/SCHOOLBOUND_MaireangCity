@@ -330,6 +330,7 @@ export class Activities {
     G.hud.fade(true);
     setTimeout(() => {
       const c = G.clock, day = c.day;
+      if (c.net) { p.model.set('fall', false); p.down = false; p.spawn(b.at[0], b.at[1], b.at[2], b.h + (b.turn ?? Math.PI)); p.health = 100; p.stamina = 100; p.control = true; this.asleep = false; G.hud.fade(false); G.ui.doSave(); G.hud.notify('😴 งีบไปแป๊บเดียว เลือดเต็ม แรงเต็ม <small>(เล่นออนไลน์ เวลาเดินพร้อมกันทุกคน)</small>'); return; }
       const { woken, slept } = this.sleepFor(till ? (390 - c.minute + 1440) % 1440 : minutes);
       p.model.set('fall', false); p.down = false;
       if (!woken) p.spawn(b.at[0], b.at[1], b.at[2], b.h + (b.turn ?? Math.PI));
@@ -341,7 +342,7 @@ export class Activities {
       else if (!woken) G.hud.notify(`😴 หลับไป ${Math.round(slept / 60)} ชั่วโมง ตอนนี้ ${c.hhmm} น.${c.day !== day ? ' วัน' + c.dayName : ''} · แรงเต็ม เลือดเต็ม`);
     }, 1500);
   }
-  morning() { const d = G.clock; G.hud.banner(`วัน${d.dayName}`, d.weekend ? 'วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้' : 'เช้าวันใหม่ — เข้าแถว 07:45 น. ที่หน้าเสาธง'); }
+  morning() { const d = G.clock; if (d.net) return; G.hud.banner(`วัน${d.dayName}`, d.weekend ? 'วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้' : 'เช้าวันใหม่ — เข้าแถว 07:45 น. ที่หน้าเสาธง'); }
 
   // Always day: the hours at school are over, so the next school day begins, with the player
   // where they are. It waits for the end of a mission, a fight in the ring or a chase.
@@ -533,7 +534,7 @@ export class Activities {
     const m = G.clock.minute, was = this.lastM ?? m; this.lastM = m;
     // always day: a word ten minutes before the next day begins (user)
     if (G.clock.always && was < SCHOOL_DAY[1] - 10 && m >= SCHOOL_DAY[1] - 10 && m < SCHOOL_DAY[1] && !G.clock.weekend) G.hud.notify('🌇 <b>ใกล้ค่ำแล้ว</b> อีก 10 นาทีจะข้ามวันถัดไป', '', 7);
-    if (!G.clock.always && m >= was && m - was < 5) {
+    if (G.clock.net) this.late = false; else if (!G.clock.always && m >= was && m - was < 5) {
       if (was < 1320 && m >= 1320) G.hud.notify('🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>', '', 6);
       if (was < 120 && m >= 120) this.late = true;
     } else if (m !== was) this.late = false;

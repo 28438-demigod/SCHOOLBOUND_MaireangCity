@@ -131,7 +131,7 @@ export class HUD {
     if (!p) return;
     this.clockEl.textContent = clock.hhmm;
     const ph = clock.phase();
-    this.dayEl.innerHTML = `<span style="color:${DAY_COLORS[clock.dow]}">●</span> วัน${DAYS[clock.dow]} · วันที่ ${clock.day + 1}`;
+    this.dayEl.innerHTML = `<span style="color:${DAY_COLORS[clock.dow]}">●</span> วัน${DAYS[clock.dow]}${clock.net ? '' : ` · วันที่ ${clock.day + 1}`}`;
     const subj = clock.subject();
     this.periodEl.textContent = ph.name + (subj ? ' · ' + subj : clock.free() ? ' · ว่าง' : '');
     if (st.money !== this.lastMoney) {

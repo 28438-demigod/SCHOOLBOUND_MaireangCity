@@ -46,6 +46,8 @@ export const PUPILS = ['student', 'athlete', 'barber', 'roamer', 'seller'];
 // what they shoot with. The policemen only in the online game, from three stars on (user)
 export const gunOf = (n) => n.def.gun || (G.online && n.type === 'police' && G.conduct.wave ? 'police' : null);
 export const isStaff = (n) => STAFF.includes(n.type);
+// with several players nobody can knock down those the others want to buy from or to help (user): NPC.spared
+const VITAL = (type, def) => ['vendor', 'shopkeeper', 'seller', 'barber'].includes(type) || !!def.sells || !!def.grocer || ['t0', 't5', 't8', 'boem', 'guard', 'dan', 'eggoat', 'it', 'waen', 'lung', 'paa'].includes(def.id);
 const HUNTERS = (n) => (STAFF.includes(n.type) || n.type === 'guard') && n.type !== 'director'; // who runs after the player
 // Pairs of rooms the classes go round (see lessons)
 const TRACKS = [
@@ -100,12 +102,14 @@ class NPC {
     this.r = R;
     this.shoved = 0;
     this.pals = []; // who stands up for them (spawnAll, rally); a villager off their motorbike has nobody
+    this.vital = VITAL(this.type, def); // (who sells something, or has a quest to give)
     this.hp = 100; this.fightT = 0; this.atkCd = 0; this.after = null;
     this.lastSay = -99;
     this.patrolI = 0;
     this.life = def.life || LIFE; this.hurtAt = -99; this.out = false; // out: beaten unconscious, back the next day
   }
 
+  get spared() { return !!this.def.holy || (this.vital && !!G.online && !this.quarry); } // (holy: nobody lifts a hand against หลวงพ่อ)
   setPose(p) {
     const m = this.model;
     for (const k of ['sit', 'eat', 'play', 'game', 'cut', 'phone', 'cheer', 'wave', 'point', 'crouch', 'strum', 'drum', 'weld', 'squat', 'grind', 'pour', 'match']) m.set(k, false);
@@ -641,6 +645,7 @@ export class NPCs {
     if (n.runT > G.time) return 2.5; // (away from ต้าเรดด็อก)
     if (!n.goal || (n.goal.type !== 'seat' && n.goal.type !== 'spot') || !G.clock.inClass()) return 1;
     const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z, d = Math.hypot(dx, dz), a = player.mode === 'fp' || player.mode === 'tp' ? player.yaw : 0;
+    if (G.online && G.online.folk.near(n.pos, 50)) return 1.45;
     return d > 55 || (d > 12 && dx * Math.sin(a) + dz * Math.cos(a) < 0) ? 3 : 1.45;
   }
 
@@ -707,6 +712,7 @@ export class NPCs {
     this.skits.reset(); this.bully.reset(); this.raid.reset();
     for (const n of this.list) n.releaseSeat(); // (first of all, or the seats of the lesson before are in the way and everybody changes places again)
     for (const n of this.list) {
+      if (n.ghost) continue; // (another player's device says where: folk.js)
       if (n.out) { if (n.outDay === G.clock.day) { n.hide(); continue; } this.revive(n); }
       n.model.set('fall', false); this.skits.untrip(n);
       const g = this.decide(n);
@@ -792,12 +798,14 @@ export class NPCs {
   // ------------------------------------------------------------- update --
   update(dt) {
     const player = G.player;
-    const clock = G.clock;
+    const clock = G.clock, folk = G.online ? G.online.folk : null; // (several players: folk.js)
+    if (folk) folk.check(dt);
     // re-decide goals every ~0.5 s
     this.decideT -= dt;
     if (this.decideT <= 0) {
       this.decideT = 0.5;
       for (const n of this.list) {
+        if (n.ghost) { if (!n.out) { n.goal = this.decide(n); n.goalKey = n.goal ? n.goal.key : ''; } continue; }
         if (n.out) { if (n.outDay === clock.day) continue; this.revive(n); }
         if (n.state === 'chase' || n.state === 'fall' || n.state === 'brawl' || n.state === 'flee' || n.state === 'toBike' || n.state === 'rope' || n.state === 'carry' || n.state === 'drain' || n.scripted) continue;
         if (n.state === 'slide' && n.slidK !== 0) continue; // finish the act first
@@ -805,11 +813,12 @@ export class NPCs {
         const key = g ? g.key : '';
         if (key !== n.goalKey) {
           // far from the player: teleport instead of a long walk
-          if (g && g.type !== 'hide' && n.present && n.pos.distanceTo(player.pos) > 140) {
+          const away = n.present && n.pos.distanceTo(player.pos) > 140 && !(folk && folk.near(n.pos, 140));
+          if (g && g.type !== 'hide' && away) {
             const t = (n.goal = g, n.goalKey = key, n.releaseSeat(), this.goalTarget(n));
             if (t) { n.pos.set(t.x, t.y, t.z); this.arrive(n); continue; }
           }
-          if (g && g.type === 'hide' && n.present && n.pos.distanceTo(player.pos) > 140) { n.goal = g; n.goalKey = key; n.hide(); continue; }
+          if (g && g.type === 'hide' && away) { n.goal = g; n.goalKey = key; n.hide(); continue; }
           this.assign(n, g);
         }
       }
@@ -834,7 +843,8 @@ export class NPCs {
       if (n.speech) { n.speech.t -= dt; if (n.speech.t <= 0) n.speech = null; }
       if (n.slip) { const q = n.slip, k = Math.min(dt, q.t); n.pos.x += q.x * k; n.pos.z += q.z * k; G.physics.resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7); if ((q.t -= dt) <= 0) n.slip = null; } // (out of the way of a blow)
       let speed = 0;
-      if (n.state === 'fall') {
+      if (n.ghost) speed = folk.step(n, dt);
+      else if (n.state === 'fall') {
         n.fallT -= dt;
         n.pos.x += n.knockV.x * dt; n.pos.z += n.knockV.z * dt;
         if (n.fly != null) { // thrown off a motorbike: through the air, a bounce, then along the ground
@@ -925,15 +935,16 @@ export class NPCs {
         }
       }
       // face the player while talking
+      n.goes = speed;
       if (n.talkT > 0) {
         n.talkT -= dt;
         n.heading = dampAngle(n.heading, Math.atan2(player.pos.x - n.pos.x, player.pos.z - n.pos.z), 6, dt);
       }
       if (n.def.carry && this.skits.holds(n)) this.skits.hold(n, dt);
       if (n.leap && G.time - n.leap.at > 0.05) this.runner.land(n); // (knocked down in the middle of it)
-      this.by.push(n, dt);
+      if (!n.ghost) this.by.push(n, dt);
       // knocked, pushed or thrown somewhere else: stand on the ground there
-      if (!n.leap && n.state !== 'sit' && n.state !== 'walk' && n.state !== 'rope' && n.state !== 'drain' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
+      if (!n.ghost && !n.leap && n.state !== 'sit' && n.state !== 'walk' && n.state !== 'rope' && n.state !== 'drain' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
       // visuals
       const d2 = (n.pos.x - cam.x) ** 2 + (n.pos.z - cam.z) ** 2;
       const vis = d2 < 170 * 170, off = d2 > 45 * 45 && n.mesh.visible && !n.fresh && (this.tick + ++nth) % 3 > 0; // (far off they move at every third picture)
@@ -995,7 +1006,8 @@ export class NPCs {
     const up = (id) => { const n = this.byId.get(id); return n && !n.out; };
     // three stars is as far as the school goes. With several teachers out cold the
     // police come, with ซ้อน้ำ, and after ซ้อน้ำ soldiers with เสี่ยหนู (conduct.js).
-    if (wave) { for (const n of this.list) if ((n.def.star === wave || (wave === 6 && (n.def.star === 5 || n.type === 'police'))) && !n.out) want.push(n.id); }
+    const folk = G.online ? G.online.folk : null;
+    if (wave) { for (const n of this.list) if ((n.def.star === wave || (wave === 6 && (n.def.star === 5 || n.type === 'police'))) && !n.out && !(folk && !folk.fair(n))) want.push(n.id); }
     else if (stars === 3) { // they always know where the player is
       want.push(['d1', 'thong', 't5', 'guard', 't1', 't8'].find(up) || 'd0', 'thong', 'd0', 'guard', 't5');
       // the place of one who is out cold is taken by the next: it goes on until nearly
@@ -1009,6 +1021,7 @@ export class NPCs {
     } else if (stars) want = this.hunters(stars, at, dt);
     // a villager called the police: a few of them with one star, more with two and three; not ซ้อน้ำ (user)
     if (G.conduct && G.conduct.law && stars > 0 && !wave) for (const n of this.list) if (n.type === 'police' && n.def.ride < stars && !n.out) want.push(n.id);
+    if (folk) want = want.filter((id) => { const n = this.byId.get(id); return !n || (!n.spared && !folk.taken(n)); });
     // release
     for (const n of this.pursuers) {
       if (!want.includes(n.id)) { if (n.state === 'chase') { n.state = 'idle'; if (stars && stars < 4 && G.time - n.lastSay > 2 && !n.out) n.sayRandom('lost'); } n.goalKey = ''; n.scripted = false; n.way = n.spot = null; n.model.set('guard', false); n.model.set('armed', false); n.model.set('aim', false); n.hitPending = 0; n.striker = n.shooter = false; n.canSee = false; if (n.state === 'rope') { n.model.set('rope', false); n.state = 'idle'; } }
@@ -1017,6 +1030,7 @@ export class NPCs {
     for (const id of want) {
       const n = this.byId.get(id);
       if (!n || n.out || this.pursuers.includes(n)) continue;
+      if (n.ghost) this.take(n);
       if (n.state !== 'chase') {
         if (n.state === 'fall') continue;
         n.releaseSeat(); n.setPose(null);
@@ -1071,7 +1085,7 @@ export class NPCs {
     }
     const L = this.lastSeen || this.sighted(at), size = stars === 1 ? 3 : Math.min(6, 3 + Math.floor((G.time - G.conduct.sentAt) / 5));
     const knows = (n) => G.time - (n.sawT ?? -99) < (stars === 1 ? 8 : 30), off = (n) => Math.hypot(n.pos.x - L.x, n.pos.z - L.z) + Math.abs(n.pos.y - L.y) * 3;
-    const l = this.list.filter((n) => n.present && !n.out && !n.scripted && HUNTERS(n) && (knows(n) || (stars > 1 && (n.state === 'chase' || off(n) < 110))));
+    const l = this.list.filter((n) => n.present && !n.out && !n.scripted && !n.spared && HUNTERS(n) && !(n.ghost && G.online.folk.taken(n)) && (knows(n) || (stars > 1 && (n.state === 'chase' || off(n) < 110))));
     l.sort((a, b) => (b.state === 'chase') - (a.state === 'chase') || knows(b) - knows(a) || off(a) - off(b));
     return l.slice(0, size).map((n) => n.id);
   }
@@ -1213,7 +1227,7 @@ export class NPCs {
     this.scatterT = G.time;
     const p = G.player.pos; let shouts = 2;
     for (const q of this.list) {
-      if (!q.present || q.scripted || q.def.star || q.out || !['walk', 'idle', 'pause'].includes(q.state) || q.talkT > 0 || Math.abs(q.pos.y - p.y) > 3) continue;
+      if (!q.present || q.ghost || q.scripted || q.def.star || q.out || !['walk', 'idle', 'pause'].includes(q.state) || q.talkT > 0 || Math.abs(q.pos.y - p.y) > 3) continue;
       if (q.pos.distanceTo(p) > 20 && q.pos.distanceTo(n.pos) > 14) continue;
       this.square(q, 'flee', 7);
       if (shouts-- > 0) q.sayRandom('scared');
@@ -1287,7 +1301,10 @@ export class NPCs {
   navTo(n, tgt, speed, dt) { return this.runner.go(n, tgt, speed, dt); }
 
   // ----------------------------------------------------- interactions --
+  // (several players: from now on they are led here. folk.js)
+  take(n, rough = true) { if (n && n.ghost) G.online.folk.take(n, rough); }
   talkTo(n) {
+    this.take(n, false);
     n.talkT = 3;
     if (n.onTalk && n.onTalk(n) !== false) return;
     if (n.state === 'sit' || n.state === 'idle') n.targetHeading = null;
@@ -1312,7 +1329,7 @@ export class NPCs {
     const reach = kind === 'stick' ? WEAPONS.stick.reach : kind === 'kick' ? 1.7 : 1.5;
     let best = null, bs = -Infinity;
     for (const n of this.around) {
-      if (!n.present || n.state === 'fall' || (ring && n !== ring) || n.def.holy) continue; // (nobody lifts a hand against หลวงพ่อ)
+      if (!n.present || n.state === 'fall' || (ring && n !== ring) || n.spared) continue; // (nobody lifts a hand against หลวงพ่อ)
       const dx = n.pos.x - player.pos.x, dz = n.pos.z - player.pos.z;
       const d = Math.hypot(dx, dz);
       if (d > reach || Math.abs(n.pos.y - player.pos.y) > 1) continue;
@@ -1368,6 +1385,8 @@ export class NPCs {
   // `k`: a part of the body that hurts more; `pull`: how far a slingshot was drawn, 0 to 1
   land(player, n, kind, fx, fz, k = 1, pull = 0) {
     if (n.peer) { G.online.strike(n, kind, kind === 'sling' ? pull : kind === 'breaker' ? k / 6 : k); return; } // (another player)
+    if (n.spared) return;
+    this.take(n);
     const W = WEAPONS[kind], shot = kind === 'sling' || isGun(kind), of = (q) => (W.full ? lerp(W[q], W.full[q], pull) : W[q]);
     const dmg = (W ? of('dmg') : kind === 'kick' ? 45 : 24) * (player.sprinting && !shot ? 1.3 : 1) * k;
     n.hp -= dmg * (n.def.boss ? 0.4 : 1) / (n.def.tough || 1); // (ซ้อน้ำ and เสี่ยหนู do not go down so easily)
@@ -1408,6 +1427,7 @@ export class NPCs {
   }
   // turn on the player, or run from them
   square(n, how = 'brawl', sec = how === 'brawl' ? (n.def.shooter || n.def.pistol ? 30 : 10) : 5) {
+    if (n.spared) return;
     n.releaseSeat(); n.setPose(null);
     n.state = how; n.fightT = sec; n.atkCd = n.def.stagger ? 0.25 : 0.7; n.seeT = 0; n.sees = false; n.path = n.way = n.awayTo = null; n.after = null;
     if (how === 'brawl' && n.def.pistol) { n.burst = 0; n.atkCd = 1.1; n.model.punch = null; if (G.time - (n.warnT ?? -99) > 20) { n.warnT = G.time; G.hud.notify(`<b>${n.name}</b> ชักปืนออกมา! หาที่หลบเร็ว`, 'bad', 3); } }
@@ -1415,6 +1435,8 @@ export class NPCs {
   }
   // Somebody with a short temper starts it: hitting back is no offence.
   provoke(n, soon = 0) {
+    if (n.spared) return;
+    this.take(n);
     if (n.scripted || n.out || !n.present || ['fall', 'chase', 'brawl'].includes(n.state)) return;
     n.began = true;
     this.square(n, 'brawl', soon ? 24 : 14);
@@ -1422,6 +1444,7 @@ export class NPCs {
     if (soon) n.atkCd = soon; else n.sayRandom('angry');
   }
   hitRider(v, fx, fz, force, life = 1) {
+    if (v.rider && v.rider.spared) return false;
     const n = G.vehicles.unseat(v, fx, fz, force, 'fight');
     if (!n) return false;
     G.audio.blow('punch', 1, n.pos); G.audio.ouch(n);
@@ -1439,7 +1462,7 @@ export class NPCs {
   }
   // one blow less to take; true when that was the last. A minute's peace and they have recovered.
   hurt(n, k = 1) {
-    if (n.def.holy || n.def.spell || n.def.ever) return false; // (ever: nobody gets them down for good)
+    if (n.spared || n.def.spell || n.def.ever) return false; // (ever: nobody gets them down for good)
     if (G.time - n.hurtAt > 60) n.life = n.def.life || LIFE;
     n.hurtAt = G.time; n.life -= k;
     if (n.scripted && !n.quarry) n.life = Math.max(1, n.life); // a mission needs them (quarry: raid.js)
@@ -1477,6 +1500,7 @@ export class NPCs {
   stomp(player) {
     const n = this.downed(player);
     if (!n) return false;
+    this.take(n);
     G.audio.blow('stomp', 1, n.pos);
     G.state.stats.shoves++;
     n.model.hitT = 0.3; n.model.hitSide = Math.random() < 0.5 ? 1 : -1;
@@ -1496,7 +1520,7 @@ export class NPCs {
     if (victim.def.squad && G.missions && G.missions.active && G.missions.active.def.training) G.missions.fail('มีเรื่องกับเพื่อนนักกีฬา');
     let words = 2;
     for (const n of victim.pals) {
-      if (!n.present || n.scripted || n.out || n.def.meek || ['chase', 'box', 'drain', 'toBike'].includes(n.state)) continue;
+      if (!n.present || (n.ghost && G.online.folk.taken(n)) || n.scripted || n.out || n.def.meek || ['chase', 'box', 'drain', 'toBike'].includes(n.state)) continue;
       if (n.state === 'fall') { n.after = 'brawl'; n.pack = true; continue; }
       if (n.pos.distanceTo(G.player.pos) > (n.def.squad ? 130 : 75)) continue;
       if (n.state !== 'brawl') {
@@ -1510,7 +1534,7 @@ export class NPCs {
   // shoulder round them, the next at their backs (`ring`). Of more than two only one at a time
   // gets a blow in (`fistT`), so a gang can be beaten, or run from.
   updatePack(dt) {
-    const pp = G.player.pos, g = this.list.filter((n) => n.state === 'brawl' && n.present && !n.def.shooter && !n.def.pistol);
+    const pp = G.player.pos, g = this.list.filter((n) => n.state === 'brawl' && !n.ghost && n.present && !n.def.shooter && !n.def.pistol);
     this.fistT -= dt; this.crowd = g.length > 2;
     this.spread(g, pp, dt);
   }
@@ -1733,7 +1757,7 @@ export class NPCs {
   calm(n) { n.began = n.pack = false; n.way = null; n.ring = 0; n.model.arm = n.def.look.arm || null; for (const k of ['aim', 'armed']) n.model.set(k, false); n.state = 'idle'; n.goalKey = ''; n.path = null; n.model.set('guard', false); n.hitPending = 0; }
 
   knock(n, dx, dz, force, cause) {
-    if (n.def.holy || n.def.spell) return;
+    if (n.spared || n.def.spell) return;
     if (n === this.follower) this.unfollow();
     n.releaseSeat(); n.setPose(null); this.skits.untrip(n);
     const chasing = n.state === 'chase';
@@ -1777,10 +1801,11 @@ export class NPCs {
     if (speed < 2.5) return 0;
     let hits = 0;
     for (const n of this.list) {
-      if (!n.present || n.state === 'fall' || n.def.holy) continue;
+      if (!n.present || n.state === 'fall' || n.spared) continue;
       const d = Math.hypot(n.pos.x - x, n.pos.z - z);
       if (d < r + 0.3 && Math.abs(n.pos.y - y) < 2) {
         if (n.def.spell) { if (byPlayer) { G.activities.mage.cast(); return hits; } continue; }
+        if (n.ghost && !byPlayer) continue; // (whoever leads them sees to it)
         const l = Math.hypot(vx, vz) || 1;
         if (byPlayer && speed < 4.5) { // steps out of the way; a slow bump is no accident
           const sx = -vz / l, sz = vx / l, sg = (n.pos.x - x) * sx + (n.pos.z - z) * sz < 0 ? -1 : 1, m = r + 0.35 - d;
@@ -1875,8 +1900,9 @@ export class NPCs {
   }
 
   // ---- for missions: take control of an NPC
-  script(n, on) { if (n === this.follower) this.unfollow(); n.scripted = on; if (on) { n.state = 'idle'; n.path = null; } else n.goalKey = ''; }
+  script(n, on) { this.take(n, false); if (n === this.follower) this.unfollow(); n.scripted = on; if (on) { n.state = 'idle'; n.path = null; } else n.goalKey = ''; }
   walkTo(n, x, y, z, h = null, run = false) {
+    this.take(n, false);
     n.scripted = true;
     n.goal = { key: 'script' + Math.random(), type: 'spot', x, y, z, h, run };
     n.goalKey = n.goal.key;

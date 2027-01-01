@@ -49,6 +49,7 @@ local function mix(a, b, t) return "#" .. Col.new(a):lerp(Col.new(b), t):getHexS
 local function str(v, otherwise) return if type(v) == "string" then v else otherwise end
 
 function E.buildBody(_, o, full)
+  local own = if type(o.ink) == "table" then o.ink else own -- (another player has their own: src/game/online.js)
   if full == nil then full = true end
   local H, f, B, adult = o.height, has(o.female), o.build or 1, has(o.adult)
   local belly, slim = tonumber(o.belly) or 0, tonumber(o.slim) or 1

@@ -105,9 +105,9 @@ export class Force {
   // ---- setting out
   send(star) {
     const law = star < 4; // (one to three: a villager called; so many cars, and nobody but policemen)
-    if (G.online) for (const n of G.npcs.list) if (n.def.star && n.out && !n.present) G.npcs.revive(n); // (others take their place)
+    if (G.online) for (const n of G.npcs.list) if (n.def.star && n.out && !n.present && G.online.folk.fair(n)) { G.npcs.take(n); G.npcs.revive(n); } // (others take their place)
     this.star = star; this.crew.clear(); this.t = 0; this.sirenT = 0; this.sees = false;
-    const list = G.npcs.list.filter((n) => n.def.star === (law ? 4 : star) && !n.out && !(law && (n.type !== 'police' || n.def.ride >= star || n.present)));
+    const list = G.npcs.list.filter((n) => n.def.star === (law ? 4 : star) && !n.out && !(G.online && !G.online.folk.fair(n)) && !(law && (n.type !== 'police' || n.def.ride >= star || n.present)));
     this.dropCars(false);
     const kinds = star < 5 ? ['police', 'police', 'police'] : ['jeep', 'jeep', 'army'], used = kinds.map((_, i) => list.filter((n) => n.def.ride === i)).map((l, i) => ({ l, kind: kinds[i] })).filter((c) => c.l.length);
     const way = this.route();
@@ -167,25 +167,32 @@ export class Force {
     const back = way.at[way.start] - i * 9.5; let k = way.start;
     while (k > 0 && way.at[k] > back) k--;
     const [x, z] = way.pts[k], n = way.pts[Math.min(way.pts.length - 1, k + 2)], h = Math.atan2(n[0] - x, n[1] - z);
-    if (!v) {
-      v = new Vehicle(kind, kind === 'police' ? '#f1f2f0' : '#66714a', x, z, h);
-      v.force = true;
-      if (kind === 'police') { letter(v, 'ตำรวจ', '#ffffff', [[0.8, 0.915, 0.62, 0.35, Math.PI / 2], [0.8, -0.915, 0.62, 0.35, -Math.PI / 2]]); letter(v, 'ตำรวจ', '#6d1220', [[1.0, 0, 1.08, -2.47, Math.PI], [1.15, 0.915, 0.89, -1.35, Math.PI / 2], [1.15, -0.915, 0.89, -1.35, -Math.PI / 2]]); lightBar(v, 1.84, 0.55); }
-      else letter(v, 'ทหาร', '#e9ecd8', kind === 'jeep' ? [[0.8, 0.945, 0.95, 0.35, Math.PI / 2], [0.8, -0.945, 0.95, 0.35, -Math.PI / 2]] : [[1.0, 1.055, 1.6, 2.05, Math.PI / 2], [1.0, -1.055, 1.6, 2.05, -Math.PI / 2]]);
-      (this.pool || (this.pool = [])).push(v);
-    }
-    if (!v.heads) { // headlights: a glow at each lamp and light on the ground ahead
-      const lamp = { police: [0.66, 0.86, 2.6], jeep: [0.74, 1.05, 2.16], army: [0.84, 1.3, 3.32] }[kind], m = new THREE.MeshBasicMaterial({ map: glowTex(), color: '#fff2c8', transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), g = [];
-      for (const s of [1, -1]) { const q = new THREE.PlaneGeometry(1.3, 1.3); q.translate(s * lamp[0], lamp[1], lamp[2]); g.push(q); }
-      const road = new THREE.PlaneGeometry(5, 11); road.rotateX(-Math.PI / 2); road.translate(0, 0.09, lamp[2] + 5); g.push(road);
-      v.heads = new THREE.Mesh(mergeGeometries(g), m); v.heads.visible = false; v.group.add(v.heads);
-    }
+    if (!v) { v = this.make(kind, x, z, h); (this.pool || (this.pool = [])).push(v); }
     v.pos.set(x, G.physics.groundAt(x, z, G.terrain.h(x, z) + 0.5), z); v.heading = h; calm(v); v.parked = false;
     G.vehicles.wrecks.mend(v);
     v.route = { way, i: k, stop: way.total - i * 6.5, t: 0, still: 0, turn: i % 2 ? 1 : -1 };
     v.speed = k > 0 ? 8 : 0; v.out = 0; v.hot = true;
     G.vehicles.add(v); this.cars.push(v);
     return v;
+  }
+  make(kind, x, z, h) {
+    const v = new Vehicle(kind, kind === 'police' ? '#f1f2f0' : '#66714a', x, z, h);
+    v.force = true;
+    if (kind === 'police') { letter(v, 'ตำรวจ', '#ffffff', [[0.8, 0.915, 0.62, 0.35, Math.PI / 2], [0.8, -0.915, 0.62, 0.35, -Math.PI / 2]]); letter(v, 'ตำรวจ', '#6d1220', [[1.0, 0, 1.08, -2.47, Math.PI], [1.15, 0.915, 0.89, -1.35, Math.PI / 2], [1.15, -0.915, 0.89, -1.35, -Math.PI / 2]]); lightBar(v, 1.84, 0.55); }
+    else letter(v, 'ทหาร', '#e9ecd8', kind === 'jeep' ? [[0.8, 0.945, 0.95, 0.35, Math.PI / 2], [0.8, -0.945, 0.95, 0.35, -Math.PI / 2]] : [[1.0, 1.055, 1.6, 2.05, Math.PI / 2], [1.0, -1.055, 1.6, 2.05, -Math.PI / 2]]);
+    { // headlights: a glow at each lamp and light on the ground ahead
+      const lamp = { police: [0.66, 0.86, 2.6], jeep: [0.74, 1.05, 2.16], army: [0.84, 1.3, 3.32] }[kind], m = new THREE.MeshBasicMaterial({ map: glowTex(), color: '#fff2c8', transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), g = [];
+      for (const s of [1, -1]) { const q = new THREE.PlaneGeometry(1.3, 1.3); q.translate(s * lamp[0], lamp[1], lamp[2]); g.push(q); }
+      const road = new THREE.PlaneGeometry(5, 11); road.rotateX(-Math.PI / 2); road.translate(0, 0.09, lamp[2] + 5); g.push(road);
+      v.heads = new THREE.Mesh(mergeGeometries(g), m); v.heads.visible = false; v.group.add(v.heads);
+    }
+    return v;
+  }
+  chopper() { return new Heli(this.scene); } // (the same, after another player: folk.js)
+  // headlights, and the lights on the roof going round
+  lights(v, on, lit, d) {
+    if (v.heads) v.heads.visible = G.sky.dayFactor < 0.5 && !!lit;
+    if (v.beacons) v.beacons.forEach((b, i) => { const k = on && Math.floor(G.time * 7) % 4 === i * 2 || on && Math.floor(G.time * 7) % 4 === i * 2 + 1 && Math.floor(G.time * 28) % 2; b.m.material.color.copy(k ? b.on : b.off); b.glow.visible = !!k && d < 120; if (k) { b.glow.rotation.y = Math.atan2(G.camera.position.x - v.pos.x, G.camera.position.z - v.pos.z) - v.heading; b.glow.material.opacity = 0.35 + 0.55 * (1 - G.sky.dayFactor); } });
   }
   // a clear place with open sky, not far from the player, that can be walked from
   landing() {
@@ -288,9 +295,8 @@ export class Force {
     if (this.cars.length) {
       let near = Infinity;
       for (const v of this.cars) {
-        if (v.heads) v.heads.visible = G.sky.dayFactor < 0.5 && !!(v.hot || v.driver);
         const on = v.hot && this.star > 0 && this.star < 5, d = v.pos.distanceTo(P.pos); if (on && (v.route || G.time - v.out < 8)) near = Math.min(near, d);
-        if (v.beacons) v.beacons.forEach((b, i) => { const k = on && Math.floor(G.time * 7) % 4 === i * 2 || on && Math.floor(G.time * 7) % 4 === i * 2 + 1 && Math.floor(G.time * 28) % 2; b.m.material.color.copy(k ? b.on : b.off); b.glow.visible = !!k && d < 120; if (k) { b.glow.rotation.y = Math.atan2(G.camera.position.x - v.pos.x, G.camera.position.z - v.pos.z) - v.heading; b.glow.material.opacity = 0.35 + 0.55 * (1 - G.sky.dayFactor); } });
+        this.lights(v, on, v.hot || v.driver, d);
       }
       this.sirenT -= dt;
       if (near < 160 && this.sirenT <= 0) { this.sirenT = 3.2; G.audio.siren(clamp(1.15 - near / 130, 0.15, 1)); }

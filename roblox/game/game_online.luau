@@ -22,6 +22,10 @@ local random = R.random
   local Vehicle = M["entities/vehicle"].Vehicle
   local SPECS = M["entities/vehicle"].SPECS
   local isGun = M["entities/arms"].isGun
+  local DESIGNS = M["entities/tattoos"].DESIGNS
+  local ZONES = M["entities/tattoos"].ZONES
+  local toss = M["entities/roll"].toss
+  local Folk = M["game/folk"].Folk
   local EVERY = 0.1
   local HANDS = { "", "stick", "sling", "popgun", "breaker", "lunch", "phonelight", "wrench" }
   local MODES = { "crouch", "sit", "air", "fall", "guard", "aim", "armed", "phone", "squat" }
@@ -30,20 +34,29 @@ local random = R.random
   local TAG = R.ord({ text = "", t = 1, dur = 1 }, "text|t|dur")
   local LIE = 10
   local PLACES = { { 66.5, 0, 87, math.pi }, { -8, 0, -18, math.pi / 2 }, { 32, 0, -36, 0 } }
-  local WAYS = R.ord({ punch = "โดนต่อย", kick = "โดนเตะ", stomp = "โดนกระทืบ", stick = "โดนไม้คมแฝก", sling = "โดนหนังสติ๊ก", popgun = "โดนฉับโผง", breaker = "โดนปืนหักคอ" }, "punch|kick|stomp|stick|sling|popgun|breaker")
+  local WAYS = R.ord({ punch = "โดนต่อย", kick = "โดนเตะ", stomp = "โดนกระทืบ", stick = "โดนไม้คมแฝก", sling = "โดนหนังสติ๊ก", popgun = "โดนฉับโผง", breaker = "โดนปืนหักคอ", ram = "ถูกรถชน" }, "punch|kick|stomp|stick|sling|popgun|breaker|ram")
   local function plain(_, t, most) return R.slice(R.replace(S(t), R.re("[<>&]", "g"), ""), 0, most) end
   local function tidy(self, l)
     local sex = if T(l) and l.sex == "f" then "f" else "m"
     local hair = if sex == "f" then HAIR_GIRL else R.merge(HAIR_CHOICES, HAIR_GOLF)
+    local ink = {}
+    if T(l) and l.ink then
+      for _, z in R.O_keys(ZONES) do
+        if T(DESIGNS[z][ix(l.ink[z])]) and not (sex == "f" and (z == "chest" or z == "back")) then
+          ink[z] = l.ink[z]
+        end
+      end
+    end
     return {
       sex = sex,
+      ink = ink,
       outfit = if T(l) and T(OUTFITS[ix(l.outfit)]) then l.outfit else "white",
       skin = if T(l) and T(SKIN[ix(l.skin)]) then l.skin else "tan",
       hair = if T(l) and T(hair[l.hair]) then l.hair else if sex == "f" then "bob" else "spiky",
       glasses = not not (T(l) and T(l.glasses))
     }
   end
-  local function wears(_, look) return R.merge(playerLookOpts(nil, look), { own = false }) end
+  local function wears(_, look) return R.merge(playerLookOpts(nil, look), R.nul({ ink = look.ink }, "ink")) end
   local Peer = R.class("Peer")
   Peer.constructor = function(self, id, name, look)
     self.id = id
@@ -61,6 +74,8 @@ local random = R.random
     self.heard = -99
     self.state = "idle"
     self.health = 100
+    self.stars = 0
+    self.ramT = -99
     self.words = nil
     self.v = nil
     self.ride = ""
@@ -90,6 +105,12 @@ local random = R.random
     self.by = nil
     self.kinds = KINDS(nil)
     self.own = if len(G.vehicles.list) ~= 0 then R.max(R.unpack(R.dyn(G.vehicles.list, "map", function(_, v) return R.num(R.slice(v.id, 3)) end))) else 0
+    self.folk = Folk.new(self)
+    G:on("newDay", function(_)
+      if G.online == self then
+        G.hud:banner("วัน" .. S(G.clock:get_dayName()), "เช้าวันใหม่ที่ ม.ป. — ทุกคนเริ่มพร้อมกัน", { time = 3 })
+      end
+    end)
     net:listen(function(_, kind, id, a, b, c) return self:hear(kind, id, a, b, c) end)
   end
   Online.begin = function(self)
@@ -101,7 +122,7 @@ local random = R.random
   end
   Online.mine = function(self)
     local l = G.state.look
-    return { sex = if T(l.sex) then l.sex else "m", outfit = l.outfit, skin = l.skin, hair = l.hair, glasses = not not T(l.glasses) }
+    return { sex = if T(l.sex) then l.sex else "m", outfit = l.outfit, skin = l.skin, hair = l.hair, glasses = not not T(l.glasses), ink = R.merge(l.ink or {}) }
   end
   Online.hear = function(self, kind, id, a, b, c)
     if kind == "join" then
@@ -109,9 +130,26 @@ local random = R.random
       local p_ = Peer.new(id, plain(nil, a, 20), b)
       self.peers:set(id, p_)
       self.list = R.arr(R.values(self.peers), true)
+      self.folk:again()
       if T(c) then
         G.hud:notify("🟢 <b>" .. S(p_.name) .. "</b> เข้ามาแล้ว", "money", 3)
       end
+      return
+    end
+    if kind == "folk" then
+      self.folk:hear(id, a)
+      return
+    end
+    if kind == "host" then
+      self.folk:hostIs(id)
+      return
+    end
+    if kind == "lead" then
+      self.folk:owned(id, a)
+      return
+    end
+    if kind == "rammed" then
+      self:rammed(id, a, b, c)
       return
     end
     if kind == "owned" then
@@ -187,7 +225,7 @@ local random = R.random
         bits += 2 ^ i
       end
     end)
-    self.net:send({ at.x, at.y, at.z, if T(v) then v.heading else p.heading, if T(v) then v.speed else hypot(p.vel.x, p.vel.z), bits, math.max(0, R.indexOf(HANDS, if T(m.arm) then m.arm else "")), p.health, if T(v) then R.indexOf(self.kinds, v.kind) + 1 else 0, if id > (self.own or nan) then 0 else id, if T(v) then THREE.Color.new(v.color):getHex() else 0, if T(v) then 0 else p.vel.x, if T(v) then 0 else p.vel.z, if T(m.aimUp) then m.aimUp else 0, if T(v) then v.steerAng else 0, if T(v) then v.pitch else 0, if T(v) then v.roll else 0 })
+    self.net:send({ at.x, at.y, at.z, if T(v) then v.heading else p.heading, if T(v) then v.speed else hypot(p.vel.x, p.vel.z), bits, math.max(0, R.indexOf(HANDS, if T(m.arm) then m.arm else "")), p.health, if T(v) then R.indexOf(self.kinds, v.kind) + 1 else 0, if id > (self.own or nan) then 0 else id, if T(v) then THREE.Color.new(v.color):getHex() else 0, if T(v) then 0 else p.vel.x, if T(v) then 0 else p.vel.z, if T(m.aimUp) then m.aimUp else 0, if T(v) then v.steerAng else 0, if T(v) then v.pitch else 0, if T(v) then v.roll else 0, G.conduct.stars })
   end
   Online.at = function(self, p, n)
     local first = not p.present or p.pos:distanceTo(p.to:set(n[1], n[2], n[3])) > 12
@@ -204,6 +242,7 @@ local random = R.random
     p.steer = n[15]
     p.pitch = n[16]
     p.roll = n[17]
+    p.stars = n[18]
     if T(p.veh[1]) then
       p.vel:set(math.sin(p.toH) * p.speed, 0, math.cos(p.toH) * p.speed)
     end
@@ -220,6 +259,7 @@ local random = R.random
     if (self.sendT or nan) <= 0 then
       self.sendT = EVERY
       self:tell()
+      self.folk:tell()
       local l = R.JSON_stringify(self:mine())
       if self.worn ~= nil and self.worn ~= l then
         self.net:act("look", self:mine())
@@ -229,6 +269,7 @@ local random = R.random
     for _, p in iter(self.list) do
       self:move(p, dt)
     end
+    self.folk:update(dt)
   end
   Online.move = function(self, p, dt)
     local m = p.model
@@ -273,6 +314,20 @@ local random = R.random
     m.mesh.position:copy(p.pos)
     m.mesh.rotation:set(0, p.heading, 0)
   end
+  Online.own1 = function(self, kind, id)
+    local L = G.vehicles
+    local _t6
+    if T(id) then
+      local _t5 = R.find(L.list, function(_, v)
+      local _t4 = v.id == "veh" .. S(id) and v.kind == kind and not T(v.driver) and not T(v.route) and not v.getOn and not ((v.broken or 0) ~= 0) and (if (v.ghost or 0) ~= 0 then v.ghost else v.parked and not v.ai)
+      return if (_t4 or 0) ~= 0 then not R.some((L.outings or {}), function(_, o) return o.away == v end) else _t4
+    end)
+      _t6 = if T(_t5) then _t5 else nil
+    else
+      _t6 = nil
+    end
+    return _t6
+  end
   Online.drive = function(self, p, dt)
     local k, id, colour = p.veh[1], p.veh[2], p.veh[3]
     local kind = self.kinds[k - 1 + 1]
@@ -281,16 +336,21 @@ local random = R.random
     if not (kind and kind ~= "") then
       return
     end
+    if p.ride == key and not p.lent and (p.own1T or nan) < (G.time or nan) and T(id) then
+      p.own1T = G.time + 0.5
+      if T(self:own1(kind, id)) then
+        self:alight(p)
+      end
+    end
     if p.ride ~= key then
       self:alight(p)
       p.ride = key
       local L = G.vehicles
-      local same = if T(id) then R.find(L.list, function(_, v__)
-        return v__.id == "veh" .. S(id) and v__.kind == kind and v__.parked and not v__.ai and not T(v__.driver) and not T(v__.route) and not v__.getOn and not ((v__.broken or 0) ~= 0) and not R.some((L.outings or {}), function(_, o) return o.away == v__ end)
-      end) else nil
-      local _t4 = if T(same) then same else Vehicle.new(kind, "#" .. R.padStart(R.toString(round(colour), 16), 6, "0"), p.pos.x, p.pos.z, p.heading)
-      p.v = _t4
-      local v_ = _t4
+      local same = self:own1(kind, id)
+      p.own1T = G.time + 0.3
+      local _t7 = if T(same) then same else Vehicle.new(kind, "#" .. R.padStart(R.toString(round(colour), 16), 6, "0"), p.pos.x, p.pos.z, p.heading)
+      p.v = _t7
+      local v_ = _t7
       p.lent = not not T(same)
       if T(same) then
         L:remove(v_)
@@ -298,6 +358,7 @@ local random = R.random
       G.scene:add(v_.group)
       v_.driver = p
       v_.parked = false
+      v_.ai = nil
       v_.keeps = if T(v_.riderModel) then v_.riderModel else nil
       v_.riderModel = m
       v_.group:add(m.mesh)
@@ -326,8 +387,8 @@ local random = R.random
     end
     G.vehicles:sync(v, dt)
     if T(S_.engine) then
-      local _t5 = G.audio:from(v.pos, 7, 75)
-      local loud, side = _t5[1], _t5[2]
+      local _t8 = G.audio:from(v.pos, 7, 75)
+      local loud, side = _t8[1], _t8[2]
       G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) + 0.12, loud, side)
     end
   end
@@ -340,6 +401,9 @@ local random = R.random
     p.v = nil
     v.driver = nil
     v.riderModel = v.keeps
+    if T(v.riderModel) and v.riderModel ~= p.model then
+      v.riderModel.mesh.visible = false
+    end
     v.speed = 0
     v.steerAng = 0
     G.audio:engineStop(v.id)
@@ -377,12 +441,63 @@ local random = R.random
       return
     end
     self.by = { id = id, t = G.time }
-    local _t7 = n
-    local _t6 = WAYS[ix(kind)]
-    P:damage(_t7, S(if T(_t6) then _t6 else "โดน") .. (if T(q) then " โดย " .. S(q.name) else ""), nil)
+    local _t10 = n
+    local _t9 = WAYS[ix(kind)]
+    P:damage(_t10, S(if T(_t9) then _t9 else "โดน") .. (if T(q) then " โดย " .. S(q.name) else ""), nil)
     if T(theirs) and (P.health or nan) > 0 and T(q) and not (G.time - (self.warnT or -99) < 20) then
       self.warnT = G.time
       G.hud:notify("⚔️ <b>" .. S(q.name) .. "</b> ทำร้ายคุณ สู้กลับได้ <b>ไม่ติดดาว</b>", "bad", 4)
+    end
+  end
+  Online.ram = function(self, v, fx, fz, speed, L, S_)
+    local s = if speed < 0 then -1 else 1
+    local x = v.pos.x + fx * L * s
+    local z = v.pos.z + fz * L * s
+    local hit = false
+    for _, p in self:get_targets() do
+      if (T(p.veh) and T(p.veh[1])) or G.time - p.ramT < 1.2 or math.abs(p.pos.y - v.pos.y) > 1.8 or hypot(p.pos.x - x, p.pos.z - z) > S_.r + 0.5 then
+        continue
+      end
+      local k = math.abs(speed) * (if T(S_.car) then 1 else if v.kind == "bicycle" then 0.45 else 0.93)
+      if k < 4.5 then
+        continue
+      end
+      p.ramT = G.time
+      hit = true
+      if (self.safe or nan) > 0 then
+        self.safe = 0
+      end
+      self.net:act("ram", p.id, k)
+      G.audio:blow("kick", 1, p.pos)
+      G.audio:ouch(p, k > 20)
+      p.model.hitT = 0.3
+      G.player.shake = math.min(1, G.player.shake + 0.35)
+    end
+    return hit
+  end
+  Online.rammed = function(self, id, n, d, theirs)
+    local P = G.player
+    if (G.conduct.busy or 0) ~= 0 or (self.safe or nan) > 0 or T(P.vehicle) or not T(d) then
+      return
+    end
+    if T(P.seat) then
+      P:stand()
+    end
+    local from = P.pos:clone()
+    from.y += 0.3
+    if (n or nan) > 0 then
+      self:hurt(id, n, "ram", theirs)
+    else
+      P.vel.x += d[1] * 0.5
+      P.vel.z += d[2] * 0.5
+      P.model.hitT = 0.3
+      P.shake = math.min(1, P.shake + 0.3)
+      G.audio:blow("kick", 1, P.pos)
+    end
+    local _t11 = hypot(d[1], d[2])
+    local k = math.min(0.6, 11 / (if (_t11 or 0) ~= 0 then _t11 else 1))
+    if (n or nan) > 0 and (P.health or nan) > 0 then
+      toss(nil, P, { from = from, vx = d[1] * k, vy = 3.2, vz = d[2] * k, hurt = 0, why = "ถูกรถชน" })
     end
   end
   Online.did = function(self, kind, side, from, to)
@@ -403,8 +518,8 @@ local random = R.random
     end
     if len(n) < 7 then
       local swing = kind == "stick"
-      local _t8 = ({ stomp = 0.62, stick = 0.56, kick = 0.5 })[ix(kind)]
-      local dur = if T(_t8) then _t8 else 0.32
+      local _t12 = ({ stomp = 0.62, stick = 0.56, kick = 0.5 })[ix(kind)]
+      local dur = if T(_t12) then _t12 else 0.32
       p.model.punch = { kind = if swing then "swipe" else kind, side = if (n[1] or nan) < 0 then -1 else 1, t = 0, dur = dur }
       G.audio:swing(1, swing, p.pos)
       return
@@ -467,6 +582,7 @@ local random = R.random
     end, LIE * 1000)
   end
   Online.blips = function(self, l)
+    self.folk:blips(l)
     for _, p in iter(self.list) do
       if p.present then
         R.dyn(l, "push", { x = p.pos.x, y = p.pos.y, z = p.pos.z, color = "#4fa8ff", icon = if T(p.veh) and T(p.veh[1]) then "moto" else "face" })

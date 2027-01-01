@@ -53,6 +53,7 @@ export class Delivery extends Rider {
     const v = this.v;
     if (this.order) return 'ป้าทำให้อยู่จานหนึ่งแล้ว เอาจานนี้ให้ถึงมือก่อนนะลูก';
     if (v.driver === G.player) return 'เอารถป้ามาคืนก่อน แล้วค่อยสั่ง!';
+    if (G.online && !this.at && (G.online.folk.taken(this.n) || (v.ghost && (v.ai || v.holder)))) return 'ป้ากำลังไปส่งให้คนอื่นอยู่ลูก รอแป๊บแล้วโทรมาใหม่นะ';
     if (!this.at && (v.tip || flat(v.pos, { x: v.home[0], z: v.home[2] }) > 3)) return 'รถป้าหายไปไหนก็ไม่รู้ วันนี้ไปส่งให้ไม่ได้ลูก เดินมาเอาที่ร้านนะ';
     if (G.conduct.stars > 3) return 'โอ๊ย ตำรวจเต็มโรงเรียน ป้าไม่กล้าเข้าไปหรอกลูก!';
     return null;
@@ -62,7 +63,7 @@ export class Delivery extends Rider {
     s.money -= price; s.stats.foodEaten++;
     this.order = s.order = { name, price, heal };
     G.audio.cash(); saveGame(s);
-    if (!this.at) this.go('cook');
+    if (!this.at) { G.npcs.take(this.n); this.go('cook'); }
     G.hud.notify(`ป้าจิ๊บกำลังทำ <b>${name}</b> เดี๋ยวขี่รถมาส่งให้ <small>ดู 🛵 ในแผนที่</small>`, 'money', 4.5);
   }
   // the food paid for is not coming: `back`: the money does

@@ -231,7 +231,7 @@ local random = R.random
     end
     self.clockEl.textContent = clock:get_hhmm()
     local ph = clock:phase()
-    self.dayEl.innerHTML = "<span style=\"color:" .. S(DAY_COLORS[ix(clock:get_dow())]) .. "\">●</span> วัน" .. S(DAYS[ix(clock:get_dow())]) .. " · วันที่ " .. S(clock.day + 1)
+    self.dayEl.innerHTML = "<span style=\"color:" .. S(DAY_COLORS[ix(clock:get_dow())]) .. "\">●</span> วัน" .. S(DAYS[ix(clock:get_dow())]) .. (if T(clock.net) then "" else " · วันที่ " .. S(clock.day + 1))
     local subj = clock:subject()
     self.periodEl.textContent = S(ph.name) .. (if (subj and subj ~= "") then " · " .. S(subj) else if (clock:free() or 0) ~= 0 then " · ว่าง" else "")
     if st.money ~= self.lastMoney then

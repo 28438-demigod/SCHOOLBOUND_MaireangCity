@@ -93,6 +93,9 @@ local random = R.random
     G.clock.minute = state.minute
     G.clock.day = state.day
     G.clock.frozen = false
+    if T(G.net) and T(G.net.mode) then
+      G.clock:follow(function(_) return G.net:time() end)
+    end
     G.clock.last = G.clock:phase()
     G.clock.scale = G.settings.timeScale
     local p = G.player

@@ -357,7 +357,7 @@ local random = R.random
       R.O_assign(G.cutCam, { pos = { px + dx * d, y + h + 0.06, pz + dz * d }, look = { px, y + h, pz } })
     end
     local function name(_, zone)
-      local d = DESIGNS[ix(zone)][ix((if T(st.look.ink) then st.look.ink else {})[ix(zone)])]
+      local d = DESIGNS[ix(zone)][ix((st.look.ink or {})[ix(zone)])]
       return if T(d) then d.label else "ว่าง"
     end
     local function end_(_)

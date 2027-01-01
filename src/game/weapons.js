@@ -88,7 +88,7 @@ export class Arms {
   group(from, ux, uz, up) {
     const W = WEAPONS.breaker, all = [];
     for (const n of G.npcs.around) {
-      if (!n.present || n.out || n.state === 'fall' || n.def.holy || n.def.spell || n === G.npcs.follower) continue;
+      if (!n.present || n.out || n.state === 'fall' || n.spared || n.def.spell || n === G.npcs.follower) continue;
       const [x, y, z] = this.chest(n), dx = x - from[0], dz = z - from[2], d = Math.hypot(dx, dz);
       if (d > W.reach || d < 0.2 || Math.abs(y - from[1] - up * d) > 1.2 + d * 0.12) continue;
       const a = Math.acos(clamp((dx * ux + dz * uz) / d, -1, 1)) - 0.25 / Math.max(d, 0.6);
@@ -252,7 +252,7 @@ export class Arms {
   atPeople(s, ux, uy, uz, len) {
     let best = null, bt = Infinity, l = Math.hypot(ux, uz) || 1;
     for (const n of G.npcs.around) {
-      if (!n.present || n.state === 'fall' || n.def.holy || n === s.missed || Math.abs(n.pos.x - s.pos.x) > 3 || Math.abs(n.pos.z - s.pos.z) > 3) continue;
+      if (!n.present || n.state === 'fall' || n.spared || n === s.missed || Math.abs(n.pos.x - s.pos.x) > 3 || Math.abs(n.pos.z - s.pos.z) > 3) continue;
       const t = this.along(s, ux, uy, uz, len, n.pos.x, n.pos.y, n.pos.y + (n.state === 'sit' ? 1.3 : n.model.H + 0.03), n.pos.z, 0.3);
       if (t >= 0 && t < bt) { bt = t; best = n; }
     }

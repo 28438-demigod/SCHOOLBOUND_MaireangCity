@@ -40,7 +40,7 @@ export class Wrecks {
 
   // Something strikes it at (px, pz), `up` above the ground: `amount` is what a small car would lose.
   harm(v, amount, px, pz, up = 0.6) {
-    if (v.broken || !(amount > 0.3)) return;
+    if (v.broken || !(amount > 0.3) || (v.ghost && v.ai)) return;
     const S = v.spec, was = v.cond, keep = (v.ai && v.rider && v.rider.id === 'nakob') || (v.route && v.route.by) ? 12 : 0; // (somebody with a name rides it: it limps home)
     v.cond = Math.max(Math.min(was, keep), was - amount / clamp(S.mass / 1150, 0.75, 2.8) / TOUGH);
     v.hurtDay = G.clock.day; v.hurtAt = G.time; this.hurt.add(v); if (v.driver === G.player) v.mineT = G.time;

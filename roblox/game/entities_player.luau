@@ -866,7 +866,7 @@ local random = R.random
   end
   Player.updateModel = function(self, dt, speed)
     local m = self.model
-    local arm = if T(G.arms) then G.arms:inHand() else "fist"
+    local arm = if G.arms then G.arms:inHand() else "fist"
     local _t22 = if T(G.torch) then not T(self.tool) else G.torch
     local _t23 = if T(_t22) then arm == "fist" else _t22
     local _t24 = if T(_t23) then not (self.atk and (self.atk.guardT or nan) > 0) else _t23

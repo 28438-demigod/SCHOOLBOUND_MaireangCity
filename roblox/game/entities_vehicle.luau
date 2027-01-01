@@ -793,7 +793,7 @@ local random = R.random
     end
     G:on("timeSkip", function(_)
       for _, v in iter(self.list) do
-        if T(v.round) and not v.ai and not T(v.driver) then
+        if T(v.round) and not v.ai and not T(v.driver) and not ((v.ghost or 0) ~= 0) then
           self:backToTraffic(v)
         end
       end
@@ -962,6 +962,9 @@ local random = R.random
     local c = G.clock
     local p = if G.player then G.player.pos else nil
     local n = G.npcs:get(o.id)
+    if G.online and not G.online.folk:get_hosting() then
+      return
+    end
     local want = if c.weekend and not o.weekend and not (c.always and o.id ~= "nakob") then nil else o:when(c.minute)
     if o.lost == c.day and not T(o.away) then
       want = nil
@@ -1044,7 +1047,7 @@ local random = R.random
       force = false
     end
     local p = G.player and G.player.pos
-    if v.day == G.clock.day or T(v.driver) or v.ai or T(v.route) or v.getOn then
+    if v.day == G.clock.day or T(v.driver) or v.ai or T(v.route) or v.getOn or T(v.holder) then
       return
     end
     if not force and p and math.min(v.pos:distanceTo(p), hypot(R.index(v.home, 0) - p.x, R.index(v.home, 2) - p.z)) < 60 then
@@ -1465,6 +1468,7 @@ local random = R.random
     if not T(n) or not T(v.riderModel) or not v.riderModel.mesh or n.present then
       return nil
     end
+    G.npcs:take(n)
     local car = v.spec.car
     local _t21 = if T(car) then { v:toWorld(R.num(if T(side) then side else 1) * (v.spec.half + 0.3), -0.35) } else { v.pos.x, v.pos.z }
     local x, z = _t21[1], _t21[2]
@@ -1639,6 +1643,10 @@ local random = R.random
     end
     for _, v in iter(self.list) do
       v.restT = if math.abs(v.speed) < 0.7 and not v.tum and not v.knock then (v.restT or 99) + (dt or nan) else 0
+      if (v.ghost or 0) ~= 0 and not T(v.driver) and G.online.folk:drive(v, dt) then
+        self:sync(v, dt)
+        continue
+      end
       if v.tum then
         self:tumbling(v, dt)
       elseif v.tip and (T(v.driver) or v.ai or v.pos:distanceTo(player.pos) > 90) then
@@ -1670,7 +1678,7 @@ local random = R.random
         if math.abs(v.speed) > 0.05 or v.knock or (v.air or nan) > 0 then
           self:move(v, dt, false)
         end
-        if T(v.round) and not v.rider.present then
+        if T(v.round) and not ((v.ghost or 0) ~= 0) and not v.rider.present then
           v.goneT = if v.pos:distanceTo(player.pos) > 90 then (if (v.goneT or 0) ~= 0 then v.goneT else 0) + (dt or nan) else 0
           if (v.goneT or nan) > (if (v.rider.out or 0) ~= 0 then 240 else 25) then
             self:backToTraffic(v)
@@ -1954,6 +1962,9 @@ local random = R.random
           G.player.shake = math.min(1, G.player.shake + 0.35)
         end
       end
+    end
+    if G.online and mine and math.abs(v.speed) > 2.5 and G.online:ram(v, fx, fz, v.speed, L, S_) then
+      v.speed *= 0.6
     end
     local land = follow(nil, v, dt)
     if (land or nan) > 2.5 then
@@ -2253,6 +2264,9 @@ local random = R.random
     return hard
   end
   Vehicles.shove = function(self, q, dx, dz, px, pz)
+    if (q.ghost or 0) ~= 0 and q.ai then
+      return
+    end
     local fx, fz = q:forward()
     local S_ = q.spec
     local dv = hypot(dx, dz)
@@ -2409,6 +2423,13 @@ local random = R.random
     elseif not (way.skip and R.includes(way.skip, player.vehicle)) then
       checkObs(nil, pp.x, pp.z, 1.8)
     end
+    if G.online then
+      for _, q in iter(G.online.list) do
+        if q.present then
+          checkObs(nil, q.pos.x, q.pos.z, if T(q.v) then 1.8 else 1.4)
+        end
+      end
+    end
     for _, o in iter(self.list) do
       if o ~= v and not (way.skip and R.includes(way.skip, o)) and (o.ai or T(o.driver) or T(o.route)) then
         checkObs(nil, o.pos.x, o.pos.z, 1.6)
@@ -2502,6 +2523,10 @@ local random = R.random
     if G.npcs and (v.speed or nan) > 3 then
       G.npcs:hitAt(v.pos.x + fx * v.spec.len, v.pos.z + fz * v.spec.len, v.spec.r, fx * v.speed, fz * v.speed, v.speed, false, 1, v.pos.y)
     end
+    self:graze(v, fx, fz)
+  end
+  Vehicles.graze = function(self, v, fx, fz)
+    local player = G.player
     if not T(player.vehicle) and (v.speed or nan) > 4 then
       local d = hypot(player.pos.x - (v.pos.x + fx * v.spec.len), player.pos.z - (v.pos.z + fz * v.spec.len))
       if d < v.spec.r + 0.35 and player.pos.y < 1 then

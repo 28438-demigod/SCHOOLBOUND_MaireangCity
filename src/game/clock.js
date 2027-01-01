@@ -65,8 +65,17 @@ export function roomOf(cls, subj) { return !subj ? null : cls === '4/1' ? SUBJEC
 // (activities.js nextMorning). Nights and weekends are passed over.
 export const SCHOOL_DAY = [450, 1000];
 
+// Several players (user: the same hour for everybody): the hour goes by the clock all of Roblox's servers share, so nobody has to
+// be told. Only the hours at school, as with "always day" above, and only school days: a day takes 36 minutes and 40 seconds.
+const PACE = 0.25, SINCE = 1798761600;
+export function shared(t) {
+  const s = Math.max(0, t - SINCE), long = (SCHOOL_DAY[1] - SCHOOL_DAY[0]) / PACE, k = Math.floor(s / long);
+  return [Math.floor(k / 5) * 7 + k % 5, SCHOOL_DAY[0] + (s - k * long) * PACE];
+}
+
 export class Clock {
   constructor(state) {
+    this.net = null; // (several players: what gives the seconds)
     this.always = false;
     this.minute = state.minute ?? 435;
     this.day = state.day ?? 0;
@@ -101,6 +110,7 @@ export class Clock {
   get over() { return this.always && (this.weekend || this.minute < SCHOOL_DAY[0] || this.minute >= SCHOOL_DAY[1]); }
   // on to the next morning at school
   toMorning() {
+    if (this.net) return;
     const before = this.minute, day0 = this.day;
     if (this.minute >= SCHOOL_DAY[0]) this.day++;
     while (this.weekend) this.day++;
@@ -113,6 +123,7 @@ export class Clock {
 
   // jump forward to a minute (same or next day)
   skipTo(min, nextDay = false) {
+    if (this.net) return; // (nobody sleeps the others' day away)
     const before = this.minute, day0 = this.day;
     if (nextDay || min <= this.minute) { this.day++; }
     this.minute = min;
@@ -122,6 +133,7 @@ export class Clock {
     if (this.day !== day0) G.emit('newDay', this.day);
   }
   advance(minutes) {
+    if (this.net) return;
     let m = this.minute + minutes;
     const day0 = this.day;
     while (m >= 1440) { m -= 1440; this.day++; }
@@ -132,10 +144,21 @@ export class Clock {
     if (this.day !== day0) G.emit('newDay', this.day);
   }
 
+  follow(net) { this.net = net; this.always = true; [this.day, this.minute] = shared(net()); this.last = this.phase(); this.lastMinute = Math.floor(this.minute); }
   update(dt) {
-    if (this.frozen || this.over) return;
-    this.minute += dt * this.scale;
-    if (this.minute >= 1440) { this.minute -= 1440; this.day++; G.emit('newDay', this.day); }
+    if (this.frozen) return;
+    if (this.net) {
+      const [day, min] = shared(this.net()), was = this.day, gone = min - this.minute; this.day = day; this.minute = min;
+      if (day !== was || gone > 15 || gone < -15) { // (the next morning; or the device was asleep)
+        this.last = this.phase(); this.lastMinute = Math.floor(min); G.emit('timeSkip');
+        if (day !== was) G.emit('newDay', day);
+        return;
+      }
+    } else {
+      if (this.over) return;
+      this.minute += dt * this.scale;
+      if (this.minute >= 1440) { this.minute -= 1440; this.day++; G.emit('newDay', this.day); }
+    }
     const mi = Math.floor(this.minute);
     if (mi !== this.lastMinute) { this.lastMinute = mi; G.emit('minute', mi); }
     const p = this.phase();

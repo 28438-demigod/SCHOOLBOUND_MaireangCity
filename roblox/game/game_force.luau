@@ -269,7 +269,8 @@ local random = R.random
     local law = star < 4
     if G.online then
       for _, n in iter(G.npcs.list) do
-        if T(n.def.star) and (n.out or 0) ~= 0 and not n.present then
+        if T(n.def.star) and (n.out or 0) ~= 0 and not n.present and G.online.folk:fair(n) then
+          G.npcs:take(n)
           G.npcs:revive(n)
         end
       end
@@ -280,7 +281,7 @@ local random = R.random
     self.sirenT = 0
     self.sees = false
     local list = R.filter(G.npcs.list, function(_, n)
-      return n.def.star == (if law then 4 else star) and not ((n.out or 0) ~= 0) and not (law and (n.type ~= "police" or (n.def.ride or nan) >= star or n.present))
+      return n.def.star == (if law then 4 else star) and not ((n.out or 0) ~= 0) and not (G.online and not G.online.folk:fair(n)) and not (law and (n.type ~= "police" or (n.def.ride or nan) >= star or n.present))
     end)
     self:dropCars(false)
     local kinds = if star < 5 then { "police", "police", "police" } else { "jeep", "jeep", "army" }
@@ -448,15 +449,7 @@ local random = R.random
     local n = way.pts[math.min(len(way.pts) - 1, add(k, 2)) + 1]
     local h = math.atan2(R.num(R.index(n, 0)) - R.num(x), R.num(R.index(n, 1)) - R.num(z))
     if not T(v) then
-      v = Vehicle.new(kind, if kind == "police" then "#f1f2f0" else "#66714a", x, z, h)
-      v.force = true
-      if kind == "police" then
-        letter(nil, v, "ตำรวจ", "#ffffff", { { 0.8, 0.915, 0.62, 0.35, math.pi / 2 }, { 0.8, -0.915, 0.62, 0.35, -math.pi / 2 } })
-        letter(nil, v, "ตำรวจ", "#6d1220", { { 1, 0, 1.08, -2.47, math.pi }, { 1.15, 0.915, 0.89, -1.35, math.pi / 2 }, { 1.15, -0.915, 0.89, -1.35, -math.pi / 2 } })
-        lightBar(nil, v, 1.84, 0.55)
-      else
-        letter(nil, v, "ทหาร", "#e9ecd8", if kind == "jeep" then { { 0.8, 0.945, 0.95, 0.35, math.pi / 2 }, { 0.8, -0.945, 0.95, 0.35, -math.pi / 2 } } else { { 1, 1.055, 1.6, 2.05, math.pi / 2 }, { 1, -1.055, 1.6, 2.05, -math.pi / 2 } })
-      end
+      v = self:make(kind, x, z, h)
       local _t15 = self.pool
       if not _t15 then
         local _t14 = {}
@@ -465,7 +458,30 @@ local random = R.random
       end
       R.dyn(_t15, "push", v)
     end
-    if not v.heads then
+    v.pos:set(x, G.physics:groundAt(x, z, G.terrain:h(x, z) + 0.5), z)
+    v.heading = h
+    calm(nil, v)
+    v.parked = false
+    G.vehicles.wrecks:mend(v)
+    v.route = { way = way, i = k, stop = way.total - i * 6.5, t = 0, still = 0, turn = if math.fmod(i, 2) ~= 0 then 1 else -1 }
+    v.speed = if (k or nan) > 0 then 8 else 0
+    v.out = 0
+    v.hot = true
+    G.vehicles:add(v)
+    R.dyn(self.cars, "push", v)
+    return v
+  end
+  Force.make = function(self, kind, x, z, h)
+    local v = Vehicle.new(kind, if kind == "police" then "#f1f2f0" else "#66714a", x, z, h)
+    v.force = true
+    if kind == "police" then
+      letter(nil, v, "ตำรวจ", "#ffffff", { { 0.8, 0.915, 0.62, 0.35, math.pi / 2 }, { 0.8, -0.915, 0.62, 0.35, -math.pi / 2 } })
+      letter(nil, v, "ตำรวจ", "#6d1220", { { 1, 0, 1.08, -2.47, math.pi }, { 1.15, 0.915, 0.89, -1.35, math.pi / 2 }, { 1.15, -0.915, 0.89, -1.35, -math.pi / 2 } })
+      lightBar(nil, v, 1.84, 0.55)
+    else
+      letter(nil, v, "ทหาร", "#e9ecd8", if kind == "jeep" then { { 0.8, 0.945, 0.95, 0.35, math.pi / 2 }, { 0.8, -0.945, 0.95, 0.35, -math.pi / 2 } } else { { 1, 1.055, 1.6, 2.05, math.pi / 2 }, { 1, -1.055, 1.6, 2.05, -math.pi / 2 } })
+    end
+    do
       local lamp = ({ police = { 0.66, 0.86, 2.6 }, jeep = { 0.74, 1.05, 2.16 }, army = { 0.84, 1.3, 3.32 } })[ix(kind)]
       local m = THREE.MeshBasicMaterial.new({ map = glowTex(nil), color = "#fff2c8", transparent = true, opacity = 0.85, depthWrite = false, blending = THREE.AdditiveBlending, fog = false })
       local g = {}
@@ -482,18 +498,24 @@ local random = R.random
       v.heads.visible = false
       v.group:add(v.heads)
     end
-    v.pos:set(x, G.physics:groundAt(x, z, G.terrain:h(x, z) + 0.5), z)
-    v.heading = h
-    calm(nil, v)
-    v.parked = false
-    G.vehicles.wrecks:mend(v)
-    v.route = { way = way, i = k, stop = way.total - i * 6.5, t = 0, still = 0, turn = if math.fmod(i, 2) ~= 0 then 1 else -1 }
-    v.speed = if (k or nan) > 0 then 8 else 0
-    v.out = 0
-    v.hot = true
-    G.vehicles:add(v)
-    R.dyn(self.cars, "push", v)
     return v
+  end
+  Force.chopper = function(self) return Heli.new(self.scene) end
+  Force.lights = function(self, v, on, lit, d)
+    if v.heads then
+      v.heads.visible = (G.sky.dayFactor or nan) < 0.5 and not not T(lit)
+    end
+    if v.beacons then
+      R.forEach(v.beacons, function(_, b, i)
+        local k = (on and math.fmod(math.floor(G.time * 7), 4) == i * 2) or (on and math.fmod(math.floor(G.time * 7), 4) == i * 2 + 1 and math.fmod(math.floor(G.time * 28), 2))
+        b.m.material.color:copy(if (k and k ~= 0) then b.on else b.off)
+        b.glow.visible = not not (k and k ~= 0) and d < 120
+        if (k and k ~= 0) then
+          b.glow.rotation.y = math.atan2(G.camera.position.x - v.pos.x, G.camera.position.z - v.pos.z) - v.heading
+          b.glow.material.opacity = 0.35 + 0.55 * (1 - G.sky.dayFactor)
+        end
+      end)
+    end
   end
   Force.landing = function(self)
     local p = self:who()
@@ -748,25 +770,12 @@ local random = R.random
     if len(self.cars) ~= 0 then
       local near = math.huge
       for _, v in iter(self.cars) do
-        if v.heads then
-          v.heads.visible = (G.sky.dayFactor or nan) < 0.5 and not not (v.hot or T(v.driver))
-        end
         local on = v.hot and (self.star or nan) > 0 and (self.star or nan) < 5
         local d = v.pos:distanceTo(P.pos)
         if on and (T(v.route) or G.time - R.num(v.out) < 8) then
           near = math.min(near, d)
         end
-        if v.beacons then
-          R.forEach(v.beacons, function(_, b, i)
-            local k = (on and math.fmod(math.floor(G.time * 7), 4) == i * 2) or (on and math.fmod(math.floor(G.time * 7), 4) == i * 2 + 1 and math.fmod(math.floor(G.time * 28), 2))
-            b.m.material.color:copy(if (k and k ~= 0) then b.on else b.off)
-            b.glow.visible = not not (k and k ~= 0) and (d or nan) < 120
-            if (k and k ~= 0) then
-              b.glow.rotation.y = math.atan2(G.camera.position.x - v.pos.x, G.camera.position.z - v.pos.z) - v.heading
-              b.glow.material.opacity = 0.35 + 0.55 * (1 - G.sky.dayFactor)
-            end
-          end)
-        end
+        self:lights(v, on, v.hot or v.driver, d)
       end
       self.sirenT -= dt
       if near < 160 and (self.sirenT or nan) <= 0 then

@@ -201,7 +201,7 @@ export class Vehicles {
       const o = v.riderModel.o;
       v.rider = G.npcs.add({ id: 'rider' + i, name: 'ชาวบ้าน', type: 'villager', title: 'ชาวบ้านไม้เรียง', look: o, rides: v, life: 6, say: ['ขับรถดี ๆ กันนะ', 'รีบไปตลาดหู', 'ถนนเส้นนี้รถเร็วนะ ระวังกันด้วย'] }, rng(700 + i));
     }
-    G.on('timeSkip', () => { for (const v of this.list) if (v.round && !v.ai && !v.driver) this.backToTraffic(v); });
+    G.on('timeSkip', () => { for (const v of this.list) if (v.round && !v.ai && !v.driver && !v.ghost) this.backToTraffic(v); });
     this.spawnNakob();
     // ตูน's red bike and ดรีม's black one, side by side in the garage (user)
     this.toonBike = this.add(new Vehicle('chengA', '#cf1420', 89.9, -7.9, Math.PI / 2 - 0.05));
@@ -288,6 +288,7 @@ export class Vehicles {
   // Somebody with a car of their own takes it on the road at certain hours. o: { id, when(minute) -> car, away: the car they are in }
   outing(o, force = false) {
     const c = G.clock, p = G.player ? G.player.pos : null, n = G.npcs.get(o.id);
+    if (G.online && !G.online.folk.hosting) return;
     let want = c.weekend && !o.weekend && !(c.always && o.id !== 'nakob') ? null : o.when(c.minute);
     if (o.lost === c.day && !o.away) want = null; // (it was taken from them today)
     if (want && !o.away && want.day === c.day && Math.hypot(want.pos.x - want.home[0], want.pos.z - want.home[2]) > 1.5) want = null; // (the player left it somewhere today: there it stays, user)
@@ -323,7 +324,7 @@ export class Vehicles {
   // Left somewhere: the next day it stands in its place again (put there out of the player's sight).
   carHome(v, force = false) {
     const p = G.player && G.player.pos;
-    if (v.day === G.clock.day || v.driver || v.ai || v.route || v.getOn) return;
+    if (v.day === G.clock.day || v.driver || v.ai || v.route || v.getOn || v.holder) return;
     if (!force && p && Math.min(v.pos.distanceTo(p), Math.hypot(v.home[0] - p.x, v.home[2] - p.z)) < 60) return;
     v.day = G.clock.day; v.parked = true;
     v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v); this.wrecks.mend(v); this.sync(v, 0);
@@ -524,6 +525,7 @@ export class Vehicles {
   unseat(v, dx, dz, force, cause, side = 0) {
     const n = v.rider;
     if (!n || !v.riderModel || !v.riderModel.mesh || n.present) return null;
+    G.npcs.take(n);
     const car = v.spec.car, [x, z] = car ? v.toWorld((side || 1) * (v.spec.half + 0.3), -0.35) : [v.pos.x, v.pos.z], sp = v.speed, [fx, fz] = v.forward();
     const by = v.route && v.route.by;
     v.ai = v.route = null; v.getOn = null; v.parked = false; v.riderModel.mesh.visible = false; if (by) by.thrown(v);
@@ -604,6 +606,7 @@ export class Vehicles {
     if (this.nakobT <= 0) { this.nakobT = 2; for (const o of this.outings) this.outing(o); for (const v of this.prized) this.carHome(v); }
     for (const v of this.list) {
       v.restT = Math.abs(v.speed) < 0.7 && !v.tum && !v.knock ? (v.restT ?? 99) + dt : 0; // (how long it has been standing)
+      if (v.ghost && !v.driver && G.online.folk.drive(v, dt)) { this.sync(v, dt); continue; } // (led by another player's device)
       if (v.tum) this.tumbling(v, dt);
       else if (v.tip && (v.driver || v.ai || v.pos.distanceTo(player.pos) > 90)) { // on its side or its roof: somebody inside gets it up again
         v.tip.t += dt; if (v.driver === player) this.carry(v);
@@ -616,7 +619,7 @@ export class Vehicles {
         const stray = this.stray(v); v.speed = damp(v.speed, 0, stray && v.spec.car && Math.abs(v.speed) > 2 ? 0.4 : 3, dt); if (stray) v.steerAng = damp(v.steerAng, 0, 1.5, dt); // (nobody brakes it)
         if (Math.abs(v.speed) > 0.05 || v.knock || v.air > 0) this.move(v, dt, false);
         // taken and left somewhere: back on the road once the player has gone away
-        if (v.round && !v.rider.present) { v.goneT = v.pos.distanceTo(player.pos) > 90 ? (v.goneT || 0) + dt : 0; if (v.goneT > (v.rider.out ? 240 : 25)) this.backToTraffic(v); }
+        if (v.round && !v.ghost && !v.rider.present) { v.goneT = v.pos.distanceTo(player.pos) > 90 ? (v.goneT || 0) + dt : 0; if (v.goneT > (v.rider.out ? 240 : 25)) this.backToTraffic(v); }
       }
       if (v.fallen > 0 && !v.driver) v.fallen = Math.min(1, v.fallen + dt * 2.6);
       if (v.flap) { const f = v.flap; f.t += dt; const k = v.driver ? 0 : ss(0, 0.14, f.t) * (1 - ss(1.5, 1.72, f.t)) * (0.86 + 0.14 * Math.sin(f.t * 9)); v.openDoor(f.side, k); if (f.t > 1.72 || v.driver) { v.flap = null; if (!v.driver) G.audio.door(v.pos); } } // (the door it was left by)
@@ -752,6 +755,7 @@ export class Vehicles {
       const e = v.speed < 0 ? -L : L, hits = G.npcs.hitAt(v.pos.x + fx * e, v.pos.z + fz * e, S.r + 0.2, fx * v.speed, fz * v.speed, Math.abs(v.speed), mine, S.car ? 1 : v.kind === 'bicycle' ? 0.45 : 0.93, v.pos.y);
       if (hits) { v.speed *= Math.pow(S.car ? 0.6 : v.kind === 'bicycle' ? 0.35 : 0.45, hits); if (isPlayer || !mine) G.player.shake = Math.min(1, G.player.shake + 0.35); } // each one takes a good part of the speed
     }
+    if (G.online && mine && Math.abs(v.speed) > 2.5 && G.online.ram(v, fx, fz, v.speed, L, S)) v.speed *= 0.6;
     // the ground under the wheels
     const land = follow(v, dt);
     if (land > 2.5) {
@@ -877,6 +881,7 @@ export class Vehicles {
   // a push of (dx, dz) metres a second at (px, pz): along its wheels a driven one keeps it as
   // speed, everything else slides and turns. Parked bikes fall over.
   shove(q, dx, dz, px, pz) {
+    if (q.ghost && q.ai) return;
     const [fx, fz] = q.forward(), S = q.spec, dv = Math.hypot(dx, dz), steered = (q.driver && !G.player.mount) || q.route;
     if (q.tum) { q.tum.push(dx, dv * 0.08, dz, px, q.tum.p.y + 0.1, pz); return; }
     const side = Math.abs(dx * fz - dz * fx) / (dv || 1);
@@ -943,6 +948,7 @@ export class Vehicles {
     };
     const pp = player.vehicle ? player.vehicle.pos : player.pos;
     if (!player.vehicle) checkObs(pp.x, pp.z, 1.4); else if (!(way.skip && way.skip.includes(player.vehicle))) checkObs(pp.x, pp.z, 1.8);
+    if (G.online) for (const q of G.online.list) if (q.present) checkObs(q.pos.x, q.pos.z, q.v ? 1.8 : 1.4);
     for (const o of this.list) if (o !== v && !(way.skip && way.skip.includes(o)) && (o.ai || o.driver || o.route)) { checkObs(o.pos.x, o.pos.z, 1.6); if (o.route) checkObs(o.pos.x + Math.sin(o.heading) * o.speed * 0.9, o.pos.z + Math.cos(o.heading) * o.speed * 0.9, 1.8); } // (and whoever is about to cross)
     for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - v.pos.x) < 15 && Math.abs(n.pos.z - v.pos.z) < 15) checkObs(n.pos.x, n.pos.z, 1.4);
     want = Math.min(want, way.want);
@@ -974,7 +980,11 @@ export class Vehicles {
     { const A = v.spec.axle, sx = Math.sin(v.heading) * A, sz = Math.cos(v.heading) * A, T = G.terrain; v.pitch = damp(v.pitch, Math.atan((T.h(v.pos.x + sx, v.pos.z + sz) - T.h(v.pos.x - sx, v.pos.z - sz)) / (2 * A)), 10, dt); v.roll = 0; v.vy = 0; v.air = 0; }
     v.steerAng = 0;
     if (G.npcs && v.speed > 3) G.npcs.hitAt(v.pos.x + fx * v.spec.len, v.pos.z + fz * v.spec.len, v.spec.r, fx * v.speed, fz * v.speed, v.speed, false, 1, v.pos.y);
-    // hitting the player on foot
+    this.graze(v, fx, fz);
+  }
+  // hitting the player on foot
+  graze(v, fx, fz) {
+    const player = G.player;
     if (!player.vehicle && v.speed > 4) {
       const d = Math.hypot(player.pos.x - (v.pos.x + fx * v.spec.len), player.pos.z - (v.pos.z + fz * v.spec.len));
       if (d < v.spec.r + 0.35 && player.pos.y < 1) {

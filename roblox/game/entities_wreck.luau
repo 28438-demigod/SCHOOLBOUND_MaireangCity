@@ -81,7 +81,7 @@ local random = R.random
     if up == nil then
       up = 0.6
     end
-    if (v.broken or 0) ~= 0 or not ((amount or nan) > 0.3) then
+    if (v.broken or 0) ~= 0 or not ((amount or nan) > 0.3) or ((v.ghost or 0) ~= 0 and v.ai) then
       return
     end
     local S_ = v.spec

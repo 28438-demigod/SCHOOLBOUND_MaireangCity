@@ -545,15 +545,15 @@ local random = R.random
       legL = lerp(nil, legL, s * 0.68 - 0.22, k)
       legR = lerp(nil, legR, -s * 0.68 - 0.22, k)
     end
-    local thL = legL - sit * SIT - ride * 1.15 - R.num(crouch) * 1.1
-    local thR = legR - sit * SIT - ride * 1.15 - R.num(crouch) * 1.1
-    local shL = kneeL + sit * SIT + ride * 1.25 + R.num(crouch) * 2
-    local shR = kneeR + sit * SIT + ride * 1.25 + R.num(crouch) * 2
+    local thL = legL - sit * SIT - R.num(ride) * 1.15 - R.num(crouch) * 1.1
+    local thR = legR - sit * SIT - R.num(ride) * 1.15 - R.num(crouch) * 1.1
+    local shL = kneeL + sit * SIT + R.num(ride) * 1.25 + R.num(crouch) * 2
+    local shR = kneeR + sit * SIT + R.num(ride) * 1.25 + R.num(crouch) * 2
     local bob = math.abs(c) * 0.025 * moving * still * (1 + run)
     local sitDrop = sit * (J.hip - J.knee - 0.045) + R.num(crouch) * 0.32 * ((H or nan) / 1.7)
     local hipY = J.hip + bob - sitDrop
     local breathe = math.sin(self.t * 1.8) * 0.012
-    local spX = run * 0.22 * still + breathe + ride * 0.25 + R.num(self.blend.phone) * 0.12 + R.num(crouch) * 0.3
+    local spX = run * 0.22 * still + breathe + R.num(ride) * 0.25 + R.num(self.blend.phone) * 0.12 + R.num(crouch) * 0.3
     local spY = s * 0.07 * moving * still
     local headX = -run * 0.12 - R.num(self.blend.phone) * 0.4
     local armAmp = (0.35 + run * 0.6) * moving * still * (1 - R.num(air))
@@ -1193,7 +1193,7 @@ local random = R.random
       zL += up * 0.3
       zR -= up * 0.3
     end
-    b.thighL.rotation:set(thL, 0, ride * 0.18 + (squat or nan) * 0.24 + swL)
+    b.thighL.rotation:set(thL, 0, R.num(ride) * 0.18 + (squat or nan) * 0.24 + swL)
     b.thighR.rotation:set(thR, 0, -ride * 0.18 - (squat or nan) * 0.24 + swR)
     b.shinL.rotation:set(shL, 0, 0)
     b.shinR.rotation:set(shR, 0, 0)
@@ -1240,7 +1240,7 @@ local random = R.random
       headX += R.num(self.o.down) * (1 - (fall or nan)) * (1 - (if (self.lookUp or 0) ~= 0 then self.lookUp else 0)) * (1 - (guard or nan) * 0.7)
     end
     if (self.o.hunch or 0) ~= 0 then
-      local k = self.o.hunch * (1 - (fall or nan)) * (1 - ride)
+      local k = self.o.hunch * (1 - (fall or nan)) * (1 - R.num(ride))
       spX += k
       headX -= k * 0.62
       aL -= k * 0.85

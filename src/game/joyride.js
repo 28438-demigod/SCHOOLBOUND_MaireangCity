@@ -105,6 +105,7 @@ export class Joyride extends Rider {
 
   update(dt) {
     const n = this.n, v = this.v;
+    if (v.ghost || (G.online && !G.online.folk.hosting)) { this.at = null; this.t = 0; return; } // (several players: one device sees to it, folk.js)
     this.t += dt;
     if (!this.at) {
       if (!BIKES.grid && G.time % 0.12 < dt && this.t > 3) BIKES.prepare(); // (one row of the map at a time)

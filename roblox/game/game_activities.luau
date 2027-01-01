@@ -629,6 +629,19 @@ local random = R.random
     W.setTimeout(nil, function(_)
       local c = G.clock
       local day = c.day
+      if T(c.net) then
+        p.model:set("fall", false)
+        p.down = false
+        p:spawn(R.index(b.at, 0), R.index(b.at, 1), R.index(b.at, 2), b.h + (b.turn or math.pi))
+        p.health = 100
+        p.stamina = 100
+        p.control = true
+        self.asleep = false
+        G.hud:fade(false)
+        G.ui:doSave()
+        G.hud:notify("😴 งีบไปแป๊บเดียว เลือดเต็ม แรงเต็ม <small>(เล่นออนไลน์ เวลาเดินพร้อมกันทุกคน)</small>")
+        return
+      end
       local _t17 = self:sleepFor(if till then math.fmod(390 - c.minute + 1440, 1440) else minutes)
       local woken = _t17.woken
       local slept = _t17.slept
@@ -653,6 +666,9 @@ local random = R.random
   end
   Activities.morning = function(self)
     local d = G.clock
+    if T(d.net) then
+      return
+    end
     G.hud:banner("วัน" .. S(d:get_dayName()), if d.weekend then "วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้" else "เช้าวันใหม่ — เข้าแถว 07:45 น. ที่หน้าเสาธง")
   end
   Activities.nextMorning = function(self)
@@ -912,7 +928,9 @@ local random = R.random
     if G.clock.always and (was or nan) < SCHOOL_DAY[2] - 10 and (m or nan) >= SCHOOL_DAY[2] - 10 and (m or nan) < (SCHOOL_DAY[2] or nan) and not G.clock.weekend then
       G.hud:notify("🌇 <b>ใกล้ค่ำแล้ว</b> อีก 10 นาทีจะข้ามวันถัดไป", "", 7)
     end
-    if not G.clock.always and (m or nan) >= (was or nan) and m - was < 5 then
+    if T(G.clock.net) then
+      self.late = false
+    elseif not G.clock.always and (m or nan) >= (was or nan) and m - was < 5 then
       if (was or nan) < 1320 and (m or nan) >= 1320 then
         G.hud:notify("🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>", "", 6)
       end
