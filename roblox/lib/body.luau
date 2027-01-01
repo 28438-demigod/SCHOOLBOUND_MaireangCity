@@ -169,7 +169,7 @@ function E.buildBody(_, o, full)
   elseif st == "fade" or st == "twoblock" or st == "lines" or st == "vintage" or st == "crop" then
     local h = hair hair = mix(hair, skin, 0.42) nape(0.94, 0.004, 0.013) burns(0.956) hair = h
     if st == "crop" then -- short locks side by side, no two of a height, and a broken edge over the forehead (one flat drum looked like a cap)
-      hair = mix(h, skin, 0.1) crown(0.99, 0.004, 0.002) hair = h
+      hair = mix(h, skin, 0.1) crown(0.988, 0.006, 0.004) hair = h
       if not hat then
         local m = if full then 2 else 1 local w = 0.164 / (2 * m + 1)
         for i = -m, m do for j = -m, m do
@@ -177,7 +177,7 @@ function E.buildBody(_, o, full)
           local k = (i * 7 + j * 11 + 40) % 5 local c = if k % 2 == 0 then h else mix(h, "#8a7464", 0.09)
           hair = c add("head", "box", w * 1.16, 0.03 + k * 0.0035, w * 1.2, at(u * 0.07, TOP + 0.008 + (1 - u * u * 0.5 - v * v * 0.4) * 0.011, v * 0.07) * turn(0.16 + v * 0.1, k * 0.12 - 0.2, -u * 0.16), c)
         end end hair = h
-        for i = -2, 2 do local a = i * 0.27 tuft(sin(a) * (RH - 0.003), 0.996 + (i % 2) * 0.007, cos(a) * (RH - 0.003), 0.036, 0.038 + (i * 3 % 4) * 0.004, 0.016, -0.12, a, i * 0.1 - 0.06) end
+        for i = -3, 3 do local a, k = i * 0.235, (i * 5 + 21) % 3 tuft(sin(a) * (RH - 0.002), 1.013 - k * 0.0025, cos(a) * (RH - 0.002), 0.031, 0.034 + k * 0.004, 0.016, 0, a, 0) end -- (the hairline: joined to the hair above, well clear of the brows)
       end
     else crown(0.992, 0.022, 0.004) end
     if st == "vintage" then tuft(0, TOP + 0.022, 0.03, 0.14, 0.036, 0.11, -0.22) elseif st == "crop" then elseif st == "twoblock" then part(0.25) else tuft(0.004, TOP + 0.012, 0.05, 0.15, 0.036, 0.07, -0.12, 0, 0.06) end
