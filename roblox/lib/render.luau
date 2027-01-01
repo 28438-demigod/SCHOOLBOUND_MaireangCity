@@ -130,7 +130,7 @@ local function drawing(part, l)
   local across = math.ceil(d[1] / 86)
   for i, s in d[4] do
     local c, tile = (i - 1) % #d[3] + 1, (i - 1) // #d[3] local colour, thin, left, low = Color3.fromHex(d[3][c]), if d[5] then d[5][c] else 0, tile % across * 86, tile // across * 86
-    for turn = 0, if x0 + w > d[1] + 0.01 and not l[9] then 1 else 0 do -- (round the arm: what runs over the edge goes on at the other)
+    for turn = 0, if x0 + w > d[1] + 0.01 and not l[7] then 1 else 0 do -- (round the arm: what runs over the edge goes on at the other)
     if turn == 1 then left += d[1] end if left >= x0 + w or left + 86 <= x0 or low >= y0 + h or low + 86 <= y0 then continue end
     for k = 1, #s, 4 do
       local a, b, p, q = string.byte(s, k, k + 3) a = a - (if a > 92 then 36 else 35) b = b - (if b > 92 then 36 else 35) p = p - (if p > 92 then 36 else 35) q = q - (if q > 92 then 36 else 35)

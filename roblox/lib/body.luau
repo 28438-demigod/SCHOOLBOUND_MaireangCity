@@ -17,6 +17,22 @@ function E.bodyMaterial() return THREE.MeshStandardMaterial.new({ roughness = 0.
 local own = {}
 function E.paintOwn(_, ink) own = if type(ink) == "table" then ink else {} end
 
+-- Where a drawing for the chest lies on the front of the trunk (a block from 0.598 to 0.834, `wide` across): as large as it can be
+-- between the collarbone and the line under the chest, which is at `low`. The part of the picture that the whole side shows.
+local inked = {}
+function E.onChest(name, wide, low)
+  local d = M["lib/pictures"].PICS[name] if not d then return nil end
+  local b = inked[name]
+  if not b then -- (how far the ink itself goes)
+    b = { 1e9, 1e9, -1e9, -1e9 } inked[name] = b local across = math.ceil(d[1] / 86)
+    for i, l in d[4] do local tile = (i - 1) // #d[3] local left, top = tile % across * 86, tile // across * 86
+      for k = 1, #l, 4 do local x, y, w, h = string.byte(l, k, k + 3) local function v(n) return n - (if n > 92 then 36 else 35) end x = left + v(x) y = top + v(y)
+        b[1] = min(b[1], x) b[2] = min(b[2], y) b[3] = max(b[3], x + v(w)) b[4] = max(b[4], y + v(h)) end end
+  end
+  local top = 0.829 local k = max((b[3] - b[1]) / (wide * 0.93), (b[4] - b[2]) / (top - low)) -- (squares of the picture to one body height)
+  return { name, "Back", (b[1] + b[3]) / 2 - wide * k / 2, (b[2] + b[4]) / 2 - (0.834 - (top + low) / 2) * k, wide * k, 0.236 * k, "once" }
+end
+
 -- how broad the blocks are (the bones follow: humanoid.js asks for `hx` and `shoulderX`)
 J.hx = 0.077
 local function broad(b) return (b or 1) ^ 0.7 end
@@ -329,13 +345,16 @@ function E.buildBody(_, o, full)
     on("Back", tonumber(o.art[2]) or 0.717, tonumber(o.art[3]) or 0.12) if tonumber(o.art[5]) then on("Front", o.art[4], o.art[5]) end
   end
   if full and has(o.own) then
-    if nude and has(own.chest) then chest.pics = chest.pics or {} table.insert(chest.pics, { "chest_" .. own.chest, "Back", 0, 2, 200, 148 }) end
+    if nude and has(own.chest) then chest.pics = chest.pics or {} local w = E.onChest("chest_" .. own.chest, TW, if paunch > 0.004 then 0.755 else 0.716) if w then table.insert(chest.pics, w) end end
     if nude and has(own.back) then chest.pics = chest.pics or {} local v = BACK[own.back] or BACK.naga table.insert(chest.pics, { "back_" .. own.back, "Front", v[1], v[2], v[3], v[4] }) end
     if has(own.neck) then neck.pics = {} for _, q in { { "Back", 60 }, { "Right", 100 }, { "Left", 20 }, { "Front", 140 } } do table.insert(neck.pics, { "neck_" .. own.neck, q[1], q[2], 4, 40, 36 }) end end
   end
   if full then
-    if nude then -- plain and sporty: a line under the chest and down the middle, a shadow's worth
-      if not (has(o.own) and has(own.chest)) then local c = dim(skin, 0.86) for _, s in { 1, -1 } do box("spine", s * TW * 0.23, 0.742, F, TW * 0.34, 0.005, 0.003, c) end box("spine", 0, 0.68, F, 0.005, 0.11, 0.003, c) end
+    if nude then -- plain and sporty: a line under the chest, one down the middle and two across the belly, a shadow's worth (with a tattoo too)
+      local c = dim(skin, 0.8)
+      for _, q in { 1, -1 } do box("spine", q * TW * 0.225, 0.711, F, TW * 0.35, 0.006, 0.003, c) box("spine", q * TW * 0.4, 0.717, F, 0.006, 0.014, 0.003, c)
+        for i, y in { 0.679, 0.647 } do box("spine", q * TW * 0.13, y, F, TW * (if i == 1 then 0.2 else 0.18), 0.005, 0.003, c) end end
+      box("spine", 0, 0.662, F, 0.006, 0.093, 0.003, c)
     elseif not tee and not has(o.hood) and not has(o.hoodUp) then -- a collar: two points in front, and the skin between them
       local c = if has(o.collar) then o.collar elseif has(o.suit) then "#f7f7f4" else dim(shirt, 0.94)
       block("spine", 0, 0.828, 0.846, 0.112, 0.108, 0, c)
