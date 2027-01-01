@@ -23,12 +23,18 @@ pcall(function() pg.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor e
 local function sheet(gui) local f = Instance.new("Frame") f.Name = "Measure" f.BackgroundTransparency = 1 f.Size = UDim2.fromScale(1, 1) f.ZIndex = -1000 f.Parent = gui return f end
 local function probe(name, insets) local g = Instance.new("ScreenGui") g.Name = name g.ResetOnSpawn = false g.DisplayOrder = -10 local known = pcall(function() g.ScreenInsets = Enum.ScreenInsets[insets] end) local f = sheet(g) g.Parent = pg return f, known end
 local all, area, bar, barKnown = sheet(screen), probe("SafeArea", "DeviceSafeInsets"), nil, false bar, barKnown = probe("TopBar", "TopbarSafeInsets")
-local wait1 = Instance.new("TextLabel") wait1.Size = UDim2.fromScale(1, 1) wait1.BackgroundColor3 = Color3.fromRGB(10, 14, 32) wait1.TextColor3 = Color3.new(1, 1, 1) wait1.TextSize = 24 wait1.Text = "SCHOOLBOUND: MAIREANG CITY" wait1.ZIndex = 1000 wait1.Parent = screen
+-- the page with the logo (place/loading.client.luau put it up long before this runs): how far it is, and in what time what was done
+local page, clock0 = pg:FindFirstChild("SchoolboundLoading"), os.clock()
+local times = { { "แมพ", clock0 - (page and page:GetAttribute("Since") or clock0) } }
+local function took(what) local t = os.clock() table.insert(times, { what, t - clock0 }) clock0 = t end
+local function told(k, text) if page then page:SetAttribute("Far", k) if text then page:SetAttribute("Doing", text) end end end
+local breath = os.clock() local function breathe() if os.clock() - breath > 0.03 then task.wait() breath = os.clock() end end
+local wait1 = if page then nil else Instance.new("TextLabel") if wait1 then wait1.Size = UDim2.fromScale(1, 1) wait1.BackgroundColor3 = Color3.fromRGB(10, 14, 32) wait1.TextColor3 = Color3.new(1, 1, 1) wait1.TextSize = 24 wait1.Text = "SCHOOLBOUND: MAIREANG CITY" wait1.ZIndex = 1000 wait1.Parent = screen end
 task.wait()
 
 -- what is kept: the server has it (server.server.luau); a copy here answers at once
 local ask, put = home:WaitForChild("Load"), home:WaitForChild("Save")
-local kept = {} do local ok, t = pcall(function() return ask:InvokeServer() end) if ok and type(t) == "table" then kept = t end end
+local kept, asked = {}, false task.spawn(function() local ok, t = pcall(function() return ask:InvokeServer() end) if ok and type(t) == "table" then kept = t end asked = true end) -- (meanwhile the code is read)
 
 local camera = workspace.CurrentCamera camera.CameraType = Enum.CameraType.Scriptable
 local stage = Instance.new("Folder") stage.Name = "School" stage.Parent = workspace
@@ -65,10 +71,14 @@ local M = setmetatable({}, { __index = function(t, k) local v = {} rawset(t, k, 
 local seen = {} R.report = function(e) local s = if type(e) == "table" then R.S(e) else tostring(e) local q = seen[s] if q then q[2] += 1 return end q = { s, 1 } seen[s] = q table.insert(P.said, q) warn("[Schoolbound] " .. s) end
 local W = module("lib/host")(R, P)
 for _, n in { "style", "words", "logo" } do M["game/" .. n].text = module("game/" .. n) end
-for _, n in module("lib/order")(P.JSONDecode(module("game/order"))) do
+local order = module("lib/order")(P.JSONDecode(module("game/order")))
+told(0.04, "กำลังเปิดเกม...")
+for i, n in order do
+  told(0.04 + 0.16 * i / #order) breathe()
   local f = module(n)
   if n == "lib/dom" then f(R, M, W) W.listen(M["lib/dom"]) elseif type(f) == "function" then f(R, M, W) end
 end
+took("โค้ด") if not asked then told(0.2, "กำลังเปิดเซฟ...") while not asked do task.wait() end end took("เซฟ") P.times = times
 local gui, input, boot = M["lib/gui"], M["lib/input"], M["lib/boot"]
 -- the sounds: the one file with the game's own recordings, if its number is known; and which of Roblox's are there
 do
@@ -87,7 +97,7 @@ do
     end)
   end
   if file then take() file:GetPropertyChangedSignal("Value"):Connect(take) end
-  task.spawn(function()
+  task.spawn(function() while not P.up do task.wait(0.5) end -- (not while there is so much else to fetch)
     local l = {} for i, id in sounds.all() do l[i] = Instance.new("Sound") l[i].SoundId = id end
     local n = 0 pcall(function() game:GetService("ContentProvider"):PreloadAsync(l, function(id, how) if how == Enum.AssetFetchStatus.Failure or how == Enum.AssetFetchStatus.TimedOut then n += 1 sounds.missing(id) end end) end)
     for _, q in l do q:Destroy() end if n > 0 then pcall(M["core/audio"].again) end
@@ -118,13 +128,20 @@ P.typed = function(box, node)
   box:GetPropertyChangedSignal("Text"):Connect(function() local most = tonumber(node.attrs.maxlength) or 24 local t = box.Text if utf8.len(t) and utf8.len(t) > most then t = string.sub(t, 1, utf8.offset(t, most + 1) - 1) box.Text = t end if node.value ~= t then node.value = t M["lib/dom"].fire(node, "input", {}) end end)
   box.Focused:Connect(function() node:focus() end) box.FocusLost:Connect(function() node:blur() end)
 end
--- how wide the letters are that Roblox really shows
-do
+-- how wide the letters are that Roblox really shows (found out beside the rest: until then the widths of the web hold)
+task.spawn(function()
+  local since = os.clock()
   local sign = M["lib/sign"] for _, f in sign.FONTS do if pcall(function() assert(#Text:GetFamilyInfoAsync(f).Faces > 0) end) then sign.KANIT = f break end end sign.SARABUN = sign.KANIT
-  local params = {} for i, bold in { false, true } do local q = Instance.new("GetTextBoundsParams") q.Font = M["lib/sign"].font(bold, true) q.Size = 100 q.Width = 1e5 params[i] = q end
-  local lost = false
-  gui.learn(function(t, bold) if lost then return nil end local q = params[if bold then 2 else 1] q.Text = t local ok, v = pcall(Text.GetTextBoundsAsync, Text, q) if not ok then lost = true return nil end return v.X end)
-end
+  local known, lost = { {}, {} }, false
+  local function ask1(t, bold) local q = Instance.new("GetTextBoundsParams") q.Font = sign.font(bold, true) q.Size = 100 q.Width = 1e5 q.Text = t local ok, v = pcall(Text.GetTextBoundsAsync, Text, q) if ok then known[if bold then 2 else 1][t] = v.X else lost = true end end
+  local function ahead(list)
+    ask1(list[1][1], false) if lost then return end -- (the first one brings the letters)
+    local left = 0 for i, q in list do left += 1 task.spawn(function() ask1(q[1], q[2]) left -= 1 end) if i % 80 == 0 then task.wait() end end
+    local t = os.clock() while left > 0 and os.clock() - t < 20 do task.wait() end if left > 0 then lost = true end
+  end
+  gui.learn(function(t, bold) return if lost then nil else known[if bold then 2 else 1][t] end, ahead)
+  table.insert(times, { "ตัวอักษร (เบื้องหลัง)", os.clock() - since })
+end)
 local function safe()
   local a, A, p, s = all.AbsolutePosition, all.AbsoluteSize, area.AbsolutePosition, area.AbsoluteSize if A.X < 50 or s.X < 50 then return end
   local l, t, r, b = math.max(0, p.X - a.X), math.max(0, p.Y - a.Y), math.max(0, a.X + A.X - p.X - s.X), math.max(0, a.Y + A.Y - p.Y - s.Y)
@@ -137,7 +154,10 @@ pcall(safe) for _, f in { all, area, bar } do for _, k in { "AbsoluteSize", "Abs
 local function text(name) local m = home:FindFirstChild("world_" .. name) return m and require(m) end
 local function whole(name) local s, k = text(name), 1 while true do local more = text(name .. k) if not more then return s end s ..= more k += 1 end end
 local function draw() local ok, e = pcall(gui.draw, screen, P.now()) if not ok then R.report(e) end end
-local begun, why = xpcall(boot.boot, function(e) return tostring(if type(e) == "table" then R.S(e) else e) .. "\n" .. debug.traceback() end, { text = text, Render = M["lib/render"].start(whole) }, function() draw() if wait1 then wait1:Destroy() wait1 = nil end task.wait() end)
+P.loading = function(k, text) told(0.2 + 0.78 * k, text) end
+local begun, why = xpcall(boot.boot, function(e) return tostring(if type(e) == "table" then R.S(e) else e) .. "\n" .. debug.traceback() end, { text = text, Render = M["lib/render"].start(whole) }, function() if page then breathe() return end draw() if wait1 then wait1:Destroy() wait1 = nil end task.wait() end)
+P.loading = nil P.up = true took("โรงเรียน")
+if begun and page then draw() told(1, "พร้อมแล้ว") task.delay(0.1, function() page:SetAttribute("Done", true) end) elseif page then page:Destroy() end
 if not begun then -- (whoever sees this can send a photograph of it)
   warn("[Schoolbound] " .. why)
   local l = Instance.new("TextLabel") l.Size = UDim2.fromScale(1, 1) l.BackgroundColor3 = Color3.fromRGB(10, 14, 32) l.TextColor3 = Color3.new(1, 1, 1) l.TextSize = 14 l.TextWrapped = true l.ZIndex = 1000 l.TextXAlignment = Enum.TextXAlignment.Left l.Text = "เปิดเกมไม่สำเร็จ ถ่ายรูปหน้านี้ส่งมาได้เลย (รุ่น " .. P.version .. ")\n" .. string.sub(why, 1, 900) l.Parent = screen

@@ -8,7 +8,7 @@ const prop = (k, v) => { const [t, x] = v; return t === 'Content' ? `<Content na
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
 const SOUNDS = '110682868297770'; // roblox/sounds/Schoolbound_sounds.ogg as it is on Roblox
-export const VERSION = '47'; // (shown on the first page: which file is it that one is playing?)
+export const VERSION = '48'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 // The game's own surfaces (drawn by surfaces.py, put on Roblox by upload.sh): one for each of Roblox's materials. They are only
@@ -17,6 +17,10 @@ const SURFACES = [['grass', 1280, 11, 1], ['earth', 1360, 15, 1], ['concrete', 8
 function surfaces() {
   const ids = JSON.parse(readFileSync(dir + 'textures/ids.json', 'utf8')), url = (k) => ['Content', ids[k] ? 'rbxassetid://' + ids[k][0] : ''];
   return [...SURFACES.map(([n, base, size, organic]) => item('MaterialVariant', 'Schoolbound ' + n, { BaseMaterial: ['token', base], ColorMap: url(n), NormalMap: url(n + '_n'), RoughnessMap: url(n + '_r'), MetalnessMap: ['Content', ''], StudsPerTile: ['float', size], MaterialPattern: ['token', organic] })), item('StringValue', 'Dirt', { Value: ['string', url('dirt')[1]] })];
+}
+function loadingPage(src) { // with the logo in it: as rectangles, there at once, and the number of its picture, which is finer
+  const t = readFileSync(dir + 'game/logo.luau', 'utf8'), [head, whole, ink] = t.slice(t.indexOf('return "') + 8).split('|'), ids = JSON.parse(readFileSync(dir + 'textures/ids.json', 'utf8'));
+  return src.replace('__HEAD__', head).replace('__WHOLE__', whole).replace('__INK__', ink).replace('__PICTURE__', ids.logo ? ids.logo[0] : '').replace('__VERSION__', VERSION);
 }
 export function writePlace() {
   n = 0;
@@ -37,6 +41,7 @@ export function writePlace() {
     + item('Lighting', 'Lighting', { Technology: ['token', 3], LightingStyle: ['token', 1], PrioritizeLightingQuality: ['bool', true], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
     + item('MaterialService', 'MaterialService', { Use2022MaterialsXml: ['bool', true] }, surfaces()) // (the finer grass, concrete, wood … of Roblox)
     + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, item('IntValue', 'SoundFile', { Value: ['int64', SOUNDS] })])])
+    + item('ReplicatedFirst', 'ReplicatedFirst', {}, [item('LocalScript', 'Loading', { Source: ['source', loadingPage(read('loading.client.luau'))] })]) // (runs before the rest of the place has come)
     + item('ServerScriptService', 'ServerScriptService', {}, [item('Script', 'Server', { Source: ['source', read('server.server.luau')] })])
     + item('StarterGui', 'StarterGui', { ScreenOrientation: ['token', 2], ResetPlayerGuiOnSpawn: ['bool', false] })
     // (empty ones under these names keep Roblox's own camera and walking controls away)

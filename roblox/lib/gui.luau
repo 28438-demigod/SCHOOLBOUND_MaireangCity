@@ -955,13 +955,16 @@ function E.draw(to, now)
 end
 function E.safe(l, t, r, b, free) SAFE["--bar"] = (free or 66) .. "px" SAFE["--safe-l"] = l .. "px" SAFE["--safe-t"] = t .. "px" SAFE["--safe-r"] = r .. "px" SAFE["--safe-b"] = b .. "px" epoch += 1 bodyIs = nil laid = -1 end
 -- the letters of the font that is really there: `measure(text, bold)` -> how wide 100 px of Roblox's text size makes it
-function E.learn(measure)
+-- ahead(list): gets all of it at once first, { { text, bold } … } (asked for one after the other each takes a frame: that was most of the wait at the start)
+function E.learn(measure, ahead)
   local REF, web = "กินข้าวที่โรงเรียนไม้เรียง 0123456789 abcdefg", 0
+  local chars = {} for c = 32, 126 do table.insert(chars, c) end for c = 0xe01, 0xe5b do if not (c > 0xe3a and c < 0xe3f) then table.insert(chars, c) end end for _, c in { 0xb7, 0x2013, 0x2014, 0x2026, 0x25cf, 0x25bc, 0x25b6, 0x25c0, 0x2605, 0xe3f } do table.insert(chars, c) end
+  if ahead then local all = { { REF, false } } for _, bold in { false, true } do table.insert(all, { "กกกก", bold }) for _, c in chars do table.insert(all, { "กก" .. utf8.char(c) .. "กก", bold }) end end ahead(all) end
   for _, c in utf8.codes(REF) do web += guess(c, false) end
   local w = measure(REF, false) if not w or w < 10 then return end
   sign.em = math.clamp(web * 100 / w, 0.8, 1.7) -- (so that a line is as long as on the web)
   for i, bold in { false, true } do
-    local t = {} local chars = {} for c = 32, 126 do table.insert(chars, c) end for c = 0xe01, 0xe5b do if not (c > 0xe3a and c < 0xe3f) then table.insert(chars, c) end end for _, c in { 0xb7, 0x2013, 0x2014, 0x2026, 0x25cf, 0x25bc, 0x25b6, 0x25c0, 0x2605, 0xe3f } do table.insert(chars, c) end
+    local t = {}
     for _, c in chars do local a = measure("กก" .. utf8.char(c) .. "กก", bold) t[c] = a and max(0, a) end
     local none = measure("กกกก", bold) for c, a in t do t[c] = max(0, (a - none)) / 100 * sign.em end
     E.adv[i] = t

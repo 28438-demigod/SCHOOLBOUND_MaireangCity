@@ -21,6 +21,7 @@ local function page()
   local v = G.render and G.render.level local c = G.render and G.render.counts and G.render:counts() or {}
   line("ความลื่น", `<b>{floor((m.fps or 0) + 0.5)}</b> ภาพ/วินาที (ต่ำสุด {floor((m.low or 0) + 0.5)}) · คิด {string.format("%.1f", m.game or 0)} ms · หน้าจอ {string.format("%.1f", m.draw or 0)} ms · ระดับภาพ {v or "-"}`)
   line("ชิ้นส่วน", `โรงเรียน {c.still or "-"} · คน/รถ {c.things or "-"} · ขยับ {c.moved or "-"} · คนใกล้ ๆ {c.near or "-"}`)
+  if P.times then local l, all = {}, 0 for _, q in P.times do all += if string.find(q[1], "(", 1, true) then 0 else q[2] table.insert(l, `{q[1]} {string.format("%.1f", q[2])}`) end line("เวลาโหลด", `<b>{string.format("%.1f", all)}</b> วิ · {table.concat(l, " · ")}`) end
   local F = P.surfaces or { 0, 0 } line("ลายพื้นผิว", if F[2] == 0 then "-" elseif F[1] == F[2] then `ครบ {F[1]} ลาย` else `{F[1]}/{F[2]} ลาย (ที่เหลือใช้ของ Roblox แทน)`)
   local S = M["lib/sounds"] local gone, names = 0, {} for id in S.lost do gone += 1 if gone <= 4 then table.insert(names, (string.gsub(id, "^.*/", ""))) end end
   line("เสียง", (if S.file then `ไฟล์เสียงของเกม {esc((string.gsub(S.file, "%D", "")))}{if S.long and (S.short or 0) > 0 then ` (ไฟล์รุ่นก่อน ขาดเสียงใหม่ {S.short} เสียง อัปไฟล์ใหม่แทนได้)` else ""}` else "เสียงสำรองของ Roblox (ยังไม่ได้ใส่ไฟล์เสียงของเกม)") .. (if gone > 0 then ` · เครื่องนี้ไม่มี {gone}: {esc(table.concat(names, ", "))}` else ""))
