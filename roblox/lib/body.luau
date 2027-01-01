@@ -42,17 +42,25 @@ function E.buildBody(_, o, full)
   local nude = has(o.bare) and not f -- (a boxer without a shirt, boys and men only)
   if nude then shirt = skin end
   local long, tee, polo = style == "long" or has(o.longSleeve), style == "tee", style == "polo"
-  local bones, n = {}, 0
+  local bones, n, hair = {}, 0, nil
+  local fabric = if not nude and (polo or has(o.track) or has(o.sport) or has(o.hoodie) or has(o.cardi) or has(o.varsity) or tee) then "knit" else "cloth" -- (for sport and at home: knitted; the uniform: smooth)
   local function add(bone, k, sx, sy, sz, c, colour)
     local l = bones[bone] if not l then l = {} bones[bone] = l end
     local p = c.Position n += 1
     local q = prim(k, max(sx, 0.0015) * H, max(sy, 0.0015) * H, max(sz, 0.0015) * H, CF.new(p.X * H, p.Y * H, p.Z * H) * c.Rotation, col(colour))
+    -- what it is made of (render.luau lays the surface on it): skin, hair, cloth; small things are plain
+    if max(sx, sy, sz) > 0.045 then q.stuff = if colour == skin then "skin" elseif bone == "head" and colour == hair then "hair" elseif string.sub(bone, 1, 4) == "foot" then nil else fabric end
     table.insert(l, q) return q
   end
   local function at(x, y, z) return CF.new(x, y, z or 0) end
   local function box(bone, x, y, z, sx, sy, sz, colour, r) return add(bone, "box", sx, sy, sz, if r then at(x, y, z) * r else at(x, y, z), colour) end
   -- a block from height y0 to y1
-  local function block(bone, x, y0, y1, w, d, z, colour) return add(bone, "box", w, y1 - y0, d, at(x, (y0 + y1) / 2, z or 0), colour) end
+  local function block(bone, x, y0, y1, w, d, z, colour)
+    local q = add(bone, "box", w, y1 - y0, d, at(x, (y0 + y1) / 2, z or 0), colour)
+    -- (which of its sides get the shade that makes a block look round: not the one towards the other leg, nor under the arm)
+    if full and bone ~= "head" and y1 - y0 > 0.075 and min(w, d) > 0.08 then q.shade = if x > 0.03 then "FBR" elseif x < -0.03 then "FBL" else "FBRL" end
+    return q
+  end
   local function drum(bone, y0, y1, d, z, colour, tilt) return add(bone, "cyl", y1 - y0, d, d, (if tilt then at(0, (y0 + y1) / 2, z or 0) * tilt else at(0, (y0 + y1) / 2, z or 0)) * UP, colour) end
   local function turn(x, y, z) return CF.Angles(x or 0, y or 0, z or 0) end
 
@@ -96,7 +104,7 @@ function E.buildBody(_, o, full)
       if f then face(s * (eyeX + 0.002), eyeY + 0.02, 0.027, 0.006, 0.008, "#15110f", s * 0.22) end
     end
   end end
-  local hair0 = o.hair or "#141414"
+  local hair0 = mix(o.hair or "#141414", "#6a5748", 0.13) -- (a little lighter: in black no lock shows)
   if full then
     for _, s in { 1, -1 } do face(s * (eyeX + 0.001), eyeY + (if cross then 0.0255 else 0.031), 0.036, if f then 0.0052 else 0.008, 0.006, dim(hair0, 0.9), s * (if cross then 0.42 else -0.1)) end
     if not has(o.mask) then
@@ -105,17 +113,21 @@ function E.buildBody(_, o, full)
       else face(0, y, 0.037, 0.0065, 0.006, lip) for _, s in { 1, -1 } do face(s * 0.0225, y + 0.0043, 0.015, 0.0065, 0.006, lip, s * 0.7) end end
     end
     if has(o.spots) then for _, q in { { -0.05, 0.915 }, { 0.052, 0.91 }, { -0.043, 0.9 }, { 0.044, 0.928 } } do face(q[1], q[2], 0.006, 0.006, 0.004, mix(skin, "#b0382c", 0.4)) end end
+    face(0, 0.92, 0.017, 0.02, 0.018, mix(skin, "#7a3a26", 0.10), 0, 0.002) face(0, 0.9095, 0.02, 0.0045, 0.016, mix(skin, "#4a2418", 0.28), 0, 0.001) -- (the nose and the shade under it)
+    if not f and not has(o.helmet) and not has(o.hood) and not has(o.hoodUp) then for _, s in { 1, -1 } do box("head", s * (RH + 0.004), 0.937, -0.006, 0.018, 0.038, 0.028, mix(skin, "#8a3c28", 0.08)) box("head", s * (RH + 0.0125), 0.938, -0.003, 0.003, 0.022, 0.014, mix(skin, "#4a2418", 0.3)) end end
     if has(o.beard) then face(0, 0.872, 0.05, 0.022, 0.014, mix(hair0, skin, 0.15)) end
   end
 
   -- ---------------------------------------------------------------- the hair
-  local st, hair = o.hairStyle or "short", hair0
+  local st = o.hairStyle or "short" hair = hair0
   if (tonumber(o.grey) or 0) > 0 then hair = mix(hair, "#b9b5af", 0.6 * tonumber(o.grey)) end
   local covered = has(o.helmet) or has(o.hood) or has(o.hoodUp)
   local hat = has(o.cap) or has(o.beret) or has(o.fedora)
   local D = RH * 2
   -- the top of the hair, from the hairline up, and what goes down behind and at the sides
-  local function crown(y0, thick, wide) if not hat then drum("head", (y0 or 0.984) + 0.008, TOP + thick, D + (wide or 0.012), -0.002, hair) end end
+  local function crown(y0, thick, wide) if not hat then drum("head", (y0 or 0.984) + 0.008, TOP + thick, D + (wide or 0.012), -0.002, hair) if full and thick > 0.006 then -- (locks on top, no two of a height: hair, not a lid)
+    for i = -1, 1 do for j = -1, 1 do local k = (i * 7 + j * 11 + 40) % 5 add("head", "box", 0.066 + k * 0.003, 0.022, 0.074, at(i * 0.056, TOP + thick - 0.002 + k * 0.0022 - (i * i + j * j) * 0.004, j * 0.056 - 0.004) * turn(j * 0.14, k * 0.3 - 0.5 + i * 0.2, -i * 0.14), if k % 2 == 0 then hair else mix(hair, "#8a7464", 0.07)).stuff = "hair" end end
+  end end end
   local function nape(low, wide, back) drum("head", low, 1.0, D + (wide or 0.01), -(back or 0.017), hair) end
   local function tuft(x, y, z, sx, sy, sz, rx, ry, rz) if full and not (hat and y > 0.985) then add("head", "box", sx, sy, sz, at(x, y, z) * turn(rx, ry, rz), hair) end end
   local function burns(low) if full then for _, s in { 1, -1 } do box("head", s * (RH + 0.001), (low + 0.99) / 2, 0.012, 0.012, 0.99 - low, 0.036, hair) end end end
@@ -155,8 +167,20 @@ function E.buildBody(_, o, full)
     if not hat then box("head", 0, TOP + 0.02, -0.05, 0.03, 0.014, 0.03, "#8c1d2f") box("head", 0, TOP + 0.042, -0.056, 0.046, 0.04, 0.046, hair, turn(0.3, 0.6, 0.2)) end
   elseif st == "mullet" then crown(0.984, 0.018) nape(0.92) burns(0.93) sheet(0.99, 0.026) block("head", 0, 0.852, 0.95, 0.13, 0.036, -RH - 0.004, hair) block("spine", 0, 0.79, 0.862, 0.105, 0.028, min(-RH - 0.002, -F - 0.012), hair)
   elseif st == "fade" or st == "twoblock" or st == "lines" or st == "vintage" or st == "crop" then
-    local h = hair hair = mix(hair, skin, 0.42) nape(0.94, 0.004, 0.013) burns(0.956) hair = h crown(0.992, 0.022, 0.004)
-    if st == "vintage" then tuft(0, TOP + 0.022, 0.03, 0.14, 0.036, 0.11, -0.22) elseif st == "crop" then sheet(0.988, 0.022) elseif st == "twoblock" then part(0.25) else tuft(0.004, TOP + 0.012, 0.05, 0.15, 0.036, 0.07, -0.12, 0, 0.06) end
+    local h = hair hair = mix(hair, skin, 0.42) nape(0.94, 0.004, 0.013) burns(0.956) hair = h
+    if st == "crop" then -- short locks side by side, no two of a height, and a broken edge over the forehead (one flat drum looked like a cap)
+      hair = mix(h, skin, 0.1) crown(0.99, 0.004, 0.002) hair = h
+      if not hat then
+        local m = if full then 2 else 1 local w = 0.164 / (2 * m + 1)
+        for i = -m, m do for j = -m, m do
+          local u, v = i / m, j / m if full and abs(i) == 2 and abs(j) == 2 then continue end
+          local k = (i * 7 + j * 11 + 40) % 5 local c = if k % 2 == 0 then h else mix(h, "#8a7464", 0.09)
+          hair = c add("head", "box", w * 1.16, 0.03 + k * 0.0035, w * 1.2, at(u * 0.07, TOP + 0.008 + (1 - u * u * 0.5 - v * v * 0.4) * 0.011, v * 0.07) * turn(0.16 + v * 0.1, k * 0.12 - 0.2, -u * 0.16), c)
+        end end hair = h
+        for i = -2, 2 do local a = i * 0.27 tuft(sin(a) * (RH - 0.003), 0.996 + (i % 2) * 0.007, cos(a) * (RH - 0.003), 0.036, 0.038 + (i * 3 % 4) * 0.004, 0.016, -0.12, a, i * 0.1 - 0.06) end
+      end
+    else crown(0.992, 0.022, 0.004) end
+    if st == "vintage" then tuft(0, TOP + 0.022, 0.03, 0.14, 0.036, 0.11, -0.22) elseif st == "crop" then elseif st == "twoblock" then part(0.25) else tuft(0.004, TOP + 0.012, 0.05, 0.15, 0.036, 0.07, -0.12, 0, 0.06) end
     if st == "lines" and full then for i = 0, 2 do box("head", RH + 0.004, 0.978 - i * 0.012, -0.012 - i * 0.014, 0.006, 0.005, 0.026, skin, turn(if i % 2 == 0 then 0.5 else -0.5)) end end
   elseif not f then
     crown(0.984, 0.017) nape(0.926) burns(0.944)
@@ -228,6 +252,12 @@ function E.buildBody(_, o, full)
     elseif (tonumber(o.crop) or 0) > 0 then block(shin, x, o.crop, 0.296, LW * 0.985, LD * 0.985, 0, o.pants) block(shin, x, 0.034, o.crop + 0.002, LW * bare, LD * bare, 0, str(o.socks, skin))
     else block(shin, x, 0.034, 0.296, LW * 0.985, LD * 0.985, 0, o.pants) end
     block("foot" .. L, x, 0.001, 0.058, LW * 1.03, LD + 0.05, 0.024, shoes)
+    if full then
+      local pale = col(shoes) pale = (pale.r + pale.g + pale.b) / 3 > 0.35
+      block("foot" .. L, x, 0, 0.014, LW * 1.06, LD + 0.056, 0.024, if pale then dim(shoes, 0.7) else "#3a3835")
+      for i = 0, 2 do box("foot" .. L, x, 0.0585, LD / 2 + 0.004 + i * 0.013, LW * 0.5, 0.004, 0.005, if pale then dim(shoes, 0.72) else "#5a5854") end
+      if not skirt and not shorts and (tonumber(o.crop) or 0) == 0 then block(shin, x, 0.034, 0.047, LW * 1.005, LD * 1.005, 0, dim(o.pants, 0.8)) elseif shorts then block(thigh, x, 0.335, 0.346, LW + 0.004, LD + 0.004, 0, dim(o.pants, 0.8)) end
+    end
   end
   if skirt then
     local w, d = HW + 0.016, TD + 0.012
@@ -267,6 +297,8 @@ function E.buildBody(_, o, full)
       block(arm, x, 0.7, 0.832, aw + wide / 2, ad + wide / 2, 0, sleeves) local a = if full then block(arm, x, 0.622, 0.71, aw * 0.9, ad * 0.9, 0, skin) else nil local b = block(fore, x, if has(o.glove) then 0.5 else 0.41, if full then 0.656 else 0.71, aw * 0.88, ad * 0.88, 0, skin) if ink then round4(a, ink, s, 0.622, 0.71) round4(b, ink, s, 0.41, 0.63) end if has(o.glove) then block(fore, x, 0.408, 0.505, aw * 0.94, ad * 0.94, 0, hand) end
       if full and has(o.collar) then block(arm, x, 0.698, 0.714, aw + 0.004, ad + 0.004, 0, o.collar) end
     end
+    if full and not has(o.glove) then box(fore, x - s * aw * 0.12, 0.452, ad * 0.45, aw * 0.22, 0.05, 0.022, hand, turn(-0.25)) for i = -1, 1 do box(fore, x + s * aw * 0.445, 0.428, i * ad * 0.21, 0.003, 0.036, 0.004, mix(skin, "#4a2418", 0.3)) end end -- (the thumb, and the fingers)
+    if full and not nude and not longS and not has(o.collar) then block(arm, x, 0.699, 0.709, aw + wide / 2 + 0.003, ad + wide / 2 + 0.003, 0, dim(sleeves, 0.84)) end
     if full and longS then -- bands round the sleeves of a sweater
       local function round(y, h, c) block(if y > 0.64 then arm else fore, x, y, y + h, aw + 0.004, ad + 0.004, 0, c) end
       if has(o.sport) then round(0.73, 0.03, o.sport[1]) round(0.714, 0.009, o.sport[2] or o.sport[1]) end

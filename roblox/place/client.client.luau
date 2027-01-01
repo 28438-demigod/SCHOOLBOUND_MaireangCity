@@ -118,9 +118,10 @@ task.spawn(function() -- (beside the rest: whatever goes wrong here, the game st
   local function try(what, f) P.surfaces[2] += 1 task.spawn(function() for turn = 1, 4 do if came(what) then P.surfaces[1] += 1 local ok, e = pcall(f) if not ok then R.report(e) end return end task.wait(15 * turn) end end) end
   for _, v in Service:GetChildren() do
     if v.Name == "Surfaces" and v:IsA("StringValue") then
-      for _, q in string.split(v.Value, ";") do local name, number, a, b = table.unpack(string.split(q, "|"))
+      for _, q in string.split(v.Value, ";") do local name, number, a, b, own = table.unpack(string.split(q, "|"))
         local mat = nil for _, m in Enum.Material:GetEnumItems() do if m.Value == tonumber(number) then mat = m end end
-        if mat and b then try({ a, b }, function() lay(mat, name) end) end end
+        if mat and b then try({ a, b }, function() if own ~= "" then M["lib/render"].have(own) else lay(mat, name) end end) end end
+    elseif (v.Name == "Shade" or v.Name == "Blob") and v.Value ~= "" then try({ v.Value }, function() M["lib/render"].have(string.lower(v.Name), v.Value) end)
     elseif v.Name == "Dirt" and v.Value ~= "" then try({ v.Value }, function() while not Scene.ready do task.wait(0.5) end Scene.dirt(v.Value, function() task.wait() end) end) end
   end
 end)

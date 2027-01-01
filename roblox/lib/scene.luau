@@ -30,13 +30,13 @@ end
 
 local folder, cells, list, wet, stains, nextStain = nil, {}, {}, {}, {}, 0
 -- metres at which the streaks on a wall are gone, at the four levels of detail; over the last 16 m before that they fade
-local STAIN = { 85, 60, 38, 0 }
--- Metres from which things are there, at the four levels of detail (0 the best, 3 for the slowest phones): the small, the
+local STAIN = { 85, 60, 38, 0, 0 }
+-- Metres from which things are there, at the five levels of detail (0 the best, 4: blocks only, for the slowest phones): the small, the
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
-local FAR = { { 125, 105, 80, 60 }, { 42, 36, 28, 22 }, { 330, 230, 150, 100 }, { 1e6, 520, 290, 180 } }
-local SIZE, level = { 32, 20, 48, 64 }, 0
+local FAR = { { 125, 105, 80, 60, 30 }, { 42, 36, 28, 22, 0 }, { 330, 230, 150, 100, 70 }, { 1e6, 520, 290, 180, 110 }, [7] = { 1e6, 1e6, 1e6, 1e6, 42 } } -- (7: what is long but thin: rails, frames, wires)
+local SIZE, level = { 32, 20, 48, 64, [7] = 64 }, 0
 -- The ground is there twice, in squares: closely made where the player is, in large pieces further away than this.
-local LAND, land, plots, soil = { 175, 145, 115, 95 }, {}, {}, nil
+local LAND, land, plots, soil = { 175, 145, 115, 95, 60 }, {}, {}, nil
 local function plot(layer, x, z)
   local i, j = floor((x - soil[1]) / soil.land), floor((z - soil[2]) / soil.land) local k = i .. "," .. j
   local c = plots[k] if not c then
@@ -50,6 +50,19 @@ local function home(layer, x, z)
   local size = SIZE[layer] local i, j = floor(x / size), floor(z / size) local k = layer .. "," .. i .. "," .. j
   local c = cells[k] if not c then c = { folder = Instance.new("Folder"), x = (i + 0.5) * size, z = (j + 0.5) * size, layer = layer, far = FAR[layer][level + 1], on = false } c.folder.Name = k cells[k] = c table.insert(list, c) end
   return c.folder
+end
+-- at the lowest level nothing has a surface: all is smooth, in its colour (`was`: what it is made of otherwise), some parts a frame
+local was, flat, all, next_ = {}, false, nil, 0
+local function everything() local l = { X.stage } for _, c in list do table.insert(l, c.folder) end for _, c in land do table.insert(l, c[5]) table.insert(l, c[6]) end local t = {} for _, f in l do if f.Name ~= "Things" then for _, p in f:GetDescendants() do if p:IsA("BasePart") then table.insert(t, p) end end end end return t end
+local function change(p)
+  if flat then local m = p.Material if m ~= Mat.SmoothPlastic and m ~= Mat.Neon and not was[p] then p.Material = Mat.SmoothPlastic was[p] = m end
+  else local m = was[p] if m then was[p] = nil p.Material = m end end
+end
+local function smooth(n)
+  if not all then if flat == (level == 4) or not E.ready then return end flat = level == 4 all = {} local seen = {} for _, f in X.stage:GetChildren() do if f.Name == "Things" then for _, p in f:GetDescendants() do seen[p] = true end end end for _, p in everything() do if not seen[p] then seen[p] = true table.insert(all, p) end end next_ = 0 end
+  for _ = 1, n do next_ += 1 local p = all[next_] if not p then all = nil return end
+    pcall(change, p) -- (one may have gone by now)
+  end
 end
 function E.level(k) level = k for _, c in list do c.far = FAR[c.layer][k + 1] end for _, c in land do c.far = LAND[k + 1] end M["lib/nature"].level(k) end
 function E.count() local n = #folder:GetChildren() for _, c in list do if c.on then n += #c.folder:GetChildren() - 1 end end for _, c in land do n += #c[c.on]:GetChildren() - 1 end return n end
@@ -79,7 +92,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
       p.Parent = plot(layer, x, z) if count % 1500 == 0 then step(count / n * 0.8) end
       continue
     end
-    if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 end end
+    if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 elseif sx + sy + sz - m - min(sx, sy, sz) < 0.25 then layer = 7 end end
     if rain[at] == count - 1 then table.insert(wet, { p, rain[at + 1], sy, x, z }) at += 2 end
     local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
@@ -106,7 +119,7 @@ end
 function E.cover(mat, name, step)
   for _, row in moulds do for _, p in row do if p.Material == mat then p.MaterialVariant = name end end end
   while not E.ready do step() end
-  local function put(p) if p:IsA("BasePart") and p.Material == mat and p.MaterialVariant ~= name then p.MaterialVariant = name end end -- (one may have gone by now)
+  local function put(p) if p:IsA("BasePart") and (was[p] or p.Material) == mat and p.MaterialVariant ~= name then p.MaterialVariant = name end end -- (one may have gone by now)
   local all, n = { X.stage }, 0 for _, c in list do table.insert(all, c.folder) end for _, c in land do table.insert(all, c[5]) table.insert(all, c[6]) end
   for _, f in all do for _, p in f:GetDescendants() do if pcall(put, p) then n += 1 if n % 1500 == 0 then step() end end end end
 end
@@ -125,7 +138,7 @@ end
 -- what is small comes and goes with the player; a few cells looked at a frame, few of them moved
 local turn, lot, gone = 0, 0, nil
 function E.update(x, z, all, y)
-  M["lib/nature"].update(x, z, all, y) stain(x, z, all)
+  M["lib/nature"].update(x, z, all, y) stain(x, z, all) smooth(if all then 1e6 else 1500)
   local busy = gone if gone then gone.Parent = nil gone = nil end -- (first the one comes, in the next frame the other goes: never a hole)
   if #land > 0 and (all or not busy) then
     for _ = 1, if all then #land else 8 do

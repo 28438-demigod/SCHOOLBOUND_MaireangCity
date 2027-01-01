@@ -2,17 +2,24 @@
 <Item class="Workspace" referent="R141"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">false</bool><float name="FallenPartsDestroyHeight">-50000</float></Properties></Item>
 <Item class="Players" referent="R142"><Properties><string name="Name">Players</string><bool name="CharacterAutoLoads">false</bool></Properties></Item>
 <Item class="Lighting" referent="R143"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">true</bool><bool name="GlobalShadows">true</bool><float name="Brightness">2.4</float><float name="ClockTime">9</float></Properties></Item>
-<Item class="MaterialService" referent="R153"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties><Item class="MaterialVariant" referent="R144"><Properties><string name="Name">Schoolbound grass</string><token name="BaseMaterial">1280</token><Content name="ColorMap"><url>rbxassetid://134426292159784</url></Content><Content name="NormalMap"><url>rbxassetid://75794637905245</url></Content><Content name="RoughnessMap"><url>rbxassetid://76521107887510</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">11</float><token name="MaterialPattern">1</token></Properties></Item>
+<Item class="MaterialService" referent="R160"><Properties><string name="Name">MaterialService</string><bool name="Use2022MaterialsXml">true</bool></Properties><Item class="MaterialVariant" referent="R144"><Properties><string name="Name">Schoolbound grass</string><token name="BaseMaterial">1280</token><Content name="ColorMap"><url>rbxassetid://134426292159784</url></Content><Content name="NormalMap"><url>rbxassetid://75794637905245</url></Content><Content name="RoughnessMap"><url>rbxassetid://76521107887510</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">11</float><token name="MaterialPattern">1</token></Properties></Item>
 <Item class="MaterialVariant" referent="R145"><Properties><string name="Name">Schoolbound earth</string><token name="BaseMaterial">1360</token><Content name="ColorMap"><url>rbxassetid://91379066456750</url></Content><Content name="NormalMap"><url>rbxassetid://138865249405213</url></Content><Content name="RoughnessMap"><null></null></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">15</float><token name="MaterialPattern">1</token></Properties></Item>
 <Item class="MaterialVariant" referent="R146"><Properties><string name="Name">Schoolbound concrete</string><token name="BaseMaterial">816</token><Content name="ColorMap"><url>rbxassetid://124109171806815</url></Content><Content name="NormalMap"><url>rbxassetid://130796366375087</url></Content><Content name="RoughnessMap"><url>rbxassetid://136885089125216</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">19</float><token name="MaterialPattern">0</token></Properties></Item>
 <Item class="MaterialVariant" referent="R147"><Properties><string name="Name">Schoolbound asphalt</string><token name="BaseMaterial">1376</token><Content name="ColorMap"><url>rbxassetid://73519303920568</url></Content><Content name="NormalMap"><url>rbxassetid://109502580057107</url></Content><Content name="RoughnessMap"><url>rbxassetid://93930158519079</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">13</float><token name="MaterialPattern">1</token></Properties></Item>
 <Item class="MaterialVariant" referent="R148"><Properties><string name="Name">Schoolbound plaster</string><token name="BaseMaterial">2310</token><Content name="ColorMap"><url>rbxassetid://99897597398498</url></Content><Content name="NormalMap"><url>rbxassetid://117642666550182</url></Content><Content name="RoughnessMap"><url>rbxassetid://88342003252510</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">17</float><token name="MaterialPattern">0</token></Properties></Item>
 <Item class="MaterialVariant" referent="R149"><Properties><string name="Name">Schoolbound sheet</string><token name="BaseMaterial">256</token><Content name="ColorMap"><url>rbxassetid://125427842692708</url></Content><Content name="NormalMap"><url>rbxassetid://137064262809228</url></Content><Content name="RoughnessMap"><url>rbxassetid://118177298059849</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">15</float><token name="MaterialPattern">0</token></Properties></Item>
 <Item class="MaterialVariant" referent="R150"><Properties><string name="Name">Schoolbound leaves</string><token name="BaseMaterial">1284</token><Content name="ColorMap"><url>rbxassetid://95729826368236</url></Content><Content name="NormalMap"><url>rbxassetid://139260748736463</url></Content><Content name="RoughnessMap"><null></null></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">6</float><token name="MaterialPattern">1</token></Properties></Item>
-<Item class="StringValue" referent="R151"><Properties><string name="Name">Dirt</string><string name="Value">rbxassetid://117768046199153</string></Properties></Item>
-<Item class="StringValue" referent="R152"><Properties><string name="Name">Surfaces</string><string name="Value">Schoolbound grass|1280|rbxassetid://134426292159784|rbxassetid://75794637905245;Schoolbound earth|1360|rbxassetid://91379066456750|rbxassetid://138865249405213;Schoolbound concrete|816|rbxassetid://124109171806815|rbxassetid://130796366375087;Schoolbound asphalt|1376|rbxassetid://73519303920568|rbxassetid://109502580057107;Schoolbound plaster|2310|rbxassetid://99897597398498|rbxassetid://117642666550182;Schoolbound sheet|256|rbxassetid://125427842692708|rbxassetid://137064262809228;Schoolbound leaves|1284|rbxassetid://95729826368236|rbxassetid://139260748736463</string></Properties></Item>
+<Item class="MaterialVariant" referent="R151"><Properties><string name="Name">Schoolbound cloth</string><token name="BaseMaterial">1312</token><Content name="ColorMap"><url>rbxassetid://139302402120496</url></Content><Content name="NormalMap"><url>rbxassetid://139763094550506</url></Content><Content name="RoughnessMap"><url>rbxassetid://137809974632036</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">3.4</float><token name="MaterialPattern">1</token></Properties></Item>
+<Item class="MaterialVariant" referent="R152"><Properties><string name="Name">Schoolbound knit</string><token name="BaseMaterial">1312</token><Content name="ColorMap"><url>rbxassetid://123859424391581</url></Content><Content name="NormalMap"><url>rbxassetid://87750033726216</url></Content><Content name="RoughnessMap"><null></null></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">3.4</float><token name="MaterialPattern">1</token></Properties></Item>
+<Item class="MaterialVariant" referent="R153"><Properties><string name="Name">Schoolbound skin</string><token name="BaseMaterial">1312</token><Content name="ColorMap"><url>rbxassetid://132322508849512</url></Content><Content name="NormalMap"><url>rbxassetid://83970192387561</url></Content><Content name="RoughnessMap"><url>rbxassetid://89143093433741</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">2.6</float><token name="MaterialPattern">1</token></Properties></Item>
+<Item class="MaterialVariant" referent="R154"><Properties><string name="Name">Schoolbound hair</string><token name="BaseMaterial">1312</token><Content name="ColorMap"><url>rbxassetid://72167940623579</url></Content><Content name="NormalMap"><url>rbxassetid://92036030683047</url></Content><Content name="RoughnessMap"><null></null></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">1.5</float><token name="MaterialPattern">1</token></Properties></Item>
+<Item class="MaterialVariant" referent="R155"><Properties><string name="Name">Schoolbound paint</string><token name="BaseMaterial">1088</token><Content name="ColorMap"><url>rbxassetid://85410395796493</url></Content><Content name="NormalMap"><url>rbxassetid://75734017188704</url></Content><Content name="RoughnessMap"><url>rbxassetid://134290064373981</url></Content><Content name="MetalnessMap"><null></null></Content><float name="StudsPerTile">9</float><token name="MaterialPattern">1</token></Properties></Item>
+<Item class="StringValue" referent="R156"><Properties><string name="Name">Dirt</string><string name="Value">rbxassetid://117768046199153</string></Properties></Item>
+<Item class="StringValue" referent="R157"><Properties><string name="Name">Shade</string><string name="Value">rbxassetid://114030224991181</string></Properties></Item>
+<Item class="StringValue" referent="R158"><Properties><string name="Name">Blob</string><string name="Value">rbxassetid://126519538894374</string></Properties></Item>
+<Item class="StringValue" referent="R159"><Properties><string name="Name">Surfaces</string><string name="Value">Schoolbound grass|1280|rbxassetid://134426292159784|rbxassetid://75794637905245|;Schoolbound earth|1360|rbxassetid://91379066456750|rbxassetid://138865249405213|;Schoolbound concrete|816|rbxassetid://124109171806815|rbxassetid://130796366375087|;Schoolbound asphalt|1376|rbxassetid://73519303920568|rbxassetid://109502580057107|;Schoolbound plaster|2310|rbxassetid://99897597398498|rbxassetid://117642666550182|;Schoolbound sheet|256|rbxassetid://125427842692708|rbxassetid://137064262809228|;Schoolbound leaves|1284|rbxassetid://95729826368236|rbxassetid://139260748736463|;Schoolbound cloth|1312|rbxassetid://139302402120496|rbxassetid://139763094550506|cloth;Schoolbound knit|1312|rbxassetid://123859424391581|rbxassetid://87750033726216|knit;Schoolbound skin|1312|rbxassetid://132322508849512|rbxassetid://83970192387561|skin;Schoolbound hair|1312|rbxassetid://72167940623579|rbxassetid://92036030683047|hair;Schoolbound paint|1088|rbxassetid://85410395796493|rbxassetid://75734017188704|paint</string></Properties></Item>
 </Item>
-<Item class="ReplicatedStorage" referent="R156"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="R155"><Properties><string name="Name">Schoolbound</string></Properties><Item class="ModuleScript" referent="R0"><Properties><string name="Name">lib_audio</string><ProtectedString name="Source"><![CDATA[--!nocheck
+<Item class="ReplicatedStorage" referent="R163"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="R162"><Properties><string name="Name">Schoolbound</string></Properties><Item class="ModuleScript" referent="R0"><Properties><string name="Name">lib_audio</string><ProtectedString name="Source"><![CDATA[--!nocheck
 -- Sound for Roblox: the part of src/core/audio.js that speaks to the loudspeaker. The rest of that file (what is
 -- heard when, how an engine changes gear, birds and rain) is the web game's own.
 -- What is played: a piece of the one file with the web game's recordings, once it is uploaded, or one of the sounds
@@ -213,17 +220,25 @@ function E.buildBody(_, o, full)
   local nude = has(o.bare) and not f -- (a boxer without a shirt, boys and men only)
   if nude then shirt = skin end
   local long, tee, polo = style == "long" or has(o.longSleeve), style == "tee", style == "polo"
-  local bones, n = {}, 0
+  local bones, n, hair = {}, 0, nil
+  local fabric = if not nude and (polo or has(o.track) or has(o.sport) or has(o.hoodie) or has(o.cardi) or has(o.varsity) or tee) then "knit" else "cloth" -- (for sport and at home: knitted; the uniform: smooth)
   local function add(bone, k, sx, sy, sz, c, colour)
     local l = bones[bone] if not l then l = {} bones[bone] = l end
     local p = c.Position n += 1
     local q = prim(k, max(sx, 0.0015) * H, max(sy, 0.0015) * H, max(sz, 0.0015) * H, CF.new(p.X * H, p.Y * H, p.Z * H) * c.Rotation, col(colour))
+    -- what it is made of (render.luau lays the surface on it): skin, hair, cloth; small things are plain
+    if max(sx, sy, sz) > 0.045 then q.stuff = if colour == skin then "skin" elseif bone == "head" and colour == hair then "hair" elseif string.sub(bone, 1, 4) == "foot" then nil else fabric end
     table.insert(l, q) return q
   end
   local function at(x, y, z) return CF.new(x, y, z or 0) end
   local function box(bone, x, y, z, sx, sy, sz, colour, r) return add(bone, "box", sx, sy, sz, if r then at(x, y, z) * r else at(x, y, z), colour) end
   -- a block from height y0 to y1
-  local function block(bone, x, y0, y1, w, d, z, colour) return add(bone, "box", w, y1 - y0, d, at(x, (y0 + y1) / 2, z or 0), colour) end
+  local function block(bone, x, y0, y1, w, d, z, colour)
+    local q = add(bone, "box", w, y1 - y0, d, at(x, (y0 + y1) / 2, z or 0), colour)
+    -- (which of its sides get the shade that makes a block look round: not the one towards the other leg, nor under the arm)
+    if full and bone ~= "head" and y1 - y0 > 0.075 and min(w, d) > 0.08 then q.shade = if x > 0.03 then "FBR" elseif x < -0.03 then "FBL" else "FBRL" end
+    return q
+  end
   local function drum(bone, y0, y1, d, z, colour, tilt) return add(bone, "cyl", y1 - y0, d, d, (if tilt then at(0, (y0 + y1) / 2, z or 0) * tilt else at(0, (y0 + y1) / 2, z or 0)) * UP, colour) end
   local function turn(x, y, z) return CF.Angles(x or 0, y or 0, z or 0) end
 
@@ -267,7 +282,7 @@ function E.buildBody(_, o, full)
       if f then face(s * (eyeX + 0.002), eyeY + 0.02, 0.027, 0.006, 0.008, "#15110f", s * 0.22) end
     end
   end end
-  local hair0 = o.hair or "#141414"
+  local hair0 = mix(o.hair or "#141414", "#6a5748", 0.13) -- (a little lighter: in black no lock shows)
   if full then
     for _, s in { 1, -1 } do face(s * (eyeX + 0.001), eyeY + (if cross then 0.0255 else 0.031), 0.036, if f then 0.0052 else 0.008, 0.006, dim(hair0, 0.9), s * (if cross then 0.42 else -0.1)) end
     if not has(o.mask) then
@@ -276,17 +291,21 @@ function E.buildBody(_, o, full)
       else face(0, y, 0.037, 0.0065, 0.006, lip) for _, s in { 1, -1 } do face(s * 0.0225, y + 0.0043, 0.015, 0.0065, 0.006, lip, s * 0.7) end end
     end
     if has(o.spots) then for _, q in { { -0.05, 0.915 }, { 0.052, 0.91 }, { -0.043, 0.9 }, { 0.044, 0.928 } } do face(q[1], q[2], 0.006, 0.006, 0.004, mix(skin, "#b0382c", 0.4)) end end
+    face(0, 0.92, 0.017, 0.02, 0.018, mix(skin, "#7a3a26", 0.10), 0, 0.002) face(0, 0.9095, 0.02, 0.0045, 0.016, mix(skin, "#4a2418", 0.28), 0, 0.001) -- (the nose and the shade under it)
+    if not f and not has(o.helmet) and not has(o.hood) and not has(o.hoodUp) then for _, s in { 1, -1 } do box("head", s * (RH + 0.004), 0.937, -0.006, 0.018, 0.038, 0.028, mix(skin, "#8a3c28", 0.08)) box("head", s * (RH + 0.0125), 0.938, -0.003, 0.003, 0.022, 0.014, mix(skin, "#4a2418", 0.3)) end end
     if has(o.beard) then face(0, 0.872, 0.05, 0.022, 0.014, mix(hair0, skin, 0.15)) end
   end
 
   -- ---------------------------------------------------------------- the hair
-  local st, hair = o.hairStyle or "short", hair0
+  local st = o.hairStyle or "short" hair = hair0
   if (tonumber(o.grey) or 0) > 0 then hair = mix(hair, "#b9b5af", 0.6 * tonumber(o.grey)) end
   local covered = has(o.helmet) or has(o.hood) or has(o.hoodUp)
   local hat = has(o.cap) or has(o.beret) or has(o.fedora)
   local D = RH * 2
   -- the top of the hair, from the hairline up, and what goes down behind and at the sides
-  local function crown(y0, thick, wide) if not hat then drum("head", (y0 or 0.984) + 0.008, TOP + thick, D + (wide or 0.012), -0.002, hair) end end
+  local function crown(y0, thick, wide) if not hat then drum("head", (y0 or 0.984) + 0.008, TOP + thick, D + (wide or 0.012), -0.002, hair) if full and thick > 0.006 then -- (locks on top, no two of a height: hair, not a lid)
+    for i = -1, 1 do for j = -1, 1 do local k = (i * 7 + j * 11 + 40) % 5 add("head", "box", 0.066 + k * 0.003, 0.022, 0.074, at(i * 0.056, TOP + thick - 0.002 + k * 0.0022 - (i * i + j * j) * 0.004, j * 0.056 - 0.004) * turn(j * 0.14, k * 0.3 - 0.5 + i * 0.2, -i * 0.14), if k % 2 == 0 then hair else mix(hair, "#8a7464", 0.07)).stuff = "hair" end end
+  end end end
   local function nape(low, wide, back) drum("head", low, 1.0, D + (wide or 0.01), -(back or 0.017), hair) end
   local function tuft(x, y, z, sx, sy, sz, rx, ry, rz) if full and not (hat and y > 0.985) then add("head", "box", sx, sy, sz, at(x, y, z) * turn(rx, ry, rz), hair) end end
   local function burns(low) if full then for _, s in { 1, -1 } do box("head", s * (RH + 0.001), (low + 0.99) / 2, 0.012, 0.012, 0.99 - low, 0.036, hair) end end end
@@ -326,8 +345,20 @@ function E.buildBody(_, o, full)
     if not hat then box("head", 0, TOP + 0.02, -0.05, 0.03, 0.014, 0.03, "#8c1d2f") box("head", 0, TOP + 0.042, -0.056, 0.046, 0.04, 0.046, hair, turn(0.3, 0.6, 0.2)) end
   elseif st == "mullet" then crown(0.984, 0.018) nape(0.92) burns(0.93) sheet(0.99, 0.026) block("head", 0, 0.852, 0.95, 0.13, 0.036, -RH - 0.004, hair) block("spine", 0, 0.79, 0.862, 0.105, 0.028, min(-RH - 0.002, -F - 0.012), hair)
   elseif st == "fade" or st == "twoblock" or st == "lines" or st == "vintage" or st == "crop" then
-    local h = hair hair = mix(hair, skin, 0.42) nape(0.94, 0.004, 0.013) burns(0.956) hair = h crown(0.992, 0.022, 0.004)
-    if st == "vintage" then tuft(0, TOP + 0.022, 0.03, 0.14, 0.036, 0.11, -0.22) elseif st == "crop" then sheet(0.988, 0.022) elseif st == "twoblock" then part(0.25) else tuft(0.004, TOP + 0.012, 0.05, 0.15, 0.036, 0.07, -0.12, 0, 0.06) end
+    local h = hair hair = mix(hair, skin, 0.42) nape(0.94, 0.004, 0.013) burns(0.956) hair = h
+    if st == "crop" then -- short locks side by side, no two of a height, and a broken edge over the forehead (one flat drum looked like a cap)
+      hair = mix(h, skin, 0.1) crown(0.99, 0.004, 0.002) hair = h
+      if not hat then
+        local m = if full then 2 else 1 local w = 0.164 / (2 * m + 1)
+        for i = -m, m do for j = -m, m do
+          local u, v = i / m, j / m if full and abs(i) == 2 and abs(j) == 2 then continue end
+          local k = (i * 7 + j * 11 + 40) % 5 local c = if k % 2 == 0 then h else mix(h, "#8a7464", 0.09)
+          hair = c add("head", "box", w * 1.16, 0.03 + k * 0.0035, w * 1.2, at(u * 0.07, TOP + 0.008 + (1 - u * u * 0.5 - v * v * 0.4) * 0.011, v * 0.07) * turn(0.16 + v * 0.1, k * 0.12 - 0.2, -u * 0.16), c)
+        end end hair = h
+        for i = -2, 2 do local a = i * 0.27 tuft(sin(a) * (RH - 0.003), 0.996 + (i % 2) * 0.007, cos(a) * (RH - 0.003), 0.036, 0.038 + (i * 3 % 4) * 0.004, 0.016, -0.12, a, i * 0.1 - 0.06) end
+      end
+    else crown(0.992, 0.022, 0.004) end
+    if st == "vintage" then tuft(0, TOP + 0.022, 0.03, 0.14, 0.036, 0.11, -0.22) elseif st == "crop" then elseif st == "twoblock" then part(0.25) else tuft(0.004, TOP + 0.012, 0.05, 0.15, 0.036, 0.07, -0.12, 0, 0.06) end
     if st == "lines" and full then for i = 0, 2 do box("head", RH + 0.004, 0.978 - i * 0.012, -0.012 - i * 0.014, 0.006, 0.005, 0.026, skin, turn(if i % 2 == 0 then 0.5 else -0.5)) end end
   elseif not f then
     crown(0.984, 0.017) nape(0.926) burns(0.944)
@@ -399,6 +430,12 @@ function E.buildBody(_, o, full)
     elseif (tonumber(o.crop) or 0) > 0 then block(shin, x, o.crop, 0.296, LW * 0.985, LD * 0.985, 0, o.pants) block(shin, x, 0.034, o.crop + 0.002, LW * bare, LD * bare, 0, str(o.socks, skin))
     else block(shin, x, 0.034, 0.296, LW * 0.985, LD * 0.985, 0, o.pants) end
     block("foot" .. L, x, 0.001, 0.058, LW * 1.03, LD + 0.05, 0.024, shoes)
+    if full then
+      local pale = col(shoes) pale = (pale.r + pale.g + pale.b) / 3 > 0.35
+      block("foot" .. L, x, 0, 0.014, LW * 1.06, LD + 0.056, 0.024, if pale then dim(shoes, 0.7) else "#3a3835")
+      for i = 0, 2 do box("foot" .. L, x, 0.0585, LD / 2 + 0.004 + i * 0.013, LW * 0.5, 0.004, 0.005, if pale then dim(shoes, 0.72) else "#5a5854") end
+      if not skirt and not shorts and (tonumber(o.crop) or 0) == 0 then block(shin, x, 0.034, 0.047, LW * 1.005, LD * 1.005, 0, dim(o.pants, 0.8)) elseif shorts then block(thigh, x, 0.335, 0.346, LW + 0.004, LD + 0.004, 0, dim(o.pants, 0.8)) end
+    end
   end
   if skirt then
     local w, d = HW + 0.016, TD + 0.012
@@ -438,6 +475,8 @@ function E.buildBody(_, o, full)
       block(arm, x, 0.7, 0.832, aw + wide / 2, ad + wide / 2, 0, sleeves) local a = if full then block(arm, x, 0.622, 0.71, aw * 0.9, ad * 0.9, 0, skin) else nil local b = block(fore, x, if has(o.glove) then 0.5 else 0.41, if full then 0.656 else 0.71, aw * 0.88, ad * 0.88, 0, skin) if ink then round4(a, ink, s, 0.622, 0.71) round4(b, ink, s, 0.41, 0.63) end if has(o.glove) then block(fore, x, 0.408, 0.505, aw * 0.94, ad * 0.94, 0, hand) end
       if full and has(o.collar) then block(arm, x, 0.698, 0.714, aw + 0.004, ad + 0.004, 0, o.collar) end
     end
+    if full and not has(o.glove) then box(fore, x - s * aw * 0.12, 0.452, ad * 0.45, aw * 0.22, 0.05, 0.022, hand, turn(-0.25)) for i = -1, 1 do box(fore, x + s * aw * 0.445, 0.428, i * ad * 0.21, 0.003, 0.036, 0.004, mix(skin, "#4a2418", 0.3)) end end -- (the thumb, and the fingers)
+    if full and not nude and not longS and not has(o.collar) then block(arm, x, 0.699, 0.709, aw + wide / 2 + 0.003, ad + wide / 2 + 0.003, 0, dim(sleeves, 0.84)) end
     if full and longS then -- bands round the sleeves of a sweater
       local function round(y, h, c) block(if y > 0.64 then arm else fore, x, y, y + h, aw + 0.004, ad + 0.004, 0, c) end
       if has(o.sport) then round(0.73, 0.03, o.sport[1]) round(0.714, 0.009, o.sport[2] or o.sport[1]) end
@@ -534,6 +573,7 @@ function E.boot(D, step)
   G.settings = M["game/state"].loadSettings(nil)
   local screen = M["ui/screens"].showLoading(nil, uiRoot)
   local loading = { set = function(_, k, text) screen:set(k, text) if P.loading then P.loading(k, text) end end, done = function() screen:done() end } step()
+  G.tiers = { "auto", "lowest", "low", "medium", "high" }
   G.materialTier = "medium" G.quality = "medium"
   G.renderer = { setSize = function() end, getPixelRatio = function() return 0.5 end, setPixelRatio = function() end, shadowMap = { enabled = true }, domElement = doc:createElement("canvas") }
   G.best = { ratio = 0.5, shadows = true } -- (render.luau finds the right level of detail by itself)
@@ -2541,7 +2581,7 @@ local function full(t)
 end
 
 -- From how many metres trees show their boughs, and how far the grass reaches, at the four levels of detail
-local BOUGHS, REACH, level = { 70, 46, 28, 0 }, { 19, 13, 9, 0 }, 0
+local BOUGHS, REACH, level = { 70, 46, 28, 0, 0 }, { 19, 13, 9, 0, 0 }, 0
 local wood, made, close = {}, 0, {} -- the trees near the ways; how many of them are there in full; those one could look through
 function E.trees(text, AT, near, step)
   ready()
@@ -2610,7 +2650,7 @@ E.kind = kind
 local CELL = 1.5
 local ring = {} for i = -14, 14 do for j = -14, 14 do local d = sqrt(i * i + j * j) * CELL if d < 20 then table.insert(ring, { i, j, d }) end end end table.sort(ring, function(a, b) return a[3] < b[3] end)
 local free, live, order, total = { w = {}, b = {} }, {}, {}, { w = 0, b = 0 } -- (w: blades, b: blocks)
-local MOST = { { 2100, 300 }, { 1050, 170 }, { 420, 80 }, { 0, 0 } }
+local MOST = { { 2100, 300 }, { 1050, 170 }, { 420, 80 }, { 0, 0 }, { 0, 0 } }
 local shade = {} -- which squares of 6 m have a tree over them: there leaves lie on the ground
 local bed, moved, places, k = nil, {}, {}, 0
 local function part(what, cell)
@@ -2745,7 +2785,8 @@ local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = n
 -- ------------------------------------------------- how much is shown --
 -- Four levels: 0 everything, 3 for the slowest phones. From how many metres people, dogs and vehicles are drawn only every
 -- second, fourth and eighth picture (then: how seldom behind one's back), and from where on not at all (vehicles: 1.7 times that).
-local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 15, 32, 70, 12, 170 }, { 11, 24, 50, 16, 115 }, { 8, 16, 34, 24, 80 } }
+-- (the fifth level, 4: blocks and nothing else, for phones that cannot do with the others)
+local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 15, 32, 70, 12, 170 }, { 11, 24, 50, 16, 115 }, { 8, 16, 34, 24, 80 }, { 6, 12, 24, 32, 62 } }
 local near2, mid2, far2, back, gone2 = 0, 0, 0, 8, 1e9
 local frame, ex, ez = 0, 0, 0 -- (which picture this is, and from where it is seen)
 local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], l[5] ^ 2 end range(0)
@@ -2757,6 +2798,19 @@ local function piece(kind)
   if not m then m = Scene.mould(kind) m.Anchored = true m.CanCollide = false m.CanTouch = false m.CanQuery = false m.Massless = true m.CastShadow = false m.Material = Mat.SmoothPlastic moulds[kind] = m end
   return m:Clone()
 end
+-- what people, clothes and vehicles are made of: the game's own surfaces (MaterialService; client.client.luau says when their
+-- pictures have come), and on large blocks a shade towards the edges. Until then, and at the lowest level: plain.
+local STUFF = { cloth = "Fabric", knit = "Fabric", skin = "Fabric", hair = "Fabric", paint = "Metal" }
+local have, worn, detail = {}, setmetatable({}, { __mode = "k" }), 0
+local function dress(p, w)
+  local on = have[w.stuff] and detail < 4 local m = if on then Mat[STUFF[w.stuff]] else Mat.SmoothPlastic
+  if p.Material ~= m then p.Material = m if on then p.MaterialVariant = "Schoolbound " .. w.stuff end end
+  local dark = w.sides and have.shade and detail < 2
+  if dark and not w.dark then w.dark = {} for i = 1, #w.sides do local k = string.sub(w.sides, i, i) local d = Instance.new("Decal") d.Name = "Shade" d.Face = Enum.NormalId[if k == "F" then "Front" elseif k == "B" then "Back" elseif k == "L" then "Left" else "Right"] d.Texture = have.shade d.Parent = p table.insert(w.dark, d) end
+  elseif not dark and w.dark then for _, d in w.dark do d:Destroy() end w.dark = nil end
+end
+local function wear(p, stuff, sides) local w = { stuff = stuff, sides = sides } worn[p] = w dress(p, w) end
+function E.have(name, id) have[name] = id or true for p, w in worn do pcall(dress, p, w) end end
 local function rgb(c) return Color3.new(clamp(c.r, 0, 1), clamp(c.g, 0, 1), clamp(c.b, 0, 1)) end
 -- a shape of the scene, `sx…` times as large: its mould, its size and where it is
 local function fit(q, sx, sy, sz)
@@ -2780,17 +2834,20 @@ local function make(q, m, sx, sy, sz, home)
 end
 -- what the shapes of a vehicle are made of, told by their colour: tyres, panes, chrome and cast rims, paint
 local TYRE, PANE = { ["17181a"] = true, ["1f2023"] = true, ["1b1b1d"] = true, ["141416"] = true }, { ["10161e"] = true, ["10151c"] = true }
-local function finish(p, c)
+local function finish(p, c, y)
   local k = c:getHexString() local hi, lo = max(c.r, c.g, c.b), min(c.r, c.g, c.b)
-  if TYRE[k] then p.Material = Mat.Rubber elseif PANE[k] then p.Reflectance = 0.3
-  elseif hi > 0.62 and hi < 0.935 and hi - lo < 0.1 then p.Reflectance = 0.2
-  elseif hi > 0.22 then p.Reflectance = 0.07 if lo > 0.9 then p.Color = Color3.new(c.r * 0.93, c.g * 0.93, c.b * 0.94) end end
+  if TYRE[k] then p.Material = Mat.Rubber elseif PANE[k] then p.Reflectance = 0.14
+  elseif hi > 0.62 and hi < 0.935 and hi - lo < 0.1 then p.Reflectance = 0.1 local k = 0.8 + 0.2 * clamp(y / 0.6, 0, 1) p.Color = Color3.new(c.r * k, c.g * k, c.b * k)
+  else -- (paint takes the sun like a wall does, and no picture of the sky on it; less light reaches what is low)
+    local k = (if lo > 0.9 then 0.96 else 1) * (0.7 + 0.3 * clamp((y - 0.15) / 0.6, 0, 1)) p.Color = Color3.new(c.r * k, c.g * k, c.b * k)
+    if hi > 0.22 and max(p.Size.X, p.Size.Y, p.Size.Z) > 0.5 then wear(p, "paint") end
+  end
 end
 -- how a material looks: colour, how clear it is, whether it shines
 local function paint(p, m, q)
   local e = m.emissive
   if m.basic or (e and (m.emissiveIntensity or 1) * (e.r + e.g + e.b) > 0.55) then p.Material = Mat.Neon if e and not m.basic then local c = e:clone():lerp(m.color, 0.35) p.Color = rgb(c) return end elseif (m.metalness or 0) >= 0.5 then p.Reflectance = 0.08 elseif m.transparent and (m.opacity or 1) < 0.7 and not m.basic then p.Material = Mat.Glass end
-  if not q.col then p.Color = rgb(m.color) elseif (m.metalness or 0) >= 0.2 and (m.metalness or 0) < 0.5 then finish(p, q.col) end
+  if not q.col then p.Color = rgb(m.color) elseif (m.metalness or 0) >= 0.2 and (m.metalness or 0) < 0.5 then finish(p, q.col, q.c.Position.Y) end
 end
 
 -- ------------------------------------------------------------- things --
@@ -2822,7 +2879,7 @@ local function meshRec(o, home)
   rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b if not rec.clear then rec.a = 1 tint(rec, m) end
   return rec
 end
-local function drop(rec) if rec.folder then rec.folder:Destroy() end for _, p in rec.parts do p:Destroy() end rec.parts = {} end
+local function drop(rec) for _, p in rec.parts do worn[p] = nil end if rec.folder then rec.folder:Destroy() end for _, p in rec.parts do p:Destroy() end rec.parts = {} end
 -- a person: every bone carries its shapes. The game shrinks a bone to nothing to hide what is on it (the head, seen
 -- through one's own eyes) and lets it grow again: the parts have to follow (`size`: the scale they have now; 0: hidden)
 local GONE = 0.02
@@ -2860,7 +2917,7 @@ local function bodyRec(o)
       local s = if b._sx < GONE then 1 else b._sx local l = { bone = b, size = s, parts = {}, at = {}, prims = {} }
       for i, q in prims do
         local r = { k = q.k, sx = q.sx, sy = q.sy, sz = q.sz, col = q.col, c = CF.new(-b.rest) * q.c } local p, at = make(r, nil, s, s, s, f)
-        if q.col == nil then p.Color = Color3.new(1, 1, 1) end if g.full and max(q.sx, q.sy, q.sz) > 0.12 then p.CastShadow = true end
+        if q.col == nil then p.Color = Color3.new(1, 1, 1) end if max(q.sx, q.sy, q.sz) > (if g.full then 0.1 else 0.3) then p.CastShadow = true end if q.stuff then wear(p, q.stuff, if q.pics then nil else q.shade) end
         if q.pics then for _, d in q.pics do drawing(p, d) end end
         l.parts[i], l.at[i], l.prims[i] = p, at, r table.insert(rec.parts, p)
       end
@@ -3058,6 +3115,27 @@ end
 
 -- --------------------------------------------------------- every frame --
 local skyT, stood = 0, nil
+-- The dark on the ground under people and vehicles: without it they seem to float, and where Roblox makes no shadows it is all there is.
+local blobs, laid, wheels = {}, 0, {}
+local function blob(c, w, l)
+  laid += 1 local p = blobs[laid]
+  if not p then p = piece("b") p.Name = "Under" p.Transparency = 1 local d = Instance.new("Decal") d.Name = "Blob" d.Face = Enum.NormalId.Top d.Texture = have.blob d.Parent = p p.Parent = E.home blobs[laid] = p end
+  if abs(p.Size.X - w * S) > 0.05 or abs(p.Size.Z - l * S) > 0.05 then p.Size = V3.new(w * S, 0.05, l * S) end
+  move(p, c + c.Position * LONG)
+end
+local function under(t, d) -- a person or a vehicle that is drawn
+  if t.isSkinned then
+    if d > 2000 or t.parent ~= G.scene then return end local p = t.position local y = p.y
+    if G.player and t == G.player.mesh then if G.player.vehicle then return end y = G.physics:groundAt(p.x, p.z, p.y + 0.3) end
+    if p.y - y > 2.5 then return end local k = (1 - (p.y - y) * 0.25) * (if t._cf.YVector.Y < 0.6 then 1.5 else 1)
+    blob(CF.new(p.x, y + 0.06, p.z) * CF.Angles(0, t.rotation.y, 0), 0.86 * k, 0.72 * k)
+  else
+    local v = wheels[t] if not v or d > 8100 then return end local c = t._cf if c.YVector.Y < 0.6 then return end
+    local f = v.foot if not f then f = { 0.3, 0.5, 0 } local lo, hi = 0, 0 for _, q in (v.shape and v.shape.prims) or {} do local o, r, u, b = q.c.Position, q.c.XVector, q.c.YVector, q.c.ZVector
+      f[1] = max(f[1], abs(o.X) + (abs(r.X) * q.sx + abs(u.X) * q.sy + abs(b.X) * q.sz) / 2) local z = (abs(r.Z) * q.sx + abs(u.Z) * q.sy + abs(b.Z) * q.sz) / 2 lo = min(lo, o.Z - z) hi = max(hi, o.Z + z) end f[2] = (hi - lo) / 2 f[3] = (hi + lo) / 2 v.foot = f end
+    blob(c * CF.new(0, 0.09, f[3]), f[1] * 2.5, f[2] * 2.3)
+  end
+end
 -- (the limbs of those who are drawn less often are worked out less often too, just before they are drawn)
 local Humanoid = M["entities/humanoid"].Humanoid
 local limbs = Humanoid.update
@@ -3079,11 +3157,13 @@ local View = {} View.__index = View
 function View:setSize() end
 View.level = 0
 function View:setLevel(k)
-  k = clamp(k, 0, 3) self.level = k range(k) Scene.level(k) X.Lighting.GlobalShadows = k < 3 pcall(function() X.Lighting.PrioritizeLightingQuality = k < 2 end) -- (sharp shadows, or none but soft ones)
+  k = clamp(k, 0, 4) self.level = k range(k) Scene.level(k) if detail ~= k then detail = k for p, w in worn do pcall(dress, p, w) end end G.plain = k == 4
+  for _, e in X.Lighting:GetChildren() do if e:IsA("PostEffect") and e ~= X.colour then e.Enabled = k < 4 end end if X.clouds then X.clouds.Enabled = k < 4 end
+  X.Lighting.GlobalShadows = k < 3 pcall(function() X.Lighting.PrioritizeLightingQuality = k < 2 end) -- (sharp shadows, or none but soft ones)
   G.quality = if k >= 2 then "low" elseif k == 1 then "medium" else "high" -- (the game goes by it when it says who is close enough for all details)
 end
 -- the setting: one level, or (auto) the game finds the right one while it is played
-function View:setQuality(q) local s = G.settings and G.settings.quality self.auto = s == nil or s == "auto" if not self.auto then self:setLevel(if s == "low" then 3 elseif s == "medium" then 1 else 0) elseif not self.found then self.found = true self:setLevel(if G.touch then 1 else 0) else self:setLevel(self.level) end end
+function View:setQuality(q) local s = G.settings and G.settings.quality self.auto = s == nil or s == "auto" if not self.auto then self:setLevel(if s == "lowest" then 4 elseif s == "low" then 3 elseif s == "medium" then 1 else 0) elseif not self.found then self.found = true self:setLevel(if G.touch then 1 else 0) else self:setLevel(self.level) end end
 local A = { t = 0, n = 0, slow = 0, quick = 0, rest = 6, bad = {}, times = {} } -- `bad`: until when not to try that level again; longer each time it was too much
 local function adapt(view)
   local now = W.P.now() local d = now - (A.at or now) A.at = now if d <= 0 or d > 700 then return end -- (something was being made)
@@ -3091,7 +3171,7 @@ local function adapt(view)
   A.t += d A.n += 1 if A.t < 2000 then return end local fps = A.n * 1000 / A.t A.t, A.n = 0, 0
   if fps < 27 then
     A.slow += if fps < 18 then 2 else 1 A.quick = 0
-    if A.slow >= 2 and view.level < 3 then local k = (A.times[view.level] or 0) + 1 A.times[view.level] = k A.bad[view.level] = now + min(600, 30 * 2 ^ k) * 1000 view:setLevel(view.level + 1) A.slow = 0 A.rest = 3 end
+    if A.slow >= 2 and (view.level < 3 or view.level == 3 and fps < 20) then local k = (A.times[view.level] or 0) + 1 A.times[view.level] = k A.bad[view.level] = now + min(600, 30 * 2 ^ k) * 1000 view:setLevel(view.level + 1) A.slow = 0 A.rest = 3 end
   elseif fps > 52 then
     A.quick += 1 A.slow = 0
     if A.quick >= 6 and view.level > 0 and now > (A.bad[view.level - 1] or 0) then view:setLevel(view.level - 1) A.quick = 0 A.rest = 3 end
@@ -3109,6 +3189,7 @@ function View:render(dt)
   local o = cam.offset
   if o and o[1] ~= 0 then local w, h = W.P.size() local half = math.tan(math.rad(cam.fov) / 2) * w / h c *= CF.Angles(0, -math.atan(o[1] * 2 * half), 0) end
   local C = X.camera C.CFrame = c + c.Position * LONG C.FieldOfView = clamp(cam.fov, 5, 118) C.Focus = CF.new(eye * S)
+  laid = 0 local ground = have.blob and detail < 4 if ground and frame % 30 == 1 then table.clear(wheels) if G.vehicles then for _, v in G.vehicles.list do wheels[v.group] = v end end end
   for _, t in scene.children do
     if t == cam then for _, q in t.children do draw(q) end
     elseif t.visible then
@@ -3119,8 +3200,10 @@ function View:render(dt)
       t._every = every
       if live and d > (if t.isSkinned then gone2 else gone2 * 3) then if t._on or t._under then hide(t) t._under = nil end
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
+      if ground and live and t._under and (d < 30 or dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z > 0) then under(t, d) end
     elseif t._on or t._under then hide(t) t._under = nil end
   end
+  for i = laid + 1, #blobs do local p = blobs[i] if p.CFrame ~= NONE then move(p, NONE) end end
   skyT -= dt if skyT <= 0 then skyT = 0.25 sky(dt, eye) if #Sign.portraits > 0 then E.portraits(eye) end end
   rainfall(dt, eye)
   flush()
@@ -3662,13 +3745,13 @@ end
 
 local folder, cells, list, wet, stains, nextStain = nil, {}, {}, {}, {}, 0
 -- metres at which the streaks on a wall are gone, at the four levels of detail; over the last 16 m before that they fade
-local STAIN = { 85, 60, 38, 0 }
--- Metres from which things are there, at the four levels of detail (0 the best, 3 for the slowest phones): the small, the
+local STAIN = { 85, 60, 38, 0, 0 }
+-- Metres from which things are there, at the five levels of detail (0 the best, 4: blocks only, for the slowest phones): the small, the
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
-local FAR = { { 125, 105, 80, 60 }, { 42, 36, 28, 22 }, { 330, 230, 150, 100 }, { 1e6, 520, 290, 180 } }
-local SIZE, level = { 32, 20, 48, 64 }, 0
+local FAR = { { 125, 105, 80, 60, 30 }, { 42, 36, 28, 22, 0 }, { 330, 230, 150, 100, 70 }, { 1e6, 520, 290, 180, 110 }, [7] = { 1e6, 1e6, 1e6, 1e6, 42 } } -- (7: what is long but thin: rails, frames, wires)
+local SIZE, level = { 32, 20, 48, 64, [7] = 64 }, 0
 -- The ground is there twice, in squares: closely made where the player is, in large pieces further away than this.
-local LAND, land, plots, soil = { 175, 145, 115, 95 }, {}, {}, nil
+local LAND, land, plots, soil = { 175, 145, 115, 95, 60 }, {}, {}, nil
 local function plot(layer, x, z)
   local i, j = floor((x - soil[1]) / soil.land), floor((z - soil[2]) / soil.land) local k = i .. "," .. j
   local c = plots[k] if not c then
@@ -3682,6 +3765,19 @@ local function home(layer, x, z)
   local size = SIZE[layer] local i, j = floor(x / size), floor(z / size) local k = layer .. "," .. i .. "," .. j
   local c = cells[k] if not c then c = { folder = Instance.new("Folder"), x = (i + 0.5) * size, z = (j + 0.5) * size, layer = layer, far = FAR[layer][level + 1], on = false } c.folder.Name = k cells[k] = c table.insert(list, c) end
   return c.folder
+end
+-- at the lowest level nothing has a surface: all is smooth, in its colour (`was`: what it is made of otherwise), some parts a frame
+local was, flat, all, next_ = {}, false, nil, 0
+local function everything() local l = { X.stage } for _, c in list do table.insert(l, c.folder) end for _, c in land do table.insert(l, c[5]) table.insert(l, c[6]) end local t = {} for _, f in l do if f.Name ~= "Things" then for _, p in f:GetDescendants() do if p:IsA("BasePart") then table.insert(t, p) end end end end return t end
+local function change(p)
+  if flat then local m = p.Material if m ~= Mat.SmoothPlastic and m ~= Mat.Neon and not was[p] then p.Material = Mat.SmoothPlastic was[p] = m end
+  else local m = was[p] if m then was[p] = nil p.Material = m end end
+end
+local function smooth(n)
+  if not all then if flat == (level == 4) or not E.ready then return end flat = level == 4 all = {} local seen = {} for _, f in X.stage:GetChildren() do if f.Name == "Things" then for _, p in f:GetDescendants() do seen[p] = true end end end for _, p in everything() do if not seen[p] then seen[p] = true table.insert(all, p) end end next_ = 0 end
+  for _ = 1, n do next_ += 1 local p = all[next_] if not p then all = nil return end
+    pcall(change, p) -- (one may have gone by now)
+  end
 end
 function E.level(k) level = k for _, c in list do c.far = FAR[c.layer][k + 1] end for _, c in land do c.far = LAND[k + 1] end M["lib/nature"].level(k) end
 function E.count() local n = #folder:GetChildren() for _, c in list do if c.on then n += #c.folder:GetChildren() - 1 end end for _, c in land do n += #c[c.on]:GetChildren() - 1 end return n end
@@ -3711,7 +3807,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
       p.Parent = plot(layer, x, z) if count % 1500 == 0 then step(count / n * 0.8) end
       continue
     end
-    if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 end end
+    if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 elseif sx + sy + sz - m - min(sx, sy, sz) < 0.25 then layer = 7 end end
     if rain[at] == count - 1 then table.insert(wet, { p, rain[at + 1], sy, x, z }) at += 2 end
     local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
@@ -3738,7 +3834,7 @@ end
 function E.cover(mat, name, step)
   for _, row in moulds do for _, p in row do if p.Material == mat then p.MaterialVariant = name end end end
   while not E.ready do step() end
-  local function put(p) if p:IsA("BasePart") and p.Material == mat and p.MaterialVariant ~= name then p.MaterialVariant = name end end -- (one may have gone by now)
+  local function put(p) if p:IsA("BasePart") and (was[p] or p.Material) == mat and p.MaterialVariant ~= name then p.MaterialVariant = name end end -- (one may have gone by now)
   local all, n = { X.stage }, 0 for _, c in list do table.insert(all, c.folder) end for _, c in land do table.insert(all, c[5]) table.insert(all, c[6]) end
   for _, f in all do for _, p in f:GetDescendants() do if pcall(put, p) then n += 1 if n % 1500 == 0 then step() end end end end
 end
@@ -3757,7 +3853,7 @@ end
 -- what is small comes and goes with the player; a few cells looked at a frame, few of them moved
 local turn, lot, gone = 0, 0, nil
 function E.update(x, z, all, y)
-  M["lib/nature"].update(x, z, all, y) stain(x, z, all)
+  M["lib/nature"].update(x, z, all, y) stain(x, z, all) smooth(if all then 1e6 else 1500)
   local busy = gone if gone then gone.Parent = nil gone = nil end -- (first the one comes, in the next frame the other goes: never a hole)
   if #land > 0 and (all or not busy) then
     for _ = 1, if all then #land else 8 do
@@ -9574,7 +9670,7 @@ local random = R.random
     place = 3,
     pose = "eat",
     look = PUPIL(nil, { height = 1.72, build = 0.82, skin = SKIN.brown, hairStyle = "crew" }),
-    say = { "ม.3/3 มีเราคนเดียวที่มาตรงนี้", "นะโม ซองนี้แถมม้าย", "ลมหลังห้องน้ำเย็นกว่าในห้องอีก", "เต้ เล่าเรื่องเมื่อวานต่อดิ" }
+    say = { "ข้าวปุ้นห้องเรา เผาโรงเรียนกี่รอบก็ไม่ติด", "นะโม ซองนี้แถมม้าย", "ลมหลังห้องน้ำเย็นกว่าในห้องอีก", "เต้ เล่าเรื่องเมื่อวานต่อดิ" }
   }, {
     type = "student",
     cls = 11,
@@ -9747,17 +9843,19 @@ local random = R.random
     at = { "b1stone", 9 },
     over = DENIM(nil, "#5b81a8"),
     look = PUPIL(nil, { height = 1.75, skin = SKIN.tan, hairStyle = "short", hunch = 0.13 }),
-    say = { "แจ็กเก็ตยีนส์ตัวนี้ใส่ได้ทุกฤดู", "ข้าวปั้นหายไปหน้าห้องน้ำทั้งวัน ถือแกลลอนไปทำไหรไม่รู้", "ร้อนก็ร้อนแหละ แต่ถอดแล้วไม่ใช่บังกัส" }
+    say = { "แจ็กเก็ตยีนส์ตัวนี้ใส่ได้ทุกฤดู", "ข้าวปุ้นหายไปหน้าห้องน้ำทั้งวัน ถือแกลลอนไปทำไหรไม่รู้", "ร้อนก็ร้อนแหละ แต่ถอดแล้วไม่ใช่บังกัส" }
   }), R.merge(B32, {
+    cls = 4,
+    title = "ม.3/3",
     id = "khaopan",
-    k = 7,
-    name = "ข้าวปั้น",
+    k = 21,
+    name = "ข้าวปุ้น",
     post = { -54.45, -46.85, 1.9 },
     pose = "pour",
     burn = "jerry",
     over = JACKET(nil, "#6b3fa0"),
     look = PUPIL(nil, { height = 1.79, build = 0.82, skin = SKIN.tan, hairStyle = "crew" }),
-    say = { "ราดไปสามแกลลอนแล้ว ทำไมยังไม่ติดอีก", "ข้าวปั้นครับ ชื่อคน กินไม่ได้", "วันนี้โรงเรียนต้องไหม้! ...เดี๋ยวขอไปเติมแกลลอนก่อน", "อย่าบอกครูนะ บอกว่าล้างห้องน้ำอยู่" }
+    say = { "ราดไปสามแกลลอนแล้ว ทำไมยังไม่ติดอีก", "ข้าวปุ้นครับ ชื่อคน กินไม่ได้", "วันนี้โรงเรียนต้องไหม้! ...เดี๋ยวขอไปเติมแกลลอนก่อน", "อย่าบอกครูนะ บอกว่าล้างห้องน้ำอยู่" }
   }), R.merge(B32, {
     id = "toekp",
     k = 8,
@@ -10184,7 +10282,7 @@ local random = R.random
     pose = "pour",
     burn = "jerry2",
     look = PUPIL(nil, { height = 1.7, build = 1.5, belly = 1.5, skin = PALE, hairStyle = "short" }),
-    say = { "ราดตรงนี้อีกหน่อย พื้นจะได้... สะอาด?", "เขาบอกว่าน้ำมัน แต่ทำไมมันใสจัง", "ข้าวปั้น ครูเดินผ่านมา! ทำเป็นรดน้ำต้นไม้เร็ว", "ถ้าโรงเรียนไหม้ พรุ่งนี้ไม่ต้องส่งการบ้าน แผนดีป่ะ" }
+    say = { "ราดตรงนี้อีกหน่อย พื้นจะได้... สะอาด?", "เขาบอกว่าน้ำมัน แต่ทำไมมันใสจัง", "ข้าวปุ้น ครูเดินผ่านมา! ทำเป็นรดน้ำต้นไม้เร็ว", "ถ้าโรงเรียนไหม้ พรุ่งนี้ไม่ต้องส่งการบ้าน แผนดีป่ะ" }
   }), R.merge(B32, {
     id = "tareddog",
     k = 14,
@@ -11255,7 +11353,7 @@ local random = R.random
   local DROP = 4.05
   local OUT = 5
   local function pick(_, a) return a[math.floor(random() * #a) + 1] end
-  local TALKS = { { { "phomop", "ดับอีกแล้ว!! ก้านที่สี่สิบแล้วนะ" }, { "khaopan", "ก็ราดไปหมดแกลลอนแล้วเนี่ย!" }, { "junior32", "ข้าวปั้น... แกลลอนนี้เติมมาจากไหน" }, { "khaopan", "ก๊อกหลังห้องน้ำ ทำไมอะ" } }, { { "junior32", "ทำไมมันไม่ติดซักที" }, { "phomop", "หรือว่ามีคนแอบเป่า... ใครอยู่ข้างหลัง!" } }, { { "khaopan", "ราดเพิ่มอีก เดี๋ยวก็ติด" }, { "junior32", "พื้นสะอาดกว่าตอนมาอีกนะเนี่ย" } }, { { "phomop", "รอบนี้ติดแน่..." }, { "phomop", "...ดับอีก" }, { "khaopan", "ภารโรงเดินมาขอบคุณเมื่อเช้าด้วย" } }, { { "junior32", "ปั้น ดมดูดิ ไม่เห็นมีกลิ่นเลย" }, { "khaopan", "รุ่นไร้กลิ่นไง" } } }
+  local TALKS = { { { "phomop", "ดับอีกแล้ว!! ก้านที่สี่สิบแล้วนะ" }, { "khaopan", "ก็ราดไปหมดแกลลอนแล้วเนี่ย!" }, { "junior32", "ข้าวปุ้น... แกลลอนนี้เติมมาจากไหน" }, { "khaopan", "ก๊อกหลังห้องน้ำ ทำไมอะ" } }, { { "junior32", "ทำไมมันไม่ติดซักที" }, { "phomop", "หรือว่ามีคนแอบเป่า... ใครอยู่ข้างหลัง!" } }, { { "khaopan", "ราดเพิ่มอีก เดี๋ยวก็ติด" }, { "junior32", "พื้นสะอาดกว่าตอนมาอีกนะเนี่ย" } }, { { "phomop", "รอบนี้ติดแน่..." }, { "phomop", "...ดับอีก" }, { "khaopan", "ภารโรงเดินมาขอบคุณเมื่อเช้าด้วย" } }, { { "junior32", "ปั้น ดมดูดิ ไม่เห็นมีกลิ่นเลย" }, { "khaopan", "รุ่นไร้กลิ่นไง" } } }
   local Firebugs = R.class("Firebugs")
   Firebugs.constructor = function(self, mgr)
     self.mgr = mgr
@@ -16786,8 +16884,14 @@ local random = R.random
     self.makeT = (if (self.makeT or 0) ~= 0 then self.makeT else 0) - (dt or nan)
     self.tick = (if (self.tick or 0) ~= 0 then self.tick else 0) + 1
     local nth = 0
-    local _t29 = ({ low = 7, medium = 11 })[ix(G.quality)]
-    local near = if T(_t29) then _t29 else 15
+    local _t30
+    if T(G.plain) then
+      _t30 = 0
+    else
+      local _t29 = ({ low = 7, medium = 11 })[ix(G.quality)]
+      _t30 = if T(_t29) then _t29 else 15
+    end
+    local near = _t30
     for _, n in iter(self.list) do
       if not n.present then
         continue
@@ -16804,9 +16908,9 @@ local random = R.random
         n.pos.x += q.x * k
         n.pos.z += q.z * k
         G.physics:resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7)
-        local _t30 = q.t - dt
-        q.t = _t30
-        if _t30 <= 0 then
+        local _t31 = q.t - dt
+        q.t = _t31
+        if _t31 <= 0 then
           n.slip = nil
         end
       end
@@ -16900,20 +17004,20 @@ local random = R.random
           tz = n.target.z
         end
         if T(run) and (n.goal.lane or 0) ~= 0 then
-          local _t31 = G.world.spots:trackOut(tx, tz)
-          local ox, oz = _t31[1], _t31[2]
+          local _t32 = G.world.spots:trackOut(tx, tz)
+          local ox, oz = _t32[1], _t32[2]
           tx += ox * n.goal.lane
           tz += oz * n.goal.lane
         end
-        local _t33
+        local _t34
         if T(n.aim) and n.aim.x == tx and n.aim.z == tz then
-          _t33 = n.aim
+          _t34 = n.aim
         else
-          local _t32 = { x = tx, y = ty, z = tz }
-          n.aim = _t32
-          _t33 = _t32
+          local _t33 = { x = tx, y = ty, z = tz }
+          n.aim = _t33
+          _t34 = _t33
         end
-        local at = _t33
+        local at = _t34
         n.standing = false
         local left = self.by:walk(n, at, sp, dt)
         speed = if n.standing then 0 else sp
@@ -16984,14 +17088,14 @@ local random = R.random
       end
       local d2 = (n.pos.x - cam.x) ^ 2 + (n.pos.z - cam.z) ^ 2
       local vis = d2 < 170 * 170
-      local _t34 = d2 > 45 * 45 and n.mesh.visible
-      local _t36 = if T(_t34) then not n.fresh else _t34
-      if T(_t36) then
-        local _t35 = self.tick
+      local _t35 = d2 > 45 * 45 and n.mesh.visible
+      local _t37 = if T(_t35) then not n.fresh else _t35
+      if T(_t37) then
+        local _t36 = self.tick
         nth += 1
-        _t36 = math.fmod(_t35 + nth, 3) > 0
+        _t37 = math.fmod(_t36 + nth, 3) > 0
       end
-      local off = _t36
+      local off = _t37
       if not vis and T(n.mesh.visible) then
         n.model:setFar(true)
         n.model:slim()
@@ -17010,8 +17114,8 @@ local random = R.random
           self.skits:nervous(n, dt)
         end
         if n.def.moonwalk and T(G.activities) and G.activities.odd then
-          local _t37 = G.activities.odd:dance(n, dt)
-          speed = if (_t37 or 0) ~= 0 then _t37 else speed
+          local _t38 = G.activities.odd:dance(n, dt)
+          speed = if (_t38 or 0) ~= 0 then _t38 else speed
         end
         if (n.def.trains or 0) ~= 0 and (n.goalKey == "laps") ~= (n.wears == "run") and (d2 > 900 or self:behind(n)) then
           self:dress(n)
@@ -17046,18 +17150,18 @@ local random = R.random
     if (self.loudT or nan) <= 0 then
       self.loudT = self.R:range(9, 16)
       local n = R.find(self.list, function(_, q)
-        local _t38 = if T(q.def.loud) then q.present else q.def.loud
-        local _t39 = if T(_t38) then q.state == "sit" or q.state == "idle" else _t38
-        local _t40 = if T(_t39) then not q.heed else _t39
-        return if T(_t40) then q.pos:distanceTo(player.pos) < 28 else _t40
+        local _t39 = if T(q.def.loud) then q.present else q.def.loud
+        local _t40 = if T(_t39) then q.state == "sit" or q.state == "idle" else _t39
+        local _t41 = if T(_t40) then not q.heed else _t40
+        return if T(_t41) then q.pos:distanceTo(player.pos) < 28 else _t41
       end)
       if n then
         n:sayRandom("student")
       end
     end
-    local _t41 = (if self.dealT ~= nil then self.dealT else 4) - (dt or nan)
-    self.dealT = _t41
-    if _t41 <= 0 then
+    local _t42 = (if self.dealT ~= nil then self.dealT else 4) - (dt or nan)
+    self.dealT = _t42
+    if _t42 <= 0 then
       local a = self:get("spy")
       local b = self:get("namo")
       local function here(_, n)
@@ -17071,8 +17175,8 @@ local random = R.random
           b:say(line, 2.6)
         end
       elseif here(nil, a) and here(nil, b) then
-        local _t42 = pickOne(nil, DEALS)
-        local ask, reply = _t42[1], _t42[2]
+        local _t43 = pickOne(nil, DEALS)
+        local ask, reply = _t43[1], _t43[2]
         a:say(ask, 2.4)
         self.deal = reply
         self.dealT = 2.5
@@ -17105,16 +17209,16 @@ local random = R.random
         end
       end
     elseif stars == 3 then
-      local _t44 = want
-      local _t43 = R.find(({ "d1", "thong", "t5", "guard", "t1", "t8" }), up)
-      R.dyn(_t44, "push", if T(_t43) then _t43 else "d0", "thong", "d0", "guard", "t5")
+      local _t45 = want
+      local _t44 = R.find(({ "d1", "thong", "t5", "guard", "t1", "t8" }), up)
+      R.dyn(_t45, "push", if T(_t44) then _t44 else "d0", "thong", "d0", "guard", "t5")
       local size = 5
       local on = R.filter(R.arr(R.Set.new(want), true), up)
       local function can(_, n) return n.present and not ((n.out or 0) ~= 0) and not n.scripted and not R.includes(on, n.id) and R.includes(STAFF, n.type) and HUNTERS(nil, n) end
       if #on < size then
         local more = R.sort(R.filter(self.list, can), function(_, a, b)
-          local _t45 = R.num(b.state == "chase") - R.num(a.state == "chase")
-          return if (_t45 or 0) ~= 0 then _t45 else a.pos:distanceToSquared(pp) - b.pos:distanceToSquared(pp)
+          local _t46 = R.num(b.state == "chase") - R.num(a.state == "chase")
+          return if (_t46 or 0) ~= 0 then _t46 else a.pos:distanceToSquared(pp) - b.pos:distanceToSquared(pp)
         end)
         for _, n in R.slice(more, 0, size - #on) do
           table.insert(on, n.id)
@@ -17208,10 +17312,10 @@ local random = R.random
     end
     R.forEach(R.slice(near, 0, 3), function(_, n) n.striker = true end)
     if stars >= 4 then
-      local _t46 = #near
-      local _t47 = if (_t46 or 0) ~= 0 then _t46 else G.force.sees
-      local _t48 = if (_t47 or 0) ~= 0 then _t47 else not self.lastSeen
-      local known = if (_t48 or 0) ~= 0 then _t48 else not G.conduct.arrived
+      local _t47 = #near
+      local _t48 = if (_t47 or 0) ~= 0 then _t47 else G.force.sees
+      local _t49 = if (_t48 or 0) ~= 0 then _t48 else not self.lastSeen
+      local known = if (_t49 or 0) ~= 0 then _t49 else not G.conduct.arrived
       if T(known) or G.time - self.lastSeen.t < 2 then
         self:sighted(at, if T(known) then G.time else self.lastSeen.t)
       end
@@ -17247,15 +17351,15 @@ local random = R.random
     end
     local v = G.player.vehicle
     local h = if T(v) then v.heading else 0
-    local _t49 = { x = at.x, y = at.y, z = at.z, t = t, vx = if T(v) then math.sin(h) * v.speed else G.player.vel.x, vz = if T(v) then math.cos(h) * v.speed else G.player.vel.z }
-    self.lastSeen = _t49
-    local L = _t49
+    local _t50 = { x = at.x, y = at.y, z = at.z, t = t, vx = if T(v) then math.sin(h) * v.speed else G.player.vel.x, vz = if T(v) then math.cos(h) * v.speed else G.player.vel.z }
+    self.lastSeen = _t50
+    local L = _t50
     return L
   end
   NPCs.hunters = function(self, stars, at, dt)
-    local _t50 = (if (self.eyeT or 0) ~= 0 then self.eyeT else 0) - (dt or nan)
-    self.eyeT = _t50
-    if _t50 <= 0 then
+    local _t51 = (if (self.eyeT or 0) ~= 0 then self.eyeT else 0) - (dt or nan)
+    self.eyeT = _t51
+    if _t51 <= 0 then
       self.eyeT = 0.3
       local l_ = self:witnesses(at.x, at.y, at.z, if G.player.crouching then 12 else 28)
       if #l_ ~= 0 then
@@ -17273,9 +17377,9 @@ local random = R.random
       return n.present and not ((n.out or 0) ~= 0) and not n.scripted and HUNTERS(nil, n) and (knows(nil, n) or (stars > 1 and (n.state == "chase" or off(nil, n) < 110)))
     end)
     R.sort(l, function(_, a, b)
-      local _t51 = R.num(b.state == "chase") - R.num(a.state == "chase")
-      local _t52 = if (_t51 or 0) ~= 0 then _t51 else R.num(knows(nil, b)) - R.num(knows(nil, a))
-      return if (_t52 or 0) ~= 0 then _t52 else off(nil, a) - off(nil, b)
+      local _t52 = R.num(b.state == "chase") - R.num(a.state == "chase")
+      local _t53 = if (_t52 or 0) ~= 0 then _t52 else R.num(knows(nil, b)) - R.num(knows(nil, a))
+      return if (_t53 or 0) ~= 0 then _t53 else off(nil, a) - off(nil, b)
     end)
     return R.map(R.slice(l, 0, size), function(_, n) return n.id end)
   end
@@ -17337,8 +17441,8 @@ local random = R.random
     end
     local here = n.spot and hypot(n.spot.x - n.pos.x, n.spot.z - n.pos.z) < 1.2
     if not n.spot or n.spotFor ~= L then
-      local _t53 = hypot(L.vx, L.vz)
-      local k = math.min(1, 7 / (if (_t53 or 0) ~= 0 then _t53 else 1)) * 0.9
+      local _t54 = hypot(L.vx, L.vz)
+      local k = math.min(1, 7 / (if (_t54 or 0) ~= 0 then _t54 else 1)) * 0.9
       local q = R.nul({ x = L.x + L.vx * k, y = nil, z = L.z + L.vz * k }, "y")
       local on = self.runner:clear(L, q)
       n.spotFor = L
@@ -17400,8 +17504,8 @@ local random = R.random
     local dx = tgt.x - n.pos.x
     local dy = tgt.y - n.pos.y
     local dz = tgt.z - n.pos.z
-    local _t54 = hypot(dx, dz)
-    local d = if (_t54 or 0) ~= 0 then _t54 else 1
+    local _t55 = hypot(dx, dz)
+    local d = if (_t55 or 0) ~= 0 then _t55 else 1
     local open = p.control and (p.health or nan) > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0)
     local ph = if T(p.vehicle) then 1.1 else if p.crouching then 0.75 else 1.3
     n.canSee = d < 40 and math.abs(dy) < 14 and self:notices(n, dx, dz, d) and G.physics:sees(n.pos.x, n.pos.y + 1.45, n.pos.z, tgt.x, tgt.y + ph, tgt.z)
@@ -17490,9 +17594,9 @@ local random = R.random
         self:scatter(n)
       end
     else
-      local _t56 = n.atkCd - dt
-      n.atkCd = _t56
-      if _t56 <= 0 then
+      local _t57 = n.atkCd - dt
+      n.atkCd = _t57
+      if _t57 <= 0 then
         if self:clearLine(n, tgt, d) then
           n.burst = g.burst
           n.gapT = 0
@@ -17546,9 +17650,9 @@ local random = R.random
         continue
       end
       self:square(q, "flee", 7)
-      local _t57 = shouts
-      shouts = _t57 - 1
-      if _t57 > 0 then
+      local _t58 = shouts
+      shouts = _t58 - 1
+      if _t58 > 0 then
         q:sayRandom("scared")
       end
     end
@@ -18080,9 +18184,9 @@ local random = R.random
         for _, k in { "wave", "point" } do
           n.model:set(k, false)
         end
-        local _t58 = words
-        words = _t58 - 1
-        if _t58 > 0 then
+        local _t59 = words
+        words = _t59 - 1
+        if _t59 > 0 then
           n:say(pickOne(nil, if T(n.def.shooter) then { "ยิงมันเลย!", "ฉับโผงเราไม่ได้มีไว้โชว์นะ!", "สองกระบอกเลย เอาม้าย!" } else RALLY))
         end
       end
@@ -18394,8 +18498,8 @@ local random = R.random
     n.fightT -= dt
     local dx = tgt.x - n.pos.x
     local dz = tgt.z - n.pos.z
-    local _t59 = hypot(dx, dz)
-    local d = if (_t59 or 0) ~= 0 then _t59 else 1
+    local _t60 = hypot(dx, dz)
+    local d = if (_t60 or 0) ~= 0 then _t60 else 1
     if (n.fightT or nan) <= 0 or (T(v) and not (((n.pack or 0) ~= 0 or n.def.pistol) and n.state == "brawl")) or d > (if n.def.squad then 130 else if (n.pack or 0) ~= 0 then 85 else if T(n.def.shooter) or n.def.pistol then 45 else if pen or (n.def.touchy or 0) ~= 0 then 40 else 25) or (p.health or nan) <= 0 or ((G.conduct or 0) ~= 0 and (G.conduct.busy or 0) ~= 0) then
       self:calm(n)
       return 0
@@ -18418,9 +18522,9 @@ local random = R.random
     local pace = 0
     if n.state == "flee" then
       sp = 3.7
-      local _t60 = self.runner:away(n, tgt, dt)
-      ux = _t60[1]
-      uz = _t60[2]
+      local _t61 = self.runner:away(n, tgt, dt)
+      ux = _t61[1]
+      uz = _t61[2]
     else
       n.model:set("guard", not pen and not iron)
       n.model:set("armed", not not pen or iron)
@@ -18448,27 +18552,27 @@ local random = R.random
         local haste = if (n.def.haste or 0) ~= 0 then n.def.haste else 1
         local quick = math.max(1, haste / 2)
         n.atkCd = ((if n.def.squad then 1.2 else 0.9) + random() * 0.7) / haste + (if haste > 1 then math.max(-dt, n.atkCd) else 0)
-        local _t64
+        local _t65
         if pen then
-          _t64 = { kind = "stab", side = 1, t = 0, dur = 0.8 }
+          _t65 = { kind = "stab", side = 1, t = 0, dur = 0.8 }
         else
-          local _t63
+          local _t64
           if iron then
-            _t63 = { kind = "swing", side = 1, t = 0, dur = 0.62 }
+            _t64 = { kind = "swing", side = 1, t = 0, dur = 0.62 }
           else
-            local _t62
+            local _t63
             if haste > 1 then
-              local _t61 = -(if T(n.side) then n.side else 1)
-              n.side = _t61
-              _t62 = _t61
+              local _t62 = -(if T(n.side) then n.side else 1)
+              n.side = _t62
+              _t63 = _t62
             else
-              _t62 = if random() < 0.5 then 1 else -1
+              _t63 = if random() < 0.5 then 1 else -1
             end
-            _t63 = { kind = "punch", side = _t62, t = 0, dur = 0.34 / quick }
+            _t64 = { kind = "punch", side = _t63, t = 0, dur = 0.34 / quick }
           end
-          _t64 = _t63
+          _t65 = _t64
         end
-        n.model.punch = _t64
+        n.model.punch = _t65
         n.hitPending = if pen then 0.4 else if iron then 0.36 else 0.12 / quick
         if pen then
           n.atkCd = 1.7 + random() * 0.6
@@ -18505,9 +18609,9 @@ local random = R.random
     local m = n.model
     local eye = 1.45
     local los = math.abs(p.pos.y - n.pos.y) < 3 and G.physics:sees(n.pos.x, n.pos.y + eye, n.pos.z, p.pos.x, p.pos.y + 1.2, p.pos.z)
-    local _t65 = d < (if (n.wide or 0) ~= 0 then 10 else 8.5)
-    n.wide = _t65
-    local wide = _t65
+    local _t66 = d < (if (n.wide or 0) ~= 0 then 10 else 8.5)
+    n.wide = _t66
+    local wide = _t66
     m.arm = if wide then "breaker" else "popgun"
     if m.held == "breaker" and m.prop then
       local u = (G.time - (n.shotT or -9)) / 1.3
@@ -18583,24 +18687,24 @@ local random = R.random
     m.aimUp = damp(nil, if (m.aimUp or 0) ~= 0 then m.aimUp else 0, math.atan2(dy + ph - 1.35, d), 10, dt)
     if p.control and (p.health or nan) > 0 and not G.cutCam and not ((G.conduct.busy or 0) ~= 0) then
       if (n.burst or nan) > 0 then
-        local _t66 = n.gapT - dt
-        n.gapT = _t66
-        if _t66 <= 0 then
+        local _t67 = n.gapT - dt
+        n.gapT = _t67
+        if _t67 <= 0 then
           n.gapT = g.gap
           m.recoil = 1
           n.fightT = math.max(n.fightT, 9)
           n.burst -= 1
-          local _t67 = n.burst
-          if not (_t67 ~= 0) then
+          local _t68 = n.burst
+          if not (_t68 ~= 0) then
             n.atkCd = g.rest[1] + random() * (g.rest[2] - g.rest[1])
           end
           G.arms:gun(n, self:muzzle(n, g, dx / d, dz / d), g, d)
           self:scatter(n)
         end
       else
-        local _t69 = n.atkCd - dt
-        n.atkCd = _t69
-        if _t69 <= 0 then
+        local _t70 = n.atkCd - dt
+        n.atkCd = _t70
+        if _t70 <= 0 then
           if self:clearLine(n, tgt, d) then
             n.burst = g.burst
             n.gapT = 0
@@ -18688,17 +18792,17 @@ local random = R.random
       end
       local dx = n.pos.x - at.x
       local dz = n.pos.z - at.z
-      local _t70 = hypot(dx, dz)
-      local d = if (_t70 or 0) ~= 0 then _t70 else 0.01
+      local _t71 = hypot(dx, dz)
+      local d = if (_t71 or 0) ~= 0 then _t71 else 0.01
       local k = 1 - d / reach
       if k <= 0 then
-        local _t72 = d < 26
-        if _t72 then
-          local _t71 = cries
-          cries = _t71 - 1
-          _t72 = _t71 > 0
+        local _t73 = d < 26
+        if _t73 then
+          local _t72 = cries
+          cries = _t72 - 1
+          _t73 = _t72 > 0
         end
-        if _t72 and R.includes(({ "idle", "walk", "pause" }), n.state) then
+        if _t73 and R.includes(({ "idle", "walk", "pause" }), n.state) then
           n:say(pickOne(nil, { "ระเบิด!!", "ว้ากกก! รถระเบิด!", "หนีเร็ว!" }), 2.2)
         end
         continue
@@ -18748,8 +18852,8 @@ local random = R.random
           end
           continue
         end
-        local _t73 = hypot(vx, vz)
-        local l = if (_t73 or 0) ~= 0 then _t73 else 1
+        local _t74 = hypot(vx, vz)
+        local l = if (_t74 or 0) ~= 0 then _t74 else 1
         if byPlayer and speed < 4.5 then
           local sx = -vz / l
           local sz = vx / l
@@ -18887,8 +18991,8 @@ local random = R.random
       end
       return hypot(q.x - x, q.z - z) < far and math.abs(q.y - y) < 4 and G.physics:lineOfSight(q.x, q.y + 1.5, q.z, x, y + 1.2, z)
     end), function(_, a, b)
-      local _t74 = R.num(b.present) - R.num(a.present)
-      return if (_t74 or 0) ~= 0 then _t74 else a.pos:distanceToSquared(G.player.pos) - b.pos:distanceToSquared(G.player.pos)
+      local _t75 = R.num(b.present) - R.num(a.present)
+      return if (_t75 or 0) ~= 0 then _t75 else a.pos:distanceToSquared(G.player.pos) - b.pos:distanceToSquared(G.player.pos)
     end)
   end
   NPCs.witnesses = function(self, x, y, z, maxDist, loud)
@@ -28127,7 +28231,7 @@ local random = R.random
     junior32 = { { "จูเนียร์ มาล้างห้องน้ำหรือ?", "เผา! ...แต่ดูไปดูมาก็เหมือนล้างอยู่นะ" }, { "ครูมาแล้ว!", "ไหน! เอ้า รดน้ำต้นไม้ รดน้ำต้นไม้" }, { "จูเนียร์ ซีเนียร์อยู่ไหน?", "อยู่ ม.6 นู่น" } },
     tareddog = { { "เรดด็อกนี่พันธุ์ไหร?", "พันธุ์กัดไม่ปล่อย ลองม้าย?" }, { "เห่าให้ฟังหน่อยดิ", "โฮ่ง... เฮ้ย! ใครให้สั่ง" } },
     dek12 = { { "น้อง ม.1 หลงทางหรือ?", "ไม่หลงครับ รู้ทางหมดเลย แต่ไปไม่ได้" }, { "โตขึ้นอยากเป็นไหร?", "อยากเป็น ม.2 ครับ" } },
-    khaopan = { { "ข้าวปั้น ไส้ไหร?", "ไส้การบ้านที่ยังไม่ได้ส่ง" }, { "ข้าวปั้นกับข้าวเหนียว เลือกไหร?", "เลือกหมูปิ้ง" }, { "ข้าวปั้น ในแกลลอนนั่นไหร?", "น้ำมัน! ...เอ๊ะ หรือน้ำก๊อก เมื่อเช้าแดดมันส่องตา" } },
+    khaopan = { { "ข้าวปุ้น น้ำยาไหร?", "น้ำยาลบคำผิดครับ การบ้านผิดทุกข้อ" }, { "ข้าวปุ้นกับข้าวเหนียว เลือกไหร?", "เลือกหมูปิ้ง" }, { "ข้าวปุ้น ในแกลลอนนั่นไหร?", "น้ำมัน! ...เอ๊ะ หรือน้ำก๊อก เมื่อเช้าแดดมันส่องตา" } },
     toekp = { { "เตอร์ไหนเนี่ย มีกี่เตอร์แล้ว?", "สองเตอร์ เราเตอร์กะเปียด ตัวจริง" }, { "เตอร์ รวมตัวกันครบสองเตอร์ยัง?", "ครบเมื่อไหร่ก็หมุนได้ เหมือนพัดลม" } },
     baokp = { { "บ่าว คิดไหรอยู่?", "คิดว่าเมื่อกี้คิดไหรอยู่" }, { "บ่าว ม.3 มีสองบ่าวเลยนะ", "อีกคนอยู่ 3/3 เราอยู่ 3/2 หารแล้วไม่ลงตัว" } },
     mos = { { "มอส ขอเพลงนึงดิ", "ได้ มีเพลงเดียวที่เล่นจบ" }, { "วงซ้อมทุกเย็น เมื่อไหร่ออกอัลบั้ม?", "รอมือกลองเลิกเคาะโต๊ะก่อน" } },
@@ -39390,8 +39494,8 @@ local random = R.random
   UI.openSettings = function(self, back)
     local apply
     local s = G.settings
-    local html = "\n      <div class=\"slider-row\">ความไวเมาส์/การหมุน <input type=\"range\" min=\"0.3\" max=\"2.5\" step=\"0.05\" id=\"st-sens\" value=\"" .. S(s.sensitivity) .. "\"></div>\n      <div class=\"slider-row\">ระยะมองเห็น (FOV) <input type=\"range\" min=\"60\" max=\"95\" step=\"1\" id=\"st-fov\" value=\"" .. S(s.fov) .. "\"></div>\n      <div class=\"slider-row\">เสียงรวม <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-vol\" value=\"" .. S(s.volume) .. "\"></div>\n      <div class=\"slider-row\">เพลง <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-mus\" value=\"" .. S(s.music) .. "\"></div>\n      <div class=\"slider-row\">ความเร็วเวลา <input type=\"range\" min=\"0.25\" max=\"2\" step=\"0.25\" id=\"st-time\" value=\"" .. S(s.timeScale) .. "\"> <span id=\"st-time-l\"></span></div>\n      <div class=\"field\"><label>คุณภาพกราฟิก</label><div class=\"choices\" id=\"st-q\">\n        " .. S(R.dyn(R.map(({ "auto", "low", "medium", "high" }), function(_, q)
-      return "<button class=\"choice" .. (if s.quality == q then " on" else "") .. "\" data-q=\"" .. S(q) .. "\">" .. S(({ auto = "อัตโนมัติ", low = "ต่ำ (ลื่น)", medium = "กลาง", high = "สูง" })[ix(q)]) .. "</button>"
+    local html = "\n      <div class=\"slider-row\">ความไวเมาส์/การหมุน <input type=\"range\" min=\"0.3\" max=\"2.5\" step=\"0.05\" id=\"st-sens\" value=\"" .. S(s.sensitivity) .. "\"></div>\n      <div class=\"slider-row\">ระยะมองเห็น (FOV) <input type=\"range\" min=\"60\" max=\"95\" step=\"1\" id=\"st-fov\" value=\"" .. S(s.fov) .. "\"></div>\n      <div class=\"slider-row\">เสียงรวม <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-vol\" value=\"" .. S(s.volume) .. "\"></div>\n      <div class=\"slider-row\">เพลง <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-mus\" value=\"" .. S(s.music) .. "\"></div>\n      <div class=\"slider-row\">ความเร็วเวลา <input type=\"range\" min=\"0.25\" max=\"2\" step=\"0.25\" id=\"st-time\" value=\"" .. S(s.timeScale) .. "\"> <span id=\"st-time-l\"></span></div>\n      <div class=\"field\"><label>คุณภาพกราฟิก</label><div class=\"choices\" id=\"st-q\">\n        " .. S(R.dyn(R.dyn((if T(G.tiers) then G.tiers else { "auto", "low", "medium", "high" }), "map", function(_, q)
+      return "<button class=\"choice" .. (if s.quality == q then " on" else "") .. "\" data-q=\"" .. S(q) .. "\">" .. S(({ auto = "อัตโนมัติ", lowest = "ต่ำมาก (ลื่นสุด)", low = "ต่ำ (ลื่น)", medium = "กลาง", high = "สูง" })[ix(q)]) .. "</button>"
     end), "join", "")) .. "\n      </div></div>\n      <div class=\"row\"><label><input type=\"checkbox\" id=\"st-day\" " .. (if T(s.alwaysDay) then "checked" else "") .. "> กลางวันตลอด (Always Day)</label>\n      <label><input type=\"checkbox\" id=\"st-inv\" " .. (if T(s.invertY) then "checked" else "") .. "> กลับแกน Y</label>\n      <label><input type=\"checkbox\" id=\"st-bob\" " .. (if T(s.headBob) then "checked" else "") .. "> กล้องโยกตอนเดิน</label>\n      </div>"
     local p = self:panel(html, {
       title = "ตั้งค่า",
@@ -40600,7 +40704,7 @@ local random = R.random
   E.Wheel = Wheel
 end
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="R98"><Properties><string name="Name">game_words</string><ProtectedString name="Source"><![CDATA[return "กก กกก กขค กชื่อ กด กดหัว กดำ กดิ กดี กต กนก กนะเนี่ย กบ กม กมา กม้าย กรง กรด กรน กรรมการ กรอก กรอบ กระ กระจาย กระดาน กระดาษ กระดิก กระดืบ กระดูก กระทะ กระทืบ กระบวนการ กระบอก กระบะ กระปุก กระสุน กระเด็น กระเด้ง กระเทียม กระเป๋า กระโดด กราบ กราฟิก กรีฑา กรีด กรุงเทพมหานคร กรุบ กล กลม กลอง กลอน กลับ กลัว กลั้น กลาง กลิ่น กลิ้ง กลุ่ม กลูโคส กล่อง กล้วย กล้อง กล้า กล้าม กล้ำ กวน กวาง กวาด กว่า กว้าง กษัตริย์ กอง กองทัพ กอริลลา กอล์ฟ กะ กะหล่ำ กะเพรา กะโหลก กัด กัน กันชน กันเอง กันแดด กับ กับข้าว กัปตัน กัลยาณี กัส กาง กางเกง กางเขน กาน กาย การ การบ้าน การ์ด การ์ตูน กาล กาแฟ กำลัง กำแพง กำไร กำไล กิ กิจกรรม กิต กิน กิโล กิโลเมตร กี กีตาร์ กีวี กีฬา กี่ กี้ กึก กุก กุญแจ กุฏิ กุน กุหลาบ กู กู้ภัย ก็ ก็ได้ ก่อ ก่อน ก่อสร้าง ก้ม ก้อน ก้าน ก้าว ก๊อ ก๊อก ก๋วย ก๋วยเตี๋ยว ขณะ ขน ขนม ขนมปัง ขนาด ขยะ ขยับ ขวด ขวับ ขวา ขวาง ขอ ของ ของกิน ของดี ของใช้ ขอบคุณ ขอบใจ ขอยืม ขออภัย ขัด ขัดขืน ขัน ขับ ขับขี่ ขั้น ขา ขาด ขาย ขาว ขาวม้า ขำ ขิง ขีด ขี่ ขี้ ขึ้น ขื่อ ขโมย ข่าวสาร ข้อ ข้อศอก ข้อสอบ ข้า ข้าง ข้าม ข้าว ข้าวโพด คณะ คณิต คณิตศาสตร์ คติพจน์ คน คนดิ คนละ คนใน คม คมกริบ ครบ ครับ ครั้ง คราว คริสตัล ครีม ครึ่ง ครู ครูด ครูบา คลอ คลอง คลับ คลิก คลิป คลื่น คลุก คลุม คว ควบ ควร ควอท ควัน ความ ความเร็ว ความเร่ง คว่ำ คอ คอก คอนกรีต คอม คอมพิวเตอร์ คอร์ด คะ คะน้า คะแนน คัด คัน คั่ว คา คาด คาถา คาบ คาย คำ คำขวัญ คำถาม คำราม คิด คิดถึง คิม คิว คิ้ว คีย์บอร์ด คืน คืนให้ คืบ คือ คุง คุณ คุณธรรม คุณภาพ คุม คุย คุยห คุ้ม คู คูณ คู่ ค่อย ค่ะ ค่า ค่าน้ำ ค่าแรง ค้าง งกี งก่อน งง งด งดิ งมั่ งม้าย งอน งอั่ง งัดข้อ งั้น งาน งีบ ง่วง ง่าย ง้าง จด จดหมาย จน จบ จบนะ จริง จอ จอง จอด จอม จอย จะ จัก จักรยาน จักรยานยนต์ จัง จังหวะ จังหวัด จัด จัดการ จันทร์ จับ จั่ว จั๊บ จา จาก จาน จำ จำนวน จำลอง จิตวิทยา จิบ จิ้ม จิ๊ จิ๊บ จี จีบ จี๊ด จึง จุก จุด จู จูน จูล จู่โจม จ่าย จ้อง จ้ะ จ้า จ้าว จ๊ะ จ๋อ จ๋า ฉมัง ฉลาม ฉวาง ฉัน ฉับ ฉาก ฉาบ ฉี่ ชก ชกมวย ชง ชดเชย ชน ชนะ ชม ชมพู ชมพู่ ชมรม ชวน ชอบ ชะตา ชัก ชัด ชัย ชัวร์ ชั่ง ชั่วคราว ชั่วโมง ชั้น ชา ชาติ ชาม ชาย ชาร์จ ชาว ชำ ชำนาญ ชำรุด ชิ ชิด ชิน ชิม ชิมิ ชิ้น ชีววิทยา ชีวะ ชีวิต ชี้ ชื่น ชื่อ ชุด ชุมชน ชุมนุม ชุ้ ชุ้น ชู ชู่ว์ ชู้ ชู้ต ช่วง ช่วย ช่อง ช่อฟ้า ช่าง ช้อน ช้า ซม ซอ ซอง ซอล ซะ ซัก ซามูไร ซิ ซิตี้ ซิน ซิป ซิม ซิ่ง ซี ซีเนียร์ ซื้อ ซุป ซูโม่ ซ่อน ซ่อม ซ่า ซ้อ ซ้อน ซ้อม ซ้าย ซ้ำ ซ์ ญาติ ญี่ปุ่น ฐาน ดก่อนดิ ดด ดนตรี ดม ดมา ดรีม ดล ดวง ดวงตา ดวล ดอกไม้ ดอย ดัก ดัง ดัด ดับ ดา ดาด้ ดาบ ดาร์ ดาว ดาวเทียม ดำ ดิ ดิก ดิน ดินแดง ดิน้ ดี ดีแล้ว ดีใจ ดึก ดึง ดื่ม ดุ ดู ดูดิ ดูแล ด่วน ด่า ด่าน ด้วง ด้วย ด้าน ด้าม ตก ตกลง ตกีฬา ตกใจ ตนั่น ตบ ตบาส ตมือ ตม้าย ตรง ตรวจ ตลก ตลง ตลอด ตลาด ตอง ตอน ตอบ ตะกร้อ ตะวัน ตัก ตัง ตังค์ ตังติด ตัด ตัดผม ตัน ตัว ตัวประกอบ ตัวเลข ตัวเอก ตั้ง ตั้งแต่ ตั้งใจ ตา ตาก ตาม ตามใจ ตาย ตาราง ตำบล ตำรวจ ติ ติด ติดต่อ ติม ติว ติส ติ่งหู ตี ตี่ ตี้ ตึก ตึง ตื่น ตุ้บ ตุ้ม ตู ตูน ตูบ ตู้ ต่อ ต่อย ต่าง ต่ำ ต้น ต้นฉบับ ต้นไม้ ต้ม ต้มยำ ต้อง ต้องหา ต้องใจ ต้อนรับ ต้า ต้าเรดด็ ถนน ถนัด ถอด ถอย ถัง ถาม ถึก ถึกๆ ถึง ถึงที่ ถึงใจ ถือ ถือว่า ถุง ถุงเท้า ถูก ถ่วง ถ่าย ถ้วย ถ้า ทดลอง ทน ทมิฬ ทรง ทรัพย์ ทราบ ทราย ทฤษฎี ทวน ทวี ทหาร ทอง ทองคำ ทอด ทอน ทะ ทะเบียน ทะเล ทะเลาะ ทัก ทัณฑ์บน ทัน ทันที ทับ ทัศน์ ทั่ว ทั้ง ทั้งหมด ทา ทาง ทาน ทานตะวัน ทาย ทาสี ทำ ทำการ ทำความ ทำงาน ทำร้าย ทำให้ ทำได้ ทำไม ทิป้ ทิว ทิศ ทิ้ง ที ทีดิ ทีน ทีม ทีไร ที่ ที่มา ที่สุด ที่ไหน ทุก ทุกข์ ทุกที ทุบ ทุ่ง ทุ่งสง ทุ่ม ทู ทูน ทูบ ทู่ ท่อ ท่อง ท่อน ท่า ท่าน ท่ามกลาง ท้อง ท้า ท้าย ธง ธงชาติ ธนัท ธนาคาร ธร ธรรม ธรรมชาติ ธรรมดา ธัน ธาตุ ธุรกิจ ธุระ ธูป นก นกหวีด นกับ นครศรีธรรมราช นครั นตฺถิ นท์ นพ นม นมั่ง นม้าย นวด นวม นอ นอก นอน นอะ นะ นะคะ นะหู นะโม นัก นักการ นักกีฬา นักเรียน นัด นับ นั่ง นั่น นั้น นางแอ่น นาฏศิลป์ นาที นาน นาย นารี นาฬิกา นาแว นำ นิ นิด นิว นิวตรอน นิวเคลียร์ นิวเคลียส นิ่ง นิ้ว นี่ นี่เอง นี้ นึก นึกออก นึง นุ นุ่น นุ่ม นู่น นู้น น็ น็อต น่ะ น่า น้อง น้อย น้า น้ำ น้ำดี น้ำตาล น้ำมัน น้ำลง น้ำส้ม น้ำเงิน น้ำใจ บกัน บกำ บดิ บท บน บนะ บนี้ดิ บรรณารักษ์ บรรทุก บริหาร บริเวณ บอ บอก บอย บอล บอส บัง บังตา บัญชี บัตร บันดาล บันทึก บันได บัวลอย บา บาง บาท บาน บาร์เบอร์ บาส บาสเกตบอล บิด บิต บิน บิ๊ก บิ๋ม บีบ บุก บุคคล บุญ บุรุษ บุ้ง บุ๋ม บ็อบ บ่น บ่อ บ่อย บ่าย บ่าว บ้า บ้าง บ้าน บ๊วย ปกครอง ปกติ ปญฺญา ปพ ประ ประกวด ประกอบ ประกัน ประกาศ ประจำ ประจุ ประชาสรรค์ ประชุม ประดิษฐาน ประดู่ ประตู ประถม ประทับ ประทาน ประธาน ประพฤติ ประมวล ประวัติ ประวัติศาสตร์ ประสา ประสาน ประหยัด ประเทศไทย ประเภท ประแจ ประโยค ปรัชญา ปรับ ปราง ปรี๊ด ปรึกษา ปรุง ปร้อน ปลด ปลอก ปลอดภัย ปลา ปลาย ปลิง ปลิว ปลื้ม ปลุก ปลูก ปล่อย ปวด ปอ ปัก ปัง ปัญญา ปัญหา ปัด ปั่น ปั้น ปา ปาก ปากกา ปากน้ำ ปาด ปาย ปาล์ม ปาส ปิด ปิ่น ปิ้ง ปิ๊ก ปี ปีก ปีน ปี้ ปี๊น ปี๊บ ปืน ปุ่ม ปุ๋ย ปูน ป็อป ป่ะ ป่า ป่าว ป้า ป้าย ป๊อ ผง ผนัง ผนึก ผม ผมอบ ผล ผลก ผลัก ผสม ผอ ผอม ผัก ผัง ผัด ผัว ผิด ผิว ผีเสื้อ ผู้ ผู้ชาย ผ่อน ผ่าน ผ้า ฝน ฝัน ฝั่ง ฝา ฝาก ฝี ฝีมือ ฝีเท้า ฝึก ฝึกหัด ฝืน ฝุ่น ฝ่าย ฝ้าย พญา พญานาค พนัน พบ พยัญชนะ พยาบาล พยายาม พร พระ พระครู พระบรม พริก พรื พรือ พรุ่ง พร้อม พฤหัสบดี พลศึกษา พลอย พละ พลัง พลังงาน พลาด พลาสติก พลาสต์ พลิก พวก พวง พอ พอกัน พอดี พอแล้ว พอได้ พัก พัง พัช พัฒนา พัด พัดลม พัน พันธะ พันธุกรรม พันธุ์ พั้นช์ พา พาท พามา พายุ พารา พาราฟิน พิณ พิปูน พิเศษ พี พี่ พืช พื้น พื้นดี พื้นที่ พุ พุง พุท พุธ พู พูด พู่ พู่กัน พ่น พ่อ พ้น พ้ม ฟรี ฟรู ฟวร ฟอง ฟัง ฟัน ฟาด ฟาม ฟาร์ม ฟิลล์ ฟิสิกส์ ฟีฟ่า ฟื้น ฟุต ฟุตบอล ฟูณฟ ฟ่าง ฟ้อง ฟ้า ภา ภากร ภาค ภานุ ภาพ ภาพถ่าย ภายใน ภารกิจ ภารโรง ภาษา ภูกระดึง ภูผา ภูมิใจ มกะ มกะทิ มกิน มงคล มด มดิ มนี่ มร มรูม มลั้ง มลู มวย มวล มหา มหาธาตุ มหาวิทยาลัย มอ มอง มอบตัว มอส มอีก มอเตอร์ไซค์ มะ มะค่า มะนาว มะพร้าว มะม่วง มังกร มัด มัน มันส์ มั่ง มั่น มั่นใจ มั้ง มั้ย มา มาก มากกว่า มาดิ มาตี มาบ มายัง มาลัย มาส มาเล่ มิ มิตรภาพ มินิ มิวสิค มี มีหน้า มึง มึน มืด มือ มือบอน มือไว มุก มุด มุม มูน ม่วง ม่า ม้า ม้าย ยก ยกมือ ยกเลิก ยกเว้น ยก็ ยต์ ยมาย ยม้าย ยย ยลูก ยล่ะ ยห ยอด ยอม ยักษ์ ยัง ยัน ยา ยาก ยาง ยางพารา ยางลบ ยาจก ยาม ยาย ยาว ยิง ยินดี ยิม ยิ่ง ยิ้ม ยีน ยี่ ยี่สิบ ยี่ห้อ ยึด ยืด ยืน ยืนยัน ยืม ยุ ยุง ยุติธรรม ยุ่ง ยู ยู่ ย่อ ย่อย ย่า ย้าย รกิ รก็ รด รดน้ำ รดี รด้วย รถ รถกู รถชน รถตก รนด์ฟิ รนะ รนิ รนี่ รบ รบ้าง รบ้าน รมฯ รมั่ง รมา รม้าย รวม รวย รส รหัส รอ รอง รองเท้า รอด รอดตัว รอบ รอย รอว์ ระ ระดับ ระนาด ระบบ ระยะ ระวัง ระหว่าง ระเบิด ระเบียง ระแวง รัก รักษา รักษ์ รังสิต รังแก รัชดาภิเษก รับ รั้ว รา ราก ราคา รางวัล ราช ราชพฤกษ์ ราชวราราม ราชา ราชาศัพท์ ราด ราย รายการ รายงาน รำ ริม รี รีบ รีม รีเฟรช รีไซเคิล รี่ รือ รุม รุ่น รุ้ง รู รูด รูป รู้ รู้จัก รู้สึก ร่ม ร่วง ร่วม ร่า ร่างกาย ร้อง ร้อน ร้อย ร้าง ร้าน ร้าย ฤดู ลง ลงตัว ลงทุน ลงมา ลงรถ ลด ลดิ ลบ ลม ลมดี ลม้าย ลวด ลอก ลอง ลองดี ลอน ลอยตัว ละ ละคร ละลาย ละเอียด ลัง ลัด ลับ ลั่น ลา ลาก ลาง ลาด ลาน ลาย ลายมือ ลาร์ ลาเท็กซ์ ลำ ลำปาง ลำเลียง ลำโพง ลิ ลิมปิ ลิ่น ลี่ ลืม ลือ ลื่น ลุก ลุง ลุย ลุ่ม ลูก ลูกค้า ลูกบอล ลูกปัด ลูกปืน ลูกรัง ลูกอม ลูบ ลู่ ลู้ลู้ ลู้ลู้กัล ล็อก ล่วง ล่ะ ล่า ล่าช้า ล่าสุด ล้ม ล้วน ล้อ ล้อม ล้า ล้าง ล้าน วกู วง วงกลม วน วรมหาวิหาร วหา วอร์ม วอลเลย์ วอล์ก วอะ วอีก วะ วัง วัด วัตต์ วัน วา วาง วาด วาทิต วาน วาม วาระ วาร์ วิ วิค วิชา วิชาการ วิด วิทยาศาสตร์ วิทยุ วิทย์ วิธี วิน วินัย วินาที วิว วิวาท วิสัย วิสา วิ่ง วี วีนัส วืด ว่ะ ว่า ว่าง ว่าน ว่าย ว้า ว้าย ศร ศรี ศักดิ์ศรี ศัพท์ ศาลา ศาลาแดง ศิลปะ ศิลา ศิษย์ ศึกษา ศุกร์ ศูนย์ สก สกา สกิน สงบ สงสัย สงสาร สง่า สด สดชื่น สต สติ สติ๊ก สติ๊กเกอร์ สถานการณ์ สถาบัน สถิติ สนาม สนิท สนุก สบ สบตา สบาย สบายใจ สบู่ สปอร์ต สปาย สภา สภาพ สมการ สมมติ สมอง สมัคร สมัย สมา สมาชิก สมุด สรรพคุณ สร้อย สร้าง สลับ สวน สวม สวย สวัสดี สว่าง สหกรณ์ สอง สอน สอบ สะกิด สะดวก สะพาย สะสม สะอาด สะเก็ด สะใจ สัก สังกัด สังขยา สังคมศึกษา สังเคราะห์ สังเวียน สัญญา สัญญาณ สัญลักษณ์ สัตบรรณ สัน สับ สั่ง สั่น สั้น สา สาขา สาด สาม สามสิบ สามัคคี สามัญ สามเหลี่ยม สาย สายชู สายตา สายพาน สายฟ้า สาร สารคดี สาว สาเหตุ สำคัญ สำนักงาน สำรวจ สำหรับ สำเร็จ สิ สิบ สิ่ง สี สีชมพู สีน้ำเงิน สีมา สี่ สึก สุ สุขภาพ สุขศึกษา สุด สุดท้าย สูง สูตร สูตรเคมี สูท สูสี สู่ สู้ สแน็ป สไลด์ ส่ง ส่งตัว ส่วน ส่อง ส่าย ส้มตำ ส์ หก หงิง หญิง หญ้า หน หนอน หนอย หนัก หนัง หนังสือ หนาม หนาว หนี หนึ่ง หนู หน่วย หน่อย หน้า หน้ากาก หน้าต่าง หน้าผา หน้าอก หมด หมวก หมวย หมอ หมอก หมอบ หมัด หมา หมาก หมาย หมี หมุด หมุน หมู หมู่บ้าน หยอด หยักศก หยิก หยิบ หยุด หรอ หรอก หรอย หรือ หลง หลบ หลวง หลวม หลอก หลอด หลัก หลักสูตร หลัง หลังคา หลับ หลับตา หลับใน หลาน หลาย หลีก หลุด หล่น หล่อ หวย หวะ หวัง หวัด หวา หวาดระแวง หวาน หว่า หอ หอน หอม หัก หักคอ หักลำ หัน หัว หัวหน้า หัวเราะ หัวแรง หัวใจ หา หาก หาง หาย หายกัน หายนะ หายใจ หาร หาส หาเงิน หาไม่ หิน หิว หือ หู หู้ ห่วง ห่อ ห่าง ห้อ ห้อง ห้องน้ำ ห้องเรียน ห้า ห้าม ห้าว อก อง องค์การ องดิ องศา องุ่น อธิบาย อนามัย อนุญาต อนุภาค อนุมัติ อนุมาน อบอุ่น อภิ อม อมั่ง อยาก อยู่ อยู่ดี อย่า อย่าง อย่างไร อริยสัจ อรุณ อร่อย อร์ อวัยวะ ออ ออก ออกซิเจน ออด ออนไลน์ ออมสิน ออย ออส อะ อะตอม อะไร อะไหล่ อักษร อังกฤษ อังคาร อัดลม อัตราเร็ว อัตโนมัติ อัน อันตราย อัปเดต อัล อัลบั้ม อั่ง อา อากาศ อาคาร อาจารย์ อาชีพ อาทิตย์ อาบ อาภา อายุ อารมณ์ อาร์ม อาวุธ อาหาร อำนวย อำเภอ อิ อิจฉา อิฐ อิน อินทรี อินเตอร์เน็ต อิม อิเล็กตรอน อิ่ม อิ้ อิ้ง อี อีก อึ๊บ อื่น อุปกรณ์ อุ่น อเนกประสงค์ อ่อน อ่าน อ่าว อ้วน อ้อ อ้อย อ้างอิง อ้าว อ๊าก อ๊าว อ๋อ ฮอนด้า ฮอว์ก ฮัล ฮาย ฮิต ฮีโร่ ฮี่ฮี่ ฮึบ ฮู้ ฮ่า เก เกม เกรงใจ เกรด เกริ่น เกรียน เกลียว เกลี้ยง เกลือ เกลือแกง เกล็ด เกษตร เกอร์ เกา เกาะ เกาเหลา เกิด เกิน เกียจ เกี่ยว เกือบ เก็ เก็ต เก็บ เก่ง เก่า เก้ เก้น เก้า เก้าอี้ เก๋า เขต เขา เขียน เขียว เข็ด เข็น เข็ม เข็มขัด เข้ม เข้า เข้าใจ เข้าไป เคมี เคย เคร เครป เครา เคราะห์ เครื่อง เครื่องพิมพ์ เครื่องหมาย เคลียร์ เคลือบ เคารพ เคาะ เคี่ยว เคี้ยว เค็ม เค้า เงย เงา เงิน เงียบ เจดีย์ เจริญพร เจล เจอ เจียร เจียว เจ็ด เจ็บ เจ้า เจ้าของ เจ๊ง เฉพาะ เฉย เฉลี่ย เฉียง เช เชง เชษฐ์ เชิญ เชียร์ เชียว เชือน เชื่อ เชื่อม เช็ เช็ค เช่น เช่า เช้า เซฟ เซลล์ เซ็ต เซ็น เดาะ เดิน เดิม เดียว เดียวกัน เดี๋ยว เดือด เดือน เด็ก เด็ด เด่น เด้ง เต เตรียม เตอร์ เตะ เติม เติ้ล เตียง เตือน เต็ด เต็ม เต่า เต้ เต้น เต้ย เถอะ เถา เทจ เทพ เทอม เทอร์โบ เทา เทียน เที่ยง เที่ยว เทือก เท่ เท่า เท่ากับ เท่าไร เท้า เธอ เนตร เนท เนย เนิน เนียร์ เนี่ย เนื่อง เนื้อ เนื้อหา เนื้อเยื่อ เน็ต เน่า เน้น เบญ เบญจม เบต้า เบรก เบราว์เซอร์ เบส เบอร์ เบา เบามือ เบิก เบิ้ม เบีย เบียน เบียว เบี้ยว เบื่อ เปต เปตอง เปรี้ยว เปลว เปลี่ยน เปล่า เปอร์ เปา เปิด เปีย เปียก เปื้อน เป็น เป็นก เป็นการ เป็นไร เป่า เป้า เป๊ะ เป๋า เผา เผื่อ เผ็ด เฝ้า เพ เพชร เพราะ เพลง เพลิง เพาะ เพิ่ง เพิ่ม เพียบ เพี้ย เพื่อ เพื่อน เฟด เฟส เฟิน เมฆ เมตร เมท เมะ เมา เมาส์ เมือง เมื่อ เมื่อย เมื่อไร เม็ด เยอะ เยี่ยม เย็น เรขาคณิต เรซิน เรดด็ เรย์ เรา เริ่ม เรียก เรียง เรียน เรียบ เรียบร้อย เรือ เรื่อง เรื่อย เร็ เร็ก เร็ว เร่ง เลข เลย เลอะ เลิก เลิฟ เลี้ยง เลี้ยว เลือก เลือด เล็ก เล็ง เล็บ เล่น เล่ม เล่า เวท เวทย์ เวที เวฟ เวร เวลา เวอร์ชัน เวียร์ เว็บ เว็บไซต์ เว้น เว้ย เศรษฐกิจ เศษ เสก เสมอ เสริม เสร็จ เสวย เสา เสาร์ เสิร์ฟ เสีย เสียง เสียด เสียดาย เสี่ย เสือ เสือดำ เสือใหญ่ เสื้อ เสื้อผ้า เส้น เห เหงื่อ เหนียว เหนือ เหนื่อย เหมา เหมาะ เหมือน เหม็น เหม่อ เหยียบ เหรียญ เหลว เหลา เหลือ เหลือง เหล็ก เห็ด เห็น เห่า เอ เอกชน เอกสาร เอง เอฟ เอฟเฟกต์ เออ เอา เอาการ เอาเลย เอียง เอื้อม เอเย่นต์ เอ็ เอ่ย เอ่อ เอ้ย เอ้า เอ๊ย เอ๊ะ เฮ เฮลิคอปเตอร์ เฮ้ย เแโใไ แก แกง แกน แกล แกลลอน แกล้ง แกว่ง แกะ แก่ แก่น แก้ แก้ม แก้มือ แก้ว แก๊ง แก๊บ แขน แขวน แข็ง แข่ง แคม แคร์ แค่ แจก แจง แจ็ก แจ้ง แจ๊ค แชมป์ แซว แซ่ แดง แดด แดน แตก แตงโม แตร แตะ แต่ แต่ง แต่ละ แต้ม แต๊ก แต๋น แถบ แถม แถว แทท แทน แท็กซี่ แท้ แนว แนะนำ แนะแนว แน่ แน่น แน่ะ แบ แบก แบงค์ แบต แบท แบบ แบ่ง แปด แปร๋ แปล แปลก แปลง แป้ แป้ก แป้ง แป้น แป๊บ แผง แผน แผนที่ แผล แฝก แฝด แพง แพร แพ้ แฟน แฟ้ม แมป แมลงวัน แมว แมส แม็ แม่ แม่น แยก แยะ แย่ง แร แรก แรง แรงดึงดูด แรงม้า แรเงา แล แลก และ แล็บ แล้ แล้ว แล้วก แวะ แว่น แว่นตา แสก แสง แสดง แห แหลง แหละ แหวะ แห่ง แห้ง แอด แอบ แอร์ แอ๊ด โกน โกรธ โกล โกโก้ โก้ โขก โคตร โคลน โค้ง โค้ช โค้ด โฆษณา โจทย์ โจมตี โชค โชว์ โซ โซน โซม โซโล่ โดด โดน โดนดี โดย โด่ง โต โตไว โต๊ะ โทน โทร โทรศัพท์ โทษ โธ่ โนรา โน่ โน่น โน้น โน้ม โบ โบตั๋น โบราณ โบว์ โป โปรด โปรตอน โปรตีน โปสเตอร์ โผง โม โมง โมจิ โมเลกุล โย โยก โยน โยม โร โรค โรง โรงรถ โรงเรียน โลก โลหะ โศก โห โหมด โหล โหลด โอ โอลิมปิก โอเค โอเลี้ยง โอ้ โอ๊ย โฮ โฮก โฮ่ง ใกล้ ใคร ใจ ใจดี ใจร้อน ใจร้าย ใจหาย ใจเย็น ใช่ ใช้ ใช้ได้ ใด ใต้ ใน ใบ ใบตอง ใบรับ ใบละ ใบไม้ ใส ใส่ ใหญ่ ใหม่ ให้ ให้การ ไกล ไก่ ไก่ชน ไข่ ไข่มุก ไง ไงห๊ะ ไชย ไซ ไซค์ ไซซ์ ได้ ได้ที่ ได้ยิน ได้ใจ ไต ไตรรงค์ ไถ ไท ไทย ไทร ไน ไบ ไบต์ ไบโอ ไป ไปดิ ไปรษณีย์ ไปรเวท ไผ่ ไพ่ ไฟ ไฟฉาย ไฟฟ้า ไฟล์ ไมล์ ไมเคิล ไม่ ไม่ทัน ไม่มี ไม่รู้ ไม่สู้ ไม่ใช่ ไม้ ไม้ตาย ไม้บรรทัด ไร ไร้ ไล่ ไว ไวท์ ไว้ ไว้ใจ ไส้ ไห ไหน ไหม ไหม้ ไหร ไหร่ ไหล ไหล่ ไหว ไหว้ ไอ ไอจี ไอซ์ ไอ้ ๆๆๆๆๆๆๆ"
+<Item class="ModuleScript" referent="R98"><Properties><string name="Name">game_words</string><ProtectedString name="Source"><![CDATA[return "กก กกก กขค กชื่อ กด กดหัว กดำ กดิ กดี กต กนก กนะเนี่ย กบ กม กมา กม้าย กรง กรด กรน กรรมการ กรอก กรอบ กระ กระจาย กระดาน กระดาษ กระดิก กระดืบ กระดูก กระทะ กระทืบ กระบวนการ กระบอก กระบะ กระปุก กระสุน กระเด็น กระเด้ง กระเทียม กระเป๋า กระโดด กราบ กราฟิก กรีฑา กรีด กรุงเทพมหานคร กรุบ กล กลม กลอง กลอน กลับ กลัว กลั้น กลาง กลิ่น กลิ้ง กลุ่ม กลูโคส กล่อง กล้วย กล้อง กล้า กล้าม กล้ำ กวน กวาง กวาด กว่า กว้าง กษัตริย์ กอง กองทัพ กอริลลา กอล์ฟ กะ กะหล่ำ กะเพรา กะโหลก กัด กัน กันชน กันเอง กันแดด กับ กับข้าว กัปตัน กัลยาณี กัส กาง กางเกง กางเขน กาน กาย การ การบ้าน การ์ด การ์ตูน กาล กาแฟ กำลัง กำแพง กำไร กำไล กิ กิจกรรม กิต กิน กิโล กิโลเมตร กี กีตาร์ กีวี กีฬา กี่ กี้ กึก กุก กุญแจ กุฏิ กุน กุหลาบ กู กู้ภัย ก็ ก็ได้ ก่อ ก่อน ก่อสร้าง ก้ม ก้อน ก้าน ก้าว ก๊อ ก๊อก ก๋วย ก๋วยเตี๋ยว ขณะ ขน ขนม ขนมปัง ขนาด ขยะ ขยับ ขวด ขวับ ขวา ขวาง ขอ ของ ของกิน ของดี ของใช้ ขอบคุณ ขอบใจ ขอยืม ขออภัย ขัด ขัดขืน ขัน ขับ ขับขี่ ขั้น ขา ขาด ขาย ขาว ขาวม้า ขำ ขิง ขีด ขี่ ขี้ ขึ้น ขื่อ ขโมย ข่าวสาร ข้อ ข้อศอก ข้อสอบ ข้า ข้าง ข้าม ข้าว ข้าวโพด คณะ คณิต คณิตศาสตร์ คติพจน์ คน คนดิ คนละ คนใน คม คมกริบ ครบ ครับ ครั้ง คราว คริสตัล ครีม ครึ่ง ครู ครูด ครูบา คลอ คลอง คลับ คลิก คลิป คลื่น คลุก คลุม คว ควบ ควร ควอท ควัน ความ ความเร็ว ความเร่ง คว่ำ คอ คอก คอนกรีต คอม คอมพิวเตอร์ คอร์ด คะ คะน้า คะแนน คัด คัน คั่ว คา คาด คาถา คาบ คาย คำ คำขวัญ คำถาม คำราม คิด คิดถึง คิม คิว คิ้ว คีย์บอร์ด คืน คืนให้ คืบ คือ คุง คุณ คุณธรรม คุณภาพ คุม คุย คุยห คุ้ม คู คูณ คู่ ค่อย ค่ะ ค่า ค่าน้ำ ค่าแรง ค้าง งกี งก่อน งง งด งดิ งมั่ งม้าย งอน งอั่ง งัดข้อ งั้น งาน งีบ ง่วง ง่าย ง้าง จด จดหมาย จน จบ จบนะ จริง จอ จอง จอด จอม จอย จะ จัก จักรยาน จักรยานยนต์ จัง จังหวะ จังหวัด จัด จัดการ จันทร์ จับ จั่ว จั๊บ จา จาก จาน จำ จำนวน จำลอง จิตวิทยา จิบ จิ้ม จิ๊ จิ๊บ จี จีบ จี๊ด จึง จุก จุด จู จูน จูล จู่โจม จ่าย จ้อง จ้ะ จ้า จ้าว จ๊ะ จ๋อ จ๋า ฉมัง ฉลาม ฉวาง ฉัน ฉับ ฉาก ฉาบ ฉี่ ชก ชกมวย ชง ชดเชย ชน ชนะ ชม ชมพู ชมพู่ ชมรม ชวน ชอบ ชะตา ชัก ชัด ชัย ชัวร์ ชั่ง ชั่วคราว ชั่วโมง ชั้น ชา ชาติ ชาม ชาย ชาร์จ ชาว ชำ ชำนาญ ชำรุด ชิ ชิด ชิน ชิม ชิมิ ชิ้น ชีววิทยา ชีวะ ชีวิต ชี้ ชื่น ชื่อ ชุด ชุมชน ชุมนุม ชุ้ ชุ้น ชู ชู่ว์ ชู้ ชู้ต ช่วง ช่วย ช่อง ช่อฟ้า ช่าง ช้อน ช้า ซม ซอ ซอง ซอล ซะ ซัก ซามูไร ซิ ซิตี้ ซิน ซิป ซิม ซิ่ง ซี ซีเนียร์ ซื้อ ซุป ซูโม่ ซ่อน ซ่อม ซ่า ซ้อ ซ้อน ซ้อม ซ้าย ซ้ำ ซ์ ญาติ ญี่ปุ่น ฐาน ดก่อนดิ ดด ดนตรี ดม ดมา ดรีม ดล ดวง ดวงตา ดวล ดอกไม้ ดอย ดัก ดัง ดัด ดับ ดา ดาด้ ดาบ ดาร์ ดาว ดาวเทียม ดำ ดิ ดิก ดิน ดินแดง ดิน้ ดี ดีแล้ว ดีใจ ดึก ดึง ดื่ม ดุ ดู ดูดิ ดูแล ด่วน ด่า ด่าน ด้วง ด้วย ด้าน ด้าม ตก ตกลง ตกีฬา ตกใจ ตนั่น ตบ ตบาส ตมือ ตม้าย ตรง ตรวจ ตลก ตลง ตลอด ตลาด ตอง ตอน ตอบ ตะกร้อ ตะวัน ตัก ตัง ตังค์ ตังติด ตัด ตัดผม ตัน ตัว ตัวประกอบ ตัวเลข ตัวเอก ตั้ง ตั้งแต่ ตั้งใจ ตา ตาก ตาม ตามใจ ตาย ตาราง ตำบล ตำรวจ ติ ติด ติดต่อ ติม ติว ติส ติ่งหู ตี ตี่ ตี้ ตึก ตึง ตื่น ตุ้บ ตุ้ม ตู ตูน ตูบ ตู้ ต่อ ต่อย ต่าง ต่ำ ต้น ต้นฉบับ ต้นไม้ ต้ม ต้มยำ ต้อง ต้องหา ต้องใจ ต้อนรับ ต้า ต้าเรดด็ ถนน ถนัด ถอด ถอย ถัง ถาม ถึก ถึกๆ ถึง ถึงที่ ถึงใจ ถือ ถือว่า ถุง ถุงเท้า ถูก ถ่วง ถ่าย ถ้วย ถ้า ทดลอง ทน ทมิฬ ทรง ทรัพย์ ทราบ ทราย ทฤษฎี ทวน ทวี ทหาร ทอง ทองคำ ทอด ทอน ทะ ทะเบียน ทะเล ทะเลาะ ทัก ทัณฑ์บน ทัน ทันที ทับ ทัศน์ ทั่ว ทั้ง ทั้งหมด ทา ทาง ทาน ทานตะวัน ทาย ทาสี ทำ ทำการ ทำความ ทำงาน ทำร้าย ทำให้ ทำได้ ทำไม ทิป้ ทิว ทิศ ทิ้ง ที ทีดิ ทีน ทีม ทีไร ที่ ที่มา ที่สุด ที่ไหน ทุก ทุกข์ ทุกที ทุบ ทุ่ง ทุ่งสง ทุ่ม ทู ทูน ทูบ ทู่ ท่อ ท่อง ท่อน ท่า ท่าน ท่ามกลาง ท้อง ท้า ท้าย ธง ธงชาติ ธนัท ธนาคาร ธร ธรรม ธรรมชาติ ธรรมดา ธัน ธาตุ ธุรกิจ ธุระ ธูป นก นกหวีด นกับ นครศรีธรรมราช นครั นตฺถิ นท์ นพ นม นมั่ง นม้าย นวด นวม นอ นอก นอน นอะ นะ นะคะ นะหู นะโม นัก นักการ นักกีฬา นักเรียน นัด นับ นั่ง นั่น นั้น นางแอ่น นาฏศิลป์ นาที นาน นาย นารี นาฬิกา นาแว นำ นิ นิด นิว นิวตรอน นิวเคลียร์ นิวเคลียส นิ่ง นิ้ว นี่ นี่เอง นี้ นึก นึกออก นึง นุ นุ่น นุ่ม นู่น นู้น น็ น็อต น่ะ น่า น้อง น้อย น้า น้ำ น้ำดี น้ำตาล น้ำมัน น้ำยา น้ำลง น้ำส้ม น้ำเงิน น้ำใจ บกัน บกำ บดิ บท บน บนะ บนี้ดิ บรรณารักษ์ บรรทุก บริหาร บริเวณ บอ บอก บอย บอล บอส บัง บังตา บัญชี บัตร บันดาล บันทึก บันได บัวลอย บา บาง บาท บาน บาร์เบอร์ บาส บาสเกตบอล บิด บิต บิน บิ๊ก บิ๋ม บีบ บุก บุคคล บุญ บุรุษ บุ้ง บุ๋ม บ็อบ บ่น บ่อ บ่อย บ่าย บ่าว บ้า บ้าง บ้าน บ๊วย ปกครอง ปกติ ปญฺญา ปพ ประ ประกวด ประกอบ ประกัน ประกาศ ประจำ ประจุ ประชาสรรค์ ประชุม ประดิษฐาน ประดู่ ประตู ประถม ประทับ ประทาน ประธาน ประพฤติ ประมวล ประวัติ ประวัติศาสตร์ ประสา ประสาน ประหยัด ประเทศไทย ประเภท ประแจ ประโยค ปรัชญา ปรับ ปราง ปรี๊ด ปรึกษา ปรุง ปร้อน ปลด ปลอก ปลอดภัย ปลา ปลาย ปลิง ปลิว ปลื้ม ปลุก ปลูก ปล่อย ปวด ปอ ปัก ปัง ปัญญา ปัญหา ปัด ปั่น ปั้น ปา ปาก ปากกา ปากน้ำ ปาด ปาย ปาล์ม ปาส ปิด ปิ่น ปิ้ง ปิ๊ก ปี ปีก ปีน ปี้ ปี๊น ปี๊บ ปืน ปุ่ม ปุ๋ย ปูน ป็อป ป่ะ ป่า ป่าว ป้า ป้าย ป๊อ ผง ผนัง ผนึก ผม ผมอบ ผล ผลก ผลัก ผสม ผอ ผอม ผัก ผัง ผัด ผัว ผิด ผิว ผีเสื้อ ผู้ ผู้ชาย ผ่อน ผ่าน ผ้า ฝน ฝัน ฝั่ง ฝา ฝาก ฝี ฝีมือ ฝีเท้า ฝึก ฝึกหัด ฝืน ฝุ่น ฝ่าย ฝ้าย พญา พญานาค พนัน พบ พยัญชนะ พยาบาล พยายาม พร พระ พระครู พระบรม พริก พรื พรือ พรุ่ง พร้อม พฤหัสบดี พลศึกษา พลอย พละ พลัง พลังงาน พลาด พลาสติก พลาสต์ พลิก พวก พวง พอ พอกัน พอดี พอแล้ว พอได้ พัก พัง พัช พัฒนา พัด พัดลม พัน พันธะ พันธุกรรม พันธุ์ พั้นช์ พา พาท พามา พายุ พารา พาราฟิน พิณ พิปูน พิเศษ พี พี่ พืช พื้น พื้นดี พื้นที่ พุ พุง พุท พุธ พู พูด พู่ พู่กัน พ่น พ่อ พ้น พ้ม ฟรี ฟรู ฟวร ฟอง ฟัง ฟัน ฟาด ฟาม ฟาร์ม ฟิลล์ ฟิสิกส์ ฟีฟ่า ฟื้น ฟุต ฟุตบอล ฟูณฟ ฟ่าง ฟ้อง ฟ้า ภา ภากร ภาค ภานุ ภาพ ภาพถ่าย ภายใน ภารกิจ ภารโรง ภาษา ภูกระดึง ภูผา ภูมิใจ มกะ มกะทิ มกิน มงคล มด มดิ มนี่ มร มรูม มลั้ง มลู มวย มวล มหา มหาธาตุ มหาวิทยาลัย มอ มอง มอบตัว มอส มอีก มอเตอร์ไซค์ มะ มะค่า มะนาว มะพร้าว มะม่วง มังกร มัด มัน มันส์ มั่ง มั่น มั่นใจ มั้ง มั้ย มา มาก มากกว่า มาดิ มาตี มาบ มายัง มาลัย มาส มาเล่ มิ มิตรภาพ มินิ มิวสิค มี มีหน้า มึง มึน มืด มือ มือบอน มือไว มุก มุด มุม มูน ม่วง ม่า ม้า ม้าย ยก ยกมือ ยกเลิก ยกเว้น ยก็ ยต์ ยมาย ยม้าย ยย ยลูก ยล่ะ ยห ยอด ยอม ยักษ์ ยัง ยัน ยา ยาก ยาง ยางพารา ยางลบ ยาจก ยาม ยาย ยาว ยิง ยินดี ยิม ยิ่ง ยิ้ม ยีน ยี่ ยี่สิบ ยี่ห้อ ยึด ยืด ยืน ยืนยัน ยืม ยุ ยุง ยุติธรรม ยุ่ง ยู ยู่ ย่อ ย่อย ย่า ย้าย รกิ รก็ รด รดน้ำ รดี รด้วย รถ รถกู รถชน รถตก รนด์ฟิ รนะ รนิ รนี่ รบ รบ้าง รบ้าน รมฯ รมั่ง รมา รม้าย รวม รวย รส รหัส รอ รอง รองเท้า รอด รอดตัว รอบ รอย รอว์ ระ ระดับ ระนาด ระบบ ระยะ ระวัง ระหว่าง ระเบิด ระเบียง ระแวง รัก รักษา รักษ์ รังสิต รังแก รัชดาภิเษก รับ รั้ว รา ราก ราคา รางวัล ราช ราชพฤกษ์ ราชวราราม ราชา ราชาศัพท์ ราด ราย รายการ รายงาน รำ ริม รี รีบ รีม รีเฟรช รีไซเคิล รี่ รือ รุม รุ่น รุ้ง รู รูด รูป รู้ รู้จัก รู้สึก ร่ม ร่วง ร่วม ร่า ร่างกาย ร้อง ร้อน ร้อย ร้าง ร้าน ร้าย ฤดู ลง ลงตัว ลงทุน ลงมา ลงรถ ลด ลดิ ลบ ลม ลมดี ลม้าย ลวด ลอก ลอง ลองดี ลอน ลอยตัว ละ ละคร ละลาย ละเอียด ลัง ลัด ลับ ลั่น ลา ลาก ลาง ลาด ลาน ลาย ลายมือ ลาร์ ลาเท็กซ์ ลำ ลำปาง ลำเลียง ลำโพง ลิ ลิมปิ ลิ่น ลี่ ลืม ลือ ลื่น ลุก ลุง ลุย ลุ่ม ลูก ลูกค้า ลูกบอล ลูกปัด ลูกปืน ลูกรัง ลูกอม ลูบ ลู่ ลู้ลู้ ลู้ลู้กัล ล็อก ล่วง ล่ะ ล่า ล่าช้า ล่าสุด ล้ม ล้วน ล้อ ล้อม ล้า ล้าง ล้าน วกู วง วงกลม วน วปุ้ วรมหาวิหาร วหา วอร์ม วอลเลย์ วอล์ก วอะ วอีก วะ วัง วัด วัตต์ วัน วา วาง วาด วาทิต วาน วาม วาระ วาร์ วิ วิค วิชา วิชาการ วิด วิทยาศาสตร์ วิทยุ วิทย์ วิธี วิน วินัย วินาที วิว วิวาท วิสัย วิสา วิ่ง วี วีนัส วืด ว่ะ ว่า ว่าง ว่าน ว่าย ว้า ว้าย ศร ศรี ศักดิ์ศรี ศัพท์ ศาลา ศาลาแดง ศิลปะ ศิลา ศิษย์ ศึกษา ศุกร์ ศูนย์ สก สกา สกิน สงบ สงสัย สงสาร สง่า สด สดชื่น สต สติ สติ๊ก สติ๊กเกอร์ สถานการณ์ สถาบัน สถิติ สนาม สนิท สนุก สบ สบตา สบาย สบายใจ สบู่ สปอร์ต สปาย สภา สภาพ สมการ สมมติ สมอง สมัคร สมัย สมา สมาชิก สมุด สรรพคุณ สร้อย สร้าง สลับ สวน สวม สวย สวัสดี สว่าง สหกรณ์ สอง สอน สอบ สะกิด สะดวก สะพาย สะสม สะอาด สะเก็ด สะใจ สัก สังกัด สังขยา สังคมศึกษา สังเคราะห์ สังเวียน สัญญา สัญญาณ สัญลักษณ์ สัตบรรณ สัน สับ สั่ง สั่น สั้น สา สาขา สาด สาม สามสิบ สามัคคี สามัญ สามเหลี่ยม สาย สายชู สายตา สายพาน สายฟ้า สาร สารคดี สาว สาเหตุ สำคัญ สำนักงาน สำรวจ สำหรับ สำเร็จ สิ สิบ สิ่ง สี สีชมพู สีน้ำเงิน สีมา สี่ สึก สุ สุขภาพ สุขศึกษา สุด สุดท้าย สูง สูตร สูตรเคมี สูท สูสี สู่ สู้ สแน็ป สไลด์ ส่ง ส่งตัว ส่วน ส่อง ส่าย ส้มตำ ส์ หก หงิง หญิง หญ้า หน หนอน หนอย หนัก หนัง หนังสือ หนาม หนาว หนี หนึ่ง หนู หน่วย หน่อย หน้า หน้ากาก หน้าต่าง หน้าผา หน้าอก หมด หมวก หมวย หมอ หมอก หมอบ หมัด หมา หมาก หมาย หมี หมุด หมุน หมู หมู่บ้าน หยอด หยักศก หยิก หยิบ หยุด หรอ หรอก หรอย หรือ หลง หลบ หลวง หลวม หลอก หลอด หลัก หลักสูตร หลัง หลังคา หลับ หลับตา หลับใน หลาน หลาย หลีก หลุด หล่น หล่อ หวย หวะ หวัง หวัด หวา หวาดระแวง หวาน หว่า หอ หอน หอม หัก หักคอ หักลำ หัน หัว หัวหน้า หัวเราะ หัวแรง หัวใจ หา หาก หาง หาย หายกัน หายนะ หายใจ หาร หาส หาเงิน หาไม่ หิน หิว หือ หู หู้ ห่วง ห่อ ห่าง ห้อ ห้อง ห้องน้ำ ห้องเรียน ห้า ห้าม ห้าว อก อง องค์การ องดิ องศา องุ่น อธิบาย อนามัย อนุญาต อนุภาค อนุมัติ อนุมาน อบอุ่น อภิ อม อมั่ง อยาก อยู่ อยู่ดี อย่า อย่าง อย่างไร อริยสัจ อรุณ อร่อย อร์ อวัยวะ ออ ออก ออกซิเจน ออด ออนไลน์ ออมสิน ออย ออส อะ อะตอม อะไร อะไหล่ อักษร อังกฤษ อังคาร อัดลม อัตราเร็ว อัตโนมัติ อัน อันตราย อัปเดต อัล อัลบั้ม อั่ง อา อากาศ อาคาร อาจารย์ อาชีพ อาทิตย์ อาบ อาภา อายุ อารมณ์ อาร์ม อาวุธ อาหาร อำนวย อำเภอ อิ อิจฉา อิฐ อิน อินทรี อินเตอร์เน็ต อิม อิเล็กตรอน อิ่ม อิ้ อิ้ง อี อีก อึ๊บ อื่น อุปกรณ์ อุ่น อเนกประสงค์ อ่อน อ่าน อ่าว อ้วน อ้อ อ้อย อ้างอิง อ้าว อ๊าก อ๊าว อ๋อ ฮอนด้า ฮอว์ก ฮัล ฮาย ฮิต ฮีโร่ ฮี่ฮี่ ฮึบ ฮู้ ฮ่า เก เกม เกรงใจ เกรด เกริ่น เกรียน เกลียว เกลี้ยง เกลือ เกลือแกง เกล็ด เกษตร เกอร์ เกา เกาะ เกาเหลา เกิด เกิน เกียจ เกี่ยว เกือบ เก็ เก็ต เก็บ เก่ง เก่า เก้ เก้น เก้า เก้าอี้ เก๋า เขต เขา เขียน เขียว เข็ด เข็น เข็ม เข็มขัด เข้ม เข้า เข้าใจ เข้าไป เคมี เคย เคร เครป เครา เคราะห์ เครื่อง เครื่องพิมพ์ เครื่องหมาย เคลียร์ เคลือบ เคารพ เคาะ เคี่ยว เคี้ยว เค็ม เค้า เงย เงา เงิน เงียบ เจดีย์ เจริญพร เจล เจอ เจียร เจียว เจ็ด เจ็บ เจ้า เจ้าของ เจ๊ง เฉพาะ เฉย เฉลี่ย เฉียง เช เชง เชษฐ์ เชิญ เชียร์ เชียว เชือน เชื่อ เชื่อม เช็ เช็ค เช่น เช่า เช้า เซฟ เซลล์ เซ็ต เซ็น เดาะ เดิน เดิม เดียว เดียวกัน เดี๋ยว เดือด เดือน เด็ก เด็ด เด่น เด้ง เต เตรียม เตอร์ เตะ เติม เติ้ล เตียง เตือน เต็ด เต็ม เต่า เต้ เต้น เต้ย เถอะ เถา เทจ เทพ เทอม เทอร์โบ เทา เทียน เที่ยง เที่ยว เทือก เท่ เท่า เท่ากับ เท่าไร เท้า เธอ เนตร เนท เนย เนิน เนียร์ เนี่ย เนื่อง เนื้อ เนื้อหา เนื้อเยื่อ เน็ต เน่า เน้น เบญ เบญจม เบต้า เบรก เบราว์เซอร์ เบส เบอร์ เบา เบามือ เบิก เบิ้ม เบีย เบียน เบียว เบี้ยว เบื่อ เปต เปตอง เปรี้ยว เปลว เปลี่ยน เปล่า เปอร์ เปา เปิด เปีย เปียก เปื้อน เป็น เป็นก เป็นการ เป็นไร เป่า เป้า เป๊ะ เป๋า เผา เผื่อ เผ็ด เฝ้า เพ เพชร เพราะ เพลง เพลิง เพาะ เพิ่ง เพิ่ม เพียบ เพี้ย เพื่อ เพื่อน เฟด เฟส เฟิน เมฆ เมตร เมท เมะ เมา เมาส์ เมือง เมื่อ เมื่อย เมื่อไร เม็ด เยอะ เยี่ยม เย็น เรขาคณิต เรซิน เรดด็ เรย์ เรา เริ่ม เรียก เรียง เรียน เรียบ เรียบร้อย เรือ เรื่อง เรื่อย เร็ เร็ก เร็ว เร่ง เลข เลย เลอะ เลิก เลิฟ เลี้ยง เลี้ยว เลือก เลือด เล็ก เล็ง เล็บ เล่น เล่ม เล่า เวท เวทย์ เวที เวฟ เวร เวลา เวอร์ชัน เวียร์ เว็บ เว็บไซต์ เว้น เว้ย เศรษฐกิจ เศษ เสก เสมอ เสริม เสร็จ เสวย เสา เสาร์ เสิร์ฟ เสีย เสียง เสียด เสียดาย เสี่ย เสือ เสือดำ เสือใหญ่ เสื้อ เสื้อผ้า เส้น เห เหงื่อ เหนียว เหนือ เหนื่อย เหมา เหมาะ เหมือน เหม็น เหม่อ เหยียบ เหรียญ เหลว เหลา เหลือ เหลือง เหล็ก เห็ด เห็น เห่า เอ เอกชน เอกสาร เอง เอฟ เอฟเฟกต์ เออ เอา เอาการ เอาเลย เอียง เอื้อม เอเย่นต์ เอ็ เอ่ย เอ่อ เอ้ย เอ้า เอ๊ย เอ๊ะ เฮ เฮลิคอปเตอร์ เฮ้ย เแโใไ แก แกง แกน แกล แกลลอน แกล้ง แกว่ง แกะ แก่ แก่น แก้ แก้ม แก้มือ แก้ว แก๊ง แก๊บ แขน แขวน แข็ง แข่ง แคม แคร์ แค่ แจก แจง แจ็ก แจ้ง แจ๊ค แชมป์ แซว แซ่ แดง แดด แดน แตก แตงโม แตร แตะ แต่ แต่ง แต่ละ แต้ม แต๊ก แต๋น แถบ แถม แถว แทท แทน แท็กซี่ แท้ แนว แนะนำ แนะแนว แน่ แน่น แน่ะ แบ แบก แบงค์ แบต แบท แบบ แบ่ง แปด แปร๋ แปล แปลก แปลง แป้ แป้ก แป้ง แป้น แป๊บ แผง แผน แผนที่ แผล แฝก แฝด แพง แพร แพ้ แฟน แฟ้ม แมป แมลงวัน แมว แมส แม็ แม่ แม่น แยก แยะ แย่ง แร แรก แรง แรงดึงดูด แรงม้า แรเงา แล แลก และ แล็บ แล้ แล้ว แล้วก แวะ แว่น แว่นตา แสก แสง แสดง แห แหลง แหละ แหวะ แห่ง แห้ง แอด แอบ แอร์ แอ๊ด โกน โกรธ โกล โกโก้ โก้ โขก โคตร โคลน โค้ง โค้ช โค้ด โฆษณา โจทย์ โจมตี โชค โชว์ โซ โซน โซม โซโล่ โดด โดน โดนดี โดย โด่ง โต โตไว โต๊ะ โทน โทร โทรศัพท์ โทษ โธ่ โนรา โน่ โน่น โน้น โน้ม โบ โบตั๋น โบราณ โบว์ โป โปรด โปรตอน โปรตีน โปสเตอร์ โผง โม โมง โมจิ โมเลกุล โย โยก โยน โยม โร โรค โรง โรงรถ โรงเรียน โลก โลหะ โศก โห โหมด โหล โหลด โอ โอลิมปิก โอเค โอเลี้ยง โอ้ โอ๊ย โฮ โฮก โฮ่ง ใกล้ ใคร ใจ ใจดี ใจร้อน ใจร้าย ใจหาย ใจเย็น ใช่ ใช้ ใช้ได้ ใด ใต้ ใน ใบ ใบตอง ใบรับ ใบละ ใบไม้ ใส ใส่ ใหญ่ ใหม่ ให้ ให้การ ไกล ไก่ ไก่ชน ไข่ ไข่มุก ไง ไงห๊ะ ไชย ไซ ไซค์ ไซซ์ ได้ ได้ที่ ได้ยิน ได้ใจ ไต ไตรรงค์ ไถ ไท ไทย ไทร ไน ไบ ไบต์ ไบโอ ไป ไปดิ ไปรษณีย์ ไปรเวท ไผ่ ไพ่ ไฟ ไฟฉาย ไฟฟ้า ไฟล์ ไมล์ ไมเคิล ไม่ ไม่ทัน ไม่มี ไม่รู้ ไม่สู้ ไม่ใช่ ไม้ ไม้ตาย ไม้บรรทัด ไร ไร้ ไล่ ไว ไวท์ ไว้ ไว้ใจ ไห ไหน ไหม ไหม้ ไหร ไหร่ ไหล ไหล่ ไหว ไหว้ ไอ ไอจี ไอซ์ ไอ้ ๆๆๆๆๆๆๆ"
 ]]></ProtectedString></Properties></Item>
 <Item class="ModuleScript" referent="R99"><Properties><string name="Name">world_campus</string><ProtectedString name="Source"><![CDATA[-- Made from the web game's src/world/campus.js by roblox/tools/build.mjs. Change that file, not this one.
 --!nocheck
@@ -41532,10 +41636,10 @@ end
 ]]></ProtectedString></Properties></Item>
 <Item class="ModuleScript" referent="R140"><Properties><string name="Name">world_wet</string><ProtectedString name="Source"><![CDATA[return [=[[29240,12,29244,8,29245,8,29246,10,29247,8,29248,8,29249,8,29250,8,29251,8,29252,8,29253,2,29254,4,29255,4,29256,6,29257,4,29261,4,29262,4,29314,4,29315,4,29368,1,29369,4,29397,8,29398,9,29399,10,29400,8,29401,8,29402,8,29403,8,29404,8,29405,8,29406,8,29408,2,29409,1,29410,6,29411,5,29468,4,29525,2,29844,4,30019,4,30097,1,30098,4,30125,8,30126,9,30127,10,30128,8,30129,8,30130,8,30131,8,30132,8,30133,8,30134,8,30136,2,30137,1,30138,6,30139,5,30196,4,30253,2,30572,4,30995,4,31128,1,31129,4,31156,8,31157,9,31158,10,31159,8,31160,8,31161,8,31162,8,31163,8,31164,8,31165,8,31167,2,31168,1,31169,6,31170,5,31227,4,31284,2,31603,4,31770,4,32104,1,32105,4,32330,2,32338,1,32379,1,32384,2,32438,2,32448,2,32451,1,33109,1,33324,2,33377,2,33387,2,33390,1,34245,1,34508,2,34561,2,34571,2,34574,1,35429,1,35505,3,37683,10,37686,8,37687,8,37688,10,37689,8,37690,8,37691,8,37692,8,37693,8,37694,9,37695,2,37696,6,37697,5,37742,4,37795,2,37867,4,38642,1,38990,10,38991,6,38992,8,38993,4,38994,9,38995,5,38996,2,38997,1,38999,1,39001,1,39002,2,39003,1,39004,2,39005,1,39006,2,39348,8,39461,8,39486,10,39608,4,39614,10,39639,4,39641,4,39647,1,39652,4,39653,4,39654,4,39655,4,39656,4,39668,4,39669,12,39697,12,39698,8,39737,10,39738,6,39739,8,39740,4,39741,8,39742,4,39743,8,39744,4,39745,8,39746,4,39747,8,39748,4,39749,8,39750,4,39751,8,39752,4,39753,8,39754,4,39755,8,39756,4,39757,9,39758,5,39759,2,39761,2,39762,1,39763,2,39764,1,39765,2,39767,8,39781,8,39795,4,39797,8,39811,8,39825,4,39827,8,39841,8,39855,4,39857,8,39871,8,39885,4,39887,8,39901,8,39915,4,39917,4,39945,4,39959,4,39973,4,40003,4,40017,4,40031,4,40047,4,40061,4,40063,2,40077,2,40091,4,40107,2,40121,4,40123,2,40165,4,40195,4,40373,8,40374,8,40375,10,40376,9,40377,6,40378,5,40421,4,40472,2,40473,1,40768,8,40769,2,40770,2,40778,1,40779,1,42284,12,42300,12,42338,12,42368,14,42372,12,42374,12,42404,12,42408,12,42410,12,42440,12,42444,12,42446,12,42476,12,42480,12,42482,8,42512,12,42516,4,42518,12,42548,4,42586,8,43168,4,43208,4,43246,2,43440,13,43442,5,43450,4,43458,4,44425,15,44503,15,44594,15,44667,4,44668,2,44786,9,44879,5,44886,15,44987,13,44988,10,44989,2,45019,8,45022,8,45025,8,45028,8,45116,6,45148,2,45369,15,45371,14,45507,2,45509,8,45510,2,45511,1,47488,15,47564,8,47565,8,47574,8,47575,2,47576,2,47585,2,47586,1,47587,1,47596,1,47682,8,47725,3,48020,15,48102,3,48197,7,48281,15,48353,2,48801,12,48802,12,48803,12,48805,4,48806,4,48807,4,48809,4,48810,4,48816,11,48888,11,48993,11,49185,8,49187,2,49194,1,49196,4,49292,9,49329,1,49330,3,49331,3,49424,15,49444,2,49445,2,49446,6,49450,4,49454,4,49458,4,49477,1,49478,1,49479,1,50017,4,50132,15,50208,9,50369,8,50370,2,50371,4,50372,1,50446,7,50935,15,51041,7,51299,7,51574,7,51794,15,52005,11,52341,10,52468,12,52473,12,52561,12,52580,12,52588,12,52596,12,52604,12,52612,12,52620,12,52628,12,52636,12,52644,12,52652,12,52732,12,52740,12,52748,12,52916,12,52924,12,53632,13,54122,15,54612,15,55102,15,56572,15,57062,6,61746,13,61756,14,61757,8,61759,8,61763,4,61765,8,61768,4,61769,8,61770,4,61771,8,61772,4,61773,8,61774,4,61775,8,61778,4,61779,8,61780,4,61781,8,61782,4,61864,2,61881,15,61882,15,61883,11,61884,7,61885,11,61886,7,61899,14,61900,14,61901,14,61912,4,62006,2,62009,2,62012,2,62015,2,62042,4,62748,15,62759,15,62792,15,62794,15,62796,15,62798,15,64547,12,64548,15,64549,15,64550,12,64551,15,64552,12,64553,15,64554,12,64555,15,64556,12,64557,2,64570,12,64571,15,64572,15,64573,12,64574,15,64575,12,64576,15,64577,12,64578,15,64579,12,64580,2,64593,12,64594,15,64595,15,64596,12,64597,15,64598,12,64599,15,64600,15,64601,12,64602,15,64603,12,64604,15,64617,14,64618,12,64767,13,64768,13,64928,7,64929,15,65177,11,65178,11,65276,7,65277,7,65375,3,65418,15,65419,15,65629,15,65630,15,65772,15,65773,12,65774,15,65775,12,65776,15,65777,12,65778,6,65779,4,65780,4,65781,4,65782,5,65783,4,65784,7,65785,4,65786,7,65787,12,65788,15,65789,12,65790,15,65791,4,65792,7,65793,4,65794,7,65795,15,65796,12,65797,15,65798,12,65799,15,65800,12,65801,15,65802,12,65803,15,65804,12,65805,15,65806,15,65807,12,65808,15,65809,4,65810,7,65811,4,65812,7,65813,4,65814,7,65815,4,65816,7,65817,4,65818,15]]=]
 ]]></ProtectedString></Properties></Item>
-<Item class="IntValue" referent="R154"><Properties><string name="Name">SoundFile</string><int64 name="Value">110682868297770</int64></Properties></Item>
+<Item class="IntValue" referent="R161"><Properties><string name="Name">SoundFile</string><int64 name="Value">110682868297770</int64></Properties></Item>
 </Item>
 </Item>
-<Item class="ReplicatedFirst" referent="R158"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="R157"><Properties><string name="Name">Loading</string><ProtectedString name="Source"><![CDATA[--!nocheck
+<Item class="ReplicatedFirst" referent="R165"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="R164"><Properties><string name="Name">Loading</string><ProtectedString name="Source"><![CDATA[--!nocheck
 -- The first thing a player sees (LocalScript in ReplicatedFirst: it runs before the rest of the place has come): the game's logo,
 -- a bar, and what is being done. client.client.luau says how far it is (Far, Doing) and takes the page away (Done).
 local First, Players, Run = game:GetService("ReplicatedFirst"), game:GetService("Players"), game:GetService("RunService")
@@ -41567,7 +41671,7 @@ local dots = make("TextLabel", { Name = "Loading", AnchorPoint = Vector2.new(0, 
 local doing = make("TextLabel", { Name = "Doing", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.82, -8), Size = UDim2.new(0.8, 0, 0, 24), BackgroundTransparency = 1, TextColor3 = rgb(223, 230, 246), TextSize = 17, Font = Enum.Font.SourceSans, Text = "" }, all)
 local rail = make("Frame", { Name = "Rail", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.82), Size = UDim2.new(0.42, 0, 0, 8), BackgroundColor3 = rgb(26, 29, 38), BorderSizePixel = 0 }, all) make("UICorner", { CornerRadius = UDim.new(1, 0) }, rail)
 local bar = make("Frame", { Name = "Bar", Size = UDim2.fromScale(0, 1), BackgroundColor3 = rgb(255, 210, 31), BorderSizePixel = 0 }, rail) make("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
-make("TextLabel", { Name = "Version", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -12), Size = UDim2.fromOffset(160, 18), BackgroundTransparency = 1, TextColor3 = rgb(223, 230, 246), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.SourceSans, Text = "รุ่น 50" }, all)
+make("TextLabel", { Name = "Version", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -12), Size = UDim2.fromOffset(160, 18), BackgroundTransparency = 1, TextColor3 = rgb(223, 230, 246), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.SourceSans, Text = "รุ่น 51" }, all)
 page.Parent = pg
 pcall(function() pg.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor end)
 pcall(function() First:RemoveDefaultLoadingScreen() end)
@@ -41594,7 +41698,7 @@ link = Run.RenderStepped:Connect(function(dt)
 end)
 ]]></ProtectedString></Properties></Item>
 </Item>
-<Item class="ServerScriptService" referent="R160"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="R159"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[--!nocheck
+<Item class="ServerScriptService" referent="R167"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="R166"><Properties><string name="Name">Server</string><ProtectedString name="Source"><![CDATA[--!nocheck
 -- Keeps what each player saves (Script in ServerScriptService). The game itself runs on the player's device.
 local Stores, Players, Storage = game:GetService("DataStoreService"), game:GetService("Players"), game:GetService("ReplicatedStorage")
 local home = Storage:WaitForChild("Schoolbound")
@@ -41644,8 +41748,8 @@ game:BindToClose(function() for _, p in Players:GetPlayers() do task.spawn(write
 while true do task.wait(45) for _, p in Players:GetPlayers() do write(p) end end
 ]]></ProtectedString></Properties></Item>
 </Item>
-<Item class="StarterGui" referent="R161"><Properties><string name="Name">StarterGui</string><token name="ScreenOrientation">2</token><bool name="ResetPlayerGuiOnSpawn">false</bool></Properties></Item>
-<Item class="StarterPlayer" referent="R167"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="R166"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="R162"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[--!nocheck
+<Item class="StarterGui" referent="R168"><Properties><string name="Name">StarterGui</string><token name="ScreenOrientation">2</token><bool name="ResetPlayerGuiOnSpawn">false</bool></Properties></Item>
+<Item class="StarterPlayer" referent="R174"><Properties><string name="Name">StarterPlayer</string><bool name="EnableMouseLockOption">false</bool></Properties><Item class="StarterPlayerScripts" referent="R173"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="R169"><Properties><string name="Name">Client</string><ProtectedString name="Source"><![CDATA[--!nocheck
 -- Runs on the player's own device: puts the parts of the game together and starts it. (LocalScript in StarterPlayerScripts)
 -- Every player has the whole school to themself: nothing of the play goes over the network but what is saved.
 local RunService, UIS, Http, Gui = game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("HttpService"), game:GetService("GuiService")
@@ -41707,7 +41811,7 @@ local P = {
   size = function() local v = all.AbsoluteSize if v.X < 50 then v = camera.ViewportSize end return math.max(320, v.X), math.max(200, v.Y) end,
   load = function(k) return kept[k] end, save = function(k, v) if kept[k] ~= v then kept[k] = v put:FireServer(k, v) end end,
   Instance = Instance, soundHome = SoundService, rbx = X, studs = 1 / 0.28,
-  version = "50", said = {}, meter = {},
+  version = "51", said = {}, meter = {},
   owner = function() return me:GetAttribute("SchoolboundOwner") == true end,
   info = function() return { touch = UIS.TouchEnabled, mouse = UIS.MouseEnabled, keys = UIS.KeyboardEnabled, safe = margins } end,
   reload = function() pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, me) end) end, -- (back to the first page: come in again)
@@ -41765,9 +41869,10 @@ task.spawn(function() -- (beside the rest: whatever goes wrong here, the game st
   local function try(what, f) P.surfaces[2] += 1 task.spawn(function() for turn = 1, 4 do if came(what) then P.surfaces[1] += 1 local ok, e = pcall(f) if not ok then R.report(e) end return end task.wait(15 * turn) end end) end
   for _, v in Service:GetChildren() do
     if v.Name == "Surfaces" and v:IsA("StringValue") then
-      for _, q in string.split(v.Value, ";") do local name, number, a, b = table.unpack(string.split(q, "|"))
+      for _, q in string.split(v.Value, ";") do local name, number, a, b, own = table.unpack(string.split(q, "|"))
         local mat = nil for _, m in Enum.Material:GetEnumItems() do if m.Value == tonumber(number) then mat = m end end
-        if mat and b then try({ a, b }, function() lay(mat, name) end) end end
+        if mat and b then try({ a, b }, function() if own ~= "" then M["lib/render"].have(own) else lay(mat, name) end end) end end
+    elseif (v.Name == "Shade" or v.Name == "Blob") and v.Value ~= "" then try({ v.Value }, function() M["lib/render"].have(string.lower(v.Name), v.Value) end)
     elseif v.Name == "Dirt" and v.Value ~= "" then try({ v.Value }, function() while not Scene.ready do task.wait(0.5) end Scene.dirt(v.Value, function() task.wait() end) end) end
   end
 end)
@@ -41831,11 +41936,11 @@ RunService:BindToRenderStep("Schoolbound", Enum.RenderPriority.Camera.Value + 1,
   if q.t >= 1 then m.fps = q.n / q.t m.low = 1 / q.long m.game = q.a / q.n * 1000 m.draw = q.b / q.n * 1000 q.n, q.t, q.a, q.b, q.long = 0, 0, 0, 0, 0 end
 end)
 ]]></ProtectedString></Properties></Item>
-<Item class="LocalScript" referent="R163"><Properties><string name="Name">PlayerScriptsLoader</string><ProtectedString name="Source"><![CDATA[-- not used: the game has its own controls
+<Item class="LocalScript" referent="R170"><Properties><string name="Name">PlayerScriptsLoader</string><ProtectedString name="Source"><![CDATA[-- not used: the game has its own controls
 ]]></ProtectedString></Properties></Item>
-<Item class="LocalScript" referent="R164"><Properties><string name="Name">RbxCharacterSounds</string><ProtectedString name="Source"><![CDATA[-- not used
+<Item class="LocalScript" referent="R171"><Properties><string name="Name">RbxCharacterSounds</string><ProtectedString name="Source"><![CDATA[-- not used
 ]]></ProtectedString></Properties></Item>
-<Item class="ModuleScript" referent="R165"><Properties><string name="Name">PlayerModule</string><ProtectedString name="Source"><![CDATA[return {}
+<Item class="ModuleScript" referent="R172"><Properties><string name="Name">PlayerModule</string><ProtectedString name="Source"><![CDATA[return {}
 ]]></ProtectedString></Properties></Item>
 </Item>
 </Item>

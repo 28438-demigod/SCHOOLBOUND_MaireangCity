@@ -118,7 +118,32 @@ def dirt(): # what the weather leaves on a wall, see-through: runs from the top,
     foot = soft(0.0, 1.0, (y - (0.86 - 0.05 * big - 0.025 * mid)) / 0.14); splash = soft(0.5, 1.6, mid + fine * 0.5) * soft(0.62, 0.98, y) * 0.5
     a = np.clip(np.maximum(run * 0.55, lip * 0.5) * (1 + 0.15 * fine) + foot * 0.62 * (1 + 0.14 * fine) + splash * 0.5, 0, 0.85); g = soft(0.3, 0.9, foot + 0.25 * big * foot)
     c = mix(np.ones((N, N, 3)) * np.array([62, 60, 54]), np.ones((N, N, 3)) * np.array([70, 76, 46]), np.clip(g, 0, 1)); Image.fromarray(np.dstack([np.clip(c, 0, 255), a * 255]).astype(np.uint8), 'RGBA').resize((1024, 512), Image.LANCZOS).save(f'{OUT}/dirt.png', optimize=True); print('dirt')
-ALL = dict(grass=grass, earth=earth, concrete=concrete, asphalt=asphalt, plaster=plaster, sheet=sheet, leaves=leaves, dirt=dirt)
+def cloth(): # a school shirt, ironed: smooth, the threads only just there, no crease (user)
+    r = np.random.default_rng(61); y, x = np.mgrid[0:N, 0:N]; big, fine = noise(r, 1.7, 1, 7), noise(r, 0.1, 200, 512); k = 2 * math.pi * 256 / N; t = 0.5 + 0.25 * np.sin(x * k) + 0.25 * np.sin(y * k)
+    v = 0.94 + 0.006 * big + 0.006 * fine - 0.012 * t; save('cloth', tint(v, (1, 0.998, 0.994)), 0.02 * t, 0.8, 0.78 + 0.01 * big, 0.955)
+def knit(): # what is worn for sport: a knitted cloth, small cells in rows, each other row moved by half of one
+    r = np.random.default_rng(65); y, x = np.mgrid[0:N, 0:N]; big, fine = noise(r, 1.7, 1, 7), noise(r, 0.1, 200, 512); n = 88; row = np.floor(y * n / N); u = (x * n / N + 0.5 * (row % 2)) % 1 - 0.5; w = (y * n / N) % 1 - 0.5
+    h = 1 - soft(0.14, 0.52, np.hypot(u, w)); v = 0.90 + 0.008 * big + 0.008 * fine + 0.075 * (h - 0.5); save('knit', tint(v, (1, 0.998, 0.994)), 0.35 * h, 2.2, 0.92 + 0 * v, 0.94)
+def skin(): # uneven as skin is: warmer here, paler there, fine pores
+    r = np.random.default_rng(62); big, mid, fine = noise(r, 1.5, 2, 16), noise(r, 1.0, 14, 120), noise(r, 0.1, 150, 512); v = 0.90 + 0.014 * big + 0.012 * mid + 0.010 * fine; w = np.clip(0.005 * big + 0.005 * mid, -0.012, 0.03)
+    save('skin', np.stack([v * (1 + w), v * (0.99 - w * 0.6), v * (0.98 - w * 0.8)], -1), 0.03 * mid + 0.03 * fine, 1.4, 0.62 + 0.05 * mid, 0.93)
+def hair(): # locks over locks, each of many hairs, light along their backs
+    r = np.random.default_rng(63); C, H = Sheet('L', 92), Sheet('L', 0)
+    for layer in range(5):
+        for _ in range(620):
+            x, y = r.uniform(0, N, 2); l = r.uniform(70, 170); a = math.pi / 2 + r.normal(0, 0.42); b = r.normal(0, 0.35); w = r.uniform(3, 9); v = 0.46 + layer * 0.10 + r.normal(0, 0.07); pts = [(x + math.cos(a + b * t) * l * t, y + math.sin(a + b * t) * l * t) for t in np.linspace(0, 1, 7)]
+            C.line([(q[0] + w * 0.5, q[1]) for q in pts], w, int(255 * max(0, v - 0.17))); C.line(pts, w, int(255 * min(1, v))); C.line(pts[1:5], max(1, w * 0.3), int(255 * min(1, v + 0.14))); H.line(pts, w, 50 + layer * 40)
+    save('hair', tint(C.get(), (1, 0.985, 0.97)), blur(H.get(), 1.0), 2.6, 0.55 + 0 * H.get(), 0.78)
+def paint(): # a car's paint after some years on the road: dust that settled, fine scratches, hardly a wave
+    r = np.random.default_rng(64); big, mid, fine = noise(r, 1.7, 1, 10), noise(r, 1.2, 8, 90), noise(r, 0, 200, 512); d = soft(-1.5, 3.2, big * 0.9 + mid * 0.35); v = 0.93 + 0.012 * big + 0.008 * fine - 0.05 * d; S = Sheet('L', 0)
+    for _ in range(90): x, y = r.uniform(0, N, 2); a = r.normal(0, 0.5); l = r.uniform(20, 110); S.line([(x, y), (x + math.cos(a) * l, y + math.sin(a) * l)], 1, int(r.uniform(60, 190)))
+    s = blur(S.get(), 0.4); c = mix(tint(v, (1, 1, 1)), tint(v, (0.95, 0.90, 0.82)), d * 0.5); c *= (1 - 0.07 * s)[..., None]; save('paint', c, 0.02 * big + 0.01 * mid - 0.03 * s, 1.0, 0.34 + 0.2 * d + 0.1 * s, 0.93)
+def clear(name, a, c=(22, 20, 30)): Image.fromarray(np.dstack([np.ones(a.shape + (3,)) * np.array(c), np.clip(a, 0, 1) * 255]).astype(np.uint8), 'RGBA').save(f'{OUT}/{name}.png', optimize=True); print(name)
+def shade(): # see-through: the light lost towards the sides and the ends of an arm, a leg, a chest (so that a block looks round)
+    y, x = np.mgrid[0:256, 0:256] / 255; e = np.minimum(x, 1 - x); a = 0.24 * (1 - soft(0, 0.34, e)) ** 1.5 + 0.12 * (1 - soft(0, 0.10, y)) + 0.20 * soft(0.78, 1, y) ** 1.3; clear('shade', np.minimum(a, 0.5))
+def blob(): # see-through: the dark under whoever stands there
+    y, x = np.mgrid[0:256, 0:256] / 127.5 - 1; q = np.maximum(np.hypot(x, y), 0); clear('blob', 0.62 * (1 - soft(0.28, 0.98, q)) ** 1.2, (12, 14, 18))
+ALL = dict(grass=grass, earth=earth, concrete=concrete, asphalt=asphalt, plaster=plaster, sheet=sheet, leaves=leaves, dirt=dirt, cloth=cloth, knit=knit, skin=skin, hair=hair, paint=paint, shade=shade, blob=blob)
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for n in sys.argv[1:] or ALL: ALL[n]()

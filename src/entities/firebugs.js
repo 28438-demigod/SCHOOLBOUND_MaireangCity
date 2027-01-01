@@ -1,4 +1,4 @@
-// Three of ม.3/2 in front of the dirty toilet beside the gym (user): ข้าวปั้น and จูเนียร์ pour from
+// Three of ม.3/2 and ข้าวปุ้น of ม.3/3 in front of the dirty toilet beside the gym (user): the latter and จูเนียร์ pour from
 // their cans, ผมอบ strikes one match after another, and the school is still there. Nothing ever
 // catches: what is in the cans came out of the tap round the corner. A little flame at the match,
 // it falls in the puddle, a hiss and a puff of smoke; then they blame one another and start again.
@@ -12,7 +12,7 @@ const FAR = 55, DROPS = 46, ROUND = 9.5, _v = new THREE.Vector3(), _e = new THRE
 const STRIKE = 1.6, LIT = 3.6, DROP = 4.05, OUT = 5.0; // seconds into a round: the match catches, falls, lies in the puddle, is out
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const TALKS = [ // [who, what] one after the other, when it has gone out again
-  [['phomop', 'ดับอีกแล้ว!! ก้านที่สี่สิบแล้วนะ'], ['khaopan', 'ก็ราดไปหมดแกลลอนแล้วเนี่ย!'], ['junior32', 'ข้าวปั้น... แกลลอนนี้เติมมาจากไหน'], ['khaopan', 'ก๊อกหลังห้องน้ำ ทำไมอะ']],
+  [['phomop', 'ดับอีกแล้ว!! ก้านที่สี่สิบแล้วนะ'], ['khaopan', 'ก็ราดไปหมดแกลลอนแล้วเนี่ย!'], ['junior32', 'ข้าวปุ้น... แกลลอนนี้เติมมาจากไหน'], ['khaopan', 'ก๊อกหลังห้องน้ำ ทำไมอะ']],
   [['junior32', 'ทำไมมันไม่ติดซักที'], ['phomop', 'หรือว่ามีคนแอบเป่า... ใครอยู่ข้างหลัง!']],
   [['khaopan', 'ราดเพิ่มอีก เดี๋ยวก็ติด'], ['junior32', 'พื้นสะอาดกว่าตอนมาอีกนะเนี่ย']],
   [['phomop', 'รอบนี้ติดแน่...'], ['phomop', '...ดับอีก'], ['khaopan', 'ภารโรงเดินมาขอบคุณเมื่อเช้าด้วย']],

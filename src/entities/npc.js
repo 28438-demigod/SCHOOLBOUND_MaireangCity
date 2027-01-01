@@ -831,7 +831,7 @@ export class NPCs {
     this.by.frame();
     const cam = G.camera.position;
     this.makeT = (this.makeT || 0) - dt; this.tick = (this.tick || 0) + 1; let nth = 0;
-    const near = { low: 7, medium: 11 }[G.quality] || 15; // metres within which people get the full model
+    const near = G.plain ? 0 : { low: 7, medium: 11 }[G.quality] || 15; // metres within which people get the full model
     for (const n of this.list) {
       if (!n.present) continue;
       if (n.speech) { n.speech.t -= dt; if (n.speech.t <= 0) n.speech = null; }

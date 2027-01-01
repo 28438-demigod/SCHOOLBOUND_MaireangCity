@@ -194,7 +194,7 @@ export class UI {
       <div class="slider-row">เพลง <input type="range" min="0" max="1" step="0.05" id="st-mus" value="${s.music}"></div>
       <div class="slider-row">ความเร็วเวลา <input type="range" min="0.25" max="2" step="0.25" id="st-time" value="${s.timeScale}"> <span id="st-time-l"></span></div>
       <div class="field"><label>คุณภาพกราฟิก</label><div class="choices" id="st-q">
-        ${['auto', 'low', 'medium', 'high'].map((q) => `<button class="choice${s.quality === q ? ' on' : ''}" data-q="${q}">${{ auto: 'อัตโนมัติ', low: 'ต่ำ (ลื่น)', medium: 'กลาง', high: 'สูง' }[q]}</button>`).join('')}
+        ${(G.tiers || ['auto', 'low', 'medium', 'high']).map((q) => `<button class="choice${s.quality === q ? ' on' : ''}" data-q="${q}">${{ auto: 'อัตโนมัติ', lowest: 'ต่ำมาก (ลื่นสุด)', low: 'ต่ำ (ลื่น)', medium: 'กลาง', high: 'สูง' }[q]}</button>`).join('')}
       </div></div>
       <div class="row"><label><input type="checkbox" id="st-day" ${s.alwaysDay ? 'checked' : ''}> กลางวันตลอด (Always Day)</label>
       <label><input type="checkbox" id="st-inv" ${s.invertY ? 'checked' : ''}> กลับแกน Y</label>

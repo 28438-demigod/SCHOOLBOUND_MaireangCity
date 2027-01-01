@@ -8,17 +8,18 @@ const prop = (k, v) => { const [t, x] = v; return t === 'Content' ? `<Content na
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
 const SOUNDS = '110682868297770'; // roblox/sounds/Schoolbound_sounds.ogg as it is on Roblox
-export const VERSION = '50'; // (shown on the first page: which file is it that one is playing?)
+export const VERSION = '51'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 // The game's own surfaces (drawn by surfaces.py, put on Roblox by upload.sh): one for each of Roblox's materials. They are only
 // laid over those once a player's device has really got the pictures (place/client.client.luau). [picture, material, studs a side]
-const SURFACES = [['grass', 1280, 11, 1], ['earth', 1360, 15, 1], ['concrete', 816, 19, 0], ['asphalt', 1376, 13, 1], ['plaster', 2310, 17, 0], ['sheet', 256, 15, 0], ['leaves', 1284, 6, 1]];
+const SURFACES = [['grass', 1280, 11, 1], ['earth', 1360, 15, 1], ['concrete', 816, 19, 0], ['asphalt', 1376, 13, 1], ['plaster', 2310, 17, 0], ['sheet', 256, 15, 0], ['leaves', 1284, 6, 1],
+  ['cloth', 1312, 3.4, 1, 1], ['knit', 1312, 3.4, 1, 1], ['skin', 1312, 2.6, 1, 1], ['hair', 1312, 1.5, 1, 1], ['paint', 1088, 9, 1, 1]]; // (the last 1: only where the game asks for it, not for all of that material)
 function surfaces() {
   const ids = JSON.parse(readFileSync(dir + 'textures/ids.json', 'utf8')), url = (k) => ['Content', ids[k] ? 'rbxassetid://' + ids[k][0] : ''];
-  return [...SURFACES.map(([n, base, size, organic]) => item('MaterialVariant', 'Schoolbound ' + n, { BaseMaterial: ['token', base], ColorMap: url(n), NormalMap: url(n + '_n'), RoughnessMap: url(n + '_r'), MetalnessMap: ['Content', ''], StudsPerTile: ['float', size], MaterialPattern: ['token', organic] })), item('StringValue', 'Dirt', { Value: ['string', url('dirt')[1]] }),
+  return [...SURFACES.map(([n, base, size, organic]) => item('MaterialVariant', 'Schoolbound ' + n, { BaseMaterial: ['token', base], ColorMap: url(n), NormalMap: url(n + '_n'), RoughnessMap: url(n + '_r'), MetalnessMap: ['Content', ''], StudsPerTile: ['float', size], MaterialPattern: ['token', organic] })), ...[['Dirt', 'dirt'], ['Shade', 'shade'], ['Blob', 'blob']].map(([k, f]) => item('StringValue', k, { Value: ['string', url(f)[1]] })),
     // (the same once more in words: a game's own script may not read the pictures of a MaterialVariant)
-    item('StringValue', 'Surfaces', { Value: ['string', SURFACES.map(([n, base]) => ['Schoolbound ' + n, base, url(n)[1], url(n + '_n')[1]].join('|')).join(';')] })];
+    item('StringValue', 'Surfaces', { Value: ['string', SURFACES.map(([n, base, , , own]) => ['Schoolbound ' + n, base, url(n)[1], url(n + '_n')[1], own ? n : ''].join('|')).join(';')] })];
 }
 function loadingPage(src) { // with the logo in it: as rectangles, there at once, and the number of its picture, which is finer
   const t = readFileSync(dir + 'game/logo.luau', 'utf8'), [head, whole, ink] = t.slice(t.indexOf('return "') + 8).split('|'), ids = JSON.parse(readFileSync(dir + 'textures/ids.json', 'utf8'));

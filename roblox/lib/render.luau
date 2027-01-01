@@ -19,7 +19,8 @@ local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = n
 -- ------------------------------------------------- how much is shown --
 -- Four levels: 0 everything, 3 for the slowest phones. From how many metres people, dogs and vehicles are drawn only every
 -- second, fourth and eighth picture (then: how seldom behind one's back), and from where on not at all (vehicles: 1.7 times that).
-local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 15, 32, 70, 12, 170 }, { 11, 24, 50, 16, 115 }, { 8, 16, 34, 24, 80 } }
+-- (the fifth level, 4: blocks and nothing else, for phones that cannot do with the others)
+local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 15, 32, 70, 12, 170 }, { 11, 24, 50, 16, 115 }, { 8, 16, 34, 24, 80 }, { 6, 12, 24, 32, 62 } }
 local near2, mid2, far2, back, gone2 = 0, 0, 0, 8, 1e9
 local frame, ex, ez = 0, 0, 0 -- (which picture this is, and from where it is seen)
 local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], l[5] ^ 2 end range(0)
@@ -31,6 +32,19 @@ local function piece(kind)
   if not m then m = Scene.mould(kind) m.Anchored = true m.CanCollide = false m.CanTouch = false m.CanQuery = false m.Massless = true m.CastShadow = false m.Material = Mat.SmoothPlastic moulds[kind] = m end
   return m:Clone()
 end
+-- what people, clothes and vehicles are made of: the game's own surfaces (MaterialService; client.client.luau says when their
+-- pictures have come), and on large blocks a shade towards the edges. Until then, and at the lowest level: plain.
+local STUFF = { cloth = "Fabric", knit = "Fabric", skin = "Fabric", hair = "Fabric", paint = "Metal" }
+local have, worn, detail = {}, setmetatable({}, { __mode = "k" }), 0
+local function dress(p, w)
+  local on = have[w.stuff] and detail < 4 local m = if on then Mat[STUFF[w.stuff]] else Mat.SmoothPlastic
+  if p.Material ~= m then p.Material = m if on then p.MaterialVariant = "Schoolbound " .. w.stuff end end
+  local dark = w.sides and have.shade and detail < 2
+  if dark and not w.dark then w.dark = {} for i = 1, #w.sides do local k = string.sub(w.sides, i, i) local d = Instance.new("Decal") d.Name = "Shade" d.Face = Enum.NormalId[if k == "F" then "Front" elseif k == "B" then "Back" elseif k == "L" then "Left" else "Right"] d.Texture = have.shade d.Parent = p table.insert(w.dark, d) end
+  elseif not dark and w.dark then for _, d in w.dark do d:Destroy() end w.dark = nil end
+end
+local function wear(p, stuff, sides) local w = { stuff = stuff, sides = sides } worn[p] = w dress(p, w) end
+function E.have(name, id) have[name] = id or true for p, w in worn do pcall(dress, p, w) end end
 local function rgb(c) return Color3.new(clamp(c.r, 0, 1), clamp(c.g, 0, 1), clamp(c.b, 0, 1)) end
 -- a shape of the scene, `sx…` times as large: its mould, its size and where it is
 local function fit(q, sx, sy, sz)
@@ -54,17 +68,20 @@ local function make(q, m, sx, sy, sz, home)
 end
 -- what the shapes of a vehicle are made of, told by their colour: tyres, panes, chrome and cast rims, paint
 local TYRE, PANE = { ["17181a"] = true, ["1f2023"] = true, ["1b1b1d"] = true, ["141416"] = true }, { ["10161e"] = true, ["10151c"] = true }
-local function finish(p, c)
+local function finish(p, c, y)
   local k = c:getHexString() local hi, lo = max(c.r, c.g, c.b), min(c.r, c.g, c.b)
-  if TYRE[k] then p.Material = Mat.Rubber elseif PANE[k] then p.Reflectance = 0.3
-  elseif hi > 0.62 and hi < 0.935 and hi - lo < 0.1 then p.Reflectance = 0.2
-  elseif hi > 0.22 then p.Reflectance = 0.07 if lo > 0.9 then p.Color = Color3.new(c.r * 0.93, c.g * 0.93, c.b * 0.94) end end
+  if TYRE[k] then p.Material = Mat.Rubber elseif PANE[k] then p.Reflectance = 0.14
+  elseif hi > 0.62 and hi < 0.935 and hi - lo < 0.1 then p.Reflectance = 0.1 local k = 0.8 + 0.2 * clamp(y / 0.6, 0, 1) p.Color = Color3.new(c.r * k, c.g * k, c.b * k)
+  else -- (paint takes the sun like a wall does, and no picture of the sky on it; less light reaches what is low)
+    local k = (if lo > 0.9 then 0.96 else 1) * (0.7 + 0.3 * clamp((y - 0.15) / 0.6, 0, 1)) p.Color = Color3.new(c.r * k, c.g * k, c.b * k)
+    if hi > 0.22 and max(p.Size.X, p.Size.Y, p.Size.Z) > 0.5 then wear(p, "paint") end
+  end
 end
 -- how a material looks: colour, how clear it is, whether it shines
 local function paint(p, m, q)
   local e = m.emissive
   if m.basic or (e and (m.emissiveIntensity or 1) * (e.r + e.g + e.b) > 0.55) then p.Material = Mat.Neon if e and not m.basic then local c = e:clone():lerp(m.color, 0.35) p.Color = rgb(c) return end elseif (m.metalness or 0) >= 0.5 then p.Reflectance = 0.08 elseif m.transparent and (m.opacity or 1) < 0.7 and not m.basic then p.Material = Mat.Glass end
-  if not q.col then p.Color = rgb(m.color) elseif (m.metalness or 0) >= 0.2 and (m.metalness or 0) < 0.5 then finish(p, q.col) end
+  if not q.col then p.Color = rgb(m.color) elseif (m.metalness or 0) >= 0.2 and (m.metalness or 0) < 0.5 then finish(p, q.col, q.c.Position.Y) end
 end
 
 -- ------------------------------------------------------------- things --
@@ -96,7 +113,7 @@ local function meshRec(o, home)
   rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b if not rec.clear then rec.a = 1 tint(rec, m) end
   return rec
 end
-local function drop(rec) if rec.folder then rec.folder:Destroy() end for _, p in rec.parts do p:Destroy() end rec.parts = {} end
+local function drop(rec) for _, p in rec.parts do worn[p] = nil end if rec.folder then rec.folder:Destroy() end for _, p in rec.parts do p:Destroy() end rec.parts = {} end
 -- a person: every bone carries its shapes. The game shrinks a bone to nothing to hide what is on it (the head, seen
 -- through one's own eyes) and lets it grow again: the parts have to follow (`size`: the scale they have now; 0: hidden)
 local GONE = 0.02
@@ -134,7 +151,7 @@ local function bodyRec(o)
       local s = if b._sx < GONE then 1 else b._sx local l = { bone = b, size = s, parts = {}, at = {}, prims = {} }
       for i, q in prims do
         local r = { k = q.k, sx = q.sx, sy = q.sy, sz = q.sz, col = q.col, c = CF.new(-b.rest) * q.c } local p, at = make(r, nil, s, s, s, f)
-        if q.col == nil then p.Color = Color3.new(1, 1, 1) end if g.full and max(q.sx, q.sy, q.sz) > 0.12 then p.CastShadow = true end
+        if q.col == nil then p.Color = Color3.new(1, 1, 1) end if max(q.sx, q.sy, q.sz) > (if g.full then 0.1 else 0.3) then p.CastShadow = true end if q.stuff then wear(p, q.stuff, if q.pics then nil else q.shade) end
         if q.pics then for _, d in q.pics do drawing(p, d) end end
         l.parts[i], l.at[i], l.prims[i] = p, at, r table.insert(rec.parts, p)
       end
@@ -332,6 +349,27 @@ end
 
 -- --------------------------------------------------------- every frame --
 local skyT, stood = 0, nil
+-- The dark on the ground under people and vehicles: without it they seem to float, and where Roblox makes no shadows it is all there is.
+local blobs, laid, wheels = {}, 0, {}
+local function blob(c, w, l)
+  laid += 1 local p = blobs[laid]
+  if not p then p = piece("b") p.Name = "Under" p.Transparency = 1 local d = Instance.new("Decal") d.Name = "Blob" d.Face = Enum.NormalId.Top d.Texture = have.blob d.Parent = p p.Parent = E.home blobs[laid] = p end
+  if abs(p.Size.X - w * S) > 0.05 or abs(p.Size.Z - l * S) > 0.05 then p.Size = V3.new(w * S, 0.05, l * S) end
+  move(p, c + c.Position * LONG)
+end
+local function under(t, d) -- a person or a vehicle that is drawn
+  if t.isSkinned then
+    if d > 2000 or t.parent ~= G.scene then return end local p = t.position local y = p.y
+    if G.player and t == G.player.mesh then if G.player.vehicle then return end y = G.physics:groundAt(p.x, p.z, p.y + 0.3) end
+    if p.y - y > 2.5 then return end local k = (1 - (p.y - y) * 0.25) * (if t._cf.YVector.Y < 0.6 then 1.5 else 1)
+    blob(CF.new(p.x, y + 0.06, p.z) * CF.Angles(0, t.rotation.y, 0), 0.86 * k, 0.72 * k)
+  else
+    local v = wheels[t] if not v or d > 8100 then return end local c = t._cf if c.YVector.Y < 0.6 then return end
+    local f = v.foot if not f then f = { 0.3, 0.5, 0 } local lo, hi = 0, 0 for _, q in (v.shape and v.shape.prims) or {} do local o, r, u, b = q.c.Position, q.c.XVector, q.c.YVector, q.c.ZVector
+      f[1] = max(f[1], abs(o.X) + (abs(r.X) * q.sx + abs(u.X) * q.sy + abs(b.X) * q.sz) / 2) local z = (abs(r.Z) * q.sx + abs(u.Z) * q.sy + abs(b.Z) * q.sz) / 2 lo = min(lo, o.Z - z) hi = max(hi, o.Z + z) end f[2] = (hi - lo) / 2 f[3] = (hi + lo) / 2 v.foot = f end
+    blob(c * CF.new(0, 0.09, f[3]), f[1] * 2.5, f[2] * 2.3)
+  end
+end
 -- (the limbs of those who are drawn less often are worked out less often too, just before they are drawn)
 local Humanoid = M["entities/humanoid"].Humanoid
 local limbs = Humanoid.update
@@ -353,11 +391,13 @@ local View = {} View.__index = View
 function View:setSize() end
 View.level = 0
 function View:setLevel(k)
-  k = clamp(k, 0, 3) self.level = k range(k) Scene.level(k) X.Lighting.GlobalShadows = k < 3 pcall(function() X.Lighting.PrioritizeLightingQuality = k < 2 end) -- (sharp shadows, or none but soft ones)
+  k = clamp(k, 0, 4) self.level = k range(k) Scene.level(k) if detail ~= k then detail = k for p, w in worn do pcall(dress, p, w) end end G.plain = k == 4
+  for _, e in X.Lighting:GetChildren() do if e:IsA("PostEffect") and e ~= X.colour then e.Enabled = k < 4 end end if X.clouds then X.clouds.Enabled = k < 4 end
+  X.Lighting.GlobalShadows = k < 3 pcall(function() X.Lighting.PrioritizeLightingQuality = k < 2 end) -- (sharp shadows, or none but soft ones)
   G.quality = if k >= 2 then "low" elseif k == 1 then "medium" else "high" -- (the game goes by it when it says who is close enough for all details)
 end
 -- the setting: one level, or (auto) the game finds the right one while it is played
-function View:setQuality(q) local s = G.settings and G.settings.quality self.auto = s == nil or s == "auto" if not self.auto then self:setLevel(if s == "low" then 3 elseif s == "medium" then 1 else 0) elseif not self.found then self.found = true self:setLevel(if G.touch then 1 else 0) else self:setLevel(self.level) end end
+function View:setQuality(q) local s = G.settings and G.settings.quality self.auto = s == nil or s == "auto" if not self.auto then self:setLevel(if s == "lowest" then 4 elseif s == "low" then 3 elseif s == "medium" then 1 else 0) elseif not self.found then self.found = true self:setLevel(if G.touch then 1 else 0) else self:setLevel(self.level) end end
 local A = { t = 0, n = 0, slow = 0, quick = 0, rest = 6, bad = {}, times = {} } -- `bad`: until when not to try that level again; longer each time it was too much
 local function adapt(view)
   local now = W.P.now() local d = now - (A.at or now) A.at = now if d <= 0 or d > 700 then return end -- (something was being made)
@@ -365,7 +405,7 @@ local function adapt(view)
   A.t += d A.n += 1 if A.t < 2000 then return end local fps = A.n * 1000 / A.t A.t, A.n = 0, 0
   if fps < 27 then
     A.slow += if fps < 18 then 2 else 1 A.quick = 0
-    if A.slow >= 2 and view.level < 3 then local k = (A.times[view.level] or 0) + 1 A.times[view.level] = k A.bad[view.level] = now + min(600, 30 * 2 ^ k) * 1000 view:setLevel(view.level + 1) A.slow = 0 A.rest = 3 end
+    if A.slow >= 2 and (view.level < 3 or view.level == 3 and fps < 20) then local k = (A.times[view.level] or 0) + 1 A.times[view.level] = k A.bad[view.level] = now + min(600, 30 * 2 ^ k) * 1000 view:setLevel(view.level + 1) A.slow = 0 A.rest = 3 end
   elseif fps > 52 then
     A.quick += 1 A.slow = 0
     if A.quick >= 6 and view.level > 0 and now > (A.bad[view.level - 1] or 0) then view:setLevel(view.level - 1) A.quick = 0 A.rest = 3 end
@@ -383,6 +423,7 @@ function View:render(dt)
   local o = cam.offset
   if o and o[1] ~= 0 then local w, h = W.P.size() local half = math.tan(math.rad(cam.fov) / 2) * w / h c *= CF.Angles(0, -math.atan(o[1] * 2 * half), 0) end
   local C = X.camera C.CFrame = c + c.Position * LONG C.FieldOfView = clamp(cam.fov, 5, 118) C.Focus = CF.new(eye * S)
+  laid = 0 local ground = have.blob and detail < 4 if ground and frame % 30 == 1 then table.clear(wheels) if G.vehicles then for _, v in G.vehicles.list do wheels[v.group] = v end end end
   for _, t in scene.children do
     if t == cam then for _, q in t.children do draw(q) end
     elseif t.visible then
@@ -393,8 +434,10 @@ function View:render(dt)
       t._every = every
       if live and d > (if t.isSkinned then gone2 else gone2 * 3) then if t._on or t._under then hide(t) t._under = nil end
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
+      if ground and live and t._under and (d < 30 or dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z > 0) then under(t, d) end
     elseif t._on or t._under then hide(t) t._under = nil end
   end
+  for i = laid + 1, #blobs do local p = blobs[i] if p.CFrame ~= NONE then move(p, NONE) end end
   skyT -= dt if skyT <= 0 then skyT = 0.25 sky(dt, eye) if #Sign.portraits > 0 then E.portraits(eye) end end
   rainfall(dt, eye)
   flush()

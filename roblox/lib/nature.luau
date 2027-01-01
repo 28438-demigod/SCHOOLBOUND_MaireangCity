@@ -122,7 +122,7 @@ local function full(t)
 end
 
 -- From how many metres trees show their boughs, and how far the grass reaches, at the four levels of detail
-local BOUGHS, REACH, level = { 70, 46, 28, 0 }, { 19, 13, 9, 0 }, 0
+local BOUGHS, REACH, level = { 70, 46, 28, 0, 0 }, { 19, 13, 9, 0, 0 }, 0
 local wood, made, close = {}, 0, {} -- the trees near the ways; how many of them are there in full; those one could look through
 function E.trees(text, AT, near, step)
   ready()
@@ -191,7 +191,7 @@ E.kind = kind
 local CELL = 1.5
 local ring = {} for i = -14, 14 do for j = -14, 14 do local d = sqrt(i * i + j * j) * CELL if d < 20 then table.insert(ring, { i, j, d }) end end end table.sort(ring, function(a, b) return a[3] < b[3] end)
 local free, live, order, total = { w = {}, b = {} }, {}, {}, { w = 0, b = 0 } -- (w: blades, b: blocks)
-local MOST = { { 2100, 300 }, { 1050, 170 }, { 420, 80 }, { 0, 0 } }
+local MOST = { { 2100, 300 }, { 1050, 170 }, { 420, 80 }, { 0, 0 }, { 0, 0 } }
 local shade = {} -- which squares of 6 m have a tree over them: there leaves lie on the ground
 local bed, moved, places, k = nil, {}, {}, 0
 local function part(what, cell)
