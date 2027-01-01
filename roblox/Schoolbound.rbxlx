@@ -3654,7 +3654,9 @@ local function mould(kind, look)
   return p
 end
 
-local folder, cells, list, wet = nil, {}, {}, {}
+local folder, cells, list, wet, stains, nextStain = nil, {}, {}, {}, {}, 0
+-- metres at which the streaks on a wall are gone, at the four levels of detail; over the last 16 m before that they fade
+local STAIN = { 85, 60, 38, 0 }
 -- Metres from which things are there, at the four levels of detail (0 the best, 3 for the slowest phones): the small, the
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
 local FAR = { { 125, 105, 80, 60 }, { 42, 36, 28, 22 }, { 330, 230, 150, 100 }, { 1e6, 520, 290, 180 } }
@@ -3704,7 +3706,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
       continue
     end
     if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 end end
-    if rain[at] == count - 1 then table.insert(wet, { p, rain[at + 1], sy }) at += 2 end
+    if rain[at] == count - 1 then table.insert(wet, { p, rain[at + 1], sy, x, z }) at += 2 end
     local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
     if looks[look].lamp then E.lamps = E.lamps or {} table.insert(E.lamps, p) end
@@ -3718,10 +3720,11 @@ end
 -- on a wall: a white one shows more of it.
 function E.dirt(id, step)
   for i, q in wet do
-    local p, faces, h = q[1], q[2], q[3] local c = p.Color local pale = min(c.R, c.G, c.B)
+    local p, faces, h, mine = q[1], q[2], q[3], {} local c = p.Color local pale = min(c.R, c.G, c.B)
     for bit, name in { [1] = "Right", [2] = "Left", [4] = "Back", [8] = "Front" } do if floor(faces / bit) % 2 == 1 then
-      local t = Instance.new("Texture") t.Name = "Dirt" t.Texture = id t.Face = Enum.NormalId[name] t.StudsPerTileV = h * S t.StudsPerTileU = max(1.6, min(h, 3.4)) * 2 * S t.OffsetStudsU = (i * 7.3) % 20 t.Transparency = if pale > 0.6 then 0.42 else 0.55 t.Parent = p
+      local t = Instance.new("Texture") t.Name = "Dirt" t.Texture = id t.Face = Enum.NormalId[name] t.StudsPerTileV = h * S t.StudsPerTileU = max(1.6, min(h, 3.4)) * 2 * S t.OffsetStudsU = (i * 7.3) % 20 t.Transparency = 1 table.insert(mine, t)
     end end
+    table.insert(stains, { part = p, x = q[4], z = q[5], all = mine, clear = if pale > 0.6 then 0.42 else 0.55, k = 0 })
     if i % 40 == 0 then step() end
   end
 end
@@ -3734,10 +3737,21 @@ function E.cover(mat, name, step)
   for _, f in all do for _, p in f:GetDescendants() do if pcall(put, p) then n += 1 if n % 1500 == 0 then step() end end end end
 end
 
+-- the streaks show more and more as one comes nearer; out of sight they are not there at all
+local function stain(x, z, all)
+  local far = STAIN[level + 1]
+  for _ = 1, if all then #stains else min(#stains, 20) do
+    nextStain = nextStain % #stains + 1 local q = stains[nextStain] local dx, dz = q.x - x, q.z - z
+    local k = if far > 0 then math.clamp((far - math.sqrt(dx * dx + dz * dz)) / 16, 0, 1) else 0
+    if k ~= q.k and (abs(k - q.k) > 0.04 or k == 0 or k == 1) then
+      for _, t in q.all do t.Transparency = 1 - (1 - q.clear) * k if k == 0 then t.Parent = nil elseif q.k == 0 then t.Parent = q.part end end q.k = k
+    end
+  end
+end
 -- what is small comes and goes with the player; a few cells looked at a frame, few of them moved
 local turn, lot, gone = 0, 0, nil
 function E.update(x, z, all, y)
-  M["lib/nature"].update(x, z, all, y)
+  M["lib/nature"].update(x, z, all, y) stain(x, z, all)
   local busy = gone if gone then gone.Parent = nil gone = nil end -- (first the one comes, in the next frame the other goes: never a hole)
   if #land > 0 and (all or not busy) then
     for _ = 1, if all then #land else 8 do
