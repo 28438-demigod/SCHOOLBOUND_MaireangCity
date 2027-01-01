@@ -235,7 +235,7 @@ local random = R.random
   Joyride.update = function(self, dt)
     local n = self.n
     local v = self.v
-    if (v.ghost or 0) ~= 0 or (G.online and not G.online.folk:get_hosting()) then
+    if v.ghost or (G.online and not G.online.folk:get_hosting()) then
       self.at = nil
       self.t = 0
       return

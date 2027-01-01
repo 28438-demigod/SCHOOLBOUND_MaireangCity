@@ -793,7 +793,7 @@ local random = R.random
     end
     G:on("timeSkip", function(_)
       for _, v in iter(self.list) do
-        if T(v.round) and not v.ai and not T(v.driver) and not ((v.ghost or 0) ~= 0) then
+        if T(v.round) and not v.ai and not T(v.driver) and not v.ghost then
           self:backToTraffic(v)
         end
       end
@@ -1643,7 +1643,7 @@ local random = R.random
     end
     for _, v in iter(self.list) do
       v.restT = if math.abs(v.speed) < 0.7 and not v.tum and not v.knock then (v.restT or 99) + (dt or nan) else 0
-      if (v.ghost or 0) ~= 0 and not T(v.driver) and G.online.folk:drive(v, dt) then
+      if v.ghost and not T(v.driver) and G.online.folk:drive(v, dt) then
         self:sync(v, dt)
         continue
       end
@@ -1678,7 +1678,7 @@ local random = R.random
         if math.abs(v.speed) > 0.05 or v.knock or (v.air or nan) > 0 then
           self:move(v, dt, false)
         end
-        if T(v.round) and not ((v.ghost or 0) ~= 0) and not v.rider.present then
+        if T(v.round) and not v.ghost and not v.rider.present then
           v.goneT = if v.pos:distanceTo(player.pos) > 90 then (if (v.goneT or 0) ~= 0 then v.goneT else 0) + (dt or nan) else 0
           if (v.goneT or nan) > (if (v.rider.out or 0) ~= 0 then 240 else 25) then
             self:backToTraffic(v)
@@ -2264,7 +2264,7 @@ local random = R.random
     return hard
   end
   Vehicles.shove = function(self, q, dx, dz, px, pz)
-    if (q.ghost or 0) ~= 0 and q.ai then
+    if q.ghost and q.ai then
       return
     end
     local fx, fz = q:forward()

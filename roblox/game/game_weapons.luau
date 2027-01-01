@@ -515,7 +515,7 @@ local random = R.random
       local car = self:atCar(s, stop, d3:set(ux, uy, uz))
       local metal = if (car or nan) < (stop or nan) then self.car else nil
       local wall = math.min(stop, car)
-      local hit = if (s.ghost or 0) ~= 0 then false else if T(s.by) then self:atPlayer(s, ux, uy, uz, wall) else self:atPeople(s, ux, uy, uz, wall)
+      local hit = if s.ghost then false else if T(s.by) then self:atPlayer(s, ux, uy, uz, wall) else self:atPeople(s, ux, uy, uz, wall)
       if hit then
         self.trails:to(s.trail, s.pos.x + ux * wall * 0.5, s.pos.y + uy * wall * 0.5, s.pos.z + uz * wall * 0.5)
         self:stop(s)

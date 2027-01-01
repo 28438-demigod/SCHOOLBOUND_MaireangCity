@@ -105,7 +105,7 @@ local random = R.random
     if v.driver == G.player then
       return "เอารถป้ามาคืนก่อน แล้วค่อยสั่ง!"
     end
-    if G.online and not T(self.at) and ((G.online.folk:taken(self.n) or 0) ~= 0 or ((v.ghost or 0) ~= 0 and (v.ai or T(v.holder)))) then
+    if G.online and not T(self.at) and ((G.online.folk:taken(self.n) or 0) ~= 0 or (v.ghost and (v.ai or T(v.holder)))) then
       return "ป้ากำลังไปส่งให้คนอื่นอยู่ลูก รอแป๊บแล้วโทรมาใหม่นะ"
     end
     if not T(self.at) and (v.tip or flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) > 3) then

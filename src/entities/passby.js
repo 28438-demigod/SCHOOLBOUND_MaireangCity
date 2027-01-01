@@ -49,7 +49,7 @@ export class PassBy {
       if (S.stepToward(n, q.x, q.y, q.z, speed, dt) < 0.12) { n.segFrom = a.clone(); if (++r.i >= r.pts.length) n.round = null; }
       return Infinity;
     }
-    const x = n.ghost > G.time ? null : this.cross(a, t);
+    const x = n.thru > G.time ? null : this.cross(a, t);
     if (!x) { n.held = 0; return S.stepToward(n, t.x, t.y, t.z, speed, dt); }
     if (x.off >= x.d) { // it stands right on the spot
       if (x.on < 0.12) { n.shut = true; return 0; }
@@ -69,7 +69,7 @@ export class PassBy {
       R.cars = was;
       if (n.round) return Infinity;
       if (n.tries > 1 && n.state === 'walk' && n.path) this.other(n, cars);
-      if (n.tries > 1 && a.distanceTo(G.player.pos) > 60) { n.ghost = G.time + 6; n.tries = 0; } // (far off, where nobody sees it: on they go)
+      if (n.tries > 1 && a.distanceTo(G.player.pos) > 60) { n.thru = G.time + 6; n.tries = 0; } // (far off, where nobody sees it: on they go)
     }
     // up to it, and wait
     n.held += dt;
@@ -93,7 +93,7 @@ export class PassBy {
 
   // out of any that they are in: it was driven up to them, or they were pushed against it
   push(n, dt) {
-    if (!PUSHED.has(n.state) || n.grip || n.leap || n.scripted || n.ghost > G.time) return;
+    if (!PUSHED.has(n.state) || n.grip || n.leap || n.scripted || n.thru > G.time) return;
     const own = G.player.vehicle, after = n.state === 'chase' || n.state === 'brawl';
     for (const q of this.list) {
       const dx = n.pos.x - q.x, dz = n.pos.z - q.z;

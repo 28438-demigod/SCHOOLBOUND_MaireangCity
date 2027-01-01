@@ -116,7 +116,7 @@ local random = R.random
       end
       return math.huge
     end
-    local x = if (n.ghost or nan) > (G.time or nan) then nil else self:cross(a, t)
+    local x = if (n.thru or nan) > (G.time or nan) then nil else self:cross(a, t)
     if not x then
       n.held = 0
       return S_:stepToward(n, t.x, t.y, t.z, speed, dt)
@@ -172,7 +172,7 @@ local random = R.random
         self:other(n, cars)
       end
       if (n.tries or nan) > 1 and a:distanceTo(G.player.pos) > 60 then
-        n.ghost = G.time + 6
+        n.thru = G.time + 6
         n.tries = 0
       end
     end
@@ -212,7 +212,7 @@ local random = R.random
     end
   end
   PassBy.push = function(self, n, dt)
-    if not T(PUSHED:has(n.state)) or T(n.grip) or n.leap or n.scripted or (n.ghost or nan) > (G.time or nan) then
+    if not T(PUSHED:has(n.state)) or T(n.grip) or n.leap or n.scripted or (n.thru or nan) > (G.time or nan) then
       return
     end
     local own = G.player.vehicle

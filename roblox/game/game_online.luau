@@ -316,17 +316,16 @@ local random = R.random
   end
   Online.own1 = function(self, kind, id)
     local L = G.vehicles
-    local _t6
+    local _t5
     if T(id) then
-      local _t5 = R.find(L.list, function(_, v)
-      local _t4 = v.id == "veh" .. S(id) and v.kind == kind and not T(v.driver) and not T(v.route) and not v.getOn and not ((v.broken or 0) ~= 0) and (if (v.ghost or 0) ~= 0 then v.ghost else v.parked and not v.ai)
-      return if (_t4 or 0) ~= 0 then not R.some((L.outings or {}), function(_, o) return o.away == v end) else _t4
+      local _t4 = R.find(L.list, function(_, v)
+      return v.id == "veh" .. S(id) and v.kind == kind and not T(v.driver) and not T(v.route) and not v.getOn and not ((v.broken or 0) ~= 0) and (v.ghost or (v.parked and not v.ai)) and not R.some((L.outings or {}), function(_, o) return o.away == v end)
     end)
-      _t6 = if T(_t5) then _t5 else nil
+      _t5 = if T(_t4) then _t4 else nil
     else
-      _t6 = nil
+      _t5 = nil
     end
-    return _t6
+    return _t5
   end
   Online.drive = function(self, p, dt)
     local k, id, colour = p.veh[1], p.veh[2], p.veh[3]
@@ -348,9 +347,9 @@ local random = R.random
       local L = G.vehicles
       local same = self:own1(kind, id)
       p.own1T = G.time + 0.3
-      local _t7 = if T(same) then same else Vehicle.new(kind, "#" .. R.padStart(R.toString(round(colour), 16), 6, "0"), p.pos.x, p.pos.z, p.heading)
-      p.v = _t7
-      local v_ = _t7
+      local _t6 = if T(same) then same else Vehicle.new(kind, "#" .. R.padStart(R.toString(round(colour), 16), 6, "0"), p.pos.x, p.pos.z, p.heading)
+      p.v = _t6
+      local v_ = _t6
       p.lent = not not T(same)
       if T(same) then
         L:remove(v_)
@@ -387,8 +386,8 @@ local random = R.random
     end
     G.vehicles:sync(v, dt)
     if T(S_.engine) then
-      local _t8 = G.audio:from(v.pos, 7, 75)
-      local loud, side = _t8[1], _t8[2]
+      local _t7 = G.audio:from(v.pos, 7, 75)
+      local loud, side = _t7[1], _t7[2]
       G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) + 0.12, loud, side)
     end
   end
@@ -441,9 +440,9 @@ local random = R.random
       return
     end
     self.by = { id = id, t = G.time }
-    local _t10 = n
-    local _t9 = WAYS[ix(kind)]
-    P:damage(_t10, S(if T(_t9) then _t9 else "โดน") .. (if T(q) then " โดย " .. S(q.name) else ""), nil)
+    local _t9 = n
+    local _t8 = WAYS[ix(kind)]
+    P:damage(_t9, S(if T(_t8) then _t8 else "โดน") .. (if T(q) then " โดย " .. S(q.name) else ""), nil)
     if T(theirs) and (P.health or nan) > 0 and T(q) and not (G.time - (self.warnT or -99) < 20) then
       self.warnT = G.time
       G.hud:notify("⚔️ <b>" .. S(q.name) .. "</b> ทำร้ายคุณ สู้กลับได้ <b>ไม่ติดดาว</b>", "bad", 4)
@@ -494,8 +493,8 @@ local random = R.random
       P.shake = math.min(1, P.shake + 0.3)
       G.audio:blow("kick", 1, P.pos)
     end
-    local _t11 = hypot(d[1], d[2])
-    local k = math.min(0.6, 11 / (if (_t11 or 0) ~= 0 then _t11 else 1))
+    local _t10 = hypot(d[1], d[2])
+    local k = math.min(0.6, 11 / (if (_t10 or 0) ~= 0 then _t10 else 1))
     if (n or nan) > 0 and (P.health or nan) > 0 then
       toss(nil, P, { from = from, vx = d[1] * k, vy = 3.2, vz = d[2] * k, hurt = 0, why = "ถูกรถชน" })
     end
@@ -518,8 +517,8 @@ local random = R.random
     end
     if len(n) < 7 then
       local swing = kind == "stick"
-      local _t12 = ({ stomp = 0.62, stick = 0.56, kick = 0.5 })[ix(kind)]
-      local dur = if T(_t12) then _t12 else 0.32
+      local _t11 = ({ stomp = 0.62, stick = 0.56, kick = 0.5 })[ix(kind)]
+      local dur = if T(_t11) then _t11 else 0.32
       p.model.punch = { kind = if swing then "swipe" else kind, side = if (n[1] or nan) < 0 then -1 else 1, t = 0, dur = dur }
       G.audio:swing(1, swing, p.pos)
       return

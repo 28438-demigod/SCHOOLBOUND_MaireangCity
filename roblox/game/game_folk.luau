@@ -199,7 +199,7 @@ local random = R.random
     if rough == nil then
       rough = true
     end
-    if not ((n.ghost or 0) ~= 0) then
+    if not n.ghost then
       return
     end
     local g = n.g
@@ -228,7 +228,7 @@ local random = R.random
       n.path = nil
     end
   end
-  Folk.taken = function(self, n) return if (n.ghost or 0) ~= 0 then if (n.busy or 0) ~= 0 then n.busy else R.includes(AT_WORK, n.state) else n.ghost end
+  Folk.taken = function(self, n) return n.ghost and (if (n.busy or 0) ~= 0 then n.busy else R.includes(AT_WORK, n.state)) end
   Folk.fair = function(self, n)
     local w = G.conduct.wave
     if not (w and w ~= 0) then
@@ -338,12 +338,12 @@ local random = R.random
       end
     end
     R.forEach(G.npcs.list, function(_, n, i)
-      if not n.solo and not n.alone and not ((n.ghost or 0) ~= 0) then
+      if not n.solo and not n.alone and not n.ghost then
         add_(nil, n, self:row(i, n), n.pos, n.present and (R.includes(AT_WORK, n.state) or n.state == "fall"))
       end
     end)
     for _, v in iter(self.cars) do
-      if not ((v.ghost or 0) ~= 0) and not T(v.driver) then
+      if not v.ghost and not T(v.driver) then
         add_(nil, v, self:car(v), v.pos, false)
       end
     end
@@ -400,13 +400,13 @@ local random = R.random
       end
       if (r[1] or nan) >= CARS then
         local v = self.byNum:get(r[1] - CARS)
-        if T(v) and (v.ghost or 0) ~= 0 and not T(v.driver) and (if T(v.holder) then v.holder else self.host) == id then
+        if T(v) and v.ghost and not T(v.driver) and (if T(v.holder) then v.holder else self.host) == id then
           self:seeCar(v, r)
         end
         continue
       end
       local n = G.npcs.list[ix(r[1])]
-      if T(n) and (n.ghost or 0) ~= 0 and (if T(n.owner) then n.owner else self.host) == id then
+      if T(n) and n.ghost and (if T(n.owner) then n.owner else self.host) == id then
         self:see(n, r)
       end
     end
@@ -499,7 +499,7 @@ local random = R.random
   end
   Folk.check = function(self, dt)
     for _, n in iter(G.npcs.list) do
-      if not ((n.ghost or 0) ~= 0) then
+      if not n.ghost then
         continue
       end
       local g = n.g
@@ -508,7 +508,7 @@ local random = R.random
       end
     end
     for _, v in iter(self.cars) do
-      if (v.ghost or 0) ~= 0 and (v.driver == G.player or T(v.route) or (T(v.g) and T(v.g.ride) and not v.ai)) then
+      if v.ghost and (v.driver == G.player or T(v.route) or (T(v.g) and T(v.g.ride) and not v.ai)) then
         v.ghost = false
         v.holder = self.me
         v.g = nil
@@ -694,7 +694,7 @@ local random = R.random
   end
   Folk.drive = function(self, v, dt)
     local g = v.g
-    if not ((v.ghost or 0) ~= 0) or not T(g) or (not (T(g.ride) and v.ai) and not T(v.holder)) then
+    if not v.ghost or not T(g) or (not (T(g.ride) and v.ai) and not T(v.holder)) then
       return false
     end
     v.tip = nil
