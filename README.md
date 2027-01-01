@@ -189,6 +189,7 @@ npm run serve      # เซิร์ฟเวอร์สำหรับพั�
 
 ```bash
 node roblox/tools/build.mjs          # แปลงเกมทั้งเกมเป็น Luau แล้วรวมเป็น roblox/Schoolbound.rbxlx (ใช้ Chromium ของ Playwright อ่านฉากโรงเรียน)
+node roblox/tools/rbxl.mjs           # แปลงเป็น roblox/Schoolbound.rbxl (ไฟล์ที่ใช้อัปโหลดผ่าน Open Cloud เพราะไม่รับ .rbxlx)
 node roblox/tools/build.mjs --code   # เหมือนกัน แต่ใช้ฉากโรงเรียนเดิมที่มีอยู่แล้ว (ไม่ต้องใช้เบราว์เซอร์)
 ```
 
