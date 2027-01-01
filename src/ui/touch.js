@@ -11,7 +11,7 @@ const face = (icon, word = '') => pic(icon) + (word === '' ? '' : `<span>${word}
 // what kind of thing the yellow button does, by its words (interact.js), where the thing has no picture of its own
 const KINDS = [[/^(คุย|ทัก|ถาม|เรียก|สั่ง)/, 'talk'], [/^นั่งกิน|^กิน/, 'food'], [/^(นั่ง|นอน)/, 'sit'], [/^(ลุก|เลิกเรียน)/, 'up'], [/เรียนคาบ|อ่าน|หนังสือ/, 'book'], [/^(ซื้อ|ขาย|จ่าย)/, 'baht'], [/ขยะ/, 'recycle'], [/กลับบ้าน|เข้า|ออก|ประตู/, 'getoff']];
 const ride = (v) => v.spec.car ? 'car' : v.spec.engine ? 'moto' : 'bicycle';
-const kind = (c) => c.icon || (/^(ขึ้น|ขับ|ขี่|ปั่น)/.test(c.label) && G.vehicles.nearest(G.player.pos.x, G.player.pos.z, 3.5) ? ride(G.vehicles.nearest(G.player.pos.x, G.player.pos.z, 3.5)) : '') || (KINDS.find(([re]) => re.test(c.label)) || [, 'hand'])[1];
+const kind = (c) => c.icon || (/^(ขึ้น|ขโมย|ขับ|ขี่|ปั่น)/.test(c.label) && G.vehicles.byHand(G.player.pos.x, G.player.pos.z, 2.6) ? ride(G.vehicles.byHand(G.player.pos.x, G.player.pos.z, 2.6)) : '') || (KINDS.find(([re]) => re.test(c.label)) || [, 'hand'])[1];
 
 export class Touch {
   constructor(root) {
@@ -136,7 +136,6 @@ export class Touch {
     btn('action', ['fist', 'ต่อย'], 'action', 112, 22, 'hit');
     btn('sprint', ['run', 'วิ่ง'], 'sprint', 28, 122, '', 'toggle');
     btn('interact', ['hand', 'E'], 'interact', 112, 106, 'ctx big');
-    btn('vehicle', ['car', 'ขึ้นรถ'], 'vehicle', 196, 158, 'sm');
     btn('crouch', ['crouch', 'ย่อ'], 'crouch', 196, 96, 'sm');
     btn('weapon', ['fist'], 'weapon', 16, -10, 'arms', 'wheel'); // in the corner of the screen, like the great city games (user); opens the wheel (ui/wheel.js)
     // driving
@@ -170,7 +169,7 @@ export class Touch {
     { const s = this.btns.interact.style; s.right = `calc(${on ? 238 : 112}px + var(--safe-r))`; s.bottom = `calc(${on ? 118 : 106}px + var(--safe-b))`; } // (clear of the pedals and the horn)
     document.body.classList.toggle('driving', on); // (with the telephone out they move to its left: style.css)
     this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
-    for (const id of ['jump', 'action', 'sprint', 'crouch', 'vehicle']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
+    for (const id of ['jump', 'action', 'sprint', 'crouch']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }
     this.setSprint(!!this.sprintToggle); // (still on after a ride)
   }
 
@@ -194,9 +193,6 @@ export class Touch {
     } else ib.classList.add('hidden');
     this.btns.weapon.classList.toggle('off', this.driving);
     if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
-    const near = G.vehicles && G.vehicles.nearest(p.pos.x, p.pos.z, 2.8);
-    this.btns.vehicle.classList.toggle('hidden', !near);
-    if (near) this.put('vehicle', ride(near), 'ขึ้นรถ');
     this.put('jump', ...(p.seat ? ['up', 'ลุก'] : ['jump', 'กระโดด']));
     const arm = G.arms.inHand(), load = WEAPONS[arm].load;
     this.put('action', ...({ shoot: ['basketball', 'ชู้ต'], kick: ['football', 'เตะ'], bump: ['volleyball', 'ตี'], spike: ['volleyball', 'ตบ'] }[G.sports && G.sports.canUse(p)] || { stick: ['stick', 'ฟาด'], sling: ['aim', 'ยิง'], popgun: ['aim', 'ยิง'], breaker: ['aim', 'ยิง'] }[arm] || ['fist', 'ต่อย']));

@@ -19,12 +19,13 @@ local random = R.random
     volume = 0.8,
     music = 0.5,
     sfx = 0.9,
-    timeScale = 0.5,
-    alwaysDay = false,
+    timeScale = 0.25,
+    alwaysDay = true,
     headBob = true,
     showHelp = true,
-    touchLayout = "default"
-  }, "sensitivity|invertY|fullscreen|fov|quality|volume|music|sfx|timeScale|alwaysDay|headBob|showHelp|touchLayout")
+    touchLayout = "default",
+    v = 2
+  }, "sensitivity|invertY|fullscreen|fov|quality|volume|music|sfx|timeScale|alwaysDay|headBob|showHelp|touchLayout|v")
   E.DEFAULT_SETTINGS = DEFAULT_SETTINGS
   local function newState(self, look)
     if look == nil then
@@ -73,6 +74,11 @@ local random = R.random
     local _t1, _t2, _t3 = pcall(function()
       local _t4 = W.localStorage:getItem(SET_KEY)
       local s = R.JSON_parse(if T(_t4) then _t4 else "{}")
+      if not ((s.v or nan) >= 2) then
+        s.timeScale = nil
+        s.alwaysDay = nil
+        s.v = 2
+      end
       return "return", R.O_assign({}, DEFAULT_SETTINGS, s)
     end)
     if not _t1 then

@@ -46,7 +46,7 @@ local random = R.random
   Repairs.inside = function(self, v) return hypot(v.pos.x - self.at.x, v.pos.z - self.at.z) < self.at.r + 0.3 and math.abs(v.pos.y - self.ring.position.y) < 1.5 end
   Repairs.offer = function(self)
     local v = G.player.vehicle
-    if not T(v) or not self:inside(v) or not T(self.open) then
+    if not v or not self:inside(v) or not T(self.open) then
       self.told = nil
       return self:self(v)
     end
@@ -96,7 +96,7 @@ local random = R.random
       G.hud:notify("🔧 ค่าอะไหล่ <b>" .. S(OWN) .. " บาท</b> เงินไม่พอ", "bad", 3)
       return
     end
-    if T(p.vehicle) then
+    if p.vehicle then
       G.vehicles:exit(p, true)
     end
     local q = self:spot(v, p)
@@ -121,7 +121,7 @@ local random = R.random
     local p = G.player
     local v = m.v
     m.t += dt
-    if (p.health or nan) < m.health - 0.5 or (G.conduct.busy or 0) ~= 0 or T(p.vehicle) or (p.down or 0) ~= 0 or R.indexOf(G.vehicles.list, v) < 0 or hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) > v.spec.nose + 1.4 then
+    if (p.health or nan) < m.health - 0.5 or (G.conduct.busy or 0) ~= 0 or p.vehicle or (p.down or 0) ~= 0 or R.indexOf(G.vehicles.list, v) < 0 or hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) > v.spec.nose + 1.4 then
       self:give()
       G.hud:notify("ซ่อมไม่เสร็จ ยังไม่เสียเงิน", "bad", 2.5)
       return

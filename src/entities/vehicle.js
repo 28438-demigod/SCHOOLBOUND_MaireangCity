@@ -232,10 +232,12 @@ export class Vehicles {
     this.outings.push({ id: 'toonb', away: null, when: (m) => (m >= 716 && m < 764) || (m >= 934 && m < 1000) ? this.toonBike : null });
     this.outing(this.outings.at(-1), true);
     G.interact.provider((px, py, pz) => {
-      const v = this.nearest(px, pz, 2.6);
+      const v = this.byHand(px, pz);
       if (!v) { const w = this.nearest(px, pz, 2.6, true); return w && [{ x: w.pos.x, y: w.pos.y, z: w.pos.z, r: 2.6, any: true, ...(G.missions && G.missions.repairs.self(w) || { label: 'รถพังแล้ว', run: () => this.wreckWords() }) }]; }
-      if (v.ai || v.route || v.getOn || this.ridden(v)) return null;
-      return [{ x: v.pos.x, y: v.pos.y, z: v.pos.z, r: 2.6, any: true, label: 'ขึ้น' + v.name, run: () => this.enter(G.player, v) }];
+      if (v.route || v.getOn || (!v.ai && this.ridden(v)) || (v.ai && Math.abs(v.speed) >= 2.2)) return null;
+      // (one button for both (user); how near it is goes by its nearest side, not by its middle, so that somebody standing about does not get in the way)
+      const [x, z] = this.side(v, px, pz);
+      return [{ x, y: v.pos.y, z, r: 2.6, any: true, priority: v.ai ? 0.5 : -0.1, label: (v.ai ? 'ขโมย' : 'ขึ้น') + v.name, run: () => this.enter(G.player, v, !!v.ai) }];
     });
   }
 
@@ -276,6 +278,8 @@ export class Vehicles {
       v.crew.mesh.visible = false;
       v.crew.mesh.position.set(v.spec.seat[0], rideY(v.spec, v.crew.H), v.spec.car ? 1.2 : -0.15);
       v.group.add(v.crew.mesh);
+      v.rider = n; v.riderModel = v.crew; // (user: they can be taken from น้ากบ too)
+      Object.assign(v, { grab: ['เฮ้ย ๆ หู! จะทำไหรน้า!', 'ปล่อย! น้าขับรถอยู่นะ!'], lost: v.spec.car ? ['เอารถตู้น้าคืนมา!', 'เฮ้ย! นั่นรถรับส่งนักเรียนนะหู!', 'กลับมานี่เลย! น้าต้องไปส่งเด็ก!'] : ['เอามอไซน้าคืนมา!', 'คันนั้นน้าแต่งเองกับมือนะ!', 'กลับมานี่เลยหู!'] });
     }
     this.outings = [{ id: 'nakob', away: null, when: (m) => (m >= 425 && m < 480) || (m >= 930 && m < 1000) ? this.van : m >= 712 && m < 768 ? this.redbike : null }];
     G.on('timeSkip', () => { for (const o of this.outings) this.outing(o, true); });
@@ -298,7 +302,7 @@ export class Vehicles {
     if (!force && (seen(from) || (n.present && seen(n)) || (o.away && sees(from.home[0], from.home[2])))) return;
     if (o.away) { // park where it belongs
       const v = o.away;
-      v.ai = null; v.locked = false; v.parked = true; if (v.crew) v.crew.mesh.visible = false;
+      v.ai = null; v.parked = true; if (v.crew) v.crew.mesh.visible = false;
       v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v); this.wrecks.mend(v);
       o.away = null;
       const g = G.npcs.decide(n); // back beside the van at once (nobody is looking)
@@ -309,9 +313,9 @@ export class Vehicles {
     o.away = want;
     if (want) {
       const s = lerp(this.roadMin, this.roadMax, o.id === 'nakob' ? 0.25 : o.cruise ? 0.5 : 0.7), r = roadAt(s);
-      want.ai = { s, dir: 1, cruise: o.cruise || (want.spec.car ? 10 : 11), lane: 1.7 }; want.locked = o.id === 'nakob'; want.parked = false;
+      want.ai = { s, dir: 1, cruise: o.cruise || (want.spec.car ? 10 : 11), lane: 1.7 }; want.parked = false;
       want.pos.set(r.x, G.terrain.h(r.x, r.z), r.z); want.heading = Math.atan2(r.tx, r.tz);
-      calm(want); this.wrecks.mend(want); if (want.crew) { if (n.type === 'student') want.crew.wear(n.model.o); want.crew.mesh.visible = true; } // (in what they have on today)
+      calm(want); this.wrecks.mend(want); if (want.crew) { if (n.type === 'student') want.crew.wear(n.model.o); want.crew.mesh.visible = true; want.crew.mesh.position.x = want.spec.seat[0]; want.crew.mesh.rotation.z = 0; } // (in what they have on today)
       n.hide(); n.goal = { key: 'drive', type: 'hide', node: 'houses' }; n.goalKey = 'drive';
     }
   }
@@ -337,13 +341,27 @@ export class Vehicles {
     return best;
   }
 
+  // the vehicle within reach of somebody's hands: how far its side is, not its middle (a van is five metres long)
+  byHand(x, z, most = 1.7) {
+    let best = null, bd = most;
+    for (const v of this.list) {
+      if (v.driver || v.tum || v.broken || Math.abs(v.pos.x - x) > 6 || Math.abs(v.pos.z - z) > 6) continue;
+      const [a, b] = this.side(v, x, z), d = Math.hypot(a - x, b - z); if (d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+  // the point of its outline that is nearest to (x, z)
+  side(v, x, z) {
+    const c = Math.cos(v.heading), s = Math.sin(v.heading), dx = x - v.pos.x, dz = z - v.pos.z, h = (v.spec.half || 0.4) * 0.8, l = (v.spec.nose || 0.9) * 0.9, a = clamp(dx * c - dz * s, -h, h), b = clamp(dx * s + dz * c, -l, l);
+    return [v.pos.x + a * c + b * s, v.pos.z - a * s + b * c];
+  }
+
   // somebody still sits on it who is not in the traffic
   ridden(v) { return !v.ai && !!v.riderModel && v.riderModel.mesh.visible; }
   tryEnter(player) {
-    const v = this.nearest(player.pos.x, player.pos.z, 2.8);
+    const v = this.byHand(player.pos.x, player.pos.z);
     if (v && (v.route || v.getOn || this.ridden(v))) { if (v.route && v.wait) G.hud.subtitle(v.rider.name, v.wait, 3); return; } // (still driving up, or somebody is getting off it)
     if (v && !v.ai) this.enter(player, v);
-    else if (v && v.locked) { if (Math.abs(v.speed) < 1) G.hud.subtitle('น้ากบรถตู้', 'รอน้าจอดก่อนนะหู เดี๋ยวให้ลองขับ', 3); }
     else if (v && v.ai && Math.abs(v.speed) < 2.2) this.enter(player, v, true);
     else if (!v && this.nearest(player.pos.x, player.pos.z, 2.8, true)) this.wreckWords();
   }
@@ -929,6 +947,8 @@ export class Vehicles {
     for (const n of G.npcs.list) if (n.present && Math.abs(n.pos.x - v.pos.x) < 15 && Math.abs(n.pos.z - v.pos.z) < 15) checkObs(n.pos.x, n.pos.z, 1.4);
     want = Math.min(want, way.want);
     if (ai.turnT > 0) { ai.turnT -= dt; want = Math.min(want, 2.6); way.slope = 1; }
+    // brought to a stand by the player on foot, they stay put a moment longer: time to get round to the door
+    if (!player.vehicle) { if (want < 1 && v.speed < 1.5 && this.byHand(pp.x, pp.z, 3)) ai.stayT = 2.5; else if (ai.stayT > 0) { ai.stayT -= dt; want = 0; } } else ai.stayT = 0;
     if (want < 1 && ai.cruise > 0) { ai.waitT = (ai.waitT || 0) + dt; if (ai.waitT > 1.5) { ai.waitT = -4; G.audio.horn(v.spec.car ? 'car' : 'bike', v.pos); } }
     v.speed = damp(v.speed, want, want < v.speed ? 3 : 1.2, dt);
     const s0 = ai.s, off0 = ai.off || 0, x0 = v.pos.x, z0 = v.pos.z, deep = inside(this, v);

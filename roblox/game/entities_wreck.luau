@@ -86,7 +86,7 @@ local random = R.random
     end
     local S_ = v.spec
     local was = v.cond
-    local keep = if v.locked or (T(v.route) and (v.route.by or 0) ~= 0) then 12 else 0
+    local keep = if (v.ai and T(v.rider) and v.rider.id == "nakob") or (T(v.route) and (v.route.by or 0) ~= 0) then 12 else 0
     v.cond = math.max(math.min(was, keep), was - amount / clamp(nil, S_.mass / 1150, 0.75, 2.8) / TOUGH)
     v.hurtDay = G.clock.day
     v.hurtAt = G.time
@@ -227,7 +227,7 @@ local random = R.random
       self.all:exit(P, true)
       toss(nil, P, { from = { x = P.pos.x, y = P.pos.y + 0.6, z = P.pos.z }, vx = (random() - 0.5) * 9, vy = 6.5, vz = (random() - 0.5) * 9, v = v })
       P:damage(80, "รถระเบิด")
-    elseif (d or nan) < reach and not T(P.vehicle) then
+    elseif (d or nan) < reach and not P.vehicle then
       local k = 1 - d / reach
       local dx = (P.pos.x - v.pos.x) / (if (d or 0) ~= 0 then d else 1)
       local dz = (P.pos.z - v.pos.z) / (if (d or 0) ~= 0 then d else 1)

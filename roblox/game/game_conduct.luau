@@ -90,7 +90,7 @@ local random = R.random
     G.hud:flashStars()
     self.arrived = false
     self.sentAt = G.time
-    if self.stars == 1 and not T(self.told) then
+    if self.stars == 1 and not ((self.told or 0) ~= 0) then
       self.told = true
       G.hud:notify("ครูที่<b>เห็นเรา</b>จะวิ่งมาจับ หนีให้พ้นสายตา", "bad", 4)
     end
@@ -271,7 +271,7 @@ local random = R.random
       return
     end
     self.checkT -= dt
-    local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
+    local pos = if p.vehicle then p.vehicle.pos else p.pos
     if (self.stars or nan) > 0 then
       local seen = R.some(G.npcs.pursuers, function(_, n) return n.canSee end) or ((self.stars or nan) > 4 and G.force.sees) or ((self.checkT or nan) <= 0 and #G.npcs:witnesses(pos.x, pos.y, pos.z, 18) > 0)
       if seen then
@@ -397,7 +397,7 @@ local random = R.random
     self.busy = true
     local p = G.player
     p.control = false
-    if T(p.vehicle) then
+    if p.vehicle then
       G.vehicles:exit(p, true)
     end
     if T(p.seat) then
@@ -447,7 +447,7 @@ local random = R.random
     self.busy = true
     local p = G.player
     p.control = false
-    if T(p.vehicle) then
+    if p.vehicle then
       G.vehicles:exit(p, true)
     end
     if T(p.seat) then
@@ -477,7 +477,7 @@ local random = R.random
       G.hud:fade(false)
       p.control = true
       self.busy = false
-      G.hud:subtitle("ครูบุ๋ม", "ฟื้นแล้วหรือหู? พักก่อนนะ ดื่มน้ำเยอะ ๆ แล้วระวังตัวด้วย", 4.5)
+      G.hud:subtitle("", "ฟื้นแล้ว... อยู่ในห้องพยาบาล ไม่มีใครอยู่เลย พักให้หายมึนก่อนค่อยลุก", 4.5)
     end, 3200)
   end
   R.getters(Conduct, { "points" })

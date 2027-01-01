@@ -139,7 +139,7 @@ local random = R.random
     end
     Rider.steer(self, v, dt)
     local p = G.player
-    if T(v.route) and not v.getOn and not T(p.vehicle) and G.time - self.hi > 45 and math.abs(v.speed) > 3 and flat(nil, v.pos, p.pos) < 7 then
+    if T(v.route) and not v.getOn and not p.vehicle and G.time - self.hi > 45 and math.abs(v.speed) > 3 and flat(nil, v.pos, p.pos) < 7 then
       self.hi = G.time
       G.audio:horn("bike", v.pos)
       G.hud:subtitle(self.n.name, ({ "ปี๊น ๆ ไปก่อนนะ!", "ลมเย็นจังหู!", "วนรอบที่สามแล้ววันนี้!" })[math.floor(random() * 3) + 1], 2.4)

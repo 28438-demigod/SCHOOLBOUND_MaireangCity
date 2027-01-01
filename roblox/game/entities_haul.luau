@@ -33,7 +33,7 @@ local random = R.random
   Hauls.door = function(self, n)
     local p = G.player
     local v = p.vehicle
-    if not T(v) or p.mount or v.tum or v.tip or math.abs(v.speed) > 2.5 then
+    if not v or p.mount or v.tum or v.tip or math.abs(v.speed) > 2.5 then
       return nil
     end
     local function spot(_, side)

@@ -41,10 +41,10 @@ const REACT = ['chase', 'lost', 'search', 'angry', 'scared', 'thanks', 'staffHit
 
 // Subject teachers: the people in cast.js with a subject, t0 to t9 and tb.
 const TEACHERS = CAST.filter((o) => o.type === 'teacher').sort((a, b) => (a.id < b.id ? -1 : 1));
-const STAFF = ['teacher', 'discipline', 'director', 'nurse', 'office'];
+const STAFF = ['teacher', 'discipline', 'director', 'office'];
 export const PUPILS = ['student', 'athlete', 'barber', 'roamer', 'seller'];
 export const isStaff = (n) => STAFF.includes(n.type);
-const HUNTERS = (n) => (STAFF.includes(n.type) || n.type === 'guard') && !['nurse', 'director'].includes(n.type); // who runs after the player
+const HUNTERS = (n) => (STAFF.includes(n.type) || n.type === 'guard') && n.type !== 'director'; // who runs after the player
 // Pairs of rooms the classes go round (see lessons)
 const TRACKS = [
   ['math1', 'physics'], ['math2', 'art'], ['math3', 'science'], // white building
@@ -448,11 +448,6 @@ export class NPCs {
       if (weekend || min < 380 || min > 1080) return hideGoal('home', 'houses');
       const [x, z, h] = n.def.post;
       return spot('post', x, G.terrain.h(x, z), z, h);
-    }
-    if (t === 'nurse') {
-      if (weekend || min < 385 || min > 990) return hideGoal('home', 'houses');
-      const r = room('nurse');
-      return { ...spot('nurse', r.center[0], r.center[1], r.center[2], 0), node: r.nodes.center };
     }
     if (t === 'barber') { // กอล์ฟ at his table, playing on the phone
       if (min < 420 || min > 1080) return hideGoal('home', 'roadE');
@@ -1295,7 +1290,7 @@ export class NPCs {
     if (n.onTalk && n.onTalk(n) !== false) return;
     if (n.state === 'sit' || n.state === 'idle') n.targetHeading = null;
     let kind = 'student';
-    if (n.type === 'teacher' || n.type === 'nurse') kind = 'teacher';
+    if (n.type === 'teacher') kind = 'teacher';
     else if (n.type === 'vendor' || n.type === 'shopkeeper') kind = 'vendor';
     else if (n.type === 'guard' || n.type === 'warden') kind = 'guard';
     else if (n.type === 'discipline') kind = 'teacher';
@@ -1849,7 +1844,7 @@ export class NPCs {
   }
 
   // teachers that can see a point (for the conduct system)
-  looksOut(n) { return n.state !== 'fall' && !n.out && ['teacher', 'discipline', 'guard', 'nurse'].includes(n.type); }
+  looksOut(n) { return n.state !== 'fall' && !n.out && ['teacher', 'discipline', 'guard'].includes(n.type); }
   // villagers round about who see what is done to one of them, passing by on a motorbike as well (conduct.js)
   townsfolk(x, y, z, but, far = 30) {
     return this.list.filter((n) => {

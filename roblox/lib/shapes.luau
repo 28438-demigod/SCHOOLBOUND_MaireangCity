@@ -181,7 +181,7 @@ function E.bendWrist(_, geo, J)
   local at = CF.new(-J.sx, J.wrist, 0) local turn = at * CF.Angles(0, 0, 1.2) * at:Inverse()
   for _, p in geo.bones and geo.bones.fistR or {} do p.c = turn * p.c end
 end
--- money on the ground (drops.js): notes and coins
+-- money on the ground (drops.js): notes only
 local NOTE = { { 100, "#c9474d", "#f3c9c0" }, { 50, "#4f7fc4", "#cfe0f4" }, { 20, "#5aa765", "#d3ecd2" } }
 local heaps = {}
 function E.moneyMat() return THREE.MeshStandardMaterial.new({ roughness = 0.7 }) end
@@ -189,8 +189,7 @@ function E.heap(_, k)
   if heaps[k] then return heaps[k] end
   local l, left, i, CF, col = {}, k, 0, W.CFrame, THREE.Color.new
   local function put(i, up, f) local r = if i > 0 then 0.13 else 0 f(CF.new(math.sin(i * 2.3) * r, 0.05 + up, math.cos(i * 2.3) * r) * CF.Angles(0, i * 1.9 + 0.4, 0)) end
-  for _, v in NOTE do while left >= v[1] and i < 5 do put(i, i * 0.012, function(c) table.insert(l, THREE.prim("box", 0.28, 0.01, 0.14, c, col(v[2]))) table.insert(l, THREE.prim("box", 0.09, 0.013, 0.09, c * CF.Angles(0, math.pi / 4, 0), col(v[3]))) end) left -= v[1] i += 1 end end
-  for _, v in { 10, 5, 1 } do while left >= v and i < 9 do put(i + 1, 0.02 + i * 0.004, function(c) table.insert(l, THREE.prim("cyl", 0.014, 0.085, 0.085, c * CF.Angles(0, 0, math.pi / 2), col(if v == 10 then "#e0b43a" else "#c9ced6"))) end) left -= v i += 1 end end
+  for _, v in NOTE do while (left >= v[1] or (v[1] == 20 and i == 0)) and i < 5 do put(i, i * 0.012, function(c) table.insert(l, THREE.prim("box", 0.28, 0.01, 0.14, c, col(v[2]))) table.insert(l, THREE.prim("box", 0.09, 0.013, 0.09, c * CF.Angles(0, math.pi / 4, 0), col(v[3]))) end) left -= v[1] i += 1 end end
   heaps[k] = THREE.geo(l) return heaps[k]
 end
 end

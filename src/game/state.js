@@ -3,8 +3,8 @@ const KEY = 'sbmc_save_v1';
 const SET_KEY = 'sbmc_settings_v1';
 
 export const DEFAULT_SETTINGS = {
-  sensitivity: 1, invertY: false, fullscreen: true, fov: 75, quality: 'auto', volume: 0.8, music: 0.5, sfx: 0.9, timeScale: 0.5,
-  alwaysDay: false, headBob: true, showHelp: true, touchLayout: 'default'
+  sensitivity: 1, invertY: false, fullscreen: true, fov: 75, quality: 'auto', volume: 0.8, music: 0.5, sfx: 0.9, timeScale: 0.25,
+  alwaysDay: true, headBob: true, showHelp: true, touchLayout: 'default', v: 2
 };
 
 export function newState(look = {}) {
@@ -46,6 +46,7 @@ export function newState(look = {}) {
 export function loadSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(SET_KEY) || '{}');
+    if (!(s.v >= 2)) { delete s.timeScale; delete s.alwaysDay; s.v = 2; } // (new to begin with (user): always day, a minute every four seconds; once for those who have played before)
     return Object.assign({}, DEFAULT_SETTINGS, s);
   } catch (_) { return { ...DEFAULT_SETTINGS }; }
 }

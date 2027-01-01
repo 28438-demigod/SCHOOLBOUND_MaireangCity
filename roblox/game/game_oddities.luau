@@ -62,7 +62,7 @@ local random = R.random
     local I = G.interact
     local function free(_)
       local p = G.player
-      return not self.act and not ((self.wai or 0) ~= 0) and not T(p.seat) and not T(p.vehicle) and not ((p.down or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0) and not G.missions.active
+      return not self.act and not ((self.wai or 0) ~= 0) and not T(p.seat) and not p.vehicle and not ((p.down or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0) and not G.missions.active
     end
     I:add({
       x = R.index(c.at, 0),

@@ -27,7 +27,7 @@ local random = R.random
   local runSpeed = M["entities/player"].runSpeed
   local CP = M["world/campus"].P
   local Vehicle = M["entities/vehicle"].Vehicle
-  local Ctx, tutorial, lunchMission, notebookMission, recycleMission, snackMission, penaltyMission, hoopsMission, raceMission, trainRun, letterMission
+  local TRAIN, MAX_FITNESS, Ctx, tutorial, lunchMission, notebookMission, recycleMission, snackMission, penaltyMission, hoopsMission, raceMission, trainRun, letterMission
   tutorial = R.async(function(self, c)
     local p = G.player
     local sp = G.world.spots
@@ -454,7 +454,7 @@ local random = R.random
     c:obj("ขึ้น<b>จักรยาน</b>ข้าง ๆ (กด <b>F</b>)")
     c:target(bike.pos.x, 0, bike.pos.z)
     c:excuse("borrow")
-    R.await(c["until"](c, function(_) return if T(G.player.vehicle) then G.player.vehicle.kind == "bicycle" else G.player.vehicle end))
+    R.await(c["until"](c, function(_) return G.player.vehicle and G.player.vehicle.kind == "bicycle" end))
     local nav = G.world.nav
     local ring = {}
     do
@@ -502,7 +502,7 @@ local random = R.random
         c:obj("ปั่นผ่านจุดเช็คพอยต์ <b>" .. S(i + 1) .. "/" .. S(#order) .. "</b> · รอบ " .. S(if i < #ring then 1 else 2) .. "/2")
         R.await(c:go(x, 0, z, { r = 4, dy = 3 }))
         G.audio:checkpoint()
-        if not T(G.player.vehicle) then
+        if not G.player.vehicle then
           c:fail("ลงจากจักรยาน")
         end
       end
@@ -541,7 +541,7 @@ local random = R.random
     coach.patrolI = 0
     G.npcs:requestPath(coach)
     R.dyn(c, "every", function(_)
-      if T(G.player.vehicle) then
+      if G.player.vehicle then
         c.m:fail("ต้องวิ่งเอง ห้ามใช้รถ")
       end
     end)
@@ -726,8 +726,8 @@ local random = R.random
     run = letterMission
   }, "pos") }
   E.DEFS = DEFS
-  local TRAIN = R.ord({ id = "train", title = "ซ้อมวิ่งกับไข่โอ้ต 6/1", training = true, pos = { 31, 0, 31.2 }, from = 330, to = 1200, reward = 0, run = trainRun }, "id|title|training|pos|from|to|reward|run")
-  local MAX_FITNESS = 8
+  TRAIN = R.ord({ id = "train", title = "ซ้อมวิ่งกับไข่โอ้ต 6/1", training = true, pos = { 31, 0, 31.2 }, from = 330, to = 1200, reward = 0, run = trainRun }, "id|title|training|pos|from|to|reward|run")
+  MAX_FITNESS = 8
   E.MAX_FITNESS = MAX_FITNESS
   local Missions = R.class("Missions")
   Missions.constructor = function(self, scene)
@@ -830,9 +830,9 @@ local random = R.random
       end
       s.mesh.children[1].material.opacity = 0.3 + math.sin(G.time * 3) * 0.08
       table.insert(blips, { x = s.def.pos[1], y = s.def.pos[2], z = s.def.pos[3], color = if self:isDone(s.def.id) then "#bfa640" else "#ffd21f", icon = s.def.icon })
-      local pp = if T(p.vehicle) then p.vehicle.pos else p.pos
+      local pp = if p.vehicle then p.vehicle.pos else p.pos
       if (self.cooldown or nan) <= 0 and hypot(pp.x - s.def.pos[1], pp.z - s.def.pos[3]) < 1 and math.abs(pp.y - s.def.pos[2]) < 1.2 and not ((G.conduct.busy or 0) ~= 0) and G.conduct.stars == 0 and not T(p.seat) then
-        if T(p.vehicle) and s.def.id ~= "race" then
+        if p.vehicle and s.def.id ~= "race" then
           continue
         end
         self:start(s.def)
@@ -850,7 +850,7 @@ local random = R.random
     end
     if open then
       table.insert(blips, { x = TRAIN.pos[1], y = TRAIN.pos[2], z = TRAIN.pos[3], color = "#ff4a4a", icon = "run" })
-      if not self.trainAsked and (self.cooldown or nan) <= 0 and away < 1.35 and math.abs(p.pos.y - TRAIN.pos[2]) < 1.2 and p.control and not T(p.vehicle) and not T(p.seat) and not T(G.ui.modal) then
+      if not self.trainAsked and (self.cooldown or nan) <= 0 and away < 1.35 and math.abs(p.pos.y - TRAIN.pos[2]) < 1.2 and p.control and not p.vehicle and not T(p.seat) and not T(G.ui.modal) then
         if can then
           self:askTrain()
         else
@@ -1129,7 +1129,7 @@ local random = R.random
     self:target(x, y, z)
     R.await(self:waitFor(function(_)
       local p = G.player
-      local pp = if T(p.vehicle) then p.vehicle.pos else p.pos
+      local pp = if p.vehicle then p.vehicle.pos else p.pos
       local tx = if T(follow) then follow.pos.x else x
       local tz = if T(follow) then follow.pos.z else z
       local ty = if T(follow) then follow.pos.y else y

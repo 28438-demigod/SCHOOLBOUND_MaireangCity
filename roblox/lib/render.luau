@@ -34,7 +34,7 @@ local function piece(kind)
 end
 -- what people, clothes and vehicles are made of: the game's own surfaces (MaterialService; client.client.luau says when their
 -- pictures have come), and on large blocks a shade towards the edges. Until then, and at the lowest level: plain.
-local STUFF = { cloth = "Fabric", knit = "Fabric", skin = "Fabric", hair = "Fabric", paint = "Metal" }
+local STUFF = { cloth = "Fabric", knit = "Fabric", leopard = "Fabric", skin = "Fabric", hair = "Fabric", paint = "Metal" }
 local have, worn, detail = {}, setmetatable({}, { __mode = "k" }), 0
 local function dress(p, w)
   local on = have[w.stuff] and detail < 4 local m = if on then Mat[STUFF[w.stuff]] else Mat.SmoothPlastic

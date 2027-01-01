@@ -69,9 +69,6 @@ export class Activities {
     I.add({ x: wash.center[0], y: wash.center[1], z: wash.center[2], r: 1.3, dy: 1, label: 'เปลี่ยนชุด / ล้างหน้า', run: () => G.missions.rings.wardrobe() });
     // ---------- nurse
     const nurse = W.rooms.get('nurse');
-    I.add({ x: nurse.center[0], y: nurse.center[1], z: nurse.center[2], r: 3, dy: 1, label: 'ขอให้ครูบุ๋มทำแผล', when: () => G.player.health < 100 && this.staffHere('nurse', 8), run: () => {
-      G.player.health = 100; G.audio.success(); G.hud.subtitle('ครูบุ๋ม', 'ทำแผลให้แล้วนะหู ระวังตัวด้วย', 3);
-    } });
     // ---------- a bed in the nurse's room: sleep eight hours away
     for (const b of nurse.beds) I.add({ x: b.at[0], y: b.at[1], z: b.at[2], r: 1.15, dy: 1, any: true, priority: 2, label: 'นอนบนเตียง (ข้ามไป 8 ชั่วโมง)',
       when: () => !G.player.seat && !G.conduct.stars && !G.conduct.busy && !G.missions.active, run: () => this.sleep(b) });
@@ -175,7 +172,6 @@ export class Activities {
   }
   vendorHere(id) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < 5; }
   plumFriend() { return G.npcs.list.find((n) => n.def.day === 'backwc' && n.present && n.state === 'sit' && n.pos.distanceTo(G.player.pos) < 5); }
-  staffHere(id, d) { const n = G.npcs.get(id); return n && n.present && n.state !== 'fall' && n.pos.distanceTo(G.player.pos) < d; }
   roomAt(pos) {
     for (const r of G.world.rooms.values()) if (r.bounds && inRoom(r, pos)) return r;
     return null;
@@ -315,7 +311,7 @@ export class Activities {
       if (p.seat) p.stand();
       p.spawn(x, 0.03, z, -Math.PI / 2); // in their place in the line, facing the flag
       G.audio.bell();
-      G.hud.subtitle('ครูบุ๋ม', 'ตื่นได้แล้วหู 7 โมง 45 แล้ว มาเข้าแถว!', 4);
+      G.hud.subtitle('', 'เสียงออดปลุก! 7 โมง 45 แล้ว ได้เวลาเข้าแถว', 4);
       G.hud.notify(`🔔 ${c.hhmm} น. วัน${c.dayName} ถูกปลุกมาเข้าแถวที่ลานหน้าเสาธง`);
     }
     return { woken, slept };
@@ -535,6 +531,8 @@ export class Activities {
     // the night belongs to the player (user: a house to sleep in): a word at ten o'clock, and only at
     // two in the morning do their eyes fall shut wherever they are
     const m = G.clock.minute, was = this.lastM ?? m; this.lastM = m;
+    // always day: a word ten minutes before the next day begins (user)
+    if (G.clock.always && was < SCHOOL_DAY[1] - 10 && m >= SCHOOL_DAY[1] - 10 && m < SCHOOL_DAY[1] && !G.clock.weekend) G.hud.notify('🌇 <b>ใกล้ค่ำแล้ว</b> อีก 10 นาทีจะข้ามวันถัดไป', '', 7);
     if (!G.clock.always && m >= was && m - was < 5) {
       if (was < 1320 && m >= 1320) G.hud.notify('🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>', '', 6);
       if (was < 120 && m >= 120) this.late = true;

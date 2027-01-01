@@ -22,7 +22,7 @@ export const JOINT = { ankle: 0.045, knee: 0.285, hip: 0.52, waist: 0.6, chest: 
 // skin and age), then greys that multiply the colour of the cloth, skin or hair.
 const T = 256, COLS = 8, K0 = FACES.length; // (the first tile after the faces)
 const on = (k, ...sub) => [(K0 + k) % COLS, Math.floor((K0 + k) / COLS), ...sub];
-const TILE = { shirt: on(0), polo: on(1), tee: on(2), trouser: on(3), sleeve: on(4), skin: on(5), hair: on(6), plain: on(7, 0, 0), shoe: on(7, 1, 0), camo: on(7, 0, 1), pleat: on(7, 1, 1), tiger: on(8), farm: on(9), optic: on(10), che: on(11), rasta: on(12), khaoma: on(13), ink: on(14), bust: on(15) };
+const TILE = { shirt: on(0), polo: on(1), tee: on(2), trouser: on(3), sleeve: on(4), skin: on(5), hair: on(6), plain: on(7, 0, 0), shoe: on(7, 1, 0), camo: on(7, 0, 1), pleat: on(7, 1, 1), leopard: on(8), farm: on(9), optic: on(10), che: on(11), rasta: on(12), khaoma: on(13), ink: on(14), bust: on(15) };
 // Below them two rows for the player's own skin, finer, so that tattoos show well (tattoos.js): the trunk
 // all the way round, the two arms from the shoulder to the wrist, and the neck in a tile of its own.
 const KR = Math.ceil((K0 + 17) / COLS), ROWS = KR + 2, area = (c, r, w, h) => ({ c, r, w, h });
@@ -43,6 +43,14 @@ function paintCloth(g, kind, R) {
   const grey = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
   g.fillStyle = grey(base); g.fillRect(0, 0, T, T);
   if (kind === 'plain') return;
+  if (kind === 'leopard') { // rosettes: a broken dark ring round a darker middle, row by row, and small spots between
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) {
+      const x = ((i + (j % 2) / 2 + (R() - 0.5) * 0.3) / 9) * T, y = ((j + 0.5 + (R() - 0.5) * 0.3) / 9) * T, r = T / 25 * (0.85 + R() * 0.3), a = R() * 6.28;
+      for (const wrap of [0, -T]) { g.fillStyle = grey(190); g.beginPath(); g.ellipse(x + wrap, y, r * 0.8, r * 0.7, a, 0, 7); g.fill(); g.strokeStyle = grey(38); g.lineWidth = r * 0.62; g.lineCap = 'round'; for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(x + wrap, y, r, r * 0.86, a, k * 2.1, k * 2.1 + 1.15 + (k % 2) * 0.3); g.stroke(); } }
+      g.fillStyle = grey(44); g.beginPath(); g.arc(x + T / 18, y + T / 17, r * 0.3, 0, 7); g.fill();
+    }
+    return;
+  }
   if (kind === 'rasta') paintBands(g);
   const X = (u) => T * (0.025 + 0.95 * u), Y = (v) => T * (0.975 - 0.95 * v);
   const soft = (pts, w, v, a) => { g.strokeStyle = grey(v); g.lineCap = 'round'; for (let k = 5; k > 0; k--) { g.globalAlpha = a / 5; g.lineWidth = w * k / 2.6; g.beginPath(); g.moveTo(X(pts[0]), Y(pts[1])); g.quadraticCurveTo(X(pts[2]), Y(pts[3]), X(pts[4]), Y(pts[5])); g.stroke(); } g.globalAlpha = 1; };
@@ -74,14 +82,7 @@ function paintCloth(g, kind, R) {
       g.strokeStyle = grey(60, 0.55); g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(0.575), Y(0.66)); g.lineTo(X(0.575), Y(0.45)); g.lineTo(X(0.61), Y(0.42)); g.lineTo(X(0.645), Y(0.45)); g.lineTo(X(0.645), Y(0.66)); g.stroke(); seam(0.57, 0.66, 0.65, 0.66, 0.6, 2.4); seam(0.575, 0.635, 0.645, 0.635, 0.3);
     } else if (kind === 'polo') { seam(0.485, 1, 0.485, 0.76, 0.5); seam(0.515, 1, 0.515, 0.76, 0.5); seam(0.485, 0.76, 0.515, 0.76, 0.5); for (const v of [0.8, 0.87, 0.94]) { g.fillStyle = grey(235); g.beginPath(); g.arc(X(0.5), Y(v), 2.2, 0, 7); g.fill(); g.strokeStyle = grey(90, 0.6); g.lineWidth = 0.8; g.stroke(); } }
     bandV(0.99, 0.05, 30, 0.3);
-  } else if (kind === 'trouser' || kind === 'tiger' || kind === 'rasta') {
-    if (kind === 'tiger') for (let k = 0; k < 17; k++) for (let q = 0; q < 2; q++) { // bent stripes round the leg, thin at both ends, across the seam at the back too
-      const u0 = q * 0.5 + 0.25 * (k % 2) + (R() - 0.5) * 0.12, v = (k + 0.5 + (R() - 0.5) * 0.3) / 17, len = 0.17 + R() * 0.09, h = 0.013 + R() * 0.007, dip = (R() < 0.5 ? -1 : 1) * (0.015 + R() * 0.02);
-      for (const wrap of [-1, 0, 1]) {
-        const c = u0 + wrap, a = X(c - len), b = X(c + len), m = X(c);
-        g.fillStyle = grey(26); g.beginPath(); g.moveTo(a, Y(v)); g.quadraticCurveTo(m, Y(v + dip - h * 2), b, Y(v)); g.quadraticCurveTo(m, Y(v + dip + h * 2), a, Y(v)); g.fill();
-      }
-    }
+  } else if (kind === 'trouser' || kind === 'rasta') {
     bandU(0.02, 0.1, 40, 0.24); bandU(0.98, 0.1, 40, 0.24);
     if (kind !== 'rasta') { soft([0.5, 0, 0.5, 0.4, 0.5, 0.86], 5, 255, 0.55); soft([0.52, 0, 0.52, 0.4, 0.52, 0.86], 4, 60, 0.28); } // the ironed crease
     seam(0.25, 0, 0.25, 0.95, 0.4); seam(0.75, 0, 0.75, 0.95, 0.4);
@@ -542,7 +543,7 @@ export function buildBody(o, hi = true) {
   const bw = Math.pow(W, 0.95), bd = Math.pow(W, 0.8), belly = o.belly || 0, slim = o.slim || 1;
   const soil = o.soil || 0, shirt = soil ? mix(o.shirt, '#b08a4e', 0.42 * soil) : o.shirt, long = o.shirtStyle === 'long' || o.longSleeve, tee = o.shirtStyle === 'tee', polo = o.shirtStyle === 'polo', nude = !!o.bare && !f; // (`bare`: a boxer without a shirt, boys and men only)
   const dim = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
-  const cloth = o.camo ? TILE.camo : null, sx = shoulderX(o);
+  const cloth = o.camo ? TILE.camo : o.leopard ? TILE.leopard : null, sx = shoulderX(o);
   const C = (h, l) => (hi ? h : l);
   const waistW = (p) => { const k = ss(0.585, 0.645, p[1]); return ['hips', 1 - k, 'spine', k]; };
 
@@ -623,7 +624,7 @@ export function buildBody(o, hi = true) {
     if (trous) {
       const pr = scale(trouser, fit * thin), hemY = o.crop || 0.04;
       if (o.crop) M.loft([0.13, 0.1, 0.07, 0.04], scale(bare, thin * 1.03), C(12, 7), { cx, color: o.socks, weight: 'shin' + L });
-      half((hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.37, 0.33, 0.31, 0.295, 0.28, 0.265, 0.245, 0.2, 0.15, 0.1, 0.065, hemY] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.325, 0.285, 0.245, 0.14, hemY]).filter((y) => y >= hemY), pr, o.tiger ? TILE.tiger : o.rasta ? TILE.rasta : cloth || TILE.trouser, 0.04);
+      half((hi ? [0.605, 0.585, 0.56, 0.535, 0.515, 0.495, 0.478, 0.46, 0.42, 0.37, 0.33, 0.31, 0.295, 0.28, 0.265, 0.245, 0.2, 0.15, 0.1, 0.065, hemY] : [0.605, 0.55, 0.51, 0.475, 0.42, 0.325, 0.285, 0.245, 0.14, hemY]).filter((y) => y >= hemY), pr, o.rasta ? TILE.rasta : cloth || TILE.trouser, 0.04);
       M.loft([hemY, hemY + 0.01], (y, i) => { const q = pr(hemY); return i ? [y, 0.012, 0.014, 0.014, 2] : q; }, C(14, 7), { cx, color: dim(o.pants, 0.4), weight: 'shin' + L });
     } else {
       const pr = scale(bare, thin * Math.sqrt(W) * (shorts ? slim * 1.04 : 1)), topY = shorts ? 0.43 : 0.36;

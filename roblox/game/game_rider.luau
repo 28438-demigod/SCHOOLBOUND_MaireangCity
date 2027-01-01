@@ -29,7 +29,7 @@ local random = R.random
   end
   Rider.who = function(self)
     local p = G.player
-    return if T(p.vehicle) then p.vehicle.pos else p.pos
+    return if p.vehicle then p.vehicle.pos else p.pos
   end
   Rider.far = function(self, pos, d) return flat(nil, pos, self:who()) > d end
   Rider.get_free = function(self)

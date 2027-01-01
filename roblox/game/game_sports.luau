@@ -117,7 +117,7 @@ local random = R.random
     self.trackRot = CP.track.rot
     G.interact:provider(function(_, px, py, pz)
       local b = self.basket
-      if T(b.held) or T(G.player.vehicle) then
+      if T(b.held) or G.player.vehicle then
         return nil
       end
       if hypot(b.pos.x - px, b.pos.z - pz) < 1.6 and math.abs(b.pos.y - py) < 1.5 then
@@ -166,7 +166,7 @@ local random = R.random
   Sports.reaches = function(self, player)
     local b = self.volley
     local dy = b.pos.y - player.pos.y
-    return not T(player.vehicle) and not T(player.seat) and hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.55 and dy > -0.4 and dy < 2.75
+    return not player.vehicle and not T(player.seat) and hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.55 and dy > -0.4 and dy < 2.75
   end
   Sports.lob = function(self, b, yaw, far, up)
     local vy = math.sqrt(2 * 9.8 * up)
@@ -260,7 +260,7 @@ local random = R.random
         local yaw = if p.mode == "fp" then p.yaw else p.heading
         b.pos:set(p.pos.x + math.sin(yaw) * 0.45, p.pos.y + 1.05 + math.sin(G.time * 8) * 0.03, p.pos.z + math.cos(yaw) * 0.45)
         b.vel:set(0, 0, 0)
-        if T(p.vehicle) or hypot(b.pos.x - CP.hoopCourt.x, b.pos.z - CP.hoopCourt.z) > 40 then
+        if p.vehicle or hypot(b.pos.x - CP.hoopCourt.x, b.pos.z - CP.hoopCourt.z) > 40 then
           b.held = false
         end
       else
@@ -337,7 +337,7 @@ local random = R.random
       end
     end
     local p = G.player
-    if not T(p.vehicle) and b.pos.y < p.pos.y + 0.6 then
+    if not p.vehicle and b.pos.y < p.pos.y + 0.6 then
       local dx = b.pos.x - p.pos.x
       local dz = b.pos.z - p.pos.z
       local d = hypot(dx, dz)
@@ -385,7 +385,7 @@ local random = R.random
           continue
         end
         local back = hypot(p.pos.x - n.pos.x, p.pos.z - n.pos.z)
-        local to = if back < 16 and not T(p.vehicle) then { p.pos.x, p.pos.z } else { self.court.x, self.court.z - math.sign(n.pos.z - self.court.z) * 5 }
+        local to = if back < 16 and not p.vehicle then { p.pos.x, p.pos.z } else { self.court.x, self.court.z - math.sign(n.pos.z - self.court.z) * 5 }
         local yaw = math.atan2(to[1] - b.pos.x, to[2] - b.pos.z) + (random() - 0.5) * 0.12
         self:lob(b, yaw, math.max(1, hypot(to[1] - b.pos.x, to[2] - b.pos.z) - 0.4), 3)
         n.heading = yaw

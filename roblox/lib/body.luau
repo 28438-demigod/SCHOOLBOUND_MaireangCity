@@ -59,7 +59,7 @@ function E.buildBody(_, o, full)
   if nude then shirt = skin end
   local long, tee, polo = style == "long" or has(o.longSleeve), style == "tee", style == "polo"
   local bones, n, hair = {}, 0, nil
-  local fabric = if not nude and (polo or has(o.track) or has(o.sport) or has(o.hoodie) or has(o.cardi) or has(o.varsity) or tee) then "knit" else "cloth" -- (for sport and at home: knitted; the uniform: smooth)
+  local fabric = if not nude and has(o.leopard) then "leopard" elseif not nude and (polo or has(o.track) or has(o.sport) or has(o.hoodie) or has(o.cardi) or has(o.varsity) or tee) then "knit" else "cloth" -- (for sport and at home: knitted; the uniform: smooth)
   local function add(bone, k, sx, sy, sz, c, colour)
     local l = bones[bone] if not l then l = {} bones[bone] = l end
     local p = c.Position n += 1

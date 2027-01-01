@@ -103,20 +103,6 @@ local random = R.random
     local wash = W_.rooms:get("toiletM")
     I:add({ x = wash.center[1], y = wash.center[2], z = wash.center[3], r = 1.3, dy = 1, label = "เปลี่ยนชุด / ล้างหน้า", run = function(_) return G.missions.rings:wardrobe() end })
     local nurse = W_.rooms:get("nurse")
-    I:add({
-      x = nurse.center[1],
-      y = nurse.center[2],
-      z = nurse.center[3],
-      r = 3,
-      dy = 1,
-      label = "ขอให้ครูบุ๋มทำแผล",
-      when = function(_) return (G.player.health or nan) < 100 and self:staffHere("nurse", 8) end,
-      run = function(_)
-      G.player.health = 100
-      G.audio:success()
-      G.hud:subtitle("ครูบุ๋ม", "ทำแผลให้แล้วนะหู ระวังตัวด้วย", 3)
-    end
-    })
     for _, b in iter(nurse.beds) do
       I:add({
         x = R.index(b.at, 0),
@@ -358,10 +344,6 @@ local random = R.random
     return (if T(n) then n.present else n) and n.state ~= "fall" and n.pos:distanceTo(G.player.pos) < 5
   end
   Activities.plumFriend = function(self) return R.find(G.npcs.list, function(_, n) return n.def.day == "backwc" and n.present and n.state == "sit" and n.pos:distanceTo(G.player.pos) < 5 end) end
-  Activities.staffHere = function(self, id, d)
-    local n = G.npcs:get(id)
-    return (if T(n) then n.present else n) and n.state ~= "fall" and n.pos:distanceTo(G.player.pos) < d
-  end
   Activities.roomAt = function(self, pos)
     for _, r in iter(R.values(G.world.rooms)) do
       if T(r.bounds) and inRoom(nil, r, pos) then
@@ -622,7 +604,7 @@ local random = R.random
       end
       p:spawn(x, 0.03, z, -math.pi / 2)
       G.audio:bell()
-      G.hud:subtitle("ครูบุ๋ม", "ตื่นได้แล้วหู 7 โมง 45 แล้ว มาเข้าแถว!", 4)
+      G.hud:subtitle("", "เสียงออดปลุก! 7 โมง 45 แล้ว ได้เวลาเข้าแถว", 4)
       G.hud:notify("🔔 " .. S(c:get_hhmm()) .. " น. วัน" .. S(c:get_dayName()) .. " ถูกปลุกมาเข้าแถวที่ลานหน้าเสาธง")
     end
     return { woken = woken, slept = slept }
@@ -927,6 +909,9 @@ local random = R.random
     local m = G.clock.minute
     local was = self.lastM or m
     self.lastM = m
+    if G.clock.always and (was or nan) < SCHOOL_DAY[2] - 10 and (m or nan) >= SCHOOL_DAY[2] - 10 and (m or nan) < (SCHOOL_DAY[2] or nan) and not G.clock.weekend then
+      G.hud:notify("🌇 <b>ใกล้ค่ำแล้ว</b> อีก 10 นาทีจะข้ามวันถัดไป", "", 7)
+    end
     if not G.clock.always and (m or nan) >= (was or nan) and m - was < 5 then
       if (was or nan) < 1320 and (m or nan) >= 1320 then
         G.hud:notify("🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>", "", 6)
@@ -937,7 +922,7 @@ local random = R.random
     elseif m ~= was then
       self.late = false
     end
-    if self.late and not self.forced and not self.asleep and p.control and not T(p.vehicle) and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) then
+    if self.late and not self.forced and not self.asleep and p.control and not p.vehicle and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) then
       self.forced = true
       self.late = false
       G.hud:notify("ตีสองแล้ว ง่วงจนหลับ 😴")

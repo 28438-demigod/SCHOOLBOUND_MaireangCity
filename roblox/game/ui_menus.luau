@@ -364,7 +364,7 @@ local random = R.random
   end
   UI.doSave = function(self)
     local p = G.player
-    if not T(p.vehicle) and p.onGround and not G.missions.active then
+    if not p.vehicle and p.onGround and not G.missions.active then
       G.state.pos = { p.pos.x, p.pos.y, p.pos.z, p.yaw }
     end
     G.state.minute = G.clock.minute
@@ -473,7 +473,7 @@ local random = R.random
     local legend = el(nil, "div", "legend", "<b>แผนที่ ม.ป.</b><br><span style=\"color:#ffd21f\">●</span> เป้าหมายภารกิจ · <span style=\"color:#c86bff\">▼</span> จุดหมาย<br>\n      <span style=\"color:#5a96ff\">●</span> ครู · <span style=\"color:#ff3b3b\">●</span> ครูที่ตามจับ<br>" .. (if G.touch then "แตะ" else "คลิก") .. "บนแผนที่เพื่อปักหมุดจุดหมาย")
     local close = el(nil, "button", "btn small close", "ปิด ✕")
     close.onclick = function(_) return self:close() end
-    local at = R.yes(if T(G.player.vehicle) then G.player.vehicle.pos else G.player.pos, G.hud.objTarget, G.hud.waypoint)
+    local at = R.yes(if G.player.vehicle then G.player.vehicle.pos else G.player.pos, G.hud.objTarget, G.hud.waypoint)
     G.hud.mapFar = R.some(at, function(_, q) return math.abs(q.x) > 110 or math.abs(q.z) > 98 end)
     local zoom = el(nil, "button", "btn small zoom")
     local function zl(_) zoom.innerHTML = art(nil, if G.hud.mapFar then "🔍 ในโรงเรียน" else "🔍 ดูทั้งหมด") end

@@ -271,7 +271,7 @@ local random = R.random
       end
     end
     local cur = G.interact.current
-    local ball = if T(G.sports) and not T(p.vehicle) then G.sports:canUse(p) else nil
+    local ball = if T(G.sports) and not p.vehicle then G.sports:canUse(p) else nil
     if (T(cur) or (ball and ball ~= "")) and not G.touch then
       self.promptEl.innerHTML = if ball == "shoot" or not T(cur) then "<kbd>คลิกซ้าย</kbd> " .. S(({ shoot = "ชู้ตบาส", kick = "เตะบอล", bump = "ตีวอลเลย์", spike = "ตบวอลเลย์" })[ball]) else "<kbd>E</kbd> " .. (if T(cur.icon) then S(pic(nil, cur.icon, "in")) .. " " else "") .. S(cur.label)
       self.promptEl.classList:remove("hidden")
@@ -281,9 +281,9 @@ local random = R.random
     else
       self.promptEl.classList:add("hidden")
     end
-    self.cross.style.display = if (p.mode == "fp" or T(load)) and not T(p.vehicle) and not G.cutCam then "" else "none"
+    self.cross.style.display = if (p.mode == "fp" or T(load)) and not p.vehicle and not G.cutCam then "" else "none"
     self.cross.classList:toggle("aim", not not T(load))
-    if T(p.vehicle) then
+    if p.vehicle then
       self.speedo.innerHTML = S(round(math.abs(p.vehicle.speed) * 3.6)) .. "<small>กม./ชม. · " .. S(if (p.vehicle.broken or 0) ~= 0 then S(pic(nil, "spanner", "in")) .. " พังแล้ว" else if (p.vehicle.cond or nan) < 99 then S(pic(nil, "spanner", "in")) .. " สภาพ " .. S(math.ceil(p.vehicle.cond)) .. "%" else p.vehicle.name) .. "</small>"
       self.speedo.classList:remove("hidden")
     else
@@ -456,8 +456,8 @@ local random = R.random
     local S_ = cv.width
     local R_ = S_ / 2
     local p = G.player
-    local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
-    local zoom = if T(p.vehicle) then 1 else 1.5
+    local pos = if p.vehicle then p.vehicle.pos else p.pos
+    local zoom = if p.vehicle then 1 else 1.5
     local yaw = if G.cutCam then 0 else p.yaw
     g.fillStyle = "#3d5f33"
     g:fillRect(0, 0, S_, S_)
@@ -575,7 +575,7 @@ local random = R.random
     end
     g:save()
     g:translate(R_, R_)
-    g:rotate(if T(p.vehicle) then -(p.vehicle.heading - yaw) else -(p.heading - yaw))
+    g:rotate(if p.vehicle then -(p.vehicle.heading - yaw) else -(p.heading - yaw))
     g.fillStyle = "#fff"
     g.strokeStyle = "#000"
     g.lineWidth = 2
@@ -779,11 +779,11 @@ local random = R.random
       self:drawBlip(g, x, y, { color = "#c86bff", icon = "▼", big = true })
     end
     local p = G.player
-    local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
+    local pos = if p.vehicle then p.vehicle.pos else p.pos
     local px, py = toS(nil, pos.x, pos.z)
     g:save()
     g:translate(px, py)
-    g:rotate(math.pi - (if T(p.vehicle) then p.vehicle.heading else p.heading))
+    g:rotate(math.pi - (if p.vehicle then p.vehicle.heading else p.heading))
     g.fillStyle = "#fff"
     g.strokeStyle = "#000"
     g.lineWidth = 2

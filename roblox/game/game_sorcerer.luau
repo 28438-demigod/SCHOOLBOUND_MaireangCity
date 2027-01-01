@@ -106,7 +106,7 @@ local random = R.random
       run = function(_) return G.npcs:talkTo(self.n) end,
       when = function(_)
       local p = G.player
-      return not self.act and not not T(self.n) and self.n.present and not T(p.seat) and not T(p.vehicle) and not ((p.down or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0)
+      return not self.act and not not T(self.n) and self.n.present and not T(p.seat) and not p.vehicle and not ((p.down or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0)
     end
     })
   end
@@ -202,7 +202,7 @@ local random = R.random
     if self.act or (G.conduct.busy or 0) ~= 0 or (p.down or 0) ~= 0 or (p.health or nan) <= 0 then
       return true
     end
-    if T(p.vehicle) then
+    if p.vehicle then
       local v = p.vehicle
       G.vehicles:exit(p, true)
       v.speed = 0

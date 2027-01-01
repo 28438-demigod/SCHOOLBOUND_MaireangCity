@@ -124,6 +124,20 @@ def cloth(): # a school shirt, ironed: smooth, the threads only just there, no c
 def knit(): # what is worn for sport: a knitted cloth, small cells in rows, each other row moved by half of one
     r = np.random.default_rng(65); y, x = np.mgrid[0:N, 0:N]; big, fine = noise(r, 1.7, 1, 7), noise(r, 0.1, 200, 512); n = 88; row = np.floor(y * n / N); u = (x * n / N + 0.5 * (row % 2)) % 1 - 0.5; w = (y * n / N) % 1 - 0.5
     h = 1 - soft(0.14, 0.52, np.hypot(u, w)); v = 0.90 + 0.008 * big + 0.008 * fine + 0.075 * (h - 0.5); save('knit', tint(v, (1, 0.998, 0.994)), 0.35 * h, 2.2, 0.92 + 0 * v, 0.94)
+def leopard(): # พี่น้อย's set: broken dark rings round a browner middle, strewn closely, small spots between; the cloth's colour is the part's
+    r = np.random.default_rng(71); C = Sheet('L', 242); big = noise(r, 1.7, 1, 7); P = []
+    def strewn(n, near, lo, hi):
+        for _ in range(n):
+            x, y = r.uniform(0, N, 2); R = r.uniform(lo, hi)
+            if all(math.hypot((x - a + N / 2) % N - N / 2, (y - b + N / 2) % N - N / 2) > R + q + near for a, b, q in P): P.append((x, y, R)); yield x, y, R
+    for x, y, R in strewn(9000, 9, 40, 58):
+        sq = r.uniform(0.7, 1); tl = r.uniform(0, 3.14); w1 = r.uniform(0, 6.28); pt = lambda t, k: (lambda u, v: (u * math.cos(tl) - v * math.sin(tl), u * math.sin(tl) + v * math.cos(tl)))(math.cos(t) * R * k * (1 + 0.1 * math.sin(2 * t + w1)), math.sin(t) * R * k * sq * (1 + 0.1 * math.sin(3 * t + w1)))
+        C.poly(x, y, [pt(t, 0.8) for t in np.linspace(0, 6.28, 24)], 186); t = r.uniform(0, 6.28); end = t + 6.28
+        while t < end - 0.7: # the ring: pieces of any length, thick in the middle
+            l = min(r.uniform(0.8, 2.3), end - t - 0.25); ts = np.linspace(t, t + l, 10); w = r.uniform(0.13, 0.22); f = [w * (0.45 + 0.55 * math.sin(math.pi * q / 9)) for q in range(10)]
+            C.poly(x, y, [pt(a, 0.86 + b) for a, b in zip(ts, f)] + [pt(a, 0.86 - b) for a, b in zip(ts[::-1], f[::-1])], 34); t += l + r.uniform(0.25, 0.5)
+    for x, y, R in strewn(5000, 7, 9, 17): C.poly(x, y, [(math.cos(t) * R * 1.1, math.sin(t) * R * 0.85) for t in np.linspace(0, 6.28, 12)], 40)
+    v = blur(C.get(), 1.2) + 0.006 * big; c = tint(v, (1, 0.99, 0.97)); save('leopard', c, 0.02 * big, 0.5, 0.9 + 0 * v, (c @ np.array([0.3, 0.59, 0.11])).mean())
 def skin(): # uneven as skin is: warmer here, paler there, fine pores
     r = np.random.default_rng(62); big, mid, fine = noise(r, 1.5, 2, 16), noise(r, 1.0, 14, 120), noise(r, 0.1, 150, 512); v = 0.90 + 0.014 * big + 0.012 * mid + 0.010 * fine; w = np.clip(0.005 * big + 0.005 * mid, -0.012, 0.03)
     save('skin', np.stack([v * (1 + w), v * (0.99 - w * 0.6), v * (0.98 - w * 0.8)], -1), 0.03 * mid + 0.03 * fine, 1.4, 0.62 + 0.05 * mid, 0.93)
@@ -143,7 +157,7 @@ def shade(): # see-through: the light lost towards the sides and the ends of an 
     y, x = np.mgrid[0:256, 0:256] / 255; e = np.minimum(x, 1 - x); a = 0.24 * (1 - soft(0, 0.34, e)) ** 1.5 + 0.12 * (1 - soft(0, 0.10, y)) + 0.20 * soft(0.78, 1, y) ** 1.3; clear('shade', np.minimum(a, 0.5))
 def blob(): # see-through: the dark under whoever stands there
     y, x = np.mgrid[0:256, 0:256] / 127.5 - 1; q = np.maximum(np.hypot(x, y), 0); clear('blob', 0.62 * (1 - soft(0.28, 0.98, q)) ** 1.2, (12, 14, 18))
-ALL = dict(grass=grass, earth=earth, concrete=concrete, asphalt=asphalt, plaster=plaster, sheet=sheet, leaves=leaves, dirt=dirt, cloth=cloth, knit=knit, skin=skin, hair=hair, paint=paint, shade=shade, blob=blob)
+ALL = dict(grass=grass, earth=earth, concrete=concrete, asphalt=asphalt, plaster=plaster, sheet=sheet, leaves=leaves, dirt=dirt, cloth=cloth, knit=knit, leopard=leopard, skin=skin, hair=hair, paint=paint, shade=shade, blob=blob)
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for n in sys.argv[1:] or ALL: ALL[n]()

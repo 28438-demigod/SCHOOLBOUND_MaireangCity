@@ -168,7 +168,7 @@ local random = R.random
     end
     local p = G.player
     local inp = G.input
-    if T(G.ui.modal) or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or not p.control or p.mount or p.climb or (p.roll or 0) ~= 0 or T(G.bout.on) or G.cutCam or G.mode ~= "play" then
+    if T(G.ui.modal) or p.vehicle or T(p.seat) or (p.down or 0) ~= 0 or not p.control or p.mount or p.climb or (p.roll or 0) ~= 0 or T(G.bout.on) or G.cutCam or G.mode ~= "play" then
       self:close()
       return
     end

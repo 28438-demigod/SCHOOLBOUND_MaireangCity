@@ -21,7 +21,7 @@ local random = R.random
   local KINDS = { { R.re("^(คุย|ทัก|ถาม|เรียก|สั่ง)", ""), "talk" }, { R.re("^นั่งกิน|^กิน", ""), "food" }, { R.re("^(นั่ง|นอน)", ""), "sit" }, { R.re("^(ลุก|เลิกเรียน)", ""), "up" }, { R.re("เรียนคาบ|อ่าน|หนังสือ", ""), "book" }, { R.re("^(ซื้อ|ขาย|จ่าย)", ""), "baht" }, { R.re("ขยะ", ""), "recycle" }, { R.re("กลับบ้าน|เข้า|ออก|ประตู", ""), "getoff" } }
   local function ride(_, v) return if T(v.spec.car) then "car" else if T(v.spec.engine) then "moto" else "bicycle" end
   local function kind(_, c)
-    local _t2 = if T(c.icon) then c.icon else if R.re("^(ขึ้น|ขับ|ขี่|ปั่น)", ""):test(c.label) and T(G.vehicles:nearest(G.player.pos.x, G.player.pos.z, 3.5)) then ride(nil, G.vehicles:nearest(G.player.pos.x, G.player.pos.z, 3.5)) else ""
+    local _t2 = if T(c.icon) then c.icon else if R.re("^(ขึ้น|ขโมย|ขับ|ขี่|ปั่น)", ""):test(c.label) and G.vehicles:byHand(G.player.pos.x, G.player.pos.z, 2.6) then ride(nil, G.vehicles:byHand(G.player.pos.x, G.player.pos.z, 2.6)) else ""
     return if _t2 ~= "" then _t2 else (R.find(KINDS, function(_, _p1)
       local re = _p1[1]
       return re:test(c.label)
@@ -262,7 +262,6 @@ local random = R.random
     btn(nil, "action", { "fist", "ต่อย" }, "action", 112, 22, "hit")
     btn(nil, "sprint", { "run", "วิ่ง" }, "sprint", 28, 122, "", "toggle")
     btn(nil, "interact", { "hand", "E" }, "interact", 112, 106, "ctx big")
-    btn(nil, "vehicle", { "car", "ขึ้นรถ" }, "vehicle", 196, 158, "sm")
     btn(nil, "crouch", { "crouch", "ย่อ" }, "crouch", 196, 96, "sm")
     btn(nil, "weapon", { "fist" }, "weapon", 16, -10, "arms", "wheel")
     btn(nil, "left", { "left" }, "left", 22, 34, "drive", "hold", "left")
@@ -308,7 +307,7 @@ local random = R.random
     W.document.body.classList:toggle("driving", on)
     self.btns.recenter.classList:add("hidden")
     self.btns.recenter.classList:remove("active")
-    for _, id in { "jump", "action", "sprint", "crouch", "vehicle" } do
+    for _, id in { "jump", "action", "sprint", "crouch" } do
       self.btns[id].classList:toggle("hidden", on)
       self.btns[id].classList:remove("active")
     end
@@ -328,8 +327,8 @@ local random = R.random
     if not p then
       return
     end
-    if not not T(p.vehicle) ~= self.driving then
-      self:setDriving(not not T(p.vehicle))
+    if not not p.vehicle ~= self.driving then
+      self:setDriving(not not p.vehicle)
     end
     if self.driving and G.input.phone ~= not not T(self.aside) then
       self:beside(G.input.phone)
@@ -347,11 +346,6 @@ local random = R.random
     if self.driving then
       self.btns.recenter.classList:toggle("hidden", not p:get_lookedAway())
       return
-    end
-    local near = G.vehicles and G.vehicles:nearest(p.pos.x, p.pos.z, 2.8)
-    self.btns.vehicle.classList:toggle("hidden", not T(near))
-    if T(near) then
-      self:put("vehicle", ride(nil, near), "ขึ้นรถ")
     end
     self:put("jump", R.unpack(if T(p.seat) then { "up", "ลุก" } else { "jump", "กระโดด" }))
     local arm = G.arms:inHand()

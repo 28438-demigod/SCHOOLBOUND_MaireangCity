@@ -64,7 +64,7 @@ local random = R.random
   Arms.inHand = function(self)
     local p = G.player
     local k = G.state.arm
-    return if k ~= "fist" and R.includes(G.state.weapons, k) and not T(p.vehicle) and not T(p.seat) and not ((p.down or 0) ~= 0) and not p.climb and not p.dismount and not ((p.roll or 0) ~= 0) and not (T(G.bout) and T(G.bout.on)) and not G.cutCam then k else "fist"
+    return if k ~= "fist" and R.includes(G.state.weapons, k) and not p.vehicle and not T(p.seat) and not ((p.down or 0) ~= 0) and not p.climb and not p.dismount and not ((p.roll or 0) ~= 0) and not (T(G.bout) and T(G.bout.on)) and not G.cutCam then k else "fist"
   end
   Arms.use = function(self, k)
     G.state.arm = k
@@ -335,16 +335,16 @@ local random = R.random
   Arms.gun = function(self, by, from, spec, d)
     local p = G.player
     local v = p.vehicle
-    local at = if T(v) then v.pos else p.pos
+    local at = if v then v.pos else p.pos
     local r = R.find(self.rounds, function(_, q) return not T(q.on) end) or self.rounds[1]
     local t = d / 95
-    local _t13 = if T(v) then { v:forward() } else { 0, 0 }
+    local _t13 = if v then { v:forward() } else { 0, 0 }
     local fx, fz = _t13[1], _t13[2]
-    local vx = if T(v) then fx * v.speed else p.vel.x
-    local vz = if T(v) then fz * v.speed else p.vel.z
+    local vx = if v then fx * v.speed else p.vel.x
+    local vz = if v then fz * v.speed else p.vel.z
     local run = clamp(nil, hypot(vx, vz) / 5.5, 0, 1)
     r.hit = random() < R.num(spec.hit) * (1 - 0.6 * run) * (1 - 0.65 * clamp(nil, (d - 7) / 32, 0, 1)) * (if p.crouching then 0.75 else 1)
-    local to = { at.x + vx * t, at.y + (if T(v) then 1 else if p.crouching then 0.7 else 1.15) + (random() - 0.5) * 0.3, at.z + vz * t }
+    local to = { at.x + vx * t, at.y + (if v then 1 else if p.crouching then 0.7 else 1.15) + (random() - 0.5) * 0.3, at.z + vz * t }
     if not ((r.hit or 0) ~= 0) then
       local s = (if random() < 0.5 then -1 else 1) * (0.55 + random() * 1.1)
       local dx = to[1] - from[1]
@@ -557,11 +557,11 @@ local random = R.random
   Arms.atPlayer = function(self, s, ux, uy, uz, len_)
     local p = G.player
     local shot = not not ((s.dir or 0) ~= 0)
-    if shot and T(p.vehicle) and not ((p.down or 0) ~= 0) and (p.health or nan) > 0 and self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + 1.9, p.pos.z, 0.8) >= 0 then
+    if shot and p.vehicle and not ((p.down or 0) ~= 0) and (p.health or nan) > 0 and self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + 1.9, p.pos.z, 0.8) >= 0 then
       p:damage(s.dmg * (if T(p.vehicle.spec.car) then 0.35 else 1), "โดนยิง", s.by)
       return true
     end
-    if T(p.vehicle) or (p.down or 0) ~= 0 or (p.health or nan) <= 0 or self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + p:get_bodyTop() + 0.03, p.pos.z, 0.32) < 0 then
+    if p.vehicle or (p.down or 0) ~= 0 or (p.health or nan) <= 0 or self:along(s, ux, uy, uz, len_, p.pos.x, p.pos.y, p.pos.y + p:get_bodyTop() + 0.03, p.pos.z, 0.32) < 0 then
       return false
     end
     if T(s.load) then

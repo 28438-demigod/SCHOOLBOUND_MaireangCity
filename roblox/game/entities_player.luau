@@ -208,7 +208,7 @@ local random = R.random
     local phone = G.ui.modal == "phone"
     local canLook = (not T(G.ui.modal) or phone) and not G.cutCam
     if canLook then
-      if T(self.vehicle) then
+      if self.vehicle then
         local o = self.lookOffset - inp.look.x
         self.lookOffset = if self.mode == "fp" then clamp(nil, o, -2.2, 2.2) else math.atan2(math.sin(o), math.cos(o))
         if (inp.look.x or 0) ~= 0 or (inp.look.y or 0) ~= 0 then
@@ -225,7 +225,7 @@ local random = R.random
     if T(inp:pressed("camera")) and not T(G.ui.modal) then
       self.mode = if self.mode == "fp" then "tp" else "fp"
       self.forceShowHead = false
-      if T(self.vehicle) then
+      if self.vehicle then
         self:faceAhead()
       end
       G.hud:setVisible(true)
@@ -242,11 +242,11 @@ local random = R.random
     if (self.health or nan) > 0 and (self.health or nan) < 70 then
       self.health = math.min(70, self.health + (dt or nan) * 0.6)
     end
-    if T(self.vehicle) or T(self.seat) then
+    if self.vehicle or T(self.seat) then
       self.sprinting = false
       self:catchBreath(dt)
     end
-    if T(self.vehicle) then
+    if self.vehicle then
       self.model:set("ride", not self.mount and not (self.hauled and T(self.hauled.free)))
       self.model:set("sit", false)
       self.model:set("air", false)
@@ -522,7 +522,7 @@ local random = R.random
   end
   Player.tryClimb = function(self, fromGround, dx, dz)
     local P = G.physics
-    if T(self.vehicle) or T(self.seat) or self.climb or not P or (T(G.bout) and T(G.bout.on)) then
+    if self.vehicle or T(self.seat) or self.climb or not P or (T(G.bout) and T(G.bout.on)) then
       return false
     end
     local r = self.radius
@@ -785,7 +785,7 @@ local random = R.random
   end
   Player.attack = function(self)
     local a = self.atk
-    if not T(a) or T(self.vehicle) or T(self.seat) then
+    if not T(a) or self.vehicle or T(self.seat) then
       return
     end
     if (a.busy or nan) > 0.1 then
@@ -830,7 +830,7 @@ local random = R.random
     local _t16 = if T(_t15) then not ((self.down or 0) ~= 0) else _t15
     local _t17 = if T(_t16) then G.arms:inHand() == "fist" else _t16
     local _t18 = if T(_t17) then self.mode ~= "fp" else _t17
-    local _t19 = if T(_t18) then not T(self.vehicle) else _t18
+    local _t19 = if T(_t18) then not self.vehicle else _t18
     local _t20 = if T(_t19) then not T(self.seat) else _t19
     _t21:set("guard", if T(_t20) then not self.climb else _t20)
     if self.mode == "fp" and T(G.bout.on) and not ((self.down or 0) ~= 0) then
@@ -859,7 +859,7 @@ local random = R.random
     local _t23 = if T(_t22) then arm == "fist" else _t22
     local _t24 = if T(_t23) then not (self.atk and (self.atk.guardT or nan) > 0) else _t23
     local _t25 = if T(_t24) then not T(self.seat) else _t24
-    local _t26 = if T(_t25) then not T(self.vehicle) else _t25
+    local _t26 = if T(_t25) then not self.vehicle else _t25
     local light = if T(_t26) then not (T(G.bout) and T(G.bout.on)) else _t26
     m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if arm == "fist" then nil else arm
     m.inView = self.mode == "fp"
@@ -878,8 +878,8 @@ local random = R.random
     m.bones.armL.scale:setScalar(if T(hideArms) then 0.001 else 1)
     m.bones.armR.scale:setScalar(if T(hideArms) then 0.001 else 1)
   end
-  Player.get_ridePitch = function(self) return if self.mode == "fp" and T(self.vehicle) and T(self.vehicle.spec.car) then -0.17 else -0.2 end
-  Player.get_lookedAway = function(self) return not not T(self.vehicle) and not self.recentering and (math.abs(self.lookOffset) > 0.12 or math.abs(self.pitch - self:get_ridePitch()) > 0.3) end
+  Player.get_ridePitch = function(self) return if self.mode == "fp" and self.vehicle and T(self.vehicle.spec.car) then -0.17 else -0.2 end
+  Player.get_lookedAway = function(self) return not not self.vehicle and not self.recentering and (math.abs(self.lookOffset) > 0.12 or math.abs(self.pitch - self:get_ridePitch()) > 0.3) end
   Player.faceAhead = function(self)
     self.lookOffset = 0
     self.pitch = self:get_ridePitch()
@@ -887,7 +887,7 @@ local random = R.random
   end
   Player.updateCamera = function(self, dt, cam)
     local ride = self.vehicle
-    self.rush = damp(nil, if (self.rush or 0) ~= 0 then self.rush else 0, if T(ride) and not ride.tum and not G.cutCam then clamp(nil, (math.abs(ride.speed) - 20) / 22, 0, 1) * 13 else 0, 2.5, dt)
+    self.rush = damp(nil, if (self.rush or 0) ~= 0 then self.rush else 0, if ride and not ride.tum and not G.cutCam then clamp(nil, (math.abs(ride.speed) - 20) / 22, 0, 1) * 13 else 0, 2.5, dt)
     local fov = G.settings.fov + (if (self.rush or nan) > 0.05 then self.rush else 0)
     if math.abs(cam.fov - fov) > 0.02 then
       cam.fov = fov
@@ -909,9 +909,9 @@ local random = R.random
     local mo = self.mount
     local ro = self.roll
     local off = self.dismount
-    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then if ro.toss and not T(ro.v) then 0 else 1 - smooth01(nil, ro.t / (if (ro.blend or 0) ~= 0 then ro.blend else 0.6)) else if T(v) then 1 else 0
+    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then if ro.toss and not T(ro.v) then 0 else 1 - smooth01(nil, ro.t / (if (ro.blend or 0) ~= 0 then ro.blend else 0.6)) else if v then 1 else 0
     local yaw = self.yaw
-    if T(v) then
+    if v then
       if self.recentering then
         self.lookOffset = damp(nil, self.lookOffset, 0, 12, dt)
         self.pitch = damp(nil, self.pitch, self:get_ridePitch(), 12, dt)
@@ -931,8 +931,8 @@ local random = R.random
       yaw = (if self.mode == "fp" then v.heading else self.camH) + self.lookOffset
       self.yaw = yaw
     end
-    self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if T(v) then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
-    local _t31 = if T(v) then v else off and off.v
+    self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if v then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
+    local _t31 = v or (off and off.v)
     if not T(_t31) then
       local _t29 = if (ro or 0) ~= 0 then ek > 0 else ro
       local _t30 = if (_t29 or 0) ~= 0 then self.mode ~= "fp" else _t29
@@ -945,10 +945,10 @@ local random = R.random
       local ex
       local ey
       local ez
-      if T(v) or off then
+      if v or off then
         local m = self.model
-        local h = (if T(v) then v.heading else self.heading) + (if gl then gl.yaw * gl.k else 0)
-        local k = if T(v) then 0.1 + (if gl then 0.12 * gl.k else 0) else 0.13
+        local h = (if v then v.heading else self.heading) + (if gl then gl.yaw * gl.k else 0)
+        local k = if v then 0.1 + (if gl then 0.12 * gl.k else 0) else 0.13
         m.mesh:updateMatrixWorld(true)
         m.bones.head:getWorldPosition(tmpV)
         local fx_ = math.sin(h)

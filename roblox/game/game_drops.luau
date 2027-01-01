@@ -14,7 +14,6 @@ local random = R.random
   local PUPILS = M["entities/npc"].PUPILS
   local glowTex = M["entities/models"].glowTex
   local litMat = M["lib/builder"].litMat
-  local FONT = M["lib/textures"].FONT
   local saveGame = M["game/state"].saveGame
   local moneyMat = M["lib/shapes"].moneyMat
   local heap = M["lib/shapes"].heap
@@ -50,30 +49,6 @@ local random = R.random
     return g
   end
   local geos = {}
-  local tags = {}
-  local function tagMat(self, k)
-    if tags[ix(k)] then
-      return tags[ix(k)]
-    end
-    local c = W.document:createElement("canvas")
-    c.width = 128
-    c.height = 64
-    local x = c:getContext("2d")
-    x.font = "900 44px " .. S(FONT)
-    x.textAlign = "center"
-    x.textBaseline = "middle"
-    x.lineWidth = 9
-    x.lineJoin = "round"
-    x.strokeStyle = "#0c2412"
-    x:strokeText("฿" .. S(k), 64, 34)
-    x.fillStyle = "#9dffae"
-    x:fillText("฿" .. S(k), 64, 34)
-    local t = THREE.CanvasTexture.new(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    local _t1 = THREE.SpriteMaterial.new({ map = t, transparent = true, depthWrite = false, fog = false })
-    tags[ix(k)] = _t1
-    return _t1
-  end
   local Drops = R.class("Drops")
   Drops.constructor = function(self, scene)
     self.scene = scene
@@ -107,34 +82,34 @@ local random = R.random
     G.physics:resolveCircle(at, 0.25, n.pos.y + 0.3, n.pos.y + 1.2)
     local y = G.physics:groundAt(at.x, at.z, n.pos.y + 0.5)
     local g = THREE.Group.new()
-    local _t4 = heap(nil, k)
-    local _t3 = mat
-    if not T(_t3) then
-      local _t2 = moneyMat(nil)
-      mat = _t2
-      _t3 = _t2
+    local _t3 = heap(nil, k)
+    local _t2 = mat
+    if not T(_t2) then
+      local _t1 = moneyMat(nil)
+      mat = _t1
+      _t2 = _t1
     end
-    local money = THREE.Mesh.new(_t4, _t3)
+    local money = THREE.Mesh.new(_t3, _t2)
     glow = glow or THREE.SpriteMaterial.new({ map = glowTex(nil), color = "#8dffa0", transparent = true, opacity = 0.5, depthWrite = false, blending = THREE.AdditiveBlending, fog = false })
     local shine = THREE.Sprite.new(glow)
-    local tag = THREE.Sprite.new(tagMat(nil, k))
-    shine.scale:setScalar(0.9)
-    shine.position.y = 0.12
-    tag.scale:set(0.5, 0.25, 1)
-    tag.position.y = 0.5
-    g:add(money, shine, tag)
+    shine.scale:setScalar(0.56)
+    shine.position.y = 0.3
+    money.scale:setScalar(1.8)
+    money.rotation.order = "YXZ"
+    money.rotation.x = 0.5
+    g:add(money, shine)
     g.position:set(at.x, y, at.z)
     self.scene:add(g)
-    R.dyn(self.list, "push", { g = g, k = k, t = 0, tag = tag, name = n.name })
+    R.dyn(self.list, "push", { g = g, k = k, t = 0, money = money, name = n.name })
     if len(self.list) > MOST then
       self:away(R.shift(self.list))
     end
   end
   Drops.update = function(self, dt)
     for _, w in R.arr(self.wait, true) do
-      local _t5 = w.t - dt
-      w.t = _t5
-      if _t5 <= 0 and (w.n.fly == nil or (w.t or nan) < -3) then
+      local _t4 = w.t - dt
+      w.t = _t4
+      if _t4 <= 0 and (w.n.fly == nil or (w.t or nan) < -3) then
         R.splice(self.wait, R.indexOf(self.wait, w), 1)
         self:lay(w.n, w.k)
       end
@@ -147,10 +122,10 @@ local random = R.random
       d.t += dt
       local q = d.g.position
       local far = hypot(q.x - p.pos.x, q.z - p.pos.z)
-      d.tag.visible = far < 14
-      d.tag.position.y = 0.5 + math.sin(G.time * 3) * 0.04
+      d.money.position.y = 0.22 + math.sin(G.time * 3) * 0.04
+      d.money.rotation.y = G.time * 1.2
       d.g.visible = far < 45 and (STAY - d.t > 10 or math.sin(d.t * 9) > -0.3)
-      local got = (d.t or nan) > 0.25 and far < 1.05 and math.abs(q.y - p.pos.y) < 1.2 and p.control and not T(p.vehicle) and not ((p.down or 0) ~= 0) and (p.health or nan) > 0
+      local got = (d.t or nan) > 0.25 and far < 1.05 and math.abs(q.y - p.pos.y) < 1.2 and p.control and not p.vehicle and not ((p.down or 0) ~= 0) and (p.health or nan) > 0
       if not got and (d.t or nan) < STAY then
         continue
       end

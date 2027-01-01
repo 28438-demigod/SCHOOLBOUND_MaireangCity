@@ -393,7 +393,7 @@ export class Gen {
     const fns = new Map(); for (const s of items) if (s.type === 'FunctionDeclaration') fns.set(s.bind, s);
     const first = new Set(), pull = (b) => { if (first.has(b)) return; first.add(b); const s = fns.get(b); for (const [o] of fns) if (o !== b && uses(s, o)) pull(o); };
     for (const [b] of fns) if (b.direct) pull(b);
-    const fwd = []; for (const b of sc.names.values()) if (!b.far && b.kind !== 'import' && b.kind !== 'param' && (b.early || first.has(b)) && b.decl !== 'loop') { fwd.push(b.lua); b.forward = true; }
+    const fwd = []; for (const b of sc.names.values()) if (!b.far && b.kind !== 'import' && b.kind !== 'param' && (b.early || first.has(b) || [...first].some((f) => uses(fns.get(f), b))) && b.decl !== 'loop') { fwd.push(b.lua); b.forward = true; }
     if (fwd.length) this.line(`local ${fwd.join(', ')}`);
     for (const b of first) this.fnDecl(fns.get(b));
     let ended = false;

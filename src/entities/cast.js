@@ -36,8 +36,8 @@ export const CAST = [
     say: ['สวัสดีจ้ะ', 'ส่งงานครบหรือยังเอ่ย?', 'สีดำใส่ง่ายดีนะ'] },
   { id: 't9', type: 'teacher', name: 'ครูจ๊ะ', title: 'ครูภาษาไทย', subj: [], teach: ['thai3'], room: 'office', seat: 3, lunch: true, look: F(dress('#d977b8', { print: ['#9a5fd0', '#f0a9d6', '#7b46b8'], hem: '#8a55c8' })),
     say: ['ยิ้มเข้าไว้นะลูก', 'ชมพูกับม่วงเข้ากันดีม้าย?', 'มีเรื่องไม่สบายใจมาคุยได้นะ'] },
-  { id: 'nurse', type: 'nurse', name: 'ครูบุ๋ม', title: 'ครูสังคมศึกษา · ห้องพยาบาล', subj: ['สังคมศึกษา', 'ประวัติศาสตร์'], teach: ['social2'], look: F({ shirt: '#f0b8a8', shirtStyle: 'short', pants: '#2b2f3a', skirt: '#3a3f55', ...THIN, hairStyle: 'long' }),
-    say: ['ล้างมือบ่อย ๆ นะ', 'ปวดหัวหรือ? มานอนพักที่เตียงได้นะ', 'ดูแลสุขภาพด้วยนะลูก'] },
+  { id: 'nurse', type: 'teacher', name: 'ครูบุ๋ม', title: 'ครูสังคมศึกษา', subj: ['สังคมศึกษา', 'ประวัติศาสตร์'], teach: ['social2'], room: 'social2', desk: true, lunch: true, look: F({ shirt: '#f0b8a8', shirtStyle: 'short', pants: '#2b2f3a', skirt: '#3a3f55', ...THIN, hairStyle: 'long' }),
+    say: ['ดูข่าวบ้างนะลูก เดี๋ยวครูถาม', 'แผนที่ประเทศไทย วาดเองได้หรือยัง?', 'ประวัติศาสตร์สนุกนะ ถ้าฟังให้จบ'] },
   { id: 'thawi', name: 'ครูทวีพร', title: 'ครู', slides: true, look: M({ shirt: '#1f8fd6', shirtStyle: 'tee', emb: '#1f8fd6', pants: '#1f8fd6', belt: null, shoes: '#f4f4f4', glove: '#f7f7f4', catSuit: true, longSleeve: true, hood: '#1f8fd6', height: 1.68, ...STOUT }),
     say: ['ทางลาดตรงนี้ลื่นจังหู!', 'โอ๊ย... ไม่เจ็บ ๆ ชุดมันนุ่ม', 'วันนี้ใส่ชุดแมวสีฟ้ามา เด็ก ๆ ชอบกันใหญ่', 'ขออีกรอบ!'] },
   { id: 'ef', name: 'ครูเอฟ', title: 'ครู · รด.', subj: ['ลูกเสือ/รด.'], teach: [], room: 'staff4', seat: 1, breaks: true, look: M({ ...ARMY, beret: null, cap: '#4a5538', height: 1.75 }),
@@ -132,8 +132,8 @@ export const VENDORS = [
   { name: 'ลุงเล็ก', look: M({ height: 1.76, build: 0.98, belly: 0.45, skin: SKIN.tan, hair: '#ffffff', hairStyle: 'side', shirt: '#e9e2cf', shirtStyle: 'short', emb: '#e9e2cf', pants: '#4a4238', belt: '#2c211a', apron: '#7a4a2c', shoes: '#2c211a', age: 64 }),
     say: ['ชาเย็นหรือชาร้อนดีหลาน?', 'ลุงชงแบบโบราณ ใช้ถุงผ้า หอมกว่า', 'หวานน้อยบอกลุงก่อนนะ', 'แก้วนี้แก่ชานิด กินแล้วไม่ง่วงในคาบ'] },
   {
-    name: 'พี่น้อย', look: M({ hair: '#d8a23a', hairStyle: 'side', height: 1.78, build: 1.1, belly: 0.65, shirt: '#f3a6c0', shirtStyle: 'tee', emb: '#f3a6c0', pants: '#e8923a', tiger: true, belt: null, apron: '#fdf6ea', shoes: '#f4f4f4' }),
-    say: ['มาจ้ะน้อง วันนี้เอาแกงอะไรดีจ๊ะ?', 'ข้าวสวยร้อน ๆ เพิ่มข้าวฟรีจ้า', 'กางเกงลายเสือตัวนี้ตัวโปรดพี่เลยนะ', 'ไข่เจียวกรอบ ๆ พี่ทอดใหม่ให้เลย', 'กินให้อิ่มนะจ๊ะ บ่ายจะได้ไม่หลับในห้อง']
+    name: 'พี่น้อย', look: M({ hair: '#d8a23a', hairStyle: 'side', height: 1.78, build: 1.1, belly: 0.65, shirt: '#dca253', shirtStyle: 'tee', emb: '#dca253', pants: '#dca253', leopard: true, belt: null, shoes: '#f4f4f4' }),
+    say: ['มาจ้ะน้อง วันนี้เอาแกงอะไรดีจ๊ะ?', 'ข้าวสวยร้อน ๆ เพิ่มข้าวฟรีจ้า', 'ลายเสือดาวทั้งชุด ตัวโปรดพี่เลยนะ', 'ไข่เจียวกรอบ ๆ พี่ทอดใหม่ให้เลย', 'กินให้อิ่มนะจ๊ะ บ่ายจะได้ไม่หลับในห้อง']
   }
 ];
 

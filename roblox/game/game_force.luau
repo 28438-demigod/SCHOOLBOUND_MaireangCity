@@ -263,7 +263,7 @@ local random = R.random
   end
   Force.who = function(self)
     local p = G.player
-    return if T(p.vehicle) then p.vehicle.pos else p.pos
+    return if p.vehicle then p.vehicle.pos else p.pos
   end
   Force.send = function(self, star)
     local law = star < 4
