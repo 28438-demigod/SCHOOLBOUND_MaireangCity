@@ -900,7 +900,7 @@ export class NPCs {
           else {
             const x = n.pos.x, z = n.pos.z;
             this.arrive(n);
-            if (n.shut && n.state === 'idle' && n.present) { n.shoved = { x: n.pos.x, y: n.pos.y, z: n.pos.z, key: n.goalKey }; n.pos.x = x; n.pos.z = z; } // (a vehicle stands on their place: beside it)
+            if (n.shut && n.state === 'idle' && n.present) { n.aside = { x: n.pos.x, y: n.pos.y, z: n.pos.z, key: n.goalKey }; n.pos.x = x; n.pos.z = z; } // (a vehicle stands on their place: beside it)
             if ((run || n.def.nonstop && n.state === 'pause') && n.goal.type === 'patrol') { this.computePath(n); n.pathI = 1; } // runners do not stop at the marks, nor does ประธานต้นอ้อ (user: so that they fall in the drain often)
           }
         }
@@ -908,7 +908,7 @@ export class NPCs {
         if (!n.heed) n.waitT -= dt;
         if (n.goal && n.goal.face != null) n.heading = dampAngle(n.heading, n.goal.face, 4, dt);
         if (n.waitT <= 0) this.requestPath(n);
-      } else if (n.state === 'idle' && n.shoved && !n.scripted && !(n.talkT > 0) && !n.heed) { n.standing = false; speed = this.by.back(n, dt);
+      } else if (n.state === 'idle' && n.aside && !n.scripted && !(n.talkT > 0) && !n.heed) { n.standing = false; speed = this.by.back(n, dt);
       } else if (n.state === 'idle' || n.state === 'sit') {
         // the gate guard alternates between watching the campus and the road
         if (n.type === 'guard' && n.goal && n.goal.key === 'gate' && !n.scripted) {

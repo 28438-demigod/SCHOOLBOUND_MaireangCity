@@ -74,7 +74,7 @@ local random = R.random
         local _t1 = SUBJECT_ROOM[subj]
         _t4 = if T(_t1) then _t1 else "m41"
       else
-        local _t2 = YEAR_ROOM[ix(R.index(cls, 0))][subj]
+        local _t2 = YEAR_ROOM[R.num(R.index(cls, 0)) + 1][subj]
         local _t3 = if T(_t2) then _t2 else SUBJECT_ROOM[subj]
         _t4 = if T(_t3) then _t3 else "library"
       end

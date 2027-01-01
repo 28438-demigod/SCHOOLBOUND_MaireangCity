@@ -218,7 +218,7 @@ export class Arms {
       if (hit) { this.trails.to(s.trail, s.pos.x + ux * wall * 0.5, s.pos.y + uy * wall * 0.5, s.pos.z + uz * wall * 0.5); this.stop(s); continue; }
       s.pos.x += ux * wall; s.pos.y += uy * wall; s.pos.z += uz * wall; this.trails.to(s.trail, s.pos.x, s.pos.y, s.pos.z);
       if (wall < step - 1e-4 || s.pos.y < G.terrain.h(s.pos.x, s.pos.z) || s.t > 3) {
-        if (s.t < 3 && (!s.load || !(G.time - s.load.chipT < 0.06))) { G.audio.chip(s.pos, !!metal); if (s.load) s.load.chipT = G.time; }
+        if (s.t < 3 && (!s.load || !(G.time - (s.load.chipT ?? -9) < 0.06))) { G.audio.chip(s.pos, !!metal); if (s.load) s.load.chipT = G.time; }
         if (metal) G.vehicles.wrecks.shot(metal, s.kind, s.pos.x, s.pos.z, s.pos.y - metal.pos.y);
         this.stop(s);
       }

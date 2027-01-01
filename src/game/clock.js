@@ -58,7 +58,7 @@ const YEAR_ROOM = {
 export const myClass = () => (G.state && UPPER[G.state.cls] ? G.state.cls : '4/1');
 export const myLine = () => UPPER[myClass()].line;
 export function subjectOf(cls, dow, period) { const u = UPPER[cls]; return TIMETABLE[(dow + (u.day || 0)) % 5][(period - 1 + (u.turn || 0)) % 7]; }
-export function roomOf(cls, subj) { return !subj ? null : cls === '4/1' ? SUBJECT_ROOM[subj] || 'm41' : YEAR_ROOM[cls[0]][subj] || SUBJECT_ROOM[subj] || 'library'; }
+export function roomOf(cls, subj) { return !subj ? null : cls === '4/1' ? SUBJECT_ROOM[subj] || 'm41' : YEAR_ROOM[+cls[0]][subj] || SUBJECT_ROOM[subj] || 'library'; }
 
 // The setting "always day" (user: so that there are always pupils in the school): only the
 // hours at school are played, 07:30 to 16:40, and then the next school day begins

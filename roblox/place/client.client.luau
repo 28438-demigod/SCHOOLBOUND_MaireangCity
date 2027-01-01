@@ -73,7 +73,20 @@ local gui, input, boot = M["lib/gui"], M["lib/input"], M["lib/boot"]
 -- the sounds: the one file with the game's own recordings, if its number is known; and which of Roblox's are there
 do
   local sounds, file = M["lib/sounds"], home:FindFirstChild("SoundFile")
-  if file then sounds.use(file.Value) file:GetPropertyChangedSignal("Value"):Connect(function() sounds.use(file.Value) pcall(M["core/audio"].again) end) end
+  -- (the file is used once Roblox has really given it: a place it has not been shared with keeps the sounds of Roblox)
+  local function take()
+    local v = file.Value if v <= 0 then sounds.use(0) return end
+    task.spawn(function()
+      for turn = 1, 3 do
+        local q, bad = Instance.new("Sound"), false q.SoundId = "rbxassetid://" .. string.format("%.0f", v)
+        local ok = pcall(function() game:GetService("ContentProvider"):PreloadAsync({ q }, function(_, how) if how ~= Enum.AssetFetchStatus.Success then bad = true end end) end)
+        q:Destroy() if file.Value ~= v then return end
+        if ok and not bad then sounds.use(v) pcall(M["core/audio"].again) return end
+        task.wait(20 * turn)
+      end
+    end)
+  end
+  if file then take() file:GetPropertyChangedSignal("Value"):Connect(take) end
   task.spawn(function()
     local l = {} for i, id in sounds.all() do l[i] = Instance.new("Sound") l[i].SoundId = id end
     local n = 0 pcall(function() game:GetService("ContentProvider"):PreloadAsync(l, function(id, how) if how == Enum.AssetFetchStatus.Failure or how == Enum.AssetFetchStatus.TimedOut then n += 1 sounds.missing(id) end end) end)

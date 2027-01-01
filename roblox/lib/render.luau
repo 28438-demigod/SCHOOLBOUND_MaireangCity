@@ -101,22 +101,29 @@ local function drop(rec) if rec.folder then rec.folder:Destroy() end for _, p in
 -- through one's own eyes) and lets it grow again: the parts have to follow (`size`: the scale they have now; 0: hidden)
 local GONE = 0.02
 -- a picture of rectangles (lib/pictures) on a side of a block: { name, side, x, y, wide, high [, where its middle is, its size] }
+local kept, many = {}, 0 -- (made once, then copied: a copy costs far less than some thousand new rectangles)
 local function drawing(part, l)
   local d = M["lib/pictures"].PICS[l[1]] if not d then return end
+  local key = table.concat(l, "|") .. (if l[9] then "|" .. floor(part.Size.X * 50) .. "|" .. floor(part.Size.Y * 50) else "") if kept[key] then kept[key]:Clone().Parent = part return end
   local x0, y0, w, h = l[3], l[4], l[5], l[6] local g = Instance.new("SurfaceGui") g.Face = Enum.NormalId[l[2]] g.LightInfluence = 1 g.ClipsDescendants = true g.MaxDistance = 26 * S
-  g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.CanvasSize = X.Vector2.new(floor(w * 4 + 0.5), floor(h * 4 + 0.5)) local home = g
+  g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.CanvasSize = X.Vector2.new(floor(w * 5 + 0.5), floor(h * 5 + 0.5)) local home = g
   if l[9] then -- (smaller than the side it is on)
     local wide, high = part.Size.X, part.Size.Y local size = l[9] * S g.CanvasSize = X.Vector2.new(320, max(8, floor(320 * high / wide))) home = Instance.new("Frame") home.BackgroundTransparency = 1 home.BorderSizePixel = 0 home.AnchorPoint = X.Vector2.new(0.5, 0.5) home.Position = UDim2.fromScale(l[7], l[8]) home.Size = UDim2.fromScale(size / wide, size / high) home.Parent = g
   end
-  for i, c in d[3] do
-    local s, colour = d[4][i], Color3.fromHex(c)
+  local across = math.ceil(d[1] / 86)
+  for i, s in d[4] do
+    local c, tile = (i - 1) % #d[3] + 1, (i - 1) // #d[3] local colour, thin, left, low = Color3.fromHex(d[3][c]), if d[5] then d[5][c] else 0, tile % across * 86, tile // across * 86
+    for turn = 0, if x0 + w > d[1] + 0.01 and not l[9] then 1 else 0 do -- (round the arm: what runs over the edge goes on at the other)
+    if turn == 1 then left += d[1] end if left >= x0 + w or left + 86 <= x0 or low >= y0 + h or low + 86 <= y0 then continue end
     for k = 1, #s, 4 do
       local a, b, p, q = string.byte(s, k, k + 3) a = a - (if a > 92 then 36 else 35) b = b - (if b > 92 then 36 else 35) p = p - (if p > 92 then 36 else 35) q = q - (if q > 92 then 36 else 35)
-      local ax, ay, bx, by = max(a, x0), max(b, y0), min(a + p, x0 + w), min(b + q, y0 + h)
-      if bx - ax > 0.3 and by - ay > 0.3 then local f = Instance.new("Frame") f.BorderSizePixel = 0 f.BackgroundColor3 = colour f.Position = UDim2.fromScale((ax - x0) / w, (ay - y0) / h) f.Size = UDim2.fromScale((bx - ax) / w, (by - ay) / h) f.Parent = home end
+      local ax, ay, bx, by = max(a + left, x0), max(b + low, y0), min(a + left + p, x0 + w), min(b + low + q, y0 + h)
+      if bx - ax > 0.3 and by - ay > 0.3 then local f = Instance.new("Frame") f.BorderSizePixel = 0 f.BackgroundColor3 = colour f.BackgroundTransparency = thin f.Position = UDim2.fromScale((ax - x0) / w, (ay - y0) / h) f.Size = UDim2.fromScale((bx - ax) / w, (by - ay) / h) f.Parent = home end
+    end
     end
   end
-  g.Parent = part
+  if many >= 48 then for _, q in kept do q:Destroy() end table.clear(kept) many = 0 end kept[key] = g many += 1
+  g:Clone().Parent = part
 end
 local function bodyRec(o)
   local g, f = o.geometry, Instance.new("Folder") local rec = { geo = g, folder = f, parts = {}, bones = {}, a = 1 }

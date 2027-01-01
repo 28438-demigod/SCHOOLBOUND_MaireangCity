@@ -101,7 +101,7 @@ export class PassBy {
       const e = q.big ? 0.2 : 0.1, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c, ix = q.hx + e - Math.abs(lx), iz = q.hz + e - Math.abs(lz);
       if (ix <= 0 || iz <= 0) continue;
       const sx = ix < iz ? (lx < 0 ? -ix : ix) : 0, sz = ix < iz ? 0 : lz < 0 ? -iz : iz;
-      if (n.state === 'idle' && !n.shoved) n.shoved = { x: n.pos.x, y: n.pos.y, z: n.pos.z, key: n.goalKey };
+      if (n.state === 'idle' && !n.aside) n.aside = { x: n.pos.x, y: n.pos.y, z: n.pos.z, key: n.goalKey };
       n.pos.x += sx * q.c + sz * q.s; n.pos.z += -sx * q.s + sz * q.c;
       G.physics.resolveCircle(n.pos, 0.25, n.pos.y + 0.45, n.pos.y + 1.7);
       if (n.state === 'walk') this.npcs.settle(n, n.pos.y, dt);
@@ -110,11 +110,11 @@ export class PassBy {
   }
   // back to where they stood before that, once the place is free
   back(n, dt) {
-    const q = n.shoved;
-    if (q.key !== n.goalKey) { n.shoved = null; return 0; }
+    const q = n.aside;
+    if (q.key !== n.goalKey) { n.aside = null; return 0; }
     if (this.covers(q.x, q.y, q.z)) return 0;
     if (!n.pose && Math.hypot(q.x - n.pos.x, q.z - n.pos.z) > 0.06 && this.walk(n, q, 1.3, dt) > 0.05) return n.standing ? 0 : 1.3;
-    n.pos.set(q.x, q.y, q.z); n.shoved = null; n.gx = q.x; n.gz = q.z;
+    n.pos.set(q.x, q.y, q.z); n.aside = null; n.gx = q.x; n.gz = q.z;
     return 0;
   }
 }

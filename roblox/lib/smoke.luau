@@ -15,12 +15,16 @@ local base, all = nil, {}
 E.all = all
 local Colour = M["lib/three"].Color
 
-local function key(o, r0, r1, a) return o.color .. (if o.fire then "f" else "s") .. floor(r0 * 5 + 0.5) .. "," .. floor(r1 * 3 + 0.5) .. "," .. floor(a * 6 + 0.5) end
+local function key(o, r0, r1, a) return (o.color or "ball") .. (o.g or 0) .. (if o.fire then "f" else "s") .. floor(r0 * 5 + 0.5) .. "," .. floor(r1 * 3 + 0.5) .. "," .. floor(a * 6 + 0.5) end
 local function dress(q, k, o, r0, r1, a)
-  local e, c = q.e, Colour.new(o.color) q.k = k
+  local e, c = q.e, Colour.new(o.color or "#ff8a2a") q.k = k
   e.Texture = if o.fire then FIRE else SMOKE e.LightEmission = if o.fire then 0.9 else 0 e.LightInfluence = if o.fire then 0 else 0.85
-  e.Color = X.ColorSequence.new(X.Color3.new(min(1, c.r), min(1, c.g), min(1, c.b)))
+  if o.ball then -- a ball of fire: bright, then red, then soot
+    local function at(t, h) return X.ColorSequenceKeypoint.new(t, X.Color3.fromHex(h)) end
+    e.Color = X.ColorSequence.new({ at(0, "fff0b8"), at(0.22, "ffb03a"), at(0.55, "d9481c"), at(1, "2a211d") })
+  else e.Color = X.ColorSequence.new(X.Color3.new(min(1, c.r), min(1, c.g), min(1, c.b))) end
   local function r(u) return (r0 + (r1 - r0) * sqrt(u)) * S end
+  e.Acceleration = V3.new(0, -(o.g or 0) * S, 0)
   e.Size = Num.new({ Key.new(0, r(0)), Key.new(0.15, r(0.15)), Key.new(0.45, r(0.45)), Key.new(1, r(1)) })
   local function t(u) return 1 - a * (1 - u) * (1 - u * 0.3) end
   e.Transparency = Num.new({ Key.new(0, 0.95), Key.new(0.07, t(0.07)), Key.new(0.35, t(0.35)), Key.new(0.7, t(0.7)), Key.new(1, 1) })

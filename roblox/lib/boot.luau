@@ -15,6 +15,7 @@ function E.boot(D, step)
   local loading = M["ui/screens"].showLoading(nil, uiRoot) step()
   G.materialTier = "medium" G.quality = "medium"
   G.renderer = { setSize = function() end, getPixelRatio = function() return 0.5 end, setPixelRatio = function() end, shadowMap = { enabled = true }, domElement = doc:createElement("canvas") }
+  G.best = { ratio = 0.5, shadows = true } -- (render.luau finds the right level of detail by itself)
   local scene = THREE.Scene.new() G.scene = scene
   local camera = THREE.PerspectiveCamera.new(G.settings.fov, W.innerWidth / W.innerHeight, 0.05, 1500) G.camera = camera scene:add(camera)
   G.physics = M["core/physics"].Physics.new(8)

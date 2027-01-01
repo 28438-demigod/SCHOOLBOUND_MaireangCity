@@ -258,9 +258,29 @@ export function writeScene(d, put) {
   };
   // (one building has bays of its own: the largest pieces of its picture)
   const watRects = []; { const i = find('watBay'); if (i >= 0) { const t = M[i].tex, seen = []; for (const o of t.ops) if (o[0] === 'r' && o[5] && o[6] > 0.5 && !/rgba|@/.test(o[5]) && o[3] * o[4] > t.w * t.h * 0.004) seen.push(o); seen.slice(0, 40).forEach((o, k) => { const c = /^#/.test(o[5]) ? hex(o[5].length === 4 ? '#' + [...o[5].slice(1)].map((v) => v + v).join('') : o[5]) : o[5].match(/\d+/g).slice(0, 3).map(Number); watRects.push({ m: extra({ c, m: 'SmoothPlastic' }), x0: o[1] / t.w, x1: (o[1] + o[3]) / t.w, y0: 1 - (o[2] + o[4]) / t.h, y1: 1 - o[2] / t.h, k }); }); } }
+  // Small turned things (the golden points and tails of the temple, jars) come as hundreds of tiny triangles, two wedges
+  // each: what goes round an axis is a few drums instead.
+  const drums = new Set(); {
+    const sets = new Map(), up = [], root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    d.parts.forEach((p, i) => { up[i] = i; if (p[0] !== 't' || p[1] === heap || Math.max(len(sub(p[2], p[3])), len(sub(p[3], p[4])), len(sub(p[2], p[4]))) > 0.75) return; for (const v of [p[2], p[3], p[4]]) { const k = p[1] + ':' + v.map((q) => Math.round(q * 500)).join(); const j = sets.get(k); if (j === undefined) sets.set(k, i); else up[root(i)] = root(j); } });
+    const groups = new Map(); d.parts.forEach((p, i) => { if (p[0] !== 't') return; const r = root(i); let g = groups.get(r); if (!g) groups.set(r, g = []); g.push(i); });
+    for (const g of groups.values()) {
+      if (g.length < 8) continue; const mi = d.parts[g[0]][1], V = [...new Map(g.flatMap((i) => d.parts[i].slice(2, 5)).map((v) => [v.map((q) => Math.round(q * 500)).join(), v])).values()], mid = mul(V.reduce(add), 1 / V.length);
+      let ax = unit(V.reduce((m, v) => (len(sub(v, mid)) > len(m) ? sub(v, mid) : m), [0, 1e-6, 0])); for (let k = 0; k < 20; k++) ax = unit(V.reduce((m, v) => { const q = sub(v, mid); return add(m, mul(q, dot(q, ax))); }, [0, 0, 0]));
+      let best = null; // (the axis round which the points lie in the cleanest rings)
+      for (const n of [Y, ax]) {
+        const at = V.map((v) => [dot(sub(v, mid), n), v]).sort((p, q) => p[0] - q[0]), rings = []; for (const [t, v] of at) { const l = rings[rings.length - 1]; if (l && t - l.t < 0.012) { l.v.push(v); l.t = (l.t * (l.v.length - 1) + t) / l.v.length; } else rings.push({ t, v: [v] }); }
+        if (rings.length < 2) continue; let off = 0; for (const r of rings) { r.c = mul(r.v.reduce(add), 1 / r.v.length); const l = r.v.map((v) => len(sub(v, r.c))); r.r = l.reduce((p, q) => p + q) / l.length; off += l.reduce((p, q) => p + Math.abs(q - r.r), 0) / V.length; }
+        if (!best || off < best.off) best = { n, rings, off };
+      }
+      if (!best || best.rings.length > 14 || best.off > 0.012 || best.rings.length - 1 > g.length * 1.2) continue;
+      const R = best.rings; for (let i = 1; i < R.length; i++) { const p = R[i - 1], q = R[i], w = sub(q.c, p.c), H = len(w), D = p.r + q.r; if (H < 0.008 || D < 0.012) continue; const x = unit(w), y = unit(Math.abs(x[1]) > 0.9 ? cross(x, Z) : cross(x, Y)); part('c', mi, mul(add(p.c, q.c), 0.5), x, y, cross(x, y), H + 0.004, D, D, layerOf(Math.max(H, D), false), 'drums'); }
+      for (const i of g) drums.add(i);
+    }
+  }
   const bald = new Set(), flat = []; // squares where nothing grows; what lies on the ground like a floor
-  for (const [k, mi, c, a, b, e, s, o] of d.parts) {
-    const key = keys[mi], det = o && o.detail;
+  let nth = -1; for (const [k, mi, c, a, b, e, s, o] of d.parts) {
+    nth++; if (drums.has(nth)) continue; const key = keys[mi], det = o && o.detail;
     if (k === 'b') {
       const m = sizeOf(s), mid = [...s].sort((p, q) => p - q)[1]; if (m < 0.045 || mid < 0.012 && m < 0.3) continue;
       if (key === 'books') { let i = texts.get(mi); if (i === undefined) { i = texts.size; texts.set(mi, i); } signs.push([i, out.length, null]); }

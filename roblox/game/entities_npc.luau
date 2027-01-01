@@ -1679,7 +1679,7 @@ local random = R.random
             local z = n.pos.z
             self:arrive(n)
             if T(n.shut) and n.state == "idle" and n.present then
-              n.shoved = { x = n.pos.x, y = n.pos.y, z = n.pos.z, key = n.goalKey }
+              n.aside = { x = n.pos.x, y = n.pos.y, z = n.pos.z, key = n.goalKey }
               n.pos.x = x
               n.pos.z = z
             end
@@ -1699,7 +1699,7 @@ local random = R.random
         if (n.waitT or nan) <= 0 then
           self:requestPath(n)
         end
-      elseif n.state == "idle" and (n.shoved or 0) ~= 0 and not n.scripted and not ((n.talkT or nan) > 0) and not n.heed then
+      elseif n.state == "idle" and T(n.aside) and not n.scripted and not ((n.talkT or nan) > 0) and not n.heed then
         n.standing = false
         speed = self.by:back(n, dt)
       elseif n.state == "idle" or n.state == "sit" then

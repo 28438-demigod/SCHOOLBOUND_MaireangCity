@@ -249,11 +249,10 @@ E.mergeGeometries = function(_, list) local p = {} for _, g in list do for _, q 
 
 -- ------------------------------------------------------------- objects --
 local O = R.class("Object3D") E.Object3D = O
-O.visible = true
 local id = 0
 function O:constructor()
   id += 1
-  self.id = id self.children = {} self.userData = {} self.name = ""
+  self.id = id self.children = {} self.userData = {} self.name = "" self.visible = true -- (its own: written with nil it is false, as on the web)
   self.position = V.new() self.scale = V.new(1, 1, 1) self.rotation = Eu.new()
   local q = Q.new() q.obj = self q.ex, q.ey, q.ez = 0, 0, 0 self.quaternion = q self.rotation.quat = q
   self._cf = CFrame.new() self._sx, self._sy, self._sz = 1, 1, 1

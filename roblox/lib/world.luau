@@ -95,6 +95,9 @@ function E.load(text) -- text(name): one of the files of roblox/world
   G.world = world P.pits = value(D.roots.pits)
   setmetatable(world.nav, M["world/nav"].NavGraph)
   local tk = M["world/campus"].P.track
+  -- at the head of the player's class: it can change (campus.js)
+  world.spots.playerLine = nil
+  setmetatable(world.spots, { __index = function(_, k) return if k == "playerLine" then { -20, -25 + (11 - M["game/clock"].myLine(nil)) * 2.1 } else nil end })
   world.spots.trackOut = function(_, x, z)
     local c, s = math.cos(tk.rot), math.sin(tk.rot) local u = math.clamp((x - tk.x) * c - (z - tk.z) * s, -tk.L / 2, tk.L / 2)
     local dx, dz = x - tk.x - u * c, z - tk.z + u * s local l = math.sqrt(dx * dx + dz * dz) if l == 0 then l = 1 end

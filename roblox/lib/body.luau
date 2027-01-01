@@ -249,9 +249,11 @@ function E.buildBody(_, o, full)
   local longS = long or knit ~= nil or has(o.jacket) or has(o.suit) or has(o.varsity)
   local hand = if has(o.glove) then str(o.glove, "#c8202a") else skin
   -- a picture that goes all the way round an arm (its middle on the outside): a quarter on each side, the part of it at that height
+  local BACK = { wings = { 0, 8, 200, 148 }, nine = { 0, 12, 200, 148 }, tigerBack = { -6, 18, 212, 168 }, naga = { -8, 0, 216, 200 }, spine = { 10, 10, 180, 190 } } -- (the part of the picture that is on the back)
   local function round4(q, name, s, y0, y1) local d = M["lib/pictures"].PICS[name] if not d or not q then return end
-    q.pics = q.pics or {} local w, h = d[1] / 4, d[2] local function row(y) return h * (1 - math.clamp((y - 0.47) / (0.832 - 0.47), 0, 1)) end
-    for _, f in { { if s > 0 then "Right" else "Left", 1.5 }, { "Back", if s > 0 then 0.5 else 2.5 }, { "Front", if s > 0 then 2.5 else 0.5 } } do table.insert(q.pics, { name, f[1], f[2] * w, row(y1), w, max(1, row(y0) - row(y1)) }) end
+    q.pics = q.pics or {} local h = d[2] local function row(y) return h * (1 - math.clamp((y - 0.47) / (0.832 - 0.47), 0, 1)) end
+    local w, at = d[1] / 4, { 0.375, 0.125, 0.625, 0.875 }
+    for _, f in { { if s > 0 then "Right" else "Left", 1 }, { "Back", if s > 0 then 2 else 3 }, { "Front", if s > 0 then 3 else 2 }, { if s > 0 then "Left" else "Right", 4 } } do table.insert(q.pics, { name, f[1], at[f[2]] * d[1], row(y1), w, max(1, row(y0) - row(y1)) }) end
   end
   for _, s in { 1, -1 } do
     local L, x = if s > 0 then "L" else "R", s * sx
@@ -295,13 +297,13 @@ function E.buildBody(_, o, full)
     on("Back", tonumber(o.art[2]) or 0.717, tonumber(o.art[3]) or 0.12) if tonumber(o.art[5]) then on("Front", o.art[4], o.art[5]) end
   end
   if full and has(o.own) then
-    if nude and has(own.chest) then chest.pics = chest.pics or {} table.insert(chest.pics, { "chest_" .. own.chest, "Back", 0, 0, 85, 85 }) end
-    if nude and has(own.back) then chest.pics = chest.pics or {} table.insert(chest.pics, { "back_" .. own.back, "Front", 0, 0, 85, 85 }) end
-    if has(own.neck) then neck.pics = {} for _, q in { { "Back", 16 }, { "Right", 32 }, { "Left", 0 } } do table.insert(neck.pics, { "neck_" .. own.neck, q[1], q[2], 2, 32, 14 }) end end
+    if nude and has(own.chest) then chest.pics = chest.pics or {} table.insert(chest.pics, { "chest_" .. own.chest, "Back", 0, 2, 200, 148 }) end
+    if nude and has(own.back) then chest.pics = chest.pics or {} local v = BACK[own.back] or BACK.naga table.insert(chest.pics, { "back_" .. own.back, "Front", v[1], v[2], v[3], v[4] }) end
+    if has(own.neck) then neck.pics = {} for _, q in { { "Back", 60 }, { "Right", 100 }, { "Left", 20 }, { "Front", 140 } } do table.insert(neck.pics, { "neck_" .. own.neck, q[1], q[2], 4, 40, 36 }) end end
   end
   if full then
     if nude then -- plain and sporty: a line under the chest and down the middle, a shadow's worth
-      local c = dim(skin, 0.86) for _, s in { 1, -1 } do box("spine", s * TW * 0.23, 0.742, F, TW * 0.34, 0.005, 0.003, c) end box("spine", 0, 0.68, F, 0.005, 0.11, 0.003, c)
+      if not (has(o.own) and has(own.chest)) then local c = dim(skin, 0.86) for _, s in { 1, -1 } do box("spine", s * TW * 0.23, 0.742, F, TW * 0.34, 0.005, 0.003, c) end box("spine", 0, 0.68, F, 0.005, 0.11, 0.003, c) end
     elseif not tee and not has(o.hood) and not has(o.hoodUp) then -- a collar: two points in front, and the skin between them
       local c = if has(o.collar) then o.collar elseif has(o.suit) then "#f7f7f4" else dim(shirt, 0.94)
       block("spine", 0, 0.828, 0.846, 0.112, 0.108, 0, c)

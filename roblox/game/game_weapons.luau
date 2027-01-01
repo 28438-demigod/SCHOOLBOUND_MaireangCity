@@ -509,7 +509,7 @@ local random = R.random
       s.pos.z += uz * wall
       self.trails:to(s.trail, s.pos.x, s.pos.y, s.pos.z)
       if wall < step - 0.0001 or s.pos.y < (G.terrain:h(s.pos.x, s.pos.z) or nan) or (s.t or nan) > 3 then
-        if (s.t or nan) < 3 and (not T(s.load) or not (G.time - s.load.chipT < 0.06)) then
+        if (s.t or nan) < 3 and (not T(s.load) or not (G.time - (s.load.chipT or -9) < 0.06)) then
           G.audio:chip(s.pos, not not (metal and metal ~= ""))
           if T(s.load) then
             s.load.chipT = G.time

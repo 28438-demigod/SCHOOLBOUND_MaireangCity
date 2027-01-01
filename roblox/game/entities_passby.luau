@@ -233,8 +233,8 @@ local random = R.random
       end
       local sx = if ix_ < iz then if lx < 0 then -ix_ else ix_ else 0
       local sz = if ix_ < iz then 0 else if lz < 0 then -iz else iz
-      if n.state == "idle" and not ((n.shoved or 0) ~= 0) then
-        n.shoved = { x = n.pos.x, y = n.pos.y, z = n.pos.z, key = n.goalKey }
+      if n.state == "idle" and not T(n.aside) then
+        n.aside = { x = n.pos.x, y = n.pos.y, z = n.pos.z, key = n.goalKey }
       end
       n.pos.x += sx * q.c + sz * q.s
       n.pos.z += -sx * q.s + sz * q.c
@@ -249,9 +249,9 @@ local random = R.random
     end
   end
   PassBy.back = function(self, n, dt)
-    local q = n.shoved
+    local q = n.aside
     if q.key ~= n.goalKey then
-      n.shoved = nil
+      n.aside = nil
       return 0
     end
     if self:covers(q.x, q.y, q.z) then
@@ -261,7 +261,7 @@ local random = R.random
       return if n.standing then 0 else 1.3
     end
     n.pos:set(q.x, q.y, q.z)
-    n.shoved = nil
+    n.aside = nil
     n.gx = q.x
     n.gz = q.z
     return 0
