@@ -10,6 +10,8 @@ local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
   local G = M["core/game"].G
   local el = M["core/util"].el
+  local cleanName = M["core/util"].cleanName
+  local pic = M["ui/icons"].pic
   local SKIN = M["entities/humanoid"].SKIN
   local HAIR_CHOICES = M["entities/humanoid"].HAIR_CHOICES
   local LOGO = "<div class=\"logo\"><img alt=\"SCHOOLBOUND: MAIREANGCITY\">\n  <span class=\"l3\">โรงเรียนไม้เรียงประชาสรรค์ · เวอร์ชันเบต้า</span></div>"
@@ -21,10 +23,10 @@ local random = R.random
     local bar = s:querySelector(".loadbar i")
     local tip = s:querySelector(".tip")
     local ti = math.floor(random() * #TIPS)
-    tip.textContent = "💡 " .. S(TIPS[ti + 1])
+    tip.innerHTML = S(pic(nil, "bulb", "in")) .. " " .. S(TIPS[ti + 1])
     local iv = W.setInterval(nil, function(_)
       ti = math.fmod(ti + 1, #TIPS)
-      tip.textContent = "💡 " .. S(TIPS[ti + 1])
+      tip.innerHTML = S(pic(nil, "bulb", "in")) .. " " .. S(TIPS[ti + 1])
     end, 3500)
     return {
       set = function(self, p, text)
@@ -79,7 +81,7 @@ local random = R.random
     mk(nil, "วิธีเล่น", "", function(_) return G.ui:openHelp() end)
     mk(nil, "เกี่ยวกับ", "", function(_) return G.ui:openAbout() end)
     s:appendChild(btns)
-    s:appendChild(el(nil, "div", "title-foot", (if G.touch then "เล่นแนวนอน" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
+    s:appendChild(el(nil, "div", "title-foot", "<b>รีเฟรชเว็บก่อนเล่น เพื่อไม่พลาดอัปเดตใหม่</b><br>" .. (if G.touch then "เล่นแนวนอน" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
     root:appendChild(s)
     s:addEventListener("keydown", function(_, e)
       local items = R.arr(btns.children, true)
@@ -120,7 +122,7 @@ local random = R.random
     local function sync(_)
       R.forEach(form:querySelectorAll(".choices"), function(_, c)
         local k = c.dataset.k
-        R.forEach(c:querySelectorAll(".choice"), function(_, b) return b.classList:toggle("on", S(if k == "glasses" then if look.glasses then 1 else 0 else look[ix(k)]) == b.dataset.v) end)
+        R.forEach(c:querySelectorAll(".choice"), function(_, b) return b.classList:toggle("on", S(if k == "glasses" then if T(look.glasses) then 1 else 0 else look[ix(k)]) == b.dataset.v) end)
       end)
       G.player:setLook(look)
     end
@@ -150,7 +152,7 @@ local random = R.random
     preview:addEventListener("pointerup", function(_) drag = nil end)
     local nameIn = form:querySelector("#cr-name")
     go.onclick = function(_)
-      local _t4 = R.trim((if (nameIn.value or 0) ~= 0 then nameIn.value else ""))
+      local _t4 = cleanName(nil, nameIn.value)
       look.name = if _t4 ~= "" then _t4 else "นักเรียนใหม่"
       G.audio:select()
       s:remove()

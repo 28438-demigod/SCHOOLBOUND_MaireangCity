@@ -48,7 +48,7 @@ local random = R.random
     local P = G.physics
     local old = v.route
     for _, q in iter(way.pts) do
-      local c = { x = q[1], z = q[2] }
+      local c = { x = R.index(q, 0), z = R.index(q, 1) }
       local y = P:groundAt(c.x, c.z, G.terrain:h(c.x, c.z) + 0.5)
       P:resolveCircle(c, 0.85, y + 0.42, y + 2.2, 3)
       q[1] = c.x
@@ -69,13 +69,13 @@ local random = R.random
     local last = len(W_.pts) - 1
     local reach = 1.7 + math.abs(v.speed) * 0.24
     r.t += dt
-    while (r.i or nan) < last and hypot(W_.pts[ix(r.i)][1] - v.pos.x, W_.pts[ix(r.i)][2] - v.pos.z) < reach do
+    while (r.i or nan) < last and hypot(R.num(R.index(W_.pts[ix(r.i)], 0)) - v.pos.x, R.num(R.index(W_.pts[ix(r.i)], 1)) - v.pos.z) < reach do
       r.i += 1
     end
     local _t1 = W_.pts[ix(r.i)]
     local tx, tz = _t1[1], _t1[2]
-    local ang = angleDiff(nil, v.heading, math.atan2(tx - v.pos.x, tz - v.pos.z))
-    local left = W_.total - R.index(W_.at, r.i) + hypot(tx - v.pos.x, tz - v.pos.z)
+    local ang = angleDiff(nil, v.heading, math.atan2(R.num(tx) - v.pos.x, R.num(tz) - v.pos.z))
+    local left = W_.total - R.index(W_.at, r.i) + hypot(R.num(tx) - v.pos.x, R.num(tz) - v.pos.z)
     local p = self:who()
     local pd = flat(nil, p, v.pos)
     local fx, fz = v:forward()
@@ -96,7 +96,7 @@ local random = R.random
     end
     block(nil, p.x, p.z, 0.9, 1.6)
     if not ((r.push or nan) > (G.time or nan)) then
-      for _, o in G.vehicles.list do
+      for _, o in iter(G.vehicles.list) do
         local rx = o.pos.x - v.pos.x
         local rz = o.pos.z - v.pos.z
         if o == v or o.driver == G.player or math.abs(rx) > 26 or math.abs(rz) > 26 then
@@ -122,7 +122,7 @@ local random = R.random
       end
     end
     local folk = false
-    for _, n in G.npcs.list do
+    for _, n in iter(G.npcs.list) do
       if n.present and n.state ~= "fall" and math.abs(n.pos.x - v.pos.x) < 7 and math.abs(n.pos.z - v.pos.z) < 7 and math.abs(n.pos.y - v.pos.y) < 1.5 then
         local dx = n.pos.x - v.pos.x
         local dz = n.pos.z - v.pos.z
@@ -172,7 +172,7 @@ local random = R.random
       self:halt(v)
       return
     end
-    G.audio:engineStart(v.id, "bike")
+    G.audio:engineStart(v.id, v.spec.voice)
     local _t2 = G.audio:from(v.pos, 5, 65)
     local loud, side = _t2[1], _t2[2]
     G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) + 0.1, loud * 0.8, side)
@@ -180,16 +180,16 @@ local random = R.random
   Rider.park = function(self, dt)
     local v = self.v
     if not v.getOn and (self.t or nan) < 0.9 then
-      v.pos.x = damp(nil, v.pos.x, v.home[1], 5, dt)
-      v.pos.z = damp(nil, v.pos.z, v.home[3], 5, dt)
-      v.heading = dampAngle(nil, v.heading, v.home[4], 5, dt)
+      v.pos.x = damp(nil, v.pos.x, R.index(v.home, 0), 5, dt)
+      v.pos.z = damp(nil, v.pos.z, R.index(v.home, 2), 5, dt)
+      v.heading = dampAngle(nil, v.heading, R.index(v.home, 3), 5, dt)
       v.speed = 0
       v.pos.y = G.physics:groundAt(v.pos.x, v.pos.z, v.pos.y + 0.4)
       return false
     end
     if not v.getOn then
-      v.pos:set(v.home[1], v.home[2], v.home[3])
-      v.heading = v.home[4]
+      v.pos:set(R.index(v.home, 0), R.index(v.home, 1), R.index(v.home, 2))
+      v.heading = R.index(v.home, 3)
       calm(nil, v)
       self:down()
     end

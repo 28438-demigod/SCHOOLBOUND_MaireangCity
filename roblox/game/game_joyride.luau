@@ -72,7 +72,7 @@ local random = R.random
     local _t4 = if T(_t3) then not v.tip else _t3
     local _t5 = if T(_t4) then not v.tum else _t4
     local _t6 = if T(_t5) then not v.getOn else _t5
-    local _t7 = if T(_t6) then flat(nil, v.pos, { x = v.home[1], z = v.home[3] }) < 1.2 else _t6
+    local _t7 = if T(_t6) then flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) < 1.2 else _t6
     local _t8 = if T(_t7) then flat(nil, n.pos, v.pos) < 2.5 else _t7
     return if T(_t8) then not not BIKES.grid else _t8
   end
@@ -115,7 +115,7 @@ local random = R.random
   Joyride.next = function(self)
     local v = self.v
     local last = not (len(self.legs) ~= 0) or self:get_enough()
-    local q = if T(last) then { v.home[1], v.home[3] } else R.shift(self.legs)
+    local q = if T(last) then { R.index(v.home, 0), R.index(v.home, 2) } else R.shift(self.legs)
     if T(last) then
       self:go("home")
     end
@@ -133,7 +133,7 @@ local random = R.random
       G.vehicles:move(v, dt, false)
       local _t11 = G.audio:from(v.pos, 5, 65)
       local loud, side = _t11[1], _t11[2]
-      G.audio:engineStart(v.id, "bike")
+      G.audio:engineStart(v.id, v.spec.voice)
       G.audio:engineSet(v.id, 0.08, loud * 0.6, side)
       return
     end
@@ -157,7 +157,7 @@ local random = R.random
     v.route = nil
     v.speed *= 0.3
     G.audio:engineStop(v.id)
-    if flat(nil, v.pos, { x = v.home[1], z = v.home[3] }) < 6 then
+    if flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) < 6 then
       self:go("in")
     else
       self:settle()
@@ -208,8 +208,8 @@ local random = R.random
     self.rest = 150
     if not v.driver then
       v.parked = true
-      v.pos:set(v.home[1], v.home[2], v.home[3])
-      v.heading = v.home[4]
+      v.pos:set(R.index(v.home, 0), R.index(v.home, 1), R.index(v.home, 2))
+      v.heading = R.index(v.home, 3)
       calm(nil, v)
       v.day = G.clock.day
       G.vehicles:sync(v, 0)
@@ -239,7 +239,7 @@ local random = R.random
       if not BIKES.grid and math.fmod(G.time, 0.12) < (dt or nan) and (self.t or nan) > 3 then
         BIKES:prepare()
       end
-      self.gone = if T(self.free) and not v.getOn and flat(nil, v.pos, { x = v.home[1], z = v.home[3] }) > 1.2 then self.gone + (dt or nan) else 0
+      self.gone = if T(self.free) and not v.getOn and flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) > 1.2 then R.num(self.gone) + (dt or nan) else 0
       if (self.gone or nan) > 40 then
         self.gone = 0
         v.day = -1

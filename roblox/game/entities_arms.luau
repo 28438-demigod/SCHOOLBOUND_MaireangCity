@@ -76,21 +76,74 @@ local random = R.random
     return paint(nil, g, color)
   end
   local WEAPONS = R.ord({
-    fist = { name = "มือเปล่า", icon = "👊" },
-    stick = { name = "ไม้คมแฝก", icon = "🏏", reach = 2.05, dmg = 60, life = 2, dur = 0.56, price = 150 },
-    sling = { name = "หนังสติ๊ก", icon = "🎯", dmg = 60, life = 2, full = { dmg = 90, life = 5 }, draw = 1.1, dur = 0.75, price = 150, load = "ammo" },
-    popgun = { name = "ฉับโผงยักษ์", icon = "🎋", dmg = 60, life = 5, head = 2, dur = 0.9, price = 5000, load = "shells", shell = 50, max = 99 }
-  }, "fist|stick|sling|popgun")
+    fist = { name = "มือเปล่า", icon = "fist" },
+    stick = { name = "ไม้คมแฝก", icon = "stick", reach = 2.05, dmg = 60, life = 2, dur = 0.56, price = 150 },
+    sling = { name = "หนังสติ๊ก", icon = "sling", dmg = 60, life = 2, full = { dmg = 90, life = 5 }, draw = 1.1, dur = 0.75, price = 150, load = "ammo" },
+    popgun = {
+    name = "ฉับโผงยักษ์",
+    icon = "popgun",
+    dmg = 60,
+    life = 10,
+    head = 2,
+    dur = 0.9,
+    price = 500,
+    load = "shells",
+    shell = 100,
+    pack = 3,
+    max = 99,
+    pop = "นัดเดียวจอด",
+    round = "ลูกฉับโผง"
+  },
+    breaker = {
+    name = "ปืนหักคอ",
+    icon = "breaker",
+    dmg = 14,
+    life = 1.75,
+    seeds = 15,
+    wide = 0.17,
+    cone = 0.4,
+    reach = 15,
+    dur = 1.25,
+    price = 1000,
+    load = "slugs",
+    shell = 125,
+    pack = 3,
+    max = 99,
+    pop = "กระจายโดนหลายคน",
+    round = "ลูกปืนหักคอ"
+  }
+  }, "fist|stick|sling|popgun|breaker")
   E.WEAPONS = WEAPONS
+  local function isGun(_, k) return k == "popgun" or k == "breaker" end
+  E.isGun = isGun
   local GUNS = R.ord({
     rifle = { dmg = 4, burst = 3, gap = 0.12, rest = { 1.3, 2.1 }, hit = 0.5, range = { 8, 15 }, muzzle = { 0, -0.64, 0.066 }, two = true, run = 4.6 },
     smg = { dmg = 3, burst = 5, gap = 0.08, rest = { 1.1, 1.8 }, hit = 0.42, range = { 4, 8.5 }, muzzle = { 0, -0.4, 0.06 }, two = true, run = 5.1 },
     goldgun = { dmg = 11, burst = 1, gap = 0.2, rest = { 0.8, 1.25 }, hit = 0.6, range = { 4, 9 }, muzzle = { 0, -0.2, 0.04 }, two = false, run = 4.7 },
-    popgun = { muzzle = { 0, -0.56, 0.05 }, two = true }
-  }, "rifle|smg|goldgun|popgun")
+    pistol = { dmg = 8, burst = 2, gap = 0.26, rest = { 1, 1.6 }, hit = 0.5, range = { 4, 10 }, muzzle = { 0, -0.19, 0.04 }, two = false, run = 4.4 },
+    popgun = { muzzle = { 0, -0.56, 0.05 }, two = true },
+    breaker = { muzzle = { 0, -0.3, 0.05 }, two = false }
+  }, "rifle|smg|goldgun|pistol|popgun|breaker")
   E.GUNS = GUNS
   local AMMO = R.ord({ pack = 15, price = 20, max = 200 }, "pack|price|max")
   E.AMMO = AMMO
+  local function can(_, color, dark, k)
+    local function soft(_, c, x, y, z, w, h, d, r)
+      local g_ = RoundedBoxGeometry.new(w * k, h * k, d * k, 2, r * k)
+      g_:translate(x * k, y * k, z * k)
+      return paint(nil, g_, c)
+    end
+    local p = { (soft(nil, color, 0, -0.2, 0, 0.15, 0.3, 0.24, 0.022)) }
+    for _, s in { -1, 1 } do
+      R.push(p, box(nil, dark, s * 0.076 * k, -0.2 * k, 0, 0.004, 0.012 * k, 0.24 * k, { x = 0.86 }), box(nil, dark, s * 0.076 * k, -0.2 * k, 0, 0.004, 0.012 * k, 0.24 * k, { x = -0.86 }), box(nil, dark, 0, -0.03 * k, s * 0.062 * k - 0.02 * k, 0.03 * k, 0.06 * k, 0.016 * k))
+    end
+    table.insert(p, (box(nil, dark, 0, 0, -0.02 * k, 0.03 * k, 0.018 * k, 0.15 * k)))
+    local g = THREE.CylinderGeometry.new(0.014 * k, 0.022 * k, 0.12 * k, 9)
+    g:rotateX(0.62)
+    g:translate(0, -0.015 * k, 0.118 * k)
+    table.insert(p, (paint(nil, g, "#17181b")))
+    return p
+  end
   local PARTS = R.ord({
     stick = function(_)
     local p = { (box(nil, "#a56a36", 0, 0, 0.36, 0.018, 0.05, 0.62)) }
@@ -134,6 +187,20 @@ local random = R.random
       table.insert(p, (y(nil, "#c8202a", v - 0.012, v + 0.012, 0.0385)))
     end
     R.push(p, box(nil, "#8a5a2c", 0, 0, 0.012, 0.03, 0.04, 0.06), box(nil, "#7c5228", 0, -0.3, 0, 0.03, 0.05, 0.03))
+    return p
+  end,
+    breaker = function(_)
+    local c = "#c6cbd2"
+    local d = "#8d949d"
+    local w = "#8a3420"
+    local p = { box(nil, c, 0, 0, 0.024, 0.026, 0.11, 0.026), box(nil, c, 0, 0.012, 0.05, 0.04, 0.046, 0.044), box(nil, c, 0, -0.07, 0.014, 0.022, 0.07, 0.022), box(nil, d, 0, 0.046, 0.066, 0.01, 0.024, 0.026, { x = 0.5 }), box(nil, d, 0, 0.05, 0.03, 0.012, 0.03, 0.01, { x = 0.4 }), box(nil, c, 0, 0.022, -0.036, 0.024, 0.05, 0.112, { x = -0.24 }), (box(nil, d, 0, 0.034, -0.094, 0.034, 0.056, 0.008, { x = -0.24 })) }
+    for _, s in { -1, 1 } do
+      table.insert(p, (box(nil, w, s * 0.0145, 0.022, -0.036, 0.009, 0.044, 0.1, { x = -0.24 })))
+      for _, z in { -0.004, -0.07 } do
+        table.insert(p, (box(nil, "#d9dde2", s * 0.0195, 0.022 - z * 0.24 - 0.008, z, 0.002, 0.007, 0.007)))
+      end
+    end
+    R.push(p, box(nil, c, 0, -0.052, -0.022, 0.012, 0.056, 0.005), box(nil, c, 0, -0.079, -0.006, 0.012, 0.005, 0.034), box(nil, d, 0, -0.04, -0.004, 0.007, 0.007, 0.026, { x = -0.3 }))
     return p
   end,
     baton = function(_) return { rod(nil, "#141518", -0.09, 0.44, 0.0165, 0.0155), rod(nil, "#2a2c31", -0.1, 0.05, 0.019), (rod(nil, "#3a3d44", 0.05, 0.058, 0.026)) } end,
@@ -184,6 +251,23 @@ local random = R.random
     end
     return { y(nil, "#1d55c4", -0.11, 0.07, 0.0095), y(nil, "#e9edf2", -0.118, -0.11, 0.0098), y(nil, "#c9ced6", -0.15, -0.118, 0.0035, 0.009), y(nil, "#15161a", -0.156, -0.15, 0.0016, 0.003), y(nil, "#e9edf2", 0.07, 0.078, 0.0098), y(nil, "#1b1c20", 0.078, 0.1, 0.0055), (box(nil, "#dfe3e8", 0.0115, 0.045, 0, 0.003, 0.055, 0.006)) }
   end,
+    wrench = function(_)
+    local c = "#c3cad2"
+    local d = "#8e969f"
+    local A = {}
+    R.push(A, box(nil, c, 0, 0, 0.12, 0.014, 0.034, 0.36), box(nil, d, 0.0075, 0, 0.12, 0.002, 0.016, 0.24), box(nil, d, -0.0075, 0, 0.12, 0.002, 0.016, 0.24))
+    for _, s in { 1, -1 } do
+      R.push(A, box(nil, c, 0, s * 0.032, 0.342, 0.018, 0.026, 0.085, { x = s * (-0.16) }), box(nil, c, 0, s * 0.026, 0.3, 0.018, 0.04, 0.04))
+    end
+    local g = THREE.TorusGeometry.new(0.029, 0.0125, 8, 18)
+    g:rotateY(math.pi / 2)
+    g:translate(0, 0, -0.085)
+    table.insert(A, (paint(nil, g, c)))
+    return A
+  end,
+    phonelight = function(_)
+    return { box(nil, "#15161a", 0, -0.075, 0.03, 0.074, 0.012, 0.15), box(nil, "#2a2d34", 0, -0.082, 0.03, 0.07, 0.003, 0.146), box(nil, "#0b0b0d", 0.018, -0.085, 0.085, 0.024, 0.004, 0.026), (box(nil, "#ffffff", -0.012, -0.086, 0.09, 0.014, 0.005, 0.014)) }
+  end,
     board = function(_)
     return R.join_(false, box(nil, "#7a5230", -0.012, -0.12, 0.02, 0.008, 0.3, 0.215), false, box(nil, "#f6f6f1", -0.018, -0.13, 0.02, 0.004, 0.26, 0.19), false, box(nil, "#c9ced6", -0.02, 0.012, 0.02, 0.012, 0.022, 0.08), true, R.map(({ 0, 1, 2, 3, 4, 5 }), function(_, i) return box(nil, "#8a93a6", -0.0205, -0.04 - i * 0.034, 0.02, 0.001, 0.005, 0.15) end))
   end,
@@ -199,6 +283,9 @@ local random = R.random
     goldgun = function(_)
     return { box(nil, "#e0b43a", 0, -0.07, 0.036, 0.028, 0.23, 0.036), box(nil, "#f2d06a", 0, -0.07, 0.056, 0.02, 0.22, 0.007), box(nil, "#1a1412", 0, 0.008, -0.004, 0.026, 0.044, 0.072), box(nil, "#b98d22", 0, -0.055, 0.004, 0.012, 0.05, 0.012), (box(nil, "#17130d", 0, -0.187, 0.04, 0.012, 0.004, 0.012)) }
   end,
+    pistol = function(_)
+    return { box(nil, "#202226", 0, -0.07, 0.036, 0.027, 0.22, 0.034), box(nil, "#33363c", 0, -0.075, 0.055, 0.02, 0.2, 0.007), box(nil, "#4a2c1a", 0, 0.008, -0.004, 0.026, 0.044, 0.072), box(nil, "#15161a", 0, -0.055, 0.004, 0.012, 0.05, 0.012), (box(nil, "#0b0b0d", 0, -0.182, 0.04, 0.012, 0.004, 0.012)) }
+  end,
     cane = function(_)
     return { rod(nil, "#1a1412", -0.02, 0.78, 0.013, 0.011), rod(nil, "#e0b84a", 0.02, 0.05, 0.016), rod(nil, "#e0b84a", 0.76, 0.79, 0.014), ((function(_)
       local g = THREE.SphereGeometry.new(0.03, 12, 9)
@@ -206,7 +293,7 @@ local random = R.random
       return paint(nil, g, "#e0b84a")
     end)(nil)) }
   end
-  }, "stick|sling|popgun|baton|torch|grinder|visor|pen|board|umbrella|rifle|smg|goldgun|cane")
+  }, "stick|sling|popgun|breaker|baton|torch|grinder|visor|pen|wrench|phonelight|board|umbrella|rifle|smg|goldgun|pistol|cane")
   local function turn(_, g, z, x, y, dz)
     if x == nil then
       x = 0
@@ -323,6 +410,27 @@ local random = R.random
     end
     return { soft(nil, "#27406b", 0, 0, 0, 0.29, 0.4, 0.14, 0.05), soft(nil, "#30507f", 0, -0.08, 0.066, 0.23, 0.19, 0.05, 0.022), box(nil, "#1b2c4a", 0, 0.02, 0.09, 0.19, 0.006, 0.004), box(nil, "#d9b04a", 0.086, 0.01, 0.092, 0.008, 0.028, 0.004), soft(nil, "#1b2c4a", 0, 0.205, -0.02, 0.09, 0.035, 0.014, 0.006), (box(nil, "#1b2c4a", 0, 0.176, 0.034, 0.16, 0.005, 0.004)) }
   end,
+    sidebag = function(_)
+    local function soft(_, color, x, y, z, w, h, d, r)
+      local g = RoundedBoxGeometry.new(w, h, d, 3, r)
+      g:translate(x, y, z)
+      return paint(nil, g, color)
+    end
+    return R.join_(false, soft(nil, "#2c3a2e", 0, 0, 0.045, 0.34, 0.27, 0.1, 0.035), false, soft(nil, "#3a4c3c", 0, 0.045, 0.088, 0.345, 0.17, 0.028, 0.012), false, box(nil, "#1c241d", 0, -0.045, 0.1, 0.34, 0.008, 0.006), true, R.map(({ -1, 1 }), function(_, s) return box(nil, "#c9a24a", s * 0.1, -0.03, 0.106, 0.026, 0.034, 0.006) end), true, R.map(({ -1, 1 }), function(_, s) return box(nil, "#1c241d", s * 0.155, 0.13, 0.045, 0.03, 0.07, 0.02) end))
+  end,
+    jerry = function(_) return can(nil, "#c8202a", "#8f141c", 1) end,
+    jerry2 = function(_) return can(nil, "#e0a51f", "#a87512", 0.86) end,
+    match = function(_)
+    local function y(_, c, y0, y1, r)
+      local g = THREE.CylinderGeometry.new(r, r, math.abs(y1 - y0), 7)
+      g:translate(0, (y0 + y1) / 2, 0.03)
+      return paint(nil, g, c)
+    end
+    return { y(nil, "#e6cf9c", -0.088, 0.01, 0.0036), (y(nil, "#a8281f", -0.1, -0.086, 0.0062)) }
+  end,
+    matchbox = function(_)
+    return { box(nil, "#d8b23a", 0, -0.03, 0.018, 0.026, 0.062, 0.042), box(nil, "#7a3b22", 0.0135, -0.03, 0.018, 0.0015, 0.058, 0.03), (box(nil, "#c8202a", -0.0135, -0.03, 0.018, 0.0015, 0.036, 0.028)) }
+  end,
     lunch = function(_)
     local function soft(_, color, x, y_, z, w, h, d, r)
       local g = RoundedBoxGeometry.new(w, h, d, 3, r)
@@ -407,6 +515,21 @@ local random = R.random
     nikke = THREE.Mesh.new(THREE.PlaneGeometry.new(0.21, 0.131), litMat(nil, { map = texFromCanvas(nil, c, { ["repeat"] = false }), transparent = true, alphaTest = 0.35 }, { roughness = 0.6 }))
     return nikke
   end
+  local function along(_, color, y0, y1, r, z, seg)
+    if z == nil then
+      z = 0.03
+    end
+    if seg == nil then
+      seg = 14
+    end
+    local g = THREE.CylinderGeometry.new(r, r, math.abs(y1 - y0), seg)
+    g:translate(0, (y0 + y1) / 2, z)
+    return paint(nil, g, color)
+  end
+  local function BARREL(_)
+    return { along(nil, "#b9bfc7", -0.215, 0.07, 0.0215), along(nil, "#d3d8de", -0.219, -0.2, 0.0232), along(nil, "#0b0b0d", -0.2205, -0.21, 0.017), along(nil, "#0b0b0d", 0.066, 0.0708, 0.0165), box(nil, "#d3d8de", 0, -0.075, 0.0525, 0.009, 0.28, 0.006), (box(nil, "#8d949d", 0, -0.03, 0.006, 0.018, 0.12, 0.018)) }
+  end
+  local function ROUND(_) return { along(nil, "#b3241f", 0, 0.056, 0.0145), along(nil, "#d2a63c", 0.05, 0.066, 0.0152), (along(nil, "#e3bd58", 0.063, 0.0665, 0.0168)) } end
   local geos = {}
   local function armMesh(self, kind)
     local _t6 = geos[ix(kind)]
@@ -417,6 +540,30 @@ local random = R.random
     end
     local m = THREE.Mesh.new(_t6, material(nil))
     m.castShadow = true
+    if kind == "breaker" then
+      local function part(_, k, f)
+        local _t8 = geos[k]
+        if not T(_t8) then
+          local _t7 = mergeGeometries(nil, f(nil))
+          geos[k] = _t7
+          _t8 = _t7
+        end
+        local t_ = THREE.Mesh.new(_t8, material(nil))
+        t_.castShadow = true
+        return t_
+      end
+      local t = part(nil, "barrel", BARREL)
+      local q = part(nil, "round", ROUND)
+      t.position:set(0, -0.075, 0.018)
+      t:add(q)
+      m:add(t)
+      m.userData.fold = function(_, k)
+        t.rotation.x = 0.85 * k
+        q.position.y = 0.04 * k
+        q.visible = k > 0.02
+      end
+      m.userData:fold(0)
+    end
     if kind == "pack" then
       local k = nikkeMark(nil)
       local l = THREE.Mesh.new(k.geometry, k.material)

@@ -604,26 +604,66 @@ local random = R.random
     elseif kind == "crystal" then
       underbone(nil, P, F, add_, color, { slim = true, wire = true, rim = "#dfe3e8", k = "#ffd21f", k2 = "#16301f", spring = "#ffd21f" })
       raise = 0.035
-    elseif kind == "yaris" then
+    elseif kind == "civic" then
       local o = {
-        L = 2,
-        w = 0.865,
-        nose = 0.89,
-        hood = 1.01,
-        belt = 1.01,
-        boot = 1.04,
-        roof = 1.5,
-        A = 1.1,
-        R0 = 0.32,
-        R1 = -1.36,
-        D = -1.8,
-        ax = 1.27,
-        r = 0.3,
-        rim = if T(trim.rim) then { trim.rim, 0.72, 5, 0.06, "#050506" } else { "#c9ced6", 0.7, 7, 0.036 }
+        L = 2.31,
+        w = 0.9,
+        nose = 0.83,
+        hood = 0.94,
+        belt = 0.95,
+        boot = 1.02,
+        roof = 1.42,
+        A = 1.22,
+        R0 = 0.3,
+        R1 = -0.86,
+        D = -1.86,
+        ax = 1.35,
+        r = 0.32,
+        taper = { 0.84, 0.93, 0.98 },
+        lean = 0.17,
+        rim = if T(trim.rim) then { trim.rim, 0.76, 5, 0.075, "#050506" } else { "#b9bec6", 0.75, 5, 0.06, "#1a1c20" }
       }
+      local dark = not not T(trim.rim)
+      local wing = if dark then "#191b1f" else "#d7dbe1"
+      local L = o.L
+      local w = o.w
       car(nil, P, add_, color, o)
-      face(nil, P, o, { tall = true })
-      bx(nil, P, color, 1, 0.03, 0.16, 0, 1.475, -1.47, -0.06)
+      do
+        local g = 0.83 * w
+        local z = o.R1
+        hull(nil, P, GLASS, { { (z or nan) - 0.62, 0.93, 1.03, g * 1 }, { (z or nan) - 0.45, 0.93, 1.2, g * 1.013, 0.09 }, { (z or nan) - 0.02, 0.9, 1.375, g * 1.018, 0.165 }, { (z or nan) + 0.2, 0.9, 1.405, g * 1.02, 0.165 } }, 7)
+        hull(nil, P, K, { { (z or nan) + 0.05, 0.9, 1.407, g * 1.023, 0.165 }, { (z or nan) + 0.11, 0.9, 1.407, g * 1.023, 0.165 } }, 7)
+      end
+      bx(nil, P, K, w * 1.02, 0.12, 0.1, 0, 0.6, (L or nan) - 0.05)
+      bx(nil, P, wing, w * 1.16, 0.05, 0.1, 0, 0.695, (L or nan) - 0.035)
+      bx(nil, P, K, w * 1.1, 0.14, 0.09, 0, 0.36, (L or nan) - 0.05)
+      bx(nil, P, PLATE, 0.42, 0.11, 0.015, 0, 0.45, (L or nan) + 0.004)
+      bx(nil, P, K, w * 1.5, 0.03, 0.12, 0, 0.215, (L or nan) - 0.12)
+      for _, s in { -1, 1 } do
+        egg(nil, P, LAMP, 0.21, 0.046, 0.2, s * w * 0.72, 0.7, (L or nan) - 0.18, 0.2)
+        egg(nil, P, "#8ea5bb", 0.08, 0.026, 0.09, s * w * 0.7, 0.695, (L or nan) - 0.045, 0.2)
+        bx(nil, P, wing, 0.36, 0.016, 0.22, s * w * 0.7, 0.747, (L or nan) - 0.17, 0.2)
+        egg(nil, P, K, 0.14, 0.075, 0.06, s * w * 0.76, 0.38, (L or nan) - 0.1)
+        egg(nil, P, "#fff3cf", 0.035, 0.035, 0.03, s * w * 0.74, 0.38, (L or nan) - 0.05)
+        bx(nil, P, RED, 0.36, 0.045, 0.06, s * w * 0.6, 0.93, -L + 0.045)
+        bx(nil, P, RED, 0.05, 0.24, 0.1, s * w * 0.815, 0.82, -L + 0.07)
+        bx(nil, P, RED, 0.2, 0.04, 0.05, s * w * 0.72, 0.71, -L + 0.03)
+        bx(nil, P, "#5a0c10", 0.3, 0.13, 0.03, s * w * 0.63, 0.83, -L + 0.045)
+        bx(nil, P, K, 0.2, 0.09, 0.05, s * w * 0.68, 0.4, -L + 0.045)
+        cyl(nil, P, SIL, 0.035, 0.14, s * w * 0.58, 0.26, -L + 0.06, "z", 12)
+        bx(nil, P, "#0f1013", 0.014, 0.02, 1.9, s * (w - 0.004), 0.72, -0.1)
+      end
+      bx(nil, P, K, w * 1.3, 0.12, 0.07, 0, 0.32, -L + 0.06)
+      bx(nil, P, PLATE, 0.42, 0.11, 0.015, 0, 0.66, -L - 0.002)
+      bx(nil, P, wing, 0.52, 0.022, 0.03, 0, 0.745, -L + 0.004)
+      if dark then
+        bx(nil, P, K, 1.18, 0.028, 0.2, 0, 1.135, -2.12, -0.05)
+        for _, s in { -1, 1 } do
+          bx(nil, P, K, 0.03, 0.09, 0.12, s * 0.46, 1.085, -2.1)
+        end
+      else
+        bx(nil, P, color, 1.1, 0.03, 0.12, 0, 1.035, -2.2, 0.12)
+      end
     elseif kind == "camry" then
       local o = {
         L = 2.42,
@@ -737,26 +777,39 @@ local random = R.random
     elseif kind == "kapo" then
       local cream = "#f1ead2"
       local w = 0.7
+      local B0 = -1.72
+      local B1 = 0.42
+      local bl = B1 - B0
+      local bm = (B0 + B1) / 2
       hull(nil, P, color, { { 0.5, 0.36, 1.16, w }, { 1.3, 0.36, 1.16, w }, { 1.54, 0.38, 1.1, w * 0.985 }, { 1.64, 0.46, 0.98, w * 0.93 } }, 8)
       hull(nil, P, GLASS, { { 0.52, 1, 1.72, w * 0.965, 0.07 }, { 0.98, 1, 1.72, w * 0.965, 0.07 }, { 1.3, 1, 1.42, w * 0.95, 0.04 }, { 1.53, 1, 1.14, w * 0.94 } }, 8)
       hull(nil, P, color, { { 0.49, 1.62, 1.73, w * 0.88 }, { 0.62, 1.62, 1.77, w * 0.915 }, { 0.98, 1.62, 1.77, w * 0.91 }, { 1.1, 1.62, 1.72, w * 0.86 } }, 5)
       hull(nil, P, color, { { 0.49, 1, 1.74, w * 0.97, 0.07 }, { 0.58, 1, 1.74, w * 0.97, 0.07 } }, 8)
       bx(nil, P, cream, 1.41, 0.1, 1.05, 0, 0.92, 1)
-      bx(nil, P, cream, 1.2, 0.1, 0.05, 0, 0.9, 1.615)
-      bx(nil, P, "#33363b", 1.36, 0.07, 2.2, 0, 0.56, -0.6)
+      bx(nil, P, cream, 1.2, 0.1, 0.05, 0, 0.9, 1.634)
+      bx(nil, P, GLASS, 0.86, 0.3, 0.02, 0, 1.4, 0.482)
       bx(nil, P, "#24262a", 0.8, 0.14, 3.1, 0, 0.42, 0)
-      hull(nil, P, cream, { { -1.76, 1.78, 1.86, w * 0.93 }, { -1.62, 1.77, 1.94, w * 1.02 }, { 0.4, 1.77, 1.95, w * 1.02 }, { 0.62, 1.78, 1.88, w * 0.96 } }, 5)
-      for _, s in { -1, 1 } do
-        bx(nil, P, color, 0.05, 0.46, 2.2, s * 0.675, 0.79, -0.6)
-        bx(nil, P, cream, 0.054, 0.07, 2.2, s * 0.676, 0.93, -0.6)
-        bx(nil, P, "#6b4528", 0.3, 0.05, 2, s * 0.49, 0.95, -0.6)
-        bx(nil, P, "#6b4528", 0.04, 0.22, 2, s * 0.64, 1.18, -0.6)
-        for _, z in { -1.66, -0.95, -0.2, 0.44 } do
-          bar(nil, P, SIL, 0.02, { s * 0.67, 1, z }, { s * 0.67, 1.8, z })
+      bx(nil, P, "#4a4e54", 1.38, 0.06, bl, 0, 0.6, bm)
+      do
+        for i = -3, 3 do
+          bx(nil, P, "#3b3f45", 0.05, 0.02, bl - 0.08, i * 0.17, 0.638, bm)
         end
-        bar(nil, P, SIL, 0.016, { s * 0.67, 1.36, -1.66 }, { s * 0.67, 1.36, 0.44 })
-        bar(nil, P, SIL, 0.014, { s * 0.3, 1.72, -1.6 }, { s * 0.3, 1.72, 0.4 })
-        bar(nil, P, SIL, 0.018, { s * 0.34, 0.5, -1.72 }, { s * 0.34, 1.78, -1.72 })
+      end
+      bx(nil, P, color, 1.4, 0.36, 0.045, 0, 0.8, B1 - 0.02)
+      bx(nil, P, color, 1.4, 0.32, 0.045, 0, 0.78, B0 + 0.02)
+      bx(nil, P, cream, 1.43, 0.035, 0.06, 0, 0.95, B0 + 0.02)
+      bx(nil, P, SIL, 0.24, 0.03, 0.03, 0, 0.8, B0 - 0.01)
+      bar(nil, P, SIL, 0.018, { -0.62, 1.2, B1 }, { 0.62, 1.2, B1 })
+      for _, s in { -1, 1 } do
+        bx(nil, P, color, 0.045, 0.32, bl, s * 0.68, 0.78, bm)
+        bx(nil, P, cream, 0.06, 0.035, bl + 0.02, s * 0.68, 0.95, bm)
+        for _, z in { B0 + 0.4, bm, B1 - 0.4 } do
+          bx(nil, P, SIL, 0.02, 0.05, 0.11, s * 0.706, 0.66, z)
+        end
+        for _, z in { B0 + 0.03, B1 - 0.03 } do
+          bx(nil, P, K, 0.05, 0.36, 0.05, s * 0.69, 0.79, z)
+        end
+        bar(nil, P, SIL, 0.018, { s * 0.62, 0.96, B1 }, { s * 0.62, 1.2, B1 })
         bar(nil, P, color, 0.03, { s * w * 0.9, 1.12, 1.5 }, { s * w * 0.86, 1.68, 1 }, 0.026)
         cyl(nil, P, SIL, 0.105, 0.04, s * 0.45, 0.74, 1.625, "z", 20)
         cyl(nil, P, "#fff6dc", 0.088, 0.05, s * 0.45, 0.74, 1.63, "z", 20)
@@ -765,7 +818,8 @@ local random = R.random
         bar(nil, P, K, 0.009, { s * 0.68, 1.2, 1.4 }, { s * 0.8, 1.3, 1.36 })
         bx(nil, P, K, 0.012, 0.6, 0.012, s * 0.7, 0.72, 0.62)
         bx(nil, P, K, 0.03, 0.026, 0.13, s * 0.703, 0.84, 0.74)
-        bx(nil, P, RED, 0.09, 0.16, 0.03, s * 0.64, 0.72, -1.715)
+        bx(nil, P, RED, 0.14, 0.09, 0.03, s * 0.52, 0.5, B0 + 0)
+        bx(nil, P, AMBER, 0.07, 0.09, 0.032, s * 0.63, 0.5, B0 + 0)
         for _, z in { 1.02, -1 } do
           cyl(nil, P, K, 0.28, 0.05, s * 0.682, 0.31, z, "x", 24)
           add_(nil, steel(nil, 0.26, 0.16, "#e8e4d6"), s * 0.625, 0.26, z)
@@ -773,9 +827,8 @@ local random = R.random
       end
       bx(nil, P, "#2a2c30", 1.36, 0.1, 0.1, 0, 0.42, 1.66)
       bx(nil, P, PLATE, 0.4, 0.11, 0.012, 0, 0.44, 1.715)
-      bx(nil, P, "#2a2c30", 1.1, 0.05, 0.3, 0, 0.38, -1.84)
-      bx(nil, P, PLATE, 0.4, 0.11, 0.012, 0, 0.52, -1.72)
-      bx(nil, P, "#2a2c30", 0.9, 0.2, 0.02, 0, 1.9, 0.63)
+      bx(nil, P, "#2a2c30", 1.34, 0.08, 0.05, 0, 0.5, B0 + 0.02)
+      bx(nil, P, PLATE, 0.36, 0.11, 0.012, 0, 0.5, B0 - 0.012)
     elseif kind == "pickup" then
       truck(nil, P, add_, color, R.nul({
         L = 2.5,
@@ -815,6 +868,154 @@ local random = R.random
       for _, s in { -1, 1 } do
         bx(nil, P, "#aeb4bc", 0.014, 0.09, 1.72, s * 0.881, 0.62, 0.02)
       end
+    elseif kind == "onew" then
+      local Q = {}
+      local drop = 0.19
+      local red = "#d3161f"
+      local blue = "#1d4fc4"
+      local dark = "#878d97"
+      local TI = { "#2f56d8", "#d9a03a", "#7a45c0" }
+      local chrome = "#dfe4ea"
+      truck(nil, Q, function(_, g, x, y, z) return add_(nil, g, x * 1.03, y, z) end, color, {
+        L = 2.5,
+        w = 0.93,
+        nose = 1.02,
+        hood = 1.12,
+        belt = 1.15,
+        roof = 1.76,
+        A = 1.4,
+        R0 = 0.72,
+        cab = -0.42,
+        ax = 1.55,
+        r = 0.35,
+        posts = { 0.16 },
+        rim = { dark, 0.84, 12, 0.026, "#101114" },
+        trim = "#26282c",
+        mirror = K
+      })
+      for _, g in Q do
+        g:translate(0, -drop, 0)
+        table.insert(P, g)
+      end
+      local function pipe(_, r, a, b, k)
+        if k == nil then
+          k = 0
+        end
+        do
+          for i = 0, 5 do
+            local function at_(_, t) return R.map(a, function(_, q, n) return q + (b[ix(n)] - q) * t end) end
+            bar(nil, P, TI[math.fmod(i + k, 3) + 1], r, at_(nil, i / 6), at_(nil, (i + 1) / 6))
+          end
+        end
+      end
+      local function top(_, z) return (if (z or nan) > 1.55 then 1.1 - (z - 1.55) / 0.67 * 0.08 else 1.12 - (z - 1.4) / 0.15 * 0.02) - drop end
+      for _, s in { -1, 1 } do
+        bx(nil, P, K, 0.05, 0.14, 1.9, s * 0.925, 0.2, -0.05)
+        bx(nil, P, red, 0.012, 0.035, 1.9, s * 0.952, 0.25, -0.05)
+        bx(nil, P, K, 0.012, 0.13, 1.66, s * 0.937, 0.87, 0.42)
+        bx(nil, P, red, 0.012, 0.07, 1.74, s * 0.938, 0.77, 0.4)
+        bx(nil, P, "#f4f4f0", 0.012, 0.018, 1.74, s * 0.938, 0.727, 0.4)
+        bx(nil, P, blue, 0.012, 0.09, 1.66, s * 0.938, 0.67, 0.36)
+        bx(nil, P, K, 0.012, 0.26, 1.6, s * 0.937, 0.5, 0.33)
+        for _, _t10 in { { red, 1.3, 0.77, 0.07 }, { blue, 1.22, 0.67, 0.09 } } do
+          local c, z, y, h = _t10[1], _t10[2], _t10[3], _t10[4]
+          local g = THREE.CylinderGeometry.new(h / 2 * 1.41, h / 2 * 1.41, 0.012, 4)
+          g:rotateY(math.pi / 4)
+          g:rotateZ(math.pi / 2)
+          g:scale(1, 1, 2.2)
+          g:translate(s * 0.938, y, z - 0.03)
+          table.insert(P, (colored(nil, g, c)))
+        end
+        egg(nil, P, "#dff3ff", 0.15, 0.02, 0.04, s * 0.68, 0.76, 2.445)
+        bx(nil, P, K, 0.24, 0.13, 0.05, s * 0.72, 0.36, 2.455)
+        bx(nil, P, dark, 0.2, 0.02, 0.06, s * 0.72, 0.36, 2.46)
+        cyl(nil, P, "#9aa0a8", 0.17, 0.03, s * 0.78, 0.36, 1.55, "x", 20)
+        bx(nil, P, blue, 0.07, 0.17, 0.09, s * 0.8, 0.38, 1.69)
+        pipe(nil, 0.021, { s * 0.74, 1.24, -0.62 }, { s * 0.74, 1.02, -1.6 }, if s > 0 then 1 else 0)
+        pipe(nil, 0.021, { s * 0.74, 1.02, -1.6 }, { s * 0.74, 0.8, -2.36 }, 2)
+        pipe(nil, 0.021, { s * 0.74, 0.55, -0.62 }, { s * 0.74, 1.24, -0.62 }, 1)
+        bar(nil, P, blue, 0.035, { s * 0.52, 0.56, -1.5 }, { s * 0.52, 0.86, -1.5 }, 0.035, 12)
+        bar(nil, P, red, 0.036, { s * 0.52, 0.86, -1.5 }, { s * 0.52, 0.9, -1.5 }, 0.02, 12)
+      end
+      pipe(nil, 0.021, { -0.74, 1.24, -0.62 }, { 0.74, 1.24, -0.62 })
+      pipe(nil, 0.021, { -0.74, 1.02, -1.6 }, { 0.74, 1.02, -1.6 }, 1)
+      pipe(nil, 0.018, { -0.74, 0.82, -2.3 }, { 0.74, 0.82, -2.3 }, 2)
+      bx(nil, P, "#8d939b", 1.12, 0.09, 0.56, 0, 0.86, -1.16, 0.42)
+      bx(nil, P, "#5d626a", 1, 0.012, 0.44, 0, 0.907, -1.137, 0.42)
+      for _, s in { -1, 1 } do
+        local function f(_, c, r, h, up)
+          local g = THREE.CylinderGeometry.new(r, r, h, 20)
+          g:rotateX(0.42)
+          g:translate(s * 0.26, 0.905 + up, -1.137 + up * 0.45)
+          table.insert(P, (colored(nil, g, c)))
+        end
+        f(nil, "#101114", 0.2, 0.03, 0)
+        f(nil, blue, 0.175, 0.034, 0.003)
+        f(nil, "#101114", 0.06, 0.05, 0.004)
+        do
+          for i = 0, 5 do
+            local g = THREE.BoxGeometry.new(0.03, 0.04, 0.17)
+            g:translate(0, 0, 0.09)
+            g:rotateY(i / 6 * math.pi * 2)
+            g:rotateX(0.42)
+            g:translate(s * 0.26, 0.909, -1.135)
+            table.insert(P, (colored(nil, g, "#16307c")))
+          end
+        end
+      end
+      bx(nil, P, blue, 1.4, 0.03, 0.4, 0, 0.9, -1.98, -0.32)
+      bx(nil, P, "#d9a03a", 1.24, 0.032, 0.25, 0, 0.902, -1.98, -0.32)
+      bx(nil, P, K, 0.86, 0.018, 0.4, 0, top(nil, 1.72) + 0.004, 1.72, 0.1)
+      bx(nil, P, "#2a2d33", 0.76, 0.02, 0.31, 0, top(nil, 1.72) + 0.006, 1.72, 0.1)
+      bar(nil, P, chrome, 0.042, { -0.3, top(nil, 1.72) + 0.005, 1.72 }, { 0.3, top(nil, 1.72) + 0.005, 1.72 }, 0.042, 12)
+      bar(nil, P, blue, 0.047, { -0.06, top(nil, 1.72) + 0.005, 1.72 }, { 0.06, top(nil, 1.72) + 0.005, 1.72 }, 0.047, 12)
+      bar(nil, P, red, 0.026, { -0.34, top(nil, 1.61) + 0.008, 1.61 }, { 0.34, top(nil, 1.61) + 0.008, 1.61 }, 0.026, 8)
+      for _, s in { -1, 1 } do
+        bx(nil, P, K, 0.018, 0.014, 0.82, s * 0.79, top(nil, 1.8) - 0.012, 1.8, 0.11)
+      end
+      local R_ = rng(nil, 909)
+      local sweets = { "#d3161f", "#1d6fe0", "#1f9a3c", "#f07a18", "#7a3f1c", "#f8f4e8" }
+      do
+        for i = 0, 59 do
+          local x = 0
+          local z = 0
+          do
+            for t = 0, 8 do
+              x = R_:range(-0.72, 0.72)
+              z = R_:range(1.47, 2.2)
+              if math.abs(x) > 0.48 then
+                break
+              end
+            end
+          end
+          if math.abs(x) <= 0.48 then
+            continue
+          end
+          egg(nil, P, sweets[i % 6 + 1], 0.05, 0.02, 0.05, x, top(nil, z) - 0.004 - (if math.abs(x) > 0.6 then 0.012 else 0), z, 0.1, 10)
+          egg(nil, P, "#ffffff", 0.014, 0.006, 0.01, x - 0.014, top(nil, z) + 0.012 - (if math.abs(x) > 0.6 then 0.012 else 0), z - 0.012, 0.1, 6)
+        end
+      end
+      for _, y in { 0.63, 0.7, 0.79 } do
+        bx(nil, P, chrome, 0.92, 0.024, 0.05, 0, y, 2.497)
+      end
+      cyl(nil, P, chrome, 0.075, 0.16, -0.24, 0.72, 2.5, "z", 20)
+      cyl(nil, P, "#0b0b0d", 0.058, 0.165, -0.24, 0.72, 2.502, "z", 20)
+      for _, y in { 0.29, 0.36 } do
+        bx(nil, P, "#8d949d", 0.98, 0.016, 0.05, 0, y, 2.52)
+      end
+      bx(nil, P, "#d8262a", 0.42, 0.12, 0.012, 0, 0.43, 2.535)
+      bx(nil, P, "#d8262a", 0.42, 0.12, 0.012, 0, 0.33, -2.655)
+      bx(nil, P, K, 1.6, 0.05, 0.2, 0, 0.19, 2.42)
+      bx(nil, P, red, 1.6, 0.02, 0.012, 0, 0.19, 2.526)
+      for _, s in { -1, 1 } do
+        bx(nil, P, K, 0.04, 0.1, 0.24, s * 0.8, 0.21, 2.4)
+      end
+      bx(nil, P, K, 1.36, 0.02, 0.2, 0, 1.578, -0.36, -0.1)
+      for _, s in { -1, 1 } do
+        bx(nil, P, K, 0.02, 0.05, 0.14, s * 0.6, 1.56, -0.34)
+      end
+      bar(nil, P, SIL, 0.06, { -0.62, 0.24, -1.9 }, { -0.62, 0.26, -2.62 }, 0.066, 18)
+      bar(nil, P, "#0b0b0d", 0.05, { -0.62, 0.26, -2.6 }, { -0.62, 0.26, -2.635 }, 0.05, 18)
     elseif kind == "palm" then
       truck(nil, P, add_, color, { L = 2.5, w = 0.89, nose = 1, hood = 1.1, belt = 1.12, roof = 1.71, A = 1.32, R0 = 0.72, cab = 0.06, ax = 1.52, r = 0.36, posts = { 0.24 }, steel = "#9aa0a8" })
       palms(nil, P, 0.89, 2.5, 0.01, 1.1)
@@ -1203,8 +1404,8 @@ local random = R.random
         bx(nil, P, "#17181b", 0.02, 0.9, 0.02, 0.7, 2.1, -0.4)
       end
     end
-    local W_ = R.map(wheels, function(_, _p10)
-      local geo, x, y, z = _p10[1], _p10[2], _p10[3], _p10[4]
+    local W_ = R.map(wheels, function(_, _p11)
+      local geo, x, y, z = _p11[1], _p11[2], _p11[3], _p11[4]
       return geo:clone():translate(x, y, z)
     end)
     local all = R.map(R.join_(true, P, true, F, true, W_), function(_, q) return q:clone() end)
@@ -1242,18 +1443,18 @@ local random = R.random
     local t = THREE.CanvasTexture.new(c)
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 4
-    local _t11 = litMat(nil, { map = t, transparent = true, alphaTest = 0.35 })
-    signs[key] = _t11
-    return _t11
+    local _t12 = litMat(nil, { map = t, transparent = true, alphaTest = 0.35 })
+    signs[key] = _t12
+    return _t12
   end
   local function letter(self, v, text, color, spots)
-    local l = R.map(spots, function(_, _p12)
-      local w = _p12[1]
-      local x = _p12[2]
-      local y = _p12[3]
-      local z = _p12[4]
-      local ry = _p12[5]
-      local rx = _p12[6]
+    local l = R.map(spots, function(_, _p13)
+      local w = _p13[1]
+      local x = _p13[2]
+      local y = _p13[3]
+      local z = _p13[4]
+      local ry = _p13[5]
+      local rx = _p13[6]
       if rx == nil then
         rx = 0
       end
@@ -1308,9 +1509,9 @@ local random = R.random
         x:fillRect(0, 0, 128, 128)
       end
     end
-    local _t13 = THREE.CanvasTexture.new(c)
-    smokeT = _t13
-    return _t13
+    local _t14 = THREE.CanvasTexture.new(c)
+    smokeT = _t14
+    return _t14
   end
   E.smokeTex = smokeTex
   glowTex = function(self)
@@ -1327,9 +1528,9 @@ local random = R.random
     g:addColorStop(1, "rgba(255,255,255,0)")
     x.fillStyle = g
     x:fillRect(0, 0, 64, 64)
-    local _t14 = THREE.CanvasTexture.new(c)
-    glowT = _t14
-    return _t14
+    local _t15 = THREE.CanvasTexture.new(c)
+    glowT = _t15
+    return _t15
   end
   E.glowTex = glowTex
 end

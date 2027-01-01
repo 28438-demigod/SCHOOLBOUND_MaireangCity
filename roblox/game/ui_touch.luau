@@ -11,11 +11,27 @@ local random = R.random
   local G = M["core/game"].G
   local el = M["core/util"].el
   local WEAPONS = M["entities/arms"].WEAPONS
+  local pic = M["ui/icons"].pic
+  local function face(_, icon, word)
+    if word == nil then
+      word = ""
+    end
+    return S(pic(nil, icon)) .. (if word == "" then "" else "<span>" .. S(word) .. "</span>")
+  end
+  local KINDS = { { R.re("^(คุย|ทัก|ถาม|เรียก|สั่ง)", ""), "talk" }, { R.re("^นั่งกิน|^กิน", ""), "food" }, { R.re("^(นั่ง|นอน)", ""), "sit" }, { R.re("^(ลุก|เลิกเรียน)", ""), "up" }, { R.re("เรียนคาบ|อ่าน|หนังสือ", ""), "book" }, { R.re("^(ซื้อ|ขาย|จ่าย)", ""), "baht" }, { R.re("ขยะ", ""), "recycle" }, { R.re("กลับบ้าน|เข้า|ออก|ประตู", ""), "getoff" } }
+  local function ride(_, v) return if T(v.spec.car) then "car" else if T(v.spec.engine) then "moto" else "bicycle" end
+  local function kind(_, c)
+    local _t2 = if T(c.icon) then c.icon else if R.re("^(ขึ้น|ขับ|ขี่|ปั่น)", ""):test(c.label) and T(G.vehicles:nearest(G.player.pos.x, G.player.pos.z, 3.5)) then ride(nil, G.vehicles:nearest(G.player.pos.x, G.player.pos.z, 3.5)) else ""
+    return if _t2 ~= "" then _t2 else (R.find(KINDS, function(_, _p1)
+      local re = _p1[1]
+      return re:test(c.label)
+    end) or { false, "hand" })[2]
+  end
   local Touch = R.class("Touch")
   Touch.constructor = function(self, root)
-    local _t1 = el(nil, "div", "")
-    self.root = _t1
-    local t = _t1
+    local _t3 = el(nil, "div", "")
+    self.root = _t3
+    local t = _t3
     t.id = "touch"
     root:appendChild(t)
     local left = el(nil, "div", "tc-zone left")
@@ -118,6 +134,69 @@ local random = R.random
     end, { passive = false })
     W.addEventListener(nil, "touchend", endJoy)
     W.addEventListener(nil, "touchcancel", endJoy)
+    local extra = R.Map.new()
+    local function scroller(_, q)
+      do
+        while T(q) and q ~= W.document.body do
+          if (q.scrollHeight or nan) > q.clientHeight + 2 and R.re("auto|scroll", ""):test(W.getComputedStyle(nil, q).overflowY) then
+            return q
+          end
+          q = q.parentElement
+        end
+      end
+      return nil
+    end
+    W.addEventListener(nil, "touchstart", function(_, e)
+      if len(e.touches) < 2 then
+        return
+      end
+      for _, tt in iter(e.changedTouches) do
+        local q = tt.target
+        if not T(q.closest) or not T(q:closest(".modal-layer")) then
+          continue
+        end
+        local box = scroller(nil, q)
+        extra:set(tt.identifier, { q = q, x = tt.clientX, y = tt.clientY, box = box, top = if T(box) then box.scrollTop else 0, moved = false })
+      end
+    end, { passive = true, capture = true })
+    W.addEventListener(nil, "touchmove", function(_, e)
+      for _, tt in iter(e.changedTouches) do
+        local s = extra:get(tt.identifier)
+        if not T(s) then
+          continue
+        end
+        local dy = tt.clientY - s.y
+        if not s.moved and hypot(tt.clientX - s.x, dy) > 9 then
+          s.moved = true
+        end
+        if s.moved and T(s.box) then
+          s.box.scrollTop = s.top - dy
+        end
+      end
+    end, { passive = true, capture = true })
+    W.addEventListener(nil, "touchend", function(_, e)
+      for _, tt in iter(e.changedTouches) do
+        local s = extra:get(tt.identifier)
+        if not T(s) then
+          continue
+        end
+        extra:delete(tt.identifier)
+        if e.cancelable then
+          e:preventDefault()
+        end
+        if not s.moved and T(s.q.isConnected) then
+          if R.re("^(INPUT|TEXTAREA|SELECT)$", ""):test(s.q.tagName) then
+            s.q:focus()
+          end
+          s.q:dispatchEvent(W.MouseEvent.new("click", { bubbles = true, cancelable = true, view = W.window, clientX = tt.clientX, clientY = tt.clientY }))
+        end
+      end
+    end, { passive = false, capture = true })
+    W.addEventListener(nil, "touchcancel", function(_, e)
+      for _, tt in iter(e.changedTouches) do
+        extra:delete(tt.identifier)
+      end
+    end, { capture = true })
     self.btns = {}
     local function btn(_, id, label, action, x, y, cls, mode, side)
       if cls == nil then
@@ -129,7 +208,7 @@ local random = R.random
       if side == nil then
         side = "right"
       end
-      local b = el(nil, "div", "tc-btn " .. cls, label)
+      local b = el(nil, "div", "tc-btn " .. cls, face(nil, R.unpack(label)))
       b.style[side] = "calc(" .. S(x) .. "px + var(--safe-" .. R.index(side, 0) .. "))"
       if y < 0 then
         b.style.top = "calc(" .. S(-y) .. "px + var(--safe-t))"
@@ -145,7 +224,7 @@ local random = R.random
           self:setSprint(not self.sprintToggle)
           return
         end
-        if mode == "wheel" and G.wheel.on then
+        if mode == "wheel" and T(G.wheel.on) then
           G.wheel:close()
         else
           G.input:setVirtual(action, true)
@@ -158,7 +237,7 @@ local random = R.random
           return
         end
         b.classList:remove("active")
-        if mode == "wheel" and G.wheel.on and e.type == "touchend" then
+        if mode == "wheel" and T(G.wheel.on) and e.type == "touchend" then
           local q = e.changedTouches[1]
           local k = G.wheel:slide(q.clientX, q.clientY)
           if T(k) then
@@ -179,30 +258,30 @@ local random = R.random
       self.btns[id] = b
       return b
     end
-    btn(nil, "jump", "กระโดด", "jump", 24, 30, "big")
-    btn(nil, "action", "👊<br>ต่อย", "action", 112, 22)
-    btn(nil, "sprint", "วิ่ง", "sprint", 28, 122, "", "toggle")
-    btn(nil, "interact", "E", "interact", 112, 106, "ctx big")
-    btn(nil, "vehicle", "ขึ้นรถ", "vehicle", 196, 158, "sm")
-    btn(nil, "crouch", "ย่อ", "crouch", 196, 96, "sm")
-    btn(nil, "weapon", "👊<br>อาวุธ", "weapon", 216, 24, "arms", "wheel")
-    btn(nil, "left", "◀", "left", 22, 34, "drive", "hold", "left")
-    btn(nil, "right", "▶", "right", 124, 34, "drive", "hold", "left")
-    btn(nil, "gas", "เร่ง", "forward", 22, 30, "drive gas")
-    btn(nil, "brake", "เบรก", "back", 124, 24, "drive brake")
-    btn(nil, "getoff", "ลงรถ", "vehicle", 30, 134)
-    btn(nil, "horn", "📢<br>แตร", "horn", 128, 126)
-    btn(nil, "recenter", "🎥<br>มองหน้า", "recenter", 226, 40, "ctx")
-    btn(nil, "camera", "👁", "camera", 196, -8, "sm")
-    btn(nil, "map", "🗺", "map", 246, -8, "sm")
-    btn(nil, "phone", "📱", "phone", 296, -8, "sm")
-    btn(nil, "pause", "⏸", "pause", 346, -8, "sm")
+    btn(nil, "jump", { "jump", "กระโดด" }, "jump", 24, 30, "big")
+    btn(nil, "action", { "fist", "ต่อย" }, "action", 112, 22, "hit")
+    btn(nil, "sprint", { "run", "วิ่ง" }, "sprint", 28, 122, "", "toggle")
+    btn(nil, "interact", { "hand", "E" }, "interact", 112, 106, "ctx big")
+    btn(nil, "vehicle", { "car", "ขึ้นรถ" }, "vehicle", 196, 158, "sm")
+    btn(nil, "crouch", { "crouch", "ย่อ" }, "crouch", 196, 96, "sm")
+    btn(nil, "weapon", { "fist" }, "weapon", 16, -10, "arms", "wheel")
+    btn(nil, "left", { "left" }, "left", 22, 34, "drive", "hold", "left")
+    btn(nil, "right", { "right" }, "right", 124, 34, "drive", "hold", "left")
+    btn(nil, "gas", { "gas", "เร่ง" }, "forward", 22, 30, "drive gas")
+    btn(nil, "brake", { "brake", "เบรก" }, "back", 124, 24, "drive brake")
+    btn(nil, "getoff", { "getoff", "ลงรถ" }, "vehicle", 30, 134)
+    btn(nil, "horn", { "horn", "แตร" }, "horn", 128, 126)
+    btn(nil, "recenter", { "recenter", "มองหน้า" }, "recenter", 226, 40, "ctx")
+    btn(nil, "camera", { "view" }, "camera", 238, -8, "sm top")
+    btn(nil, "map", { "map" }, "map", 284, -8, "sm top")
+    btn(nil, "phone", { "phone" }, "phone", 330, -8, "sm top")
+    btn(nil, "pause", { "pause" }, "pause", 376, -8, "sm top")
     self:setDriving(false)
   end
   Touch.setSprint = function(self, on)
-    local _t2 = on
-    G.touchSprint = _t2
-    self.sprintToggle = _t2
+    local _t4 = on
+    G.touchSprint = _t4
+    self.sprintToggle = _t4
     self.btns.sprint.classList:toggle("active", on)
   end
   Touch.dropJoy = function(self)
@@ -221,10 +300,15 @@ local random = R.random
       self.btns[id].classList:toggle("hidden", not on)
       self.btns[id].classList:remove("active")
     end
+    do
+      local s = self.btns.interact.style
+      s.right = "calc(" .. S(if on then 238 else 112) .. "px + var(--safe-r))"
+      s.bottom = "calc(" .. S(if on then 118 else 106) .. "px + var(--safe-b))"
+    end
     W.document.body.classList:toggle("driving", on)
     self.btns.recenter.classList:add("hidden")
     self.btns.recenter.classList:remove("active")
-    for _, id in { "jump", "action", "sprint", "crouch", "vehicle", "weapon" } do
+    for _, id in { "jump", "action", "sprint", "crouch", "vehicle" } do
       self.btns[id].classList:toggle("hidden", on)
       self.btns[id].classList:remove("active")
     end
@@ -232,8 +316,8 @@ local random = R.random
   end
   Touch.beside = function(self, on)
     self.aside = on
-    for _, _t3 in { { "gas", 22, 30, 336, 24 }, { "brake", 124, 24, 336, 122 } } do
-      local id, x, y, bx, by = _t3[1], _t3[2], _t3[3], _t3[4], _t3[5]
+    for _, _t5 in { { "gas", 22, 30, 336, 24 }, { "brake", 124, 24, 336, 122 } } do
+      local id, x, y, bx, by = _t5[1], _t5[2], _t5[3], _t5[4], _t5[5]
       local s = self.btns[ix(id)].style
       s.right = "calc(" .. S(if T(on) then bx else x) .. "px + var(--safe-r))"
       s.bottom = "calc(" .. S(if T(on) then by else y) .. "px + var(--safe-b))"
@@ -250,38 +334,40 @@ local random = R.random
     if self.driving and G.input.phone ~= not not T(self.aside) then
       self:beside(G.input.phone)
     end
-    local cur = if self.driving then nil else G.interact.current
+    local cur = G.interact.current
     local ib = self.btns.interact
     if T(cur) then
       ib.classList:remove("hidden")
       local lab = R.replace(cur.label, R.re("\\s*\\(F\\)", ""), "")
-      if ib._l ~= lab then
-        ib.innerHTML = if len(lab) > 14 then R.slice(lab, 0, 13) .. "…" else lab
-        ib._l = lab
-      end
+      self:put("interact", kind(nil, cur), if len(lab) <= 22 then lab else R.slice(lab, 0, 21) .. "…")
     else
       ib.classList:add("hidden")
     end
+    self.btns.weapon.classList:toggle("off", self.driving)
     if self.driving then
       self.btns.recenter.classList:toggle("hidden", not p:get_lookedAway())
       return
     end
-    self.btns.vehicle.classList:toggle("hidden", not (G.vehicles and T(G.vehicles:nearest(p.pos.x, p.pos.z, 2.8))))
-    self.btns.jump.innerHTML = if T(p.seat) then "ลุก" else "กระโดด"
-    local _t4 = ({ shoot = "🏀<br>ชู้ต", kick = "⚽<br>เตะ", bump = "🏐<br>ตี", spike = "🏐<br>ตบ" })[ix(if T(G.sports) then G.sports:canUse(p) else G.sports)]
-    local _t5 = if T(_t4) then _t4 else ({ stick = "🏏<br>ฟาด", sling = "🎯<br>ยิง", popgun = "🎋<br>ยิง" })[ix(G.arms:inHand())]
-    local act = if T(_t5) then _t5 else "👊<br>ต่อย"
+    local near = G.vehicles and G.vehicles:nearest(p.pos.x, p.pos.z, 2.8)
+    self.btns.vehicle.classList:toggle("hidden", not T(near))
+    if T(near) then
+      self:put("vehicle", ride(nil, near), "ขึ้นรถ")
+    end
+    self:put("jump", R.unpack(if T(p.seat) then { "up", "ลุก" } else { "jump", "กระโดด" }))
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
-    local wl = S(WEAPONS[ix(arm)].icon) .. "<br>" .. (if T(load) then "<b" .. (if (R.index(G.state, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(G.state, load)) .. "</b>" else "อาวุธ")
-    self.btns.weapon.classList:toggle("hidden", G.bout.on or not not T(p.seat))
-    if self.btns.weapon._l ~= wl then
-      self.btns.weapon.innerHTML = wl
-      self.btns.weapon._l = wl
-    end
-    if self.btns.action._l ~= act then
-      self.btns.action.innerHTML = act
-      self.btns.action._l = act
+    local _t6 = ({ shoot = { "basketball", "ชู้ต" }, kick = { "football", "เตะ" }, bump = { "volleyball", "ตี" }, spike = { "volleyball", "ตบ" } })[ix(if T(G.sports) then G.sports:canUse(p) else G.sports)]
+    local _t7 = if T(_t6) then _t6 else ({ stick = { "stick", "ฟาด" }, sling = { "aim", "ยิง" }, popgun = { "aim", "ยิง" }, breaker = { "aim", "ยิง" } })[ix(arm)]
+    self:put("action", R.unpack(if T(_t7) then _t7 else { "fist", "ต่อย" }))
+    self:put("weapon", WEAPONS[ix(arm)].icon, if T(load) then "<b" .. (if (R.index(G.state, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(G.state, load)) .. "</b>" else "")
+    self.btns.weapon.classList:toggle("off", if T(G.bout.on) then G.bout.on else not not T(p.seat))
+  end
+  Touch.put = function(self, id, icon, word)
+    local b = self.btns[ix(id)]
+    local l = S(icon) .. "|" .. S(word)
+    if b._l ~= l then
+      b._l = l
+      b.innerHTML = face(nil, icon, word)
     end
   end
   Touch.setVisible = function(self, v) self.root.style.display = if v then "" else "none" end

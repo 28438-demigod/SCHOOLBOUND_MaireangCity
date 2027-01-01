@@ -8,6 +8,7 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
+  local art = M["ui/icons"].art
   local rng = M["lib/rng"].rng
   local function clamp(_, v, a, b) return if v < a then a else if v > b then b else v end
   E.clamp = clamp
@@ -64,7 +65,7 @@ local random = R.random
       e.className = cls
     end
     if html ~= nil then
-      e.innerHTML = html
+      e.innerHTML = art(nil, html)
     end
     return e
   end
@@ -124,6 +125,10 @@ local random = R.random
     return n
   end
   E.makeNoise = makeNoise
+  local function lisp(_, t) return R.replace(t, R.re("ค(ว(?=[\\u0e30-\\u0e3a\\u0e47-\\u0e4e])|(?<=[เแโใไ]ค)ว)?", "g"), "ฟ") end
+  E.lisp = lisp
+  local function cleanName(_, t) return R.trim(R.slice(R.trim(R.replace(R.replace(S(if T(t) then t else ""), R.re("[<>&\"'`\\\\]", "g"), ""), R.re("\\s+", "g"), " ")), 0, 16)) end
+  E.cleanName = cleanName
   local function drawl(_, t) return if R.startsWith(t, "เพื่อน~") then t else "เพื่อน~.... " .. R.replace(t, R.re(" +(?![^<]*>)", "g"), "...") end
   E.drawl = drawl
 end

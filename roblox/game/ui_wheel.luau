@@ -10,26 +10,17 @@ local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
   local G = M["core/game"].G
   local WEAPONS = M["entities/arms"].WEAPONS
+  local ICONS = M["ui/icons"].ICONS
   local R1 = 192
   local R0 = 84
   local GAP = 0.022
   local SLOW = 0.22
-  local ICON = R.ord({
-    fist = "<path d=\"M14 31c0-3 2-5 5-5h1v-6c0-3 2-5 5-5 2 0 3 1 4 2 1-2 3-3 5-3s4 1 5 3c1-1 2-1 4-1 3 0 5 2 5 5v2c4 0 6 2 6 6v9c0 6-3 10-7 13v5H22v-6c-5-4-8-9-8-15z\"/><path class=\"cut\" d=\"M29 18v10M39 18v10M48 22v7M20 27c6-1 15 0 17 3 1 4-3 6-8 6\"/>",
-    stick = "<g transform=\"rotate(45 32 32)\"><rect x=\"26.5\" y=\"1\" width=\"11\" height=\"42\" rx=\"2\"/><rect x=\"28\" y=\"44\" width=\"8\" height=\"18\" rx=\"2\"/><path class=\"cut\" d=\"M32 5v33M27 48h10M27 52.5h10M27 57h10\"/></g>",
-    sling = "<path d=\"M29 62V42L15 22l1-12h6l0 11 10 13 10-13 0-11h6l1 12-14 20v20z\"/><path class=\"line\" d=\"M19 14C20 4 44 4 45 14\"/><rect x=\"26\" y=\"4\" width=\"12\" height=\"6\" rx=\"3\"/>",
-    popgun = "<g transform=\"rotate(45 32 32)\"><rect x=\"25\" y=\"-2\" width=\"14\" height=\"46\" rx=\"3\"/><rect x=\"29.5\" y=\"44\" width=\"5\" height=\"13\"/><rect x=\"25\" y=\"57\" width=\"14\" height=\"7\" rx=\"3\"/><path class=\"cut\" d=\"M25 5h14M25 19h14M25 35h14M32 23v8\"/></g>"
-  }, "fist|stick|sling|popgun")
-  local function svg(_, k)
-    local _t1 = ICON[ix(k)]
-    return if T(_t1) then _t1 else ""
-  end
   local Wheel = R.class("Wheel")
   Wheel.constructor = function(self, root)
     self.on = false
-    local _t2 = W.document:createElement("div")
-    self.root = _t2
-    local r = _t2
+    local _t1 = W.document:createElement("div")
+    self.root = _t1
+    local r = _t1
     r.className = "wheel hidden"
     root:appendChild(r)
     r:addEventListener("pointerdown", function(_, e)
@@ -59,10 +50,10 @@ local random = R.random
       e:stopPropagation()
     end, { passive = false })
   end
-  Wheel.get_speed = function(self) return if self.on then SLOW else 1 end
+  Wheel.get_speed = function(self) return if T(self.on) then SLOW else 1 end
   Wheel.get_slots = function(self) return R.O_keys(WEAPONS) end
   Wheel.open = function(self)
-    if self.on then
+    if T(self.on) then
       return
     end
     self.on = true
@@ -71,7 +62,7 @@ local random = R.random
     self.vx = 0
     self.moved = false
     self.sel = nil
-    local own = G.arms:get_owned()
+    local own = G.arms.owned
     local l = self:get_slots()
     local w = math.pi * 2 / len(l)
     local function pt(_, r, a) return R.toFixed((math.sin(a) * r), 1) .. " " .. R.toFixed((-math.cos(a) * r), 1) end
@@ -84,7 +75,22 @@ local random = R.random
       local y = -math.cos(m) * 137
       local has = R.includes(own, k)
       local n = if T(WEAPONS[ix(k)].load) and has then " · " .. S(R.index(G.state, WEAPONS[ix(k)].load)) else ""
-      return "<g class=\"seg" .. (if has then "" else " none") .. "\" data-k=\"" .. S(k) .. "\"><path class=\"s\" d=\"M" .. pt(nil, R1, a0) .. "A" .. S(R1) .. " " .. S(R1) .. " 0 " .. S(big) .. " 1 " .. pt(nil, R1, a1) .. "L" .. pt(nil, R0, a1) .. "A" .. S(R0) .. " " .. S(R0) .. " 0 " .. S(big) .. " 0 " .. pt(nil, R0, a0) .. "Z\"/>\n        <svg class=\"i\" x=\"" .. S(x - 31) .. "\" y=\"" .. S(y - 41) .. "\" width=\"62\" height=\"62\" viewBox=\"0 0 64 64\">" .. S(svg(nil, k)) .. "</svg><text x=\"" .. S(x) .. "\" y=\"" .. S(y + 40) .. "\">" .. (if has then S(WEAPONS[ix(k)].name) .. n else "ยังไม่มี") .. "</text></g>"
+      local _t3 = (if has then "" else " none")
+      local _t4 = S(k)
+      local _t5 = pt(nil, R1, a0)
+      local _t6 = S(R1)
+      local _t7 = S(R1)
+      local _t8 = S(big)
+      local _t9 = pt(nil, R1, a1)
+      local _t10 = pt(nil, R0, a1)
+      local _t11 = S(R0)
+      local _t12 = S(R0)
+      local _t13 = S(big)
+      local _t14 = pt(nil, R0, a0)
+      local _t15 = S(x - 31)
+      local _t16 = S(y - 41)
+      local _t2 = ICONS[ix(k)]
+      return "<g class=\"seg" .. _t3 .. "\" data-k=\"" .. _t4 .. "\"><path class=\"s\" d=\"M" .. _t5 .. "A" .. _t6 .. " " .. _t7 .. " 0 " .. _t8 .. " 1 " .. _t9 .. "L" .. _t10 .. "A" .. _t11 .. " " .. _t12 .. " 0 " .. _t13 .. " 0 " .. _t14 .. "Z\"/>\n        <svg class=\"i\" x=\"" .. _t15 .. "\" y=\"" .. _t16 .. "\" width=\"62\" height=\"62\" viewBox=\"0 0 64 64\">" .. S(if T(_t2) then _t2 else "") .. "</svg><text x=\"" .. S(x) .. "\" y=\"" .. S(y + 40) .. "\">" .. (if has then S(WEAPONS[ix(k)].name) .. n else "ยังไม่มี") .. "</text></g>"
     end), "join", "")) .. "</svg><div class=\"mid\"><b></b><small></small></div>"
     self.segs = R.Map.new(R.map(R.arr(self.root:querySelectorAll(".seg"), true), function(_, e) return { e.dataset.k, e } end))
     self.root.classList:remove("hidden")
@@ -93,7 +99,7 @@ local random = R.random
     G.audio:select()
   end
   Wheel.close = function(self)
-    if not self.on then
+    if not T(self.on) then
       return
     end
     self.on = false
@@ -101,7 +107,7 @@ local random = R.random
     W.document.body.classList:remove("wheeling")
   end
   Wheel.pick = function(self, k)
-    if not R.includes(G.arms:get_owned(), k) then
+    if not R.includes(G.arms.owned, k) then
       G.audio:back()
       return
     end
@@ -120,15 +126,15 @@ local random = R.random
       return
     end
     self.sel = k
-    for _, _t3 in iter(self.segs) do
-      local id, e = _t3[1], _t3[2]
+    for _, _t17 in iter(self.segs) do
+      local id, e = _t17[1], _t17[2]
       e.classList:toggle("sel", id == k)
     end
-    local has = R.includes(G.arms:get_owned(), k)
-    local _t4 = self.root:querySelectorAll(".mid > *")
-    local b, s = _t4[1], _t4[2]
+    local has = R.includes(G.arms.owned, k)
+    local _t18 = self.root:querySelectorAll(".mid > *")
+    local b, s = _t18[1], _t18[2]
     b.textContent = WEAPONS[ix(k)].name
-    s.textContent = if not has then "ซื้อได้ที่ห้องการงานอาชีพ 1" else if T(WEAPONS[ix(k)].load) then (if k == "popgun" then "สองนัดจอด · " else "") .. "กระสุน " .. S(R.index(G.state, WEAPONS[ix(k)].load)) .. " " .. (if k == "popgun" then "นัด" else "ลูก") else if k == "fist" then "ต่อยและเตะ" else "แรงกว่าหมัด 2 เท่า"
+    s.textContent = if not has then "ซื้อได้ที่ห้องการงานอาชีพ 1" else if T(WEAPONS[ix(k)].load) then (if T(WEAPONS[ix(k)].pop) then S(WEAPONS[ix(k)].pop) .. " · " else "") .. "กระสุน " .. S(R.index(G.state, WEAPONS[ix(k)].load)) .. " " .. (if T(WEAPONS[ix(k)].pop) then "นัด" else "ลูก") else if k == "fist" then "ต่อยและเตะ" else "แรงกว่าหมัด 2 เท่า"
     if not quiet then
       G.audio:move()
     end
@@ -149,7 +155,7 @@ local random = R.random
     return if d > R0 * 0.75 and d < 212 then self:toward(x, y) else nil
   end
   Wheel.slide = function(self, cx, cy)
-    local k = self.on and R.dyn(self, "at", cx, cy)
+    local k = if T(self.on) then R.dyn(self, "at", cx, cy) else self.on
     if T(k) then
       self.moved = true
       self:hover(k)
@@ -157,27 +163,27 @@ local random = R.random
     return k
   end
   Wheel.update = function(self, dt)
-    if not self.on then
+    if not T(self.on) then
       return
     end
     local p = G.player
     local inp = G.input
-    if T(G.ui.modal) or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or not p.control or p.mount or p.climb or (p.roll or 0) ~= 0 or G.bout.on or G.cutCam or G.mode ~= "play" then
+    if T(G.ui.modal) or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or not p.control or p.mount or p.climb or (p.roll or 0) ~= 0 or T(G.bout.on) or G.cutCam or G.mode ~= "play" then
       self:close()
       return
     end
     self.t += dt
     local lx = inp.look.x
     local ly = inp.look.y
-    local own = G.arms:get_owned()
-    if inp:menuPressed("pause") or inp:menuPressed("cancel") then
+    local own = G.arms.owned
+    if T(inp:menuPressed("pause")) or T(inp:menuPressed("cancel")) then
       inp:consume("pause")
       inp:consume("cancel")
       self:close()
       return
     end
     if not G.touch and ((lx and lx ~= 0) or (ly and ly ~= 0)) then
-      if inp.pad and hypot(inp.pad.lx, inp.pad.ly) > 0.5 then
+      if T(inp.pad) and hypot(inp.pad.lx, inp.pad.ly) > 0.5 then
         self.vx = inp.pad.lx
         self.vy = inp.pad.ly
       else
@@ -204,30 +210,33 @@ local random = R.random
     end
     do
       for i = 0, len(own) - 1 do
-        if inp:pressed("opt" .. S(i + 1)) then
+        if T(inp:pressed("opt" .. S(i + 1))) then
           inp:consume("opt" .. S(i + 1))
           self:pick(own[i + 1])
           return
         end
       end
     end
-    local again = inp:pressed("weapon") and (self.t or nan) > 0.05
-    local click = inp:pressed("action") or inp:pressed("interact") or inp:menuPressed("confirm")
+    local _t19 = inp:pressed("weapon")
+    local again = if T(_t19) then (self.t or nan) > 0.05 else _t19
+    local _t20 = inp:pressed("action")
+    local _t21 = if T(_t20) then _t20 else inp:pressed("interact")
+    local click = if T(_t21) then _t21 else inp:menuPressed("confirm")
     for _, a in { "weapon", "action", "interact", "confirm" } do
       inp:consume(a)
     end
-    if again or click then
+    if T(again) or T(click) then
       self:pick(self.sel)
       return
     end
-    if not G.touch and not inp:held("weapon") and not self.let then
+    if not G.touch and not T(inp:held("weapon")) and not self.let then
       self.let = true
       if (self.t or nan) > 0.28 and (self.moved or (self.t or nan) > 0.6) then
         self:pick(self.sel)
         return
       end
     end
-    if inp:held("weapon") then
+    if T(inp:held("weapon")) then
       self.let = false
     end
     inp.look.y = 0

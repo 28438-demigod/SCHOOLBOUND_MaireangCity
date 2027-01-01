@@ -662,6 +662,7 @@ export class Gen {
   done(c, p) { this.prec = p; return c; }
   ex(n, cx = {}) {
     this.prec = P_TOP;
+    if (!n) return 'nil'; // (a place left open in a list)
     switch (n.type) {
       case 'Literal':
         if (n.regex) return `R.re(${luaStr(n.regex.pattern)}, ${luaStr(n.regex.flags)})`;
@@ -713,7 +714,7 @@ export class Gen {
       return this.done(`R.join_(${c.join(', ')})`, P_TOP);
     }
     if (n.elements.some((e, i) => !e || (i < n.elements.length - 1 && (this.t(e) & U)))) this.note(n, `array with a hole? ${this.src(n).slice(0, 90)}`);
-    const c = this.exList(n.elements).map((q, i) => (n.elements[i].type === 'Literal' && n.elements[i].value === null ? 'false' : q)), last = n.elements[n.elements.length - 1]; // (no holes)
+    const c = this.exList(n.elements).map((q, i) => (!n.elements[i] || n.elements[i].type === 'Literal' && n.elements[i].value === null ? 'false' : q)), last = n.elements[n.elements.length - 1]; // (no holes)
     if (last.type === 'CallExpression' || last.type === 'ChainExpression') c[c.length - 1] = `(${c[c.length - 1]})`; // (one value only)
     return this.done(`{ ${c.join(', ')} }`, P_TOP);
   }

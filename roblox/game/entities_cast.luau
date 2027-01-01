@@ -241,6 +241,7 @@ local random = R.random
     type = "teacher",
     name = "ครูพิณ",
     title = "ครูฟิสิกส์",
+    lisp = true,
     subj = { "ฟิสิกส์" },
     teach = { "physics" },
     room = "staff2",
@@ -292,6 +293,7 @@ local random = R.random
   }, {
     id = "t7",
     type = "teacher",
+    lisp = true,
     name = "ครูแต๋น",
     title = "ครูภาษาไทย",
     subj = { "ภาษาไทย" },
@@ -751,6 +753,7 @@ local random = R.random
   } }
   E.ROAMERS = ROAMERS
   local function HOODY(_, c) return { shirt = c, shirtStyle = "long", hoodie = c, crest = false, emb = c, collar = "#f4f5f2" } end
+  local function HOODED(_, c, sleeves) return R.merge(HOODY(nil, c), R.nul({ sleeves = sleeves, hoodUp = sleeves, scarf = nil, beret = nil }, "scarf|beret")) end
   local function JACKET(_, c)
     return R.nul({ shirt = c, shirtStyle = "long", jacket = c, collar = nil, crest = false, scarf = nil, beret = nil, tie = nil, emb = c, belt = nil }, "collar|scarf|beret|tie|belt")
   end
@@ -764,18 +767,23 @@ local random = R.random
     return R.nul({ shirt = c, shirtStyle = "long", sport = bands, collar = nil, crest = false, scarf = nil, beret = nil, tie = nil, emb = c }, "collar|scarf|beret|tie")
   end
   local function STRIPED(_, c, band) return R.merge(TEAM(nil, c), R.nul({ sport = nil, stripes = band }, "sport")) end
+  local function TRACK(_, c, piping)
+    return R.nul({ shirt = c, shirtStyle = "long", track = piping, collar = nil, crest = false, scarf = nil, beret = nil, tie = nil, emb = c }, "collar|scarf|beret|tie")
+  end
   local NAVY = "#2450a8"
   local RED = "#c22a34"
   local YELLOW = "#e8b92a"
   local function GIRL(_, o) return F(nil, R.merge({ adult = false, headScale = 1.045 }, o)) end
-  local GANG_G = R.ord({ type = "student", cls = 9, title = "ม.5/2", gang = "girls52" }, "type|cls|title|gang")
-  local GANG_B = R.ord({ type = "student", cls = 9, title = "ม.5/2", gang = "boys52" }, "type|cls|title|gang")
+  local GANG_G = R.ord({ type = "student", cls = 9, title = "ม.5/2", gang = "girls52", often = true }, "type|cls|title|gang|often")
+  local GANG_B = R.ord({ type = "student", cls = 9, title = "ม.5/2", gang = "boys52", often = true }, "type|cls|title|gang|often")
   local G41 = R.ord({ type = "student", cls = 6, title = "ม.4/1", gang = "m41" }, "type|cls|title|gang")
   local G61 = R.ord({ type = "student", cls = 10, title = "ม.6/1" }, "type|cls|title")
   local G62 = R.ord({ type = "student", cls = 11, title = "ม.6/2" }, "type|cls|title")
   local G21 = R.ord({ type = "student", cls = 2, title = "ม.2/1", eats = true }, "type|cls|title|eats")
-  local G31 = R.ord({ type = "student", cls = 4, title = "ม.3/1", eats = true }, "type|cls|title|eats")
+  local G31 = R.ord({ type = "student", cls = 4, title = "ม.3/1", eats = true, often = true }, "type|cls|title|eats|often")
   local G42 = R.ord({ type = "student", cls = 7, title = "ม.4/2", gang = "chimi", eats = true, often = true }, "type|cls|title|gang|eats|often")
+  local G23 = R.merge(G21, { title = "ม.2/3", gang = "b23" })
+  local G12 = R.ord({ type = "student", cls = 1, title = "ม.1/2", gang = "m1", eats = true }, "type|cls|title|gang|eats")
   local G64 = R.merge(G62, { title = "ม.6/4" })
   local G63 = R.merge(G62, { title = "ม.6/3" })
   local NAMTABLE = R.ord({ gang = "namtable", day = "namtable" }, "gang|day")
@@ -794,15 +802,16 @@ local random = R.random
     title = "ม.6/2",
     k = 5,
     name = "เมฆ",
-    at = { 22.9, 13.2 },
-    dogs = true,
+    day = "tattoo",
+    sells = "ink",
     tough = 2,
     power = 2.5,
     evade = "block",
+    up = 0.005,
     touchy = 4,
-    smell = "(คลุกกับหมามาทั้งเช้า)",
+    smell = "(คลุกกับหมามาก่อนเปิดร้าน)",
     look = PUPIL(nil, { height = 1.68, build = 1.27, belly = 1.25, hairStyle = "curtain", under = "#ff7fb0", soil = 1 }),
-    say = { "หมาตัวนี้ชื่ออะไรไม่รู้ แต่มันรู้จักเรา", "หิวอีกแล้วหู เที่ยงยัง?", "ไปซื้อลูกชิ้นมาให้หมาไม้นึง", "เสื้อเลอะก็ซักได้ หมาไม่มีใครเล่นด้วยนี่ดิ" },
+    say = { "เมฆแทททู เชิญครับ ดูลายก่อนได้", "ลายเสือวันนี้คมมาก มาลองดิ", "หิวอีกแล้วหู เที่ยงยัง?", "ร้านอยู่ในห้องน้ำ แต่เข็มเปลี่ยนใหม่ทุกคนนะ" },
     angry = { "อย่ามาเล่นแรงนะ เราหนักกว่า!", "จะเอาใช่ม้าย!" }
   }, {
     id = "ta",
@@ -811,7 +820,7 @@ local random = R.random
     title = "ม.6/1",
     k = 5,
     name = "ตาต้า",
-    at = { "smallsalas", 1 },
+    at = { "b1stone", 12 },
     boxer = true,
     home = true,
     tough = 1.2,
@@ -821,7 +830,7 @@ local random = R.random
     evade = "dodge",
     up = 0.005,
     stagger = 0.2,
-    look = PUPIL(nil, { height = 1.71, build = 1.08, shoulders = 1.07, hairStyle = "crop", cap = "#141519", capMark = "#f1f1ee", gear = "pack", packStraps = "#1d1f25" }),
+    look = PUPIL(nil, { height = 1.71, build = 1.08, shoulders = 1.07, skin = SKIN.brown, hairStyle = "crop", gear = "pack", packStraps = "#1d1f25" }),
     say = { "เย็นนี้ไปซ้อมห้องครูปอ", "งานวัดปีนี้ขึ้นชกอีก มาเชียร์ด้วย", "การ์ดอย่าตก จำไว้เลย" },
     angry = { "มาดิ ซ้อมมาทุกวัน!", "เข้ามาเลย!" },
     hit = { "ช้าไป!", "การ์ดตก!" }
@@ -829,15 +838,15 @@ local random = R.random
     id = "fa",
     k = 5,
     name = "ฟ้า",
-    at = { "b2-under1", 8 },
+    at = { "petsalas", 10 },
     over = HOODY(nil, NAVY),
     look = GIRL(nil, { height = 1.63, skin = SKIN.tan, hairStyle = "pony", fringe = "see", look = 91 }),
-    say = { "วันนี้ไปนั่งโต๊ะเดิมนะ", "รอแฝดก่อน เดี๋ยวตามมา", "ถ่ายรูปกัน ๆ ครบหกคนพอดี" }
+    say = { "วันนี้ไปนั่งศาลาเดิมนะ ข้างลานเปตอง", "รอแฝดก่อน เดี๋ยวตามมา", "ถ่ายรูปกัน ๆ ครบหกคนพอดี" }
   }), R.merge(GANG_G, {
     id = "baikhao",
     k = 6,
     name = "ใบข้าว",
-    at = { "b2-under1", 9 },
+    at = { "petsalas", 11 },
     over = HOODY(nil, RED),
     look = GIRL(nil, { height = 1.58, build = 1.12, belly = 0.5, skin = SKIN.tan, hairStyle = "bob", fringe = "full", look = 92 }),
     say = { "ใครมีขนมบ้าง แบ่งกัน", "เที่ยงนี้กินอะไรกันดี", "การบ้านข้อสามใครทำได้มั่ง" }
@@ -845,7 +854,7 @@ local random = R.random
     id = "khana",
     k = 7,
     name = "คะน้า",
-    at = { "b2-under1", 10 },
+    at = { "petsalas", 12 },
     over = HOODY(nil, YELLOW),
     look = GIRL(nil, R.merge(TWIN, { band = YELLOW })),
     say = { "เราคะน้า คนใส่เสื้อเหลือง จำไว้นะ", "หมูกรอบอยู่ไหน เห็นม้าย?", "พี่คนโตคือเรา ห้านาที" }
@@ -853,7 +862,7 @@ local random = R.random
     id = "mukrop",
     k = 8,
     name = "หมูกรอบ",
-    at = { "b2-under1", 11 },
+    at = { "petsalas", 15 },
     over = HOODY(nil, NAVY),
     look = GIRL(nil, R.merge(TWIN, { band = NAVY })),
     say = { "เราหมูกรอบ ไม่ใช่คะน้า", "ครูเรียกผิดคนทั้งเทอมเลย", "อย่าสั่งผัดคะน้าหมูกรอบต่อหน้าเรานะ" }
@@ -861,21 +870,21 @@ local random = R.random
     id = "mochi",
     k = 9,
     name = "โมจิ",
-    at = { "b2-under1", 12 },
+    at = { "petsalas", 16 },
     look = GIRL(nil, { height = 1.64, build = 1.24, belly = 0.95, skin = SKIN.brown, hairStyle = "low", fringe = "side", hairband = "#ff6f9c", look = 93 }),
     say = { "ไปโรงอาหารกันม้าย เราเลี้ยงน้ำ", "ขำจนปวดท้องแล้วหู", "เย็นนี้ร้านป้าจิ๊บนะ" }
   }), R.merge(GANG_G, {
     id = "niu",
     k = 10,
     name = "นิว",
-    at = { "b2-under1", 13 },
+    at = { "petsalas", 17 },
     look = GIRL(nil, { height = 1.63, build = 0.85, skin = SKIN.brown, hairStyle = "ear", fringe = "side", clip = "#f2c21c", look = 94 }),
-    say = { "เราวิ่งไปจองโต๊ะไว้แล้ว", "คาบหน้าใครนั่งกับเรา", "เบาเสียงหน่อย ครูเดินมา" }
+    say = { "เราวิ่งไปจองศาลาไว้แล้ว", "คาบหน้าใครนั่งกับเรา", "เบาเสียงหน่อย ครูเดินมา" }
   }), R.merge(GANG_B, {
     id = "kan",
     k = 11,
     name = "กาน",
-    at = { "b2-under2", 0 },
+    at = { "petsalas", 13 },
     band = "strum",
     look = PUPIL(nil, { height = 1.67, build = 1.14, belly = 0.55, skin = SKIN.light, hairStyle = "bowl", gear = "guitar", strap = "#3a2a20" }),
     say = { "เย็นนี้ซ้อมวงห้องครูบอล มาดูได้", "สายกีตาร์ขาดอีกแล้ว", "เพลงใหม่ใกล้ได้แล้ว เหลือท่อนโซโล่" }
@@ -883,7 +892,7 @@ local random = R.random
     id = "ko",
     k = 13,
     name = "โก้",
-    at = { "b2-under2", 1 },
+    at = { "petsalas", 14 },
     fan = 2,
     look = PUPIL(nil, { height = 1.7, build = 1, skin = SKIN.brown, hairStyle = "side", beard = true, arm = "tea" }),
     say = { "ชาเย็นแก้วนี้หวานกำลังดี", "ยามหน้าโรงเรียนยกมือไหว้เราทุกเช้า", "เดี๋ยวไปนั่งฟังพวกมันซ้อมวง" }
@@ -891,21 +900,21 @@ local random = R.random
     id = "kit",
     k = 14,
     name = "กิต",
-    at = { "b2-under2", 2 },
+    at = { "petsalas", 18 },
     idles = true,
     band = "drum",
     look = PUPIL(nil, { height = 1.61, build = 1.25, belly = 1.05, skin = SKIN.light, hairStyle = "curly", gear = "drum", arm = "sticks" }),
-    say = { "ตุ้ม ตุ้ม แต๊ก!", "ไม้กลองคู่นี้ครูบอลให้มา", "ใครเคาะโต๊ะ จังหวะดีนิ", "ฟ้า3/2 ฟังท่อนนี้ดิ ตุ้ม แต๊ก ตุ้มตุ้ม แต๊ก" }
+    say = { "ตุ้ม ตุ้ม แต๊ก!", "ไม้กลองคู่นี้ครูบอลให้มา", "ใครเคาะม้านั่ง จังหวะดีนิ", "ฟ้า3/2 ฟังท่อนนี้ดิ ตุ้ม แต๊ก ตุ้มตุ้ม แต๊ก" }
   }), R.merge(G32, {
     id = "fa32",
     k = 5,
     name = "ฟ้า",
     gang = "boys52",
-    at = { "b2-under2", 3 },
+    at = { "petsalas", 19 },
     idles = true,
     fan = 3,
     look = GIRL(nil, { height = 1.61, build = 0.82, skin = PALE, socks = PALE, hairStyle = "half", fringe = "see", bow = "#5aa8d8", look = 129 }),
-    say = { "ฟ้า3/2 ค่ะ คนละฟ้ากับ 5/2 นะ", "กิตเคาะโต๊ะทั้งวัน เราจำจังหวะได้หมดแล้ว", "โต๊ะนี้ลมดี เสียงกลองก็ดี", "กิต ท่อนเมื่อกี้เอาอีกรอบดิ" }
+    say = { "ฟ้า3/2 ค่ะ คนละฟ้ากับ 5/2 นะ", "กิตเคาะม้านั่งทั้งวัน เราจำจังหวะได้หมดแล้ว", "ศาลานี้ลมดี เสียงกลองก็ดี", "กิต ท่อนเมื่อกี้เอาอีกรอบดิ" }
   }), {
     id = "khiao",
     type = "student",
@@ -913,7 +922,7 @@ local random = R.random
     title = "ม.4/4",
     k = 6,
     name = "เขียว",
-    at = { "smallsalas", 12 },
+    at = { "b1stone", 17 },
     touchy = 3,
     smell = "(ช่วยที่บ้านกรีดยางมา)",
     look = PUPIL(nil, { height = 1.75, build = 1.15, belly = 0.6, skin = SKIN.dark, hairStyle = "short", down = 0.44, hunch = 0.12, soil = 1 }),
@@ -990,13 +999,15 @@ local random = R.random
     look = PUPIL(nil, { height = 1.65, build = 1.26, belly = 1.05, skin = SKIN.brown, hairStyle = "sweep", fringe = "low", gear = "electric", strap = "#8a2f3c" }),
     say = { "โซโล่ท่อนนี้ซ้อมมาทั้งอาทิตย์", "ผมไม่ได้บังตา เราหลับตาเล่นได้", "ใครเห็นปิ๊กเราบ้าง" }
   }), R.merge(G62, {
-    gang = "boys62",
+    crew = "boys62",
     id = "jo",
     k = 8,
     name = "จ๋อ",
-    at = { "sala", 6 },
+    day = "barber",
+    place = 2,
+    pose = "eat",
     look = PUPIL(nil, { height = 1.63, build = 1.25, belly = 0.5, shoulders = 1.1, skin = SKIN.brown, hairStyle = "crew" }),
-    say = { "เย็นนี้ยกเวทต่ออีกสองเซ็ต", "กินไข่ไปหกฟองเมื่อเช้า", "ใครจะงัดข้อ มา ๆ" },
+    say = { "เย็นนี้ยกเวทต่ออีกสองเซ็ต", "กินไข่ไปหกฟองเมื่อเช้า", "ใครจะงัดข้อ มา ๆ", "กอล์ฟ ตานี้ชนะยัง? ข้าวเย็นหมดแล้ว" },
     angry = { "ซ้อมมาทุกวันนะเว้ย!", "เล่นแรงใช่ม้าย!" }
   }), R.merge(G62, {
     id = "keng",
@@ -1238,12 +1249,15 @@ local random = R.random
     say = { "เดินรอบโรงเรียนวันละสิบรอบ ใครจะแข่งมา", "ทีเร็กมาแล้ว หลีกทางหน่อย", "ตัวสูงก็ดี มองเห็นคิวโรงอาหารแต่ไกล", "ไม่รีบ เดี๋ยวก็ถึง" }
   }), R.merge(G63, {
     id = "dream",
+    crew = "backwc",
     k = 24,
     name = "ดรีม",
     slow = true,
-    post = { -68.6, -5.6, -0.35 },
+    day = "backwc",
+    place = 10,
+    pose = "eat",
     look = PUPIL(nil, { height = 1.74, build = 1.42, belly = 1.4, skin = SKIN.tan, hairStyle = "short", down = 0.3, hunch = 0.14, sway = true }),
-    say = { "เพื่อน~.... วันนี้...วันไหรนะ....", "เพื่อน~.... ลมเย็น...ดีจัง....", "เพื่อน~.... นั่งก่อน...ไม่ต้องรีบ....", "เพื่อน~.... รถสีดำนั่น...ของเรา....", "เพื่อน~.... เมื่อกี้...พูดถึงไหนแล้ว...." },
+    say = { "เพื่อน~.... วันนี้...วันไหรนะ....", "เพื่อน~.... ลมเย็น...ดีจัง....", "เพื่อน~.... นั่งก่อน...ไม่ต้องรีบ....", "เพื่อน~.... รถสีดำ...ในโรงรถ...ของเรา....", "เพื่อน~.... บ๊วย...เปรี้ยว...ดีจัง....", "เพื่อน~.... เมื่อกี้...พูดถึงไหนแล้ว...." },
     angry = { "เพื่อน~.... ทำไหรนิ....", "เพื่อน~.... เจ็บนะ...." }
   }), R.merge(G64, SHOP, {
     id = "wia",
@@ -1325,7 +1339,7 @@ local random = R.random
     k = 5,
     name = "ตู้",
     gang = "m31",
-    at = { "b2-under2", 4 },
+    at = { "b1stone", 24 },
     look = PUPIL(nil, { height = 1.74, build = 1.42, belly = 1.4, skin = SKIN.dark, hairStyle = "short", under = "#f4f5f2" }),
     say = { "ตี้! ไปโรงอาหารกัน", "ตู้ครับ ไม่ใช่ตู้กดน้ำ หยอดเหรียญไม่ได้", "การบ้านเลขข้อสุดท้าย ใครทำได้มั่ง" }
   }), R.merge(G31, {
@@ -1334,7 +1348,7 @@ local random = R.random
     k = 6,
     name = "ตี้",
     gang = "m31",
-    at = { "b2-under2", 5 },
+    at = { "b1stone", 25 },
     look = PUPIL(nil, { height = 1.77, build = 1.26, belly = 0.95, skin = SKIN.tan, hairStyle = "short", under = "#c8202c" }),
     say = { "ตู้อยู่ไหน เราอยู่นั่นแหละ", "ตู้กับตี้ ครูเรียกสลับกันทั้งปี", "เย็นนี้เตะบอลกันม้าย ขาดประตูคนนึง" }
   }), R.merge(G31, {
@@ -1343,7 +1357,7 @@ local random = R.random
     k = 7,
     name = "อเล็ก",
     gang = "m31",
-    at = { "b2-under2", 6 },
+    at = { "b1stone", 28 },
     look = PUPIL(nil, { height = 1.62, build = 0.86, skin = SKIN.tan, hairStyle = "short" }),
     say = { "อเล็กมี ก.ไก่ นะ ไม่ใช่อเล็กซ์", "ขอนั่งด้วยคนดิ", "เมื่อคืนดูบอลจบตีสอง" }
   }), R.merge(G31, {
@@ -1352,7 +1366,7 @@ local random = R.random
     k = 8,
     name = "เลิฟ",
     gang = "m31",
-    at = { "b2-under2", 7 },
+    at = { "b1stone", 29 },
     look = PUPIL(nil, { height = 1.65, build = 0.82, skin = SKIN.light, hairStyle = "side" }),
     say = { "ชื่อเลิฟ แต่รักการนอนที่สุด", "ใครเรียกเลิฟ หันกันทั้งห้องเลย", "อเล็ก ลอกข้อสามมาผิดนะ" }
   }), R.merge(G31, {
@@ -1360,7 +1374,7 @@ local random = R.random
     k = 9,
     name = "บุ๋มบิ๋ม",
     gang = "g31",
-    at = { "salas", 11 },
+    at = { "smallsalas", 2 },
     look = GIRL(nil, { height = 1.57, build = 1.1, belly = 0.3, skin = PALE, socks = PALE, hair = "#7d5426", hairStyle = "long", fringe = "part", look = 119 }),
     say = { "ผมสีนี้โดนแดดมา ครูถามทุกคาบ", "แก้มไปซ้อมวิ่งอีกแล้วเหรอ", "กินน้ำแดงกันม้าย เดี๋ยวไปซื้อ" }
   }), R.merge(G31, {
@@ -1422,7 +1436,7 @@ local random = R.random
     k = 10,
     name = "ไบโอ",
     gang = "g21",
-    at = { "smallsalas", 4 },
+    at = { "b1stone", 4 },
     look = GIRL(nil, { height = 1.63, build = 1.2, belly = 0.65, skin = PALE, socks = PALE, hairStyle = "ear", fringe = "side", look = 122 }),
     say = { "ชื่อไบโอ แต่ได้ชีวะเกรดสอง", "วีนัส เธอจองโต๊ะไว้ยัง", "โบตั๋นเดินรอบที่สามแล้ว" }
   }), R.merge(G21, {
@@ -1430,7 +1444,7 @@ local random = R.random
     k = 11,
     name = "วีนัส",
     gang = "g21",
-    at = { "smallsalas", 5 },
+    at = { "b1stone", 2 },
     look = GIRL(nil, { height = 1.7, build = 1.57, belly = 1.9, shoulders = 0.9, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "pony", fringe = "full", band = "#8a5ad0", look = 123 }),
     say = { "วีนัสมาแล้ว ดาวดวงที่สว่างสุดในห้อง", "ใครยังไม่ส่งงานกลุ่ม วีนัสเห็นนะ", "พลอย มานั่งข้างเรานี่มา" }
   }), R.merge(G21, {
@@ -1438,7 +1452,7 @@ local random = R.random
     k = 12,
     name = "ออร่า",
     gang = "g21",
-    at = { "smallsalas", 6 },
+    at = { "b1stone", 6 },
     look = GIRL(nil, { height = 1.58, build = 0.95, skin = SKIN.light, hairStyle = "ear", fringe = "see", look = 124 }),
     say = { "ออร่าจับตั้งแต่เข้าแถว", "ถ่ายรูปกลุ่มกันหน่อยเร็ว", "คาบหน้าท่องศัพท์ยี่สิบคำนะ" }
   }), R.merge(G21, {
@@ -1446,7 +1460,7 @@ local random = R.random
     k = 13,
     name = "พลอย",
     gang = "g21",
-    at = { "smallsalas", 7 },
+    at = { "b1stone", 3 },
     look = GIRL(nil, { height = 1.4, build = 0.9, skin = SKIN.tan, socks = SKIN.tan, hairStyle = "ear", fringe = "full", clip = "#f2c21c", look = 125 }),
     say = { "พลอยเก็บยางลบได้อีกก้อนแล้ว ของใคร", "โบตั๋นเดินผ่านไปอีกแล้ว ปี๊บ ปี๊บ", "วีนัสเก็บที่ไว้ให้เราทุกวันเลย" }
   }), R.merge(G42, {
@@ -1477,23 +1491,25 @@ local random = R.random
     id = "bangkat",
     k = 6,
     name = "บังกัส",
-    at = { "smallsalas", 8 },
+    at = { "b1stone", 9 },
     over = DENIM(nil, "#5b81a8"),
     look = PUPIL(nil, { height = 1.75, skin = SKIN.tan, hairStyle = "short", hunch = 0.13 }),
-    say = { "แจ็กเก็ตยีนส์ตัวนี้ใส่ได้ทุกฤดู", "ข้าวปั้น วันนี้ใครเลี้ยงน้ำ", "ร้อนก็ร้อนแหละ แต่ถอดแล้วไม่ใช่บังกัส" }
+    say = { "แจ็กเก็ตยีนส์ตัวนี้ใส่ได้ทุกฤดู", "ข้าวปั้นหายไปหน้าห้องน้ำทั้งวัน ถือแกลลอนไปทำไหรไม่รู้", "ร้อนก็ร้อนแหละ แต่ถอดแล้วไม่ใช่บังกัส" }
   }), R.merge(B32, {
     id = "khaopan",
     k = 7,
     name = "ข้าวปั้น",
-    at = { "smallsalas", 9 },
+    post = { -54.45, -46.85, 1.9 },
+    pose = "pour",
+    burn = "jerry",
     over = JACKET(nil, "#6b3fa0"),
     look = PUPIL(nil, { height = 1.79, build = 0.82, skin = SKIN.tan, hairStyle = "crew" }),
-    say = { "ข้าวปั้นครับ ชื่อคน กินไม่ได้", "บังกัส เมื่อคืนเล่นถึงกี่โมง", "ศาลาหลังนี้ของ 3/2 นะ จองไว้แล้ว" }
+    say = { "ราดไปสามแกลลอนแล้ว ทำไมยังไม่ติดอีก", "ข้าวปั้นครับ ชื่อคน กินไม่ได้", "วันนี้โรงเรียนต้องไหม้! ...เดี๋ยวขอไปเติมแกลลอนก่อน", "อย่าบอกครูนะ บอกว่าล้างห้องน้ำอยู่" }
   }), R.merge(B32, {
     id = "toekp",
     k = 8,
     name = "เตอร์กะเปียด",
-    at = { "smallsalas", 10 },
+    at = { "b1stone", 20 },
     over = JACKET(nil, "#1f2024"),
     look = PUPIL(nil, { height = 1.72, skin = SKIN.brown, hairStyle = "side" }),
     say = { "เตอร์คนที่สองของโรงเรียนแล้ว เลยต้องมีกะเปียดต่อท้าย", "บ่าว รอด้วยดิ เดินไวจัง", "สีดำดีที่สุด เปื้อนไหรก็ไม่รู้" }
@@ -1501,7 +1517,7 @@ local random = R.random
     id = "baokp",
     k = 9,
     name = "บ่าวกะเปียด",
-    at = { "smallsalas", 11 },
+    at = { "b1stone", 21 },
     look = PUPIL(nil, { height = 1.66, skin = SKIN.tan, hairStyle = "short", down = 0.42 }),
     say = { "อ้อ... หวัดดี", "บ่าวกะเปียดครับ คนละบ่าวกับ 3/3", "กำลังคิดเลขข้อเมื่อกี้อยู่" }
   }), R.merge(G51, {
@@ -1509,19 +1525,19 @@ local random = R.random
     k = 6,
     name = "มอส",
     gang = "b51",
-    at = { "salas", 9 },
+    at = { "b2-under1", 8 },
     band = "strum",
     look = PUPIL(nil, { height = 1.77, build = 0.82, skin = PALE, hairStyle = "curly", gear = "guitar", strap = "#b3262e" }),
-    say = { "เย็นนี้วงซ้อมที่ห้องครูบอลนะ มาดูได้", "คอร์ดนี้กดจนนิ้วด้านแล้ว", "แชมป์ ฟังท่อนนี้หน่อย เพี้ยนม้าย", "กิตตีไวไปครึ่งจังหวะ แต่มันส์ดี" }
+    say = { "เย็นนี้วงซ้อมที่ห้องครูบอลนะ มาดูได้", "คอร์ดนี้กดจนนิ้วด้านแล้ว", "แชมป์ ฟังท่อนนี้หน่อย เพี้ยนม้าย", "กิตตีไวไปครึ่งจังหวะ แต่มันส์ดี", "อิ้ง เก็บที่ข้าง ๆ ไว้ให้แล้วใช่ม้าย", "พักทีไร ขามันเดินมาโต๊ะ 4/1 เองทุกที" }
   }), R.merge(G51, {
     id = "champ",
     kicks = true,
     k = 7,
     name = "แชมป์",
     gang = "b51",
-    at = { "salas", 10 },
+    at = { "b2-under1", 10 },
     look = PUPIL(nil, { height = 1.73, build = 0.83, skin = SKIN.tan, hairStyle = "bowl" }),
-    say = { "ชื่อแชมป์ แต่ได้ที่สองทุกงาน", "มอสซ้อมเพลงเดิมมาสามวันแล้ว", "เย็นนี้เตะบอลกันม้าย" }
+    say = { "ชื่อแชมป์ แต่ได้ที่สองทุกงาน", "มอสซ้อมเพลงเดิมมาสามวันแล้ว", "มอสจะมานั่งกับอิ้ง เราก็ได้มาด้วย", "เย็นนี้เตะบอลกันม้าย" }
   }), R.merge(G51, {
     id = "khaojao",
     k = 8,
@@ -1588,7 +1604,366 @@ local random = R.random
     route = { "pz30,6", "pz16,6", "pz16,-4", "pz2,-4", "pz2,-16", "pz-12,-16", "pz-12,-28", "pz2,-28", "pz16,-28", "pz30,-28", "rampWest", "rampTop", "court", "walk1", "walkTop", "pz42,6" },
     look = PUPIL(nil, { height = 1.55, skin = PALE, hairStyle = "sweep", down = 0.52, hunch = 0.05 }),
     say = { "ชื่อเกมครับ แต่แบตมือถือหมดตั้งแต่เช้า", "...สองร้อยสิบสาม สองร้อยสิบสี่... อ้าว ลืมเลย นับก้าวอยู่", "เดินไปเรื่อย ๆ เดี๋ยวก็ถึงเย็นเอง", "เจอเหรียญบาทนึงข้างลานเสาธง ของใคร" }
-  }, "gang")) }), function(_, o) return R.merge({ walk = 1.35, dressK = o.k }, if (o.tough or 0) ~= 0 then { life = 10 * o.tough } else {}, o) end)
+  }, "gang")), R.merge(G31, {
+    id = "gus31",
+    k = 11,
+    name = "กัส",
+    gang = "g31",
+    at = { "smallsalas", 3 },
+    over = TRACK(nil, "#17181b", "#f4f5f2"),
+    look = GIRL(nil, { height = 1.55, build = 0.94, skin = SKIN.dark, socks = SKIN.dark, hairStyle = "ear", fringe = "side", look = 133 }),
+    say = { "แจ็กเก็ตตัวนี้ใส่ซ้อมทุกเย็น", "บุ๋มบิ๋มจองศาลานี้ไว้แล้ว นั่งได้เลย", "กัส 3/1 นะ บังกัส 3/2 นั่นคนละคน", "ลมข้างโรงยิมเย็นกว่าในห้องอีก", "วิ่งแข่งกันถึงเสาธงม้าย?" }
+  }), R.merge(G63, FARM, {
+    id = "it",
+    k = 32,
+    name = "อิฐ การช่าง",
+    title = "ม.6/3 · ช่างซ่อมรถ",
+    holds = "wrench",
+    power = 3,
+    post = { -17.9, -125.1, 1.571 },
+    over = R.nul({
+    shirt = "#2f3f5e",
+    shirtStyle = "short",
+    emb = "#f2c21c",
+    crest = false,
+    collar = nil,
+    scarf = nil,
+    beret = nil,
+    tie = nil,
+    pants = "#26282d",
+    pantsStyle = "long",
+    socks = "#26282d",
+    belt = nil,
+    glove = "#4a4d52"
+  }, "collar|scarf|beret|tie|belt"),
+    look = PUPIL(nil, { height = 1.73, build = 0.82, skin = SKIN.brown, hairStyle = "bowl" }),
+    say = { "รถเป็นไหร ขี่เข้ามาในวงเลย ห้าสิบบาทจบ", "ซ่อมได้ทุกคัน ยกเว้นคันที่เจ้าของไม่ยอมจอด", "ได้ยินเสียงก็รู้แล้วว่าน็อตหลวมตัวไหน", "พวกนั้นเชื่อมเหล็ก เราเชื่อมใจกับเครื่อง", "ควันขึ้นแล้วอย่าฝืนขับ เดี๋ยวได้ระเบิด" },
+    angry = { "ประแจอยู่ในมือนะ คิดดี ๆ!", "รถใครรถมัน แต่ตัวใครตัวมันเหมือนกัน!" },
+    hit = { "ขันให้แน่น!", "เจอนี่หน่อย!" }
+  }), R.merge(G41, R.nul({
+    gang = nil,
+    id = "nam41",
+    k = 15,
+    name = "น้ำ",
+    day = "petanque",
+    bowls = true,
+    look = GIRL(nil, { height = 1.6, build = 0.86, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "pony", cap = "#3f9be0", look = 152 }),
+    say = { "ลูกเป้าอยู่ไหน เรามองเห็นคนเดียวมั้ง", "ลูกนี้ขอเบา ๆ ... เบาไปหน่อย", "ไวท์ วัดดิ ใครใกล้กว่า", "หมวกฟ้านี่ของนำโชค ใส่แล้วไม่เคยแพ้ไวท์", "ครูธรบอกอีกนิดก็ติดทีมโรงเรียนแล้ว" },
+    angry = { "ลูกเหล็กหนักนะ คิดดี ๆ!", "คนกำลังเล็งอยู่!" }
+  }, "gang")), R.merge(G42, R.nul({
+    gang = nil,
+    often = false,
+    id = "white42",
+    k = 10,
+    name = "ไวท์",
+    day = "petanque",
+    bowls = true,
+    look = PUPIL(nil, { height = 1.63, build = 1.26, belly = 0.95, skin = SKIN.dark, hairStyle = "short", cap = "#c8232e" }),
+    say = { "ตานี้ใครแพ้เลี้ยงน้ำแดง", "เมื่อกี้ลมมันพัด ไม่นับ", "น้ำ โยนแล้วอย่าเดินตามลูกดิ บังเพื่อนหมด", "หมวกแดงอยู่ตรงไหน แชมป์อยู่ตรงนั้น", "หมุนข้อมือนิดเดียวพอ เดี๋ยวลูกมันไปเอง" },
+    angry = { "ใครปาอะไรมา!", "มาโยนแข่งกันดีกว่ามาตีกันม้าย!" }
+  }, "gang")), R.merge(G62, {
+    title = "แก๊งหลังห้องน้ำ",
+    id = "tle",
+    crew = "backwc",
+    k = 33,
+    name = "เติ้ล คลองขัน",
+    day = "backwc",
+    place = 2,
+    pose = "eat",
+    look = PUPIL(nil, { height = 1.6, skin = SKIN.tan, hairStyle = "short", headScale = 1.3 }),
+    say = { "บ๊วยจอมพลังซองนี้เปรี้ยวสะใจ", "เติ้ล คลองขัน มานั่งก่อนใครทุกวัน", "นะโม ลงบัญชีไว้ก่อนได้ม้าย", "ซูโม่ แลกกันซองนึง ของเราลูกใหญ่กว่า", "นั่งตรงนี้แหละ ลมดี บ๊วยก็อร่อย" }
+  }), R.merge(G23, {
+    id = "kaptan23",
+    kicks = true,
+    k = 14,
+    name = "กัปตัน กะเปียด",
+    at = { "petsalas", 2 },
+    look = PUPIL(nil, { height = 1.63, skin = SKIN.light, hair = "#5a2a1a", hairStyle = "sweep" }),
+    say = { "ชื่อกัปตัน แต่นั่งเรือแล้วเมา", "ผมสีนี้มาแต่เกิด ครูถามทุกเทอม", "กะเปียดมาโรงเรียนนี้กันเพียบเลย", "มังกร การบ้านอังกฤษหน้าไหนนะ" }
+  }), R.merge(G23, {
+    id = "mangkon23",
+    kicks = true,
+    k = 15,
+    name = "มังกร",
+    at = { "petsalas", 3 },
+    look = PUPIL(nil, { height = 1.69, skin = SKIN.brown, hairStyle = "crew", spots = true }),
+    say = { "มังกร 2/3 ครับ อีกมังกรอยู่ ม.1", "พ่นไฟไม่ได้ แต่กินส้มตำเผ็ดได้", "ตะวัน เย็นนี้เตะบอลม้าย", "กัปตันลืมสมุดอีกแล้ว" }
+  }), R.merge(G23, {
+    id = "tawan23",
+    kicks = true,
+    k = 16,
+    name = "ตะวัน",
+    at = { "petsalas", 4 },
+    look = PUPIL(nil, { height = 1.6, skin = SKIN.dark, hairStyle = "short" }),
+    say = { "ตะวันมาแล้ว สายกว่าตะวันจริงนิดเดียว", "เที่ยงนี้กินไหรดี", "ดูพี่เขาโยนเปตองดิ แม่นจัด", "คาบบ่ายง่วงทุกวัน ใครช่วยสะกิดที" }
+  }), R.merge(G12, {
+    id = "chun12",
+    k = 5,
+    name = "ชุ้น",
+    at = { "salas", 0 },
+    look = PUPIL(nil, { height = 1.63, build = 1.42, belly = 1.4, skin = SKIN.brown, hairStyle = "short" }),
+    say = { "ชุ้นครับ พี่ ม.ไหนอะ", "ห้องเรียนที่นี่เยอะจัง หลงทุกวันเลย", "เมฆ ไปโรงอาหารกัน เดี๋ยวแถวยาว", "พี่ ๆ ห้องวิทย์ไปทางไหนครับ" },
+    angry = { "พี่ทำผมทำไม!", "ผมฟ้องครูแน่!" }
+  }), R.merge(G12, {
+    id = "mek12",
+    k = 6,
+    name = "เมฆ",
+    at = { "salas", 1 },
+    look = PUPIL(nil, { height = 1.63, skin = SKIN.brown, hairStyle = "crew" }),
+    say = { "เมฆ 1/2 ครับ พี่เมฆ 6/2 คนนู้นเปิดร้านสัก", "ม.1 ต้องเข้าแถวหน้าสุดทุกเช้าเลย", "ชุ้น เก็บที่ไว้ให้มังกรด้วย", "วันนี้ศรีพุทแบกตู้ปลาผ่านไปอีกแล้ว" },
+    angry = { "พี่อย่าแกล้งดิ!", "ผมก็สู้คนนะ!" }
+  }), R.merge(G12, {
+    title = "ม.1/3",
+    id = "mangkon13",
+    k = 7,
+    name = "มังกร",
+    at = { "salas", 2 },
+    look = PUPIL(nil, { height = 1.65, build = 0.82, skin = PALE, hairStyle = "bowl" }),
+    say = { "มังกรตัวเล็กครับ ตัวใหญ่อยู่ 2/3", "อยู่คนละห้องกับชุ้น แต่พักเที่ยงก็มาเจอกัน", "ผมยาวถึงคิ้วพอดี ครูยังไม่ว่า", "การ์ตูนตอนใหม่ออกแล้ว ใครดูยัง" },
+    angry = { "โอ๊ย! พี่ใจร้าย!", "เดี๋ยวฟ้องพี่มังกร 2/3 เลย!" }
+  }), R.merge(G41, {
+    id = "ing",
+    k = 16,
+    name = "อิ้ง",
+    at = { "b2-under1", 9 },
+    look = GIRL(nil, { height = 1.67, build = 0.97, skin = SKIN.tan, hairStyle = "half", fringe = "see", bow = "#5aa8d8", look = 134 }),
+    say = { "ที่ข้าง ๆ นี้จองให้มอสแล้ว", "มอสมานั่งทีไร ได้ฟังเพลงฟรีทุกที", "แชมป์ก็มาด้วยตลอด โต๊ะนี้เลยเต็ม", "ชื่ออิ้ง แต่วิชาอิ้งได้เกรดสาม" }
+  }), R.merge(G41, {
+    id = "jaaram",
+    k = 17,
+    name = "จ๋า มีแรง",
+    tough = 1.4,
+    power = 1.5,
+    at = { "b2-under1", 13 },
+    look = GIRL(nil, { height = 1.63, build = 0.84, skin = PALE, socks = PALE, hairStyle = "pony", fringe = "full", band = "#c8232e", look = 135 }),
+    say = { "ตัวเล็กแต่มีแรงนะ โต๊ะนี้ยกคนเดียวก็ได้", "ถังน้ำสองถัง ข้างละถัง สบาย", "งัดข้อกันม้าย แพ้เลี้ยงน้ำแดง", "จ๋ามีสองคน เราคนที่มีแรง" },
+    angry = { "บอกแล้วว่ามีแรง!", "มาลองแรงกันดูม้าย!" },
+    hit = { "นี่เบาแล้วนะ!", "ฮึบ!" }
+  }), R.merge(G41, {
+    id = "jaa",
+    k = 18,
+    name = "จ๋า",
+    at = { "b2-under1", 12 },
+    cheers = { who = "dan", at = { 34.4, 34, math.pi } },
+    look = GIRL(nil, { height = 1.63, build = 0.98, skin = SKIN.tan, hairStyle = "long", fringe = "part", clip = "#f2c21c", look = 136 }),
+    say = { "แดนวิ่งไปกี่รอบแล้ววันนี้ เลิกนับแล้ว", "พักเดี๋ยวเอาน้ำไปให้แดนที่ลู่วิ่ง", "จ๋าอีกคนน่ะมีแรง ส่วนเราแรงเชียร์", "แดนบอกอีกรอบเดียว มาตั้งแต่เช้าแล้ว" }
+  }), R.merge(G41, {
+    id = "aitim41",
+    k = 19,
+    name = "ไอติม",
+    at = { "b2-under1", 6 },
+    over = HOODED(nil, "#1d1e22", "#7b8088"),
+    look = GIRL(nil, { height = 1.63, build = 0.95, skin = SKIN.dark, socks = SKIN.dark, hairStyle = "ear", fringe = "full", look = 137 }),
+    say = { "ใส่ฮู้ดไว้ แดดก็ไม่ร้อน ลมก็ไม่หนาว", "ไอติมแต่ขี้หนาว แปลกม้าย", "ในกระเป๋าเสื้อมีลูกอม เอาม้าย", "ไอติมอีกคนอยู่ 4/2 นะ" }
+  }), R.merge(G41, {
+    id = "taengmo",
+    k = 20,
+    name = "แตงโม",
+    at = { "b2-under1", 7 },
+    look = GIRL(nil, { height = 1.65, build = 0.82, skin = PALE, socks = PALE, hairStyle = "wavy", waves = 1.6, fringe = "see", bow = "#2f9e57", look = 138 }),
+    say = { "แตงโมกับไอติม นั่งโต๊ะเดียวกัน เย็นทั้งโต๊ะ", "ใครมีเกลือมั่ง แตงโมต้องจิ้มเกลือ", "สมุดเลขเราอยู่กับใครนิ" }
+  }), R.merge(G41, {
+    id = "baifern",
+    k = 21,
+    name = "ใบเฟิน",
+    at = { "b2-under1", 14 },
+    look = GIRL(nil, { height = 1.63, build = 1.2, belly = 0.6, skin = FAIR, socks = FAIR, hairStyle = "bob", fringe = "side", clip = "#e0567a", look = 139 }),
+    say = { "ใบเฟินชอบที่ร่ม ๆ โต๊ะนี้แหละใช่เลย", "เที่ยงนี้ฝากซื้อข้าวไข่เจียวด้วยคน", "น้ำขิง รอด้วย เดินขายาวไปแล้ว" }
+  }), R.merge(G41, {
+    id = "namkhing",
+    k = 22,
+    name = "น้ำขิง",
+    at = { "b2-under1", 15 },
+    look = GIRL(nil, { height = 1.69, build = 0.96, skin = FAIR, socks = FAIR, bridge = 1.3, hairStyle = "low", fringe = "part", look = 140 }),
+    say = { "น้ำขิงร้อน ๆ แก้หวัดได้นะ", "ใบเฟินเดินช้า แต่กินไวสุดในโต๊ะ", "ใครอยากได้บัวลอย บอกน้ำขิง" }
+  }), R.merge(G42, {
+    gang = "g42",
+    id = "ice42",
+    k = 12,
+    name = "ไอซ์",
+    at = { "salas", 8 },
+    look = GIRL(nil, { height = 1.59, build = 1.21, belly = 0.65, skin = PALE, socks = PALE, hairStyle = "ear", fringe = "full", hairband = "#8fd0ea", look = 141 }),
+    say = { "ไอซ์กับไอติม แค่ชื่อก็เย็นแล้ว", "ศาลานี้เห็นคนเข้าออกหมดเลย", "กิมลั้ง การบ้านไทยหน้าไหนนะ" }
+  }), R.merge(G42, {
+    gang = "g42",
+    id = "aitim42",
+    k = 13,
+    name = "ไอติม",
+    at = { "salas", 9 },
+    look = GIRL(nil, { height = 1.59, build = 0.82, skin = PALE, socks = PALE, hairStyle = "twin", fringe = "see", look = 142 }),
+    say = { "ไอติม 4/2 จ้า คนใส่ฮู้ดนั่น 4/1", "ไอติมกะทิป้าคนนั้นมาวันไหนนะ", "ไอซ์ นั่งขยับหน่อย แดดส่อง" }
+  }), R.merge(G42, {
+    gang = "g42",
+    id = "kimlang",
+    k = 14,
+    name = "กิมลั้ง",
+    at = { "salas", 10 },
+    look = GIRL(nil, { height = 1.63, build = 0.82, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "pony", fringe = "side", band = "#e8b92a", look = 143 }),
+    say = { "กิมลั้งคนเดียวในโรงเรียน ไม่ต้องบอกห้องก็ได้", "บ้านเราทำก๋วยจั๊บ แวะมากินได้", "สองคนนี้ชื่อเย็น แต่บ่นร้อนทั้งวัน" }
+  }), R.merge(G42, {
+    gang = "g42",
+    id = "kim42",
+    kicks = true,
+    k = 15,
+    name = "คิม",
+    at = { "salas", 11 },
+    look = PUPIL(nil, { height = 1.76, build = 0.85, skin = SKIN.brown, hairStyle = "twoblock" }),
+    say = { "ตัวสูง นั่งหลังห้องตลอด", "หัวโขกขื่อศาลามาแล้วสองรอบ", "บาสขาดคนม้าย เรียกได้", "บอส ขอนั่งด้วย ศาลานี้เย็นสุดแล้ว" }
+  }), R.merge(G42, R.nul({
+    gang = nil,
+    often = false,
+    id = "nun42",
+    k = 16,
+    name = "นุ่น",
+    day = "petanque",
+    bowls = true,
+    look = GIRL(nil, { height = 1.54, build = 0.92, skin = PALE, socks = PALE, hairStyle = "pony", fringe = "full", band = "#f08db4", look = 144 }),
+    say = { "ฝ้าย ตานี้แข่งกันสามลูกนะ", "นุ่นกับฝ้าย เบาแต่ชื่อ โยนหนักนะ", "ใกล้ลูกเป้าสุดคือเราอีกแล้ว", "เปตองอีกตานึงแล้วค่อยกลับบ้าน" },
+    angry = { "ลูกเปตองหนักนะบอกก่อน!", "กำลังจะชนะอยู่แล้วเชียว!" }
+  }, "gang")), R.merge(G42, R.nul({
+    gang = nil,
+    often = false,
+    id = "fai42",
+    k = 17,
+    name = "ฝ้าย",
+    day = "petanque",
+    bowls = true,
+    look = GIRL(nil, { height = 1.54, build = 0.9, skin = FAIR, socks = FAIR, hairStyle = "braids", fringe = "see", look = 145 }),
+    say = { "นุ่น เมื่อกี้เหยียบเส้นนะ เห็นอยู่", "ดาด้าสอนท่านี้มา ได้ผลจริง", "ลมมาทางซ้าย ต้องเผื่อหน่อย", "โยนทั้งวันไม่เบื่อ เบื่อแต่เดินไปเก็บ" },
+    angry = { "ขัดจังหวะอะ!", "มาแข่งเปตองแทนดิ!" }
+  }, "gang")), R.merge(G42, R.nul({
+    gang = nil,
+    often = false,
+    id = "gun42",
+    crew = "artroom",
+    k = 18,
+    name = "กุน",
+    day = "art",
+    place = 25,
+    pose = "play",
+    look = PUPIL(nil, { height = 1.65, build = 0.82, skin = SKIN.brown, hairStyle = "ear", fringe = "part", clip = "#8a5ad0" }),
+    say = { "สีน้ำต้องใจเย็น ๆ นะคะ รอมันแห้งก่อน", "พี่ทิวลี่เสียงดังแต่ลงสีเบามือมาก", "ภาพนี้จะส่งประกวดค่ะ ห้ามแอบดู", "อยู่ห้องนี้ทั้งวันเลยค่ะ สงบดี ถ้าพี่ทิวลี่ไม่พูด" }
+  }, "gang")), R.merge(G64, {
+    id = "chicken",
+    crew = "artroom",
+    k = 34,
+    name = "ชิกเก้น",
+    day = "art",
+    place = 27,
+    pose = "play",
+    look = PUPIL(nil, { height = 1.65, build = 1.44, belly = 1.45, skin = SKIN.light, hairStyle = "curtain", hairband = "#ffcf3d" }),
+    say = { "ชิกเก้นค่ะ ไก่ตัวนี้ถนัดสีโปสเตอร์", "ป้ายงานกีฬาสีปีนี้ฝีมือห้องเราทั้งนั้น", "หมูทู่ ขอยืมพู่กันเบอร์แปดหน่อย", "วาดเสร็จแล้วแขวนหน้าห้องเลย สวย!" }
+  }), R.merge(G64, {
+    id = "mootoo",
+    crew = "artroom",
+    k = 35,
+    name = "หมูทู่",
+    day = "art",
+    place = 28,
+    pose = "play",
+    look = PUPIL(nil, { height = 1.7, build = 0.94, shoulders = 1.02, skin = SKIN.tan, hairStyle = "comma" }),
+    say = { "หมูทู่ค่ะ วาดคนเก่งสุดในห้อง", "ใครขยับ เดี๋ยวแรเงาเบี้ยว", "เบอร์แปดอยู่กับชิกเก้นตั้งแต่อาทิตย์ก่อนแล้วค่ะ", "ปั้นดินเสร็จ มือเลอะแต่ใจสะอาด" }
+  }), R.merge(G31, {
+    id = "ben31",
+    gang = "g31b",
+    wear = "pe",
+    kicks = true,
+    k = 12,
+    name = "เบญ",
+    at = { "b2-under2", 0 },
+    look = GIRL(nil, { height = 1.6, build = 0.82, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "ear", fringe = "side", look = 146 }),
+    say = { "ผมสั้นแค่ติ่งหู เย็นหัวดี", "เย็นนี้เตะบอลกับพวกตี้ ขาดคนม้าย", "ผักบุ้ง ใครแกล้งบอกเบญ", "กระเป๋าใครหนัก เดี๋ยวเบญถือให้" }
+  }), R.merge(G31, {
+    id = "phakbung",
+    gang = "g31b",
+    k = 13,
+    name = "ผักบุ้ง",
+    at = { "b2-under2", 1 },
+    look = GIRL(nil, { height = 1.6, build = 0.82, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "pony", fringe = "see", bow = "#2f9e57", look = 147 }),
+    say = { "ผักบุ้งไฟแดง อย่าสั่งต่อหน้าเรานะ", "เบญวิ่งไวกว่าเด็กผู้ชายอีก", "วิสา เที่ยงนี้กินไหร" }
+  }), R.merge(G31, {
+    id = "kakhae",
+    gang = "g31b",
+    k = 14,
+    name = "คาแคร์",
+    at = { "b2-under2", 2 },
+    look = GIRL(nil, { height = 1.6, build = 1.44, belly = 1.45, shoulders = 0.92, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "half", fringe = "full", bow = "#c22a34", look = 148 }),
+    say = { "คาแคร์ แคร์ทุกคนเลย ยกเว้นการบ้าน", "ใครยังไม่ได้กินข้าว เดี๋ยวแบ่งให้", "ตู้กับตี้ เบาเสียงหน่อย โต๊ะนี้ท่องศัพท์อยู่" }
+  }), R.merge(G31, {
+    id = "wisa",
+    gang = "g31b",
+    k = 15,
+    name = "วิสา",
+    at = { "b2-under2", 3 },
+    look = GIRL(nil, { height = 1.62, build = 1.2, belly = 0.6, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "long", fringe = "part", look = 149 }),
+    say = { "คาแคร์พูดคนเดียวมาครึ่งชั่วโมงแล้ว", "พรุ่งนี้เวรใครกวาดห้อง", "วิสาจดเลขไว้ครบ ใครขาดมาลอก... เอ๊ย มาอ่าน" }
+  }), R.merge(G32, {
+    id = "im32",
+    gang = "g32",
+    k = 10,
+    name = "อิม",
+    at = { "b2-under2", 8 },
+    look = GIRL(nil, { height = 1.56, build = 1.21, belly = 0.62, skin = SKIN.brown, socks = SKIN.brown, hairStyle = "bob", fringe = "see", clip = "#5aa8d8", look = 150 }),
+    say = { "อิ่มก็อิม หิวก็อิม", "ลูกปัด ร้อยสร้อยเส้นใหม่ให้หน่อย", "บังกัสใส่ยีนส์มาอีกแล้ว ไม่ร้อนหรือไง" }
+  }), R.merge(G32, {
+    id = "lukpat",
+    gang = "g32",
+    k = 11,
+    name = "ลูกปัด",
+    at = { "b2-under2", 9 },
+    look = GIRL(nil, { height = 1.63, build = 0.82, skin = SKIN.dark, socks = SKIN.dark, hairStyle = "twin", fringe = "full", look = 151 }),
+    say = { "ร้อยลูกปัดเส้นนี้สามวันแล้ว เหลืออีกคืบ", "อิม นับเม็ดให้หน่อย ถึงไหนแล้ว", "ใครอยากได้กำไล บอกสีมาเลย" }
+  }), R.merge(B32, {
+    id = "phomop",
+    k = 12,
+    name = "ผมอบ หวาดระแวง",
+    post = { -53.05, -46.3, 3 },
+    pose = "match",
+    burn = "match",
+    nervous = true,
+    look = PUPIL(nil, { height = 1.73, skin = SKIN.tan, hairStyle = "crew", gear = "sidebag", strap = "#1c241d" }),
+    say = { "ก้านนี้ติดแน่... ดับอีกแล้ว", "มีคนมองเราอยู่ใช่ม้าย", "ไม้ขีดกล่องที่ห้าแล้วนะ ไฟไม่เคยอยู่เกินสามวิ", "ถ้าใครถาม บอกว่าจุดยากันยุงนะ" }
+  }), R.merge(B32, {
+    id = "junior32",
+    k = 13,
+    name = "จูเนียร์",
+    post = { -51.95, -46.95, -1.75 },
+    pose = "pour",
+    burn = "jerry2",
+    look = PUPIL(nil, { height = 1.7, build = 1.5, belly = 1.5, skin = PALE, hairStyle = "short" }),
+    say = { "ราดตรงนี้อีกหน่อย พื้นจะได้... สะอาด?", "เขาบอกว่าน้ำมัน แต่ทำไมมันใสจัง", "ข้าวปั้น ครูเดินผ่านมา! ทำเป็นรดน้ำต้นไม้เร็ว", "ถ้าโรงเรียนไหม้ พรุ่งนี้ไม่ต้องส่งการบ้าน แผนดีป่ะ" }
+  }), R.merge(B32, {
+    id = "tareddog",
+    k = 14,
+    name = "ต้าเรดด็อก",
+    at = { "b1stone", 8 },
+    post = { 24.6, 9.9, 1.571 },
+    power = 1.3,
+    over = JACKET(nil, "#a81f2b"),
+    look = PUPIL(nil, { height = 1.76, build = 1.12, skin = SKIN.tan, hairStyle = "spiky" }),
+    say = { "มองไหร? ไม่เกี่ยวกับมึง", "เราเล่นกับน้องเฉย ๆ ใช่ม้ายน้อง?", "ต้าเรดด็อก 3/2 จำชื่อไว้" }
+  }), {
+    type = "student",
+    cls = 1,
+    title = "ม.1/2",
+    id = "dek12",
+    k = 22,
+    name = "เด็ก ม.1/2",
+    gang = "m1",
+    post = { 25.55, 9.9, -1.571 },
+    look = PUPIL(nil, { height = 1.4, build = 0.84, skin = SKIN.light, hairStyle = "crew", gear = "satchel", packStraps = "#1b2c4a" }),
+    say = { "พี่ครับ... ช่วยผมด้วย", "ผมแค่จะเดินไปเรียนเองครับ", "พี่เขาไม่ให้ผมไปไหนเลย" }
+  }, R.merge(G61, {
+    id = "paipk",
+    k = 16,
+    name = "ไผ่pk",
+    at = { 27.6, 13.4 },
+    only = { "ฮาย~555", "เฮ~555" },
+    look = GIRL(nil, { height = 1.55, build = 1.3, belly = 0.95, shoulders = 0.94, skin = SKIN.tan, hairStyle = "bob", fringe = "side", look = 115 }),
+    say = { "ฮาย~555", "เฮ~555" },
+    angry = { "ฮาย!!", "เฮ!!" },
+    hit = { "เฮ!" }
+  }) }), function(_, o) return R.merge({ walk = 1.35, dressK = o.k }, if (o.tough or 0) ~= 0 then { life = 10 * o.tough } else {}, o) end)
   E.CLASSMATES = CLASSMATES
   local VILLAGERS = { {
     id = "khaitit",
@@ -1618,6 +1993,170 @@ local random = R.random
   }, "belt")),
     say = { "หา? ว่าไหรนะ เพลงมันดัง!", "เพลงนี้มันส์นะน้อง", "ลำโพงตัวนี้ชาร์จทีเดียวอยู่ได้ทั้งวัน", "เดินฟังเพลงไปเรื่อยแหละ" },
     angry = { "โอ๊ย! อย่าทำพี่เลย!", "พี่ไม่สู้ใครหรอกน้อง!", "ระวังลำโพงพี่!" }
+  }, {
+    id = "waen",
+    type = "roamer",
+    name = "น้องแว่น ลำปาง",
+    title = "ยืนคิดอยู่บนเขา",
+    dressK = 0,
+    post = { -98.4, -9.4, 1.35 },
+    from = "hill4",
+    guru = true,
+    look = PUPIL(nil, { height = 1.64, build = 0.8, skin = PALE, hairStyle = "bowl", glasses = "round" }),
+    over = R.merge(JACKET(nil, "#2a2438"), R.nul({ pants = "#1f2025", pantsStyle = "long", socks = "#1f2025", belt = nil, shoes = "#d9d9d6" }, "belt")),
+    say = { "คนเราน่ะ มองจากข้างบนก็รู้หมดแล้วว่าใครคิดไร", "ลมบนนี้เย็นดี เหมาะแก่การอ่านใจคน", "เราจากลำปาง มานั่งดูโรงเรียนนี้สามวันละ", "อย่าเพิ่งพูด... เรารู้ว่านายจะพูดอะไร", "ขึ้นมาถึงนี่ได้ แปลว่ามีเรื่องคาใจ" },
+    angry = { "เรารู้อยู่แล้วว่านายจะทำแบบนี้!", "แว่นเรา!! อย่าโดนแว่น!" }
+  }, {
+    id = "luangpor",
+    type = "monk",
+    name = "หลวงพ่อธรรมมะ ชัยโย!",
+    title = "วัดไม้เรียง",
+    holy = true,
+    look = M_(nil, R.nul({
+    height = 1.66,
+    build = 0.98,
+    skin = SKIN.tan,
+    hairStyle = "shaved",
+    hair = "#8f857a",
+    age = 66,
+    shirt = "#b8600f",
+    shirtStyle = "tee",
+    emb = "#b8600f",
+    robe = "#d9801a",
+    skirt = "#cf7416",
+    long = true,
+    pants = "#cf7416",
+    belt = nil,
+    shoes = "#5a3c22",
+    socks = SKIN.tan
+  }, "belt")),
+    say = { "เจริญพร โยม", "นั่งพักก่อนก็ได้นะโยม" }
+  }, {
+    id = "lung",
+    type = "villager",
+    name = "ลุงร้านชำ",
+    title = "ร้านชำลุงกับป้า",
+    grocer = "chair",
+    meek = true,
+    walk = 0.9,
+    look = M_(nil, R.nul({
+    height = 1.63,
+    build = 0.95,
+    belly = 0.6,
+    skin = SKIN.brown,
+    hairStyle = "thin",
+    hair = "#8d8a86",
+    grey = 1,
+    age = 65,
+    shirt = "#e9ecef",
+    shirtStyle = "tee",
+    emb = "#e9ecef",
+    pants = "#4b5a52",
+    pantsStyle = "shorts",
+    belt = nil,
+    shoes = "#3a2c22",
+    socks = SKIN.brown
+  }, "belt")),
+    say = { "นั่งก่อนลูก ร้อน ๆ พักให้หายเหนื่อย", "กินข้าวแล้วม้าย? ไม่มีตังก็บอกลุง", "ลุงอยู่ตรงนี้มาสี่สิบปีแล้ว ถนนยังเป็นดินแดงอยู่เลย", "ขี่รถช้า ๆ นะลูก ลุงเป็นห่วง", "ตั้งใจเรียนนะ แต่เล่นบ้างก็ได้" },
+    angry = { "ใจเย็นลูก มีไหรค่อยพูดค่อยจากัน", "ลุงไม่โกรธหรอก แต่เจ็บนะลูก" }
+  }, {
+    id = "paa",
+    type = "villager",
+    name = "ป้าร้านชำ",
+    title = "ร้านชำลุงกับป้า",
+    grocer = "counter",
+    meek = true,
+    walk = 0.9,
+    look = F(nil, {
+    height = 1.52,
+    build = 1.12,
+    belly = 0.5,
+    skin = SKIN.tan,
+    hairStyle = "bun",
+    hair = "#7f7a75",
+    grey = 1,
+    age = 65,
+    shirt = "#b9a3d6",
+    shirtStyle = "short",
+    print = { "#f4eefc" },
+    skirt = "#6a3f5c",
+    long = true,
+    pants = "#6a3f5c",
+    shoes = "#5a3c22"
+  }),
+    say = { "เอาไหรดีลูก หยิบดูได้เลย", "ขนมถุงนี้ป้าแถมให้ ไม่ต้องเกรงใจ", "ผอมจังลูก กินเยอะ ๆ นะ", "ลุงแกบ่นคิดถึงหลาน เห็นเด็กมาก็ดีใจ", "กลับบ้านดี ๆ นะลูก" },
+    angry = { "ไอ้หยา! ใจเย็น ๆ ลูก!", "ป้าแก่แล้วนะลูก" }
+  }, {
+    id = "plaek",
+    type = "villager",
+    name = "หมอแปลก",
+    title = "ผู้เฝ้าศิลา",
+    spell = true,
+    meek = true,
+    post = { 311, -17.3, 0 },
+    look = M_(nil, R.nul({
+    height = 1.79,
+    build = 0.94,
+    skin = SKIN.tan,
+    hairStyle = "bun",
+    hair = "#77736f",
+    grey = 0.9,
+    age = 57,
+    beard = true,
+    shirt = "#2f3560",
+    shirtStyle = "long",
+    emb = "#2f3560",
+    skirt = "#2a2f55",
+    long = true,
+    pants = "#2a2f55",
+    belt = nil,
+    shoes = "#4a3524",
+    cape = "#7a2430",
+    beads = "#8a5a2a"
+  }, "belt")),
+    say = { "ชื่อเป็นแค่เสียง แต่ศิลาจำได้ทุกเสียง", "ห้าสิบบาท แลกกับชื่อใหม่ ยุติธรรมดี", "ลุงกับป้าให้ที่ยืน เราก็ช่วยเฝ้าหลังบ้านให้", "อย่าเอามือมาแกว่งแถวนี้ เดี๋ยวหลุด", "บางวันศิลาก็อุ่น บางวันก็เงียบ" }
+  }, {
+    id = "moon",
+    type = "villager",
+    name = "ไมเคิลแจ๊คสัน",
+    title = "นักเต้นมูนวอล์ก",
+    moonwalk = true,
+    post = { -67.35, 1, 0.15 },
+    life = 10,
+    look = M_(nil, R.merge({ height = 1.75, build = 0.84, skin = SKIN.tan, hairStyle = "curly", hair = "#15110f", age = 28, fedora = "#17181b", hatBand = "#f1f1ee" }, JACKET(nil, "#17181b"), { pants = "#17181b", crop = 0.095, socks = "#f6f6f3", shoes = "#0e0e10" })),
+    say = { "ฮี่ฮี่!", "อ๊าว!", "ถอยหลังแต่ไปข้างหน้า เข้าใจไหม", "พื้นตรงนี้ลื่นดี" },
+    angry = { "อ๊าว! มาเลย!" },
+    hit = { "อ๊าว!" }
+  }, {
+    id = "emonew",
+    type = "villager",
+    name = "เอ็มออนิว รังสิต ลู้ลู้กัลอยู่",
+    title = "ชาวบ้านสายซิ่ง · กระบะออนิว",
+    drives = true,
+    post = { 23.6, 114.8, -2.74 },
+    life = 7,
+    pistol = true,
+    look = M_(nil, R.nul({
+    height = 1.72,
+    build = 0.96,
+    skin = SKIN.tan,
+    hairStyle = "mullet",
+    hair = "#3a2214",
+    age = 27,
+    shirt = "#f7c81a",
+    shirtStyle = "tee",
+    emb = "#f7c81a",
+    candy = { "#d3202a", "#1f62c9", "#2f9e44", "#ef7a1a", "#6a3d20" },
+    amulet = true,
+    tattoo = true,
+    pants = "#3b3f46",
+    pantsStyle = "shorts",
+    belt = nil,
+    shoes = "#e8e8e8",
+    socks = SKIN.tan
+  }, "belt")),
+    say = { "ลู้ลู้กัลอยู่!", "ออนิวคันนี้ สองร้อยวิ่งสบาย ๆ", "โหลดขนาดนี้ เจอหลังเต่าต้องเอียงขึ้นนะน้อง", "รังสิตมาไม้เรียง สิบชั่วโมงเขาว่า เราว่าเจ็ด", "สติ๊กเกอร์ติดเองกับมือ ไม่เบี้ยวเลยเห็นม้าย", "เสียงเทอร์โบนี่ฟังแล้วหลับสบาย" },
+    angry = { "ลู้ลู้กันหน่อยมั้ยล่ะ!", "อยากลองของใช่ม้าย!", "หลวงพ่อที่คอไม่ช่วยน้องนะ!" }
   }, {
     id = "snap",
     type = "roamer",
@@ -1656,7 +2195,7 @@ local random = R.random
     angry = { "เฮ้ย เครื่องเจียรอยู่ในมือนะ... วางก่อน แล้วมา!", "เอาดิ!" }
   }) }
   E.VILLAGERS = VILLAGERS
-  local SELL = { "ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้", "ฉับโผงยักษ์กระบอกละห้าพัน สองนัดจอด", "ของดี ทำเองกับมือ", "อย่าไปบอกครูนะ", "กระสุนดินเผา ซองละ 15 ลูก" }
+  local SELL = { "ไม้คมแฝก หนังสติ๊ก กระสุน ดูก่อนได้", "ฉับโผงยักษ์กระบอกละห้าร้อย นัดเดียวจอด", "ปืนหักคอมาใหม่ ลำละพัน ยิงทีแตกเป็นกลุ่ม", "ของดี ทำเองกับมือ", "อย่าไปบอกครูนะ", "กระสุนดินเผา ซองละ 15 ลูก" }
   local SELLERS = { {
     id = "peekung",
     crew = "shop",

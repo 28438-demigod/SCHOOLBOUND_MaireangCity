@@ -8,6 +8,7 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
+  local pic = M["ui/icons"].pic
   local G = M["core/game"].G
   local el = M["core/util"].el
   local saveGame = M["game/state"].saveGame
@@ -24,22 +25,24 @@ local random = R.random
   end
   local function pick(_, a) return a[math.floor(random() * #a) + 1] end
   local MOST = 10
-  E.MOST = MOST
+  local MORE = 5
+  local PRICE = 100
   local COLORS = { "#ff5f6d", "#ff9a3c", "#c86bff", "#4aa3ff", "#2bb673", "#e8478b", "#7a6cff" }
   local function hue(_, n) return COLORS[math.fmod(R.reduce(R.arr(n.id, true), function(_, s, c) return s + R.charCodeAt(c, 0) end, 0), #COLORS) + 1] end
   local function initial(_, name) return R.arr(R.replace(name, R.re("^[เแโใไ]", ""), ""), true)[1] end
   local Friends = R.class("Friends")
   Friends.constructor = function(self) self.track = nil end
   Friends.has = function(self, n) return R.includes(G.state.ig, n.id) end
-  Friends.get_full = function(self) return len(self.list) >= MOST end
+  Friends.get_most = function(self) return MOST + (if (G.state.igMore or 0) ~= 0 then G.state.igMore else 0) end
+  Friends.get_full = function(self) return len(self.list) >= (self.most or nan) end
   Friends.add = function(self, n)
-    if self:has(n) or T(self.full) then
+    if T(self:has(n)) or T(self.full) then
       return
     end
     R.dyn(G.state.ig, "push", n.id)
     saveGame(nil, G.state)
     G.audio:message()
-    G.hud:notify("📷 <b>" .. S(n.name) .. "</b> อยู่ในไอจีของคุณแล้ว (" .. S(len(self.list)) .. "/" .. S(MOST) .. ") <small>เปิดมือถือ → ไอจี</small>", "money", 3.5)
+    G.hud:notify("📷 <b>" .. S(n.name) .. "</b> อยู่ในไอจีของคุณแล้ว (" .. S(len(self.list)) .. "/" .. S(self.most) .. ") <small>เปิดมือถือ → ไอจี</small>", "money", 3.5)
   end
   Friends.fav = function(self, n) return R.includes(G.state.igFav, n.id) end
   Friends.get_list = function(self)
@@ -171,7 +174,7 @@ local random = R.random
     local rows
     local body = ui.body
     local all = self.list
-    body.innerHTML = "<div class=\"ig-head\"><b>ไอจี</b><small>" .. S(len(all)) .. "/" .. S(MOST) .. " คน" .. (if len(all) ~= 0 then " · แตะ = โทร · กดค้าง = ตัวเลือก" else "") .. "</small></div>"
+    body.innerHTML = "<div class=\"ig-head\"><b>ไอจี</b><small>" .. S(len(all)) .. "/" .. S(self.most) .. " คน" .. (if len(all) ~= 0 then " · แตะ = โทร · กดค้าง = ตัวเลือก" else "") .. "</small></div>"
     local l = el(nil, "div", "plist")
     rows = R.dyn(all, "map", function(_, n)
       local _t1 = self:status(n)
@@ -244,6 +247,42 @@ local random = R.random
     end)
     if not (len(rows) ~= 0) then
       l:appendChild(el(nil, "div", "pitem", "ยังไม่มีเพื่อนในไอจี<br><small>ไปคุยกับเพื่อนนักเรียน แล้วเลือก <b>ขอไอจี</b> ชื่อเขาจะมาอยู่ตรงนี้</small>"))
+    end
+    local add_ = el(nil, "div", "pitem ig-buy")
+    local function label(_)
+      add_.classList:remove("sure")
+      add_.innerHTML = S(pic(nil, "plus", "in")) .. " <b>เพิ่มพื้นที่เพื่อน " .. S(MORE) .. " คน</b><span class=\"price\">฿" .. S(PRICE) .. "</span>"
+    end
+    label(nil)
+    add_.onclick = function(_)
+      local s = G.state
+      if (s.money or nan) < PRICE then
+        G.audio:fail()
+        add_.innerHTML = "เงินไม่พอ <small>มี ฿" .. S(math.floor(s.money)) .. " ต้องใช้ ฿" .. S(PRICE) .. "</small>"
+        W.setTimeout(nil, label, 1600)
+        return
+      end
+      if not add_.classList:contains("sure") then
+        G.audio:click()
+        add_.classList:add("sure")
+        add_.innerHTML = "กดอีกครั้งเพื่อจ่าย <b>฿" .. S(PRICE) .. "</b>"
+        return
+      end
+      s.money -= PRICE
+      s.igMore = (if (s.igMore or 0) ~= 0 then s.igMore else 0) + MORE
+      saveGame(nil, s)
+      G.audio:cash()
+      local top = ui.body.scrollTop
+      G.hud:notify("📷 เพิ่มพื้นที่เพื่อนแล้ว เป็น <b>" .. S(self.most) .. " คน</b>", "money", 3)
+      self:page(ui)
+      ui.body.scrollTop = top
+    end
+    if T(self.full) then
+      l:prepend(add_)
+      R.unshift(rows, add_)
+    else
+      l:appendChild(add_)
+      R.dyn(rows, "push", add_)
     end
     body:appendChild(l)
     ui:setItems(rows, "ig")
@@ -369,6 +408,6 @@ local random = R.random
       map.style.display = "none"
     end, 1300)
   end
-  R.getters(Friends, { "full", "list" })
+  R.getters(Friends, { "most", "full", "list" })
   E.Friends = Friends
 end

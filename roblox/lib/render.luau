@@ -100,6 +100,24 @@ local function drop(rec) if rec.folder then rec.folder:Destroy() end for _, p in
 -- a person: every bone carries its shapes. The game shrinks a bone to nothing to hide what is on it (the head, seen
 -- through one's own eyes) and lets it grow again: the parts have to follow (`size`: the scale they have now; 0: hidden)
 local GONE = 0.02
+-- a picture of rectangles (lib/pictures) on a side of a block: { name, side, x, y, wide, high [, where its middle is, its size] }
+local function drawing(part, l)
+  local d = M["lib/pictures"].PICS[l[1]] if not d then return end
+  local x0, y0, w, h = l[3], l[4], l[5], l[6] local g = Instance.new("SurfaceGui") g.Face = Enum.NormalId[l[2]] g.LightInfluence = 1 g.ClipsDescendants = true g.MaxDistance = 26 * S
+  g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.CanvasSize = X.Vector2.new(floor(w * 4 + 0.5), floor(h * 4 + 0.5)) local home = g
+  if l[9] then -- (smaller than the side it is on)
+    local wide, high = part.Size.X, part.Size.Y local size = l[9] * S g.CanvasSize = X.Vector2.new(320, max(8, floor(320 * high / wide))) home = Instance.new("Frame") home.BackgroundTransparency = 1 home.BorderSizePixel = 0 home.AnchorPoint = X.Vector2.new(0.5, 0.5) home.Position = UDim2.fromScale(l[7], l[8]) home.Size = UDim2.fromScale(size / wide, size / high) home.Parent = g
+  end
+  for i, c in d[3] do
+    local s, colour = d[4][i], Color3.fromHex(c)
+    for k = 1, #s, 4 do
+      local a, b, p, q = string.byte(s, k, k + 3) a = a - (if a > 92 then 36 else 35) b = b - (if b > 92 then 36 else 35) p = p - (if p > 92 then 36 else 35) q = q - (if q > 92 then 36 else 35)
+      local ax, ay, bx, by = max(a, x0), max(b, y0), min(a + p, x0 + w), min(b + q, y0 + h)
+      if bx - ax > 0.3 and by - ay > 0.3 then local f = Instance.new("Frame") f.BorderSizePixel = 0 f.BackgroundColor3 = colour f.Position = UDim2.fromScale((ax - x0) / w, (ay - y0) / h) f.Size = UDim2.fromScale((bx - ax) / w, (by - ay) / h) f.Parent = home end
+    end
+  end
+  g.Parent = part
+end
 local function bodyRec(o)
   local g, f = o.geometry, Instance.new("Folder") local rec = { geo = g, folder = f, parts = {}, bones = {}, a = 1 }
   local by = {} for _, b in o.skeleton.bones do by[b.name] = b end
@@ -110,6 +128,7 @@ local function bodyRec(o)
       for i, q in prims do
         local r = { k = q.k, sx = q.sx, sy = q.sy, sz = q.sz, col = q.col, c = CF.new(-b.rest) * q.c } local p, at = make(r, nil, s, s, s, f)
         if q.col == nil then p.Color = Color3.new(1, 1, 1) end if g.full and max(q.sx, q.sy, q.sz) > 0.12 then p.CastShadow = true end
+        if q.pics then for _, d in q.pics do drawing(p, d) end end
         l.parts[i], l.at[i], l.prims[i] = p, at, r table.insert(rec.parts, p)
       end
       table.insert(rec.bones, l)
@@ -153,7 +172,7 @@ local function sprite(o)
   local rec, m = o._rec, o.material
   if not rec then
     local p = piece("b") p.Size = V3.new(0.05, 0.05, 0.05) p.Transparency = 1 p.CFrame = NONE
-    local g = Instance.new("BillboardGui") g.LightInfluence = if m.blending == THREE.AdditiveBlending then 0 else 1 g.AlwaysOnTop = m.depthTest == false g.MaxDistance = 120 * S
+    local g = Instance.new("BillboardGui") g.LightInfluence = if m.blending == THREE.AdditiveBlending then 0 else 1 g.AlwaysOnTop = m.depthTest == false g.MaxDistance = 120 * S local mid = o.center if mid and (mid.x ~= 0.5 or mid.y ~= 0.5) then g.SizeOffset = X.Vector2.new(0.5 - mid.x, 0.5 - mid.y) end
     local map = m.map local pic = soft(map)
     local ops = map and map.image and map.image.ops local bars if not pic and ops and ops[1] and ops[1][1] == "s" and ops[1][6] and #ops[1][2] > 8 then bars = wave(ops[1], map.image.width, map.image.height, g) elseif not pic and ops then Sign.draw(g, ops, 1, 1) else puff(pic or (if m.blending == THREE.AdditiveBlending then GLOW else SMOKE), g) end
     g.Parent = p p.Parent = E.home rec = { parts = { p }, loc = { CF.new() }, gui = g, img = g:FindFirstChildOfClass("ImageLabel"), bars = bars } o._rec = rec
@@ -242,7 +261,7 @@ end
 THREE.plain = THREE.MeshStandardMaterial.new({ color = 0xcccccc })
 
 -- ------------------------------------------------- sky, lamps and rain --
-local lamps, drops = {}, {}
+local lamps, drops, torch = {}, {}, nil
 -- Roblox's sun: up quickly in the morning and down as quickly, high enough in between for the light to reach every yard
 local function sun(h) if h < 5.2 then return h elseif h < 6.6 then return 5.4 + (h - 5.2) / 1.4 * 3 elseif h < 17.2 then return 8.4 + (h - 6.6) / 10.6 * 7 elseif h < 18.8 then return 15.4 + (h - 17.2) / 1.6 * 3.2 end return 18.6 + (h - 18.8) / 5.2 * 5.4 end
 local function sky(dt, eye)
@@ -263,8 +282,32 @@ local function sky(dt, eye)
   for i = 1, 8 do
     local q, l = list and list[i], lamps[i]
     if q and not l then l = piece("o") l.Size = V3.new(1.1, 1.1, 1.1) l.Material = Mat.Neon l.Color = Color3.fromRGB(255, 240, 200) local p = Instance.new("PointLight") p.Range = 46 p.Brightness = 1.3 p.Color = Color3.fromRGB(255, 226, 170) p.Parent = l l.Parent = E.home lamps[i] = l end
-    if l then move(l, if q then CF.new(q[2].x * S, q[2].y * S, q[2].z * S) else NONE) end
+    if l then
+      local k = if q then q[2].k else nil -- (1: a strong one over the road, 2: the lamp of a room)
+      if k and l.Name ~= "k" .. k then l.Name = "k" .. k local p = l:FindFirstChildOfClass("PointLight") p.Range = if k == 2 then 26 elseif k == 1 then 58 else 46 p.Brightness = if k == 2 then 0.9 elseif k == 1 then 1.8 else 1.3 local z = if k == 2 then 0.5 else 1.1 l.Size = V3.new(z, z, z) end
+      move(l, if q then CF.new(q[2].x * S, q[2].y * S, q[2].z * S) else NONE)
+    end
   end
+  -- a cone of light: the torch of the phone, or at night the headlight of what the player drives (src/world/nightlights.js); and the helicopter's
+  local p = G.player local v = p and p.vehicle
+  local own, drive = p and not v and R.T(G.torch) and not R.T(p.down) and p.health > 0, v and R.T(v.spec.engine) and not R.T(v.broken) and now.lamp > 0
+  if (own or drive) and not torch then
+    torch = piece("b") torch.Size = V3.new(0.05, 0.05, 0.05) torch.Transparency = 1 local l = Instance.new("SpotLight") l.Face = Enum.NormalId.Front l.Color = Color3.fromRGB(255, 243, 218) l.Shadows = false l.Parent = torch torch.Parent = E.home
+  end
+  if torch then
+    local l = torch:FindFirstChildOfClass("SpotLight") local on = R.T(own or drive) if l.Enabled ~= on then l.Enabled = on end
+    if on then
+      local x, y, z, h, tilt = p.pos.x, p.pos.y, p.pos.z, p.heading, -0.16
+      if v then h, tilt = v.heading, -0.09 - (v.pitch or 0) local nose = (v.spec.nose or 1) + 0.05 x, y, z = v.pos.x + sin(h) * nose, v.pos.y + 0.95 + sin(v.pitch or 0) * nose, v.pos.z + cos(h) * nose l.Range = 60 l.Angle = 70 l.Brightness = 3
+      else
+        if p.mode == "fp" then h, tilt = p.yaw, clamp(p.pitch, -1.2, 1.2) end y += if R.T(p.crouching) then 0.85 else 1.2 x += sin(h) * 0.42 - cos(h) * 0.2 z += cos(h) * 0.42 + sin(h) * 0.2 l.Range = 56 l.Angle = 58 l.Brightness = 2.2
+      end
+      local at, q = V3.new(x, y, z) * S, cos(tilt) move(torch, CF.lookAt(at, at + V3.new(sin(h) * q, sin(tilt), cos(h) * q)))
+    end
+  end
+  local s = R.T(G.sky.search) and G.sky.search or nil
+  if s and not E.search then local o = piece("b") o.Size = V3.new(0.05, 0.05, 0.05) o.Transparency = 1 local l = Instance.new("PointLight") l.Color = Color3.fromRGB(228, 237, 255) l.Range = 46 l.Brightness = 2.5 l.Parent = o o.Parent = E.home E.search = o end
+  if E.search then move(E.search, if s then CF.new(s.x * S, (s.y + 4) * S, s.z * S) else NONE) end
 end
 local wet = 0
 local function rainfall(dt, eye)

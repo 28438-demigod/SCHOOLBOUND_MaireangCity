@@ -196,7 +196,7 @@ local random = R.random
     local c = self.court
     local _t2 = math.sign(player.pos.z - c.z)
     b.side = if (_t2 or 0) ~= 0 then _t2 else 1
-    b.keep = if b.lastTouch == "player" and (b.air or 0) ~= 0 then (if (b.keep or 0) ~= 0 then b.keep else 1) + 1 else 1
+    b.keep = if b.lastTouch == "player" and T(b.air) then (if (b.keep or 0) ~= 0 then b.keep else 1) + 1 else 1
     b.air = not low
     b.over = false
     b.lastTouch = "player"
@@ -206,14 +206,14 @@ local random = R.random
     G:emit("volley", b.keep)
   end
   Sports.landed = function(self, b)
-    if not ((b.air or 0) ~= 0) then
+    if not T(b.air) then
       return
     end
     b.air = false
     local c = self.court
     local dx = b.pos.x - c.x
     local dz = b.pos.z - c.z
-    if b.lastTouch ~= "player" or not T(b.over) or math.sign(dz) == b.side then
+    if b.lastTouch ~= "player" or not b.over or math.sign(dz) == b.side then
       return
     end
     if math.abs(dx) < c.hw + 0.1 and math.abs(dz) < c.hl + 0.1 then
@@ -307,9 +307,9 @@ local random = R.random
             b.vel.z -= k * vn * nz
           end
         end
-        if b.kind == "volley" and (b.air or 0) ~= 0 then
+        if b.kind == "volley" and T(b.air) then
           local c = self.court
-          if math.sign(b.pos.z - c.z) ~= b.side and math.abs(b.pos.x - c.x) < c.hw + 1.2 and not T(b.over) then
+          if math.sign(b.pos.z - c.z) ~= b.side and math.abs(b.pos.x - c.x) < c.hw + 1.2 and not b.over then
             b.over = math.abs(b.pos.z - c.z) > 0.12 and b.pos.y > 0.2
           end
         end
@@ -351,7 +351,7 @@ local random = R.random
       end
     end
     if b.kind == "foot" and G.npcs then
-      for _, n in G.npcs.list do
+      for _, n in iter(G.npcs.list) do
         if not n.present or n.state == "fall" or n.state == "sit" then
           continue
         end
@@ -374,7 +374,7 @@ local random = R.random
       end
     end
     if b.kind == "volley" and b.vel.y < 0 and b.pos.y < 3 and G.npcs then
-      for _, n in G.npcs.list do
+      for _, n in iter(G.npcs.list) do
         if not n.present or not R.includes(({ "idle", "pause", "walk" }), n.state) or n.scripted then
           continue
         end

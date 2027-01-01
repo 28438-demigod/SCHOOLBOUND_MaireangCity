@@ -35,10 +35,13 @@ local random = R.random
     opt2 = { "Digit2", "Numpad2" },
     opt3 = { "Digit3", "Numpad3" },
     opt4 = { "Digit4", "Numpad4" },
+    opt5 = { "Digit5", "Numpad5" },
+    opt6 = { "Digit6", "Numpad6" },
     weapon = { "KeyX" },
+    torch = { "KeyL" },
     navL = { "ArrowLeft" },
     navR = { "ArrowRight" }
-  }, "forward|back|left|right|sprint|jump|crouch|interact|vehicle|phone|map|pause|camera|recenter|horn|action|confirm|cancel|up|down|skip|opt1|opt2|opt3|opt4|weapon|navL|navR")
+  }, "forward|back|left|right|sprint|jump|crouch|interact|vehicle|phone|map|pause|camera|recenter|horn|action|confirm|cancel|up|down|skip|opt1|opt2|opt3|opt4|opt5|opt6|weapon|torch|navL|navR")
   local PHONE = R.ord({ forward = { "KeyW" }, back = { "KeyS" }, left = { "KeyA" }, right = { "KeyD" }, up = { "ArrowUp" }, down = { "ArrowDown" } }, "forward|back|left|right|up|down")
   local Input = R.class("Input")
   Input.constructor = function(self, dom)
@@ -72,7 +75,7 @@ local random = R.random
       if R.includes(({ "Tab", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Backquote" }), e.code) then
         e:preventDefault()
       end
-      if not self.keys:has(e.code) then
+      if not T(self.keys:has(e.code)) then
         self.quick:add(e.code)
       end
       self.keys:add(e.code)
@@ -80,7 +83,7 @@ local random = R.random
       self.lastDevice = "kbm"
     end)
     W.addEventListener(nil, "keyup", function(_, e)
-      if self.quick:has(e.code) then
+      if T(self.quick:has(e.code)) then
         self.late:add(e.code)
       else
         self.keys:delete(e.code)
@@ -93,7 +96,7 @@ local random = R.random
       self.late:clear()
     end)
     W.addEventListener(nil, "mousemove", function(_, e)
-      if self.locked or ((self.phone or 0) ~= 0 and self.dragging and e.buttons) then
+      if self.locked or (T(self.phone) and self.dragging and e.buttons) then
         self.mouse.x += if T(e.movementX) then e.movementX else 0
         self.mouse.y += if T(e.movementY) then e.movementY else 0
       end
@@ -107,7 +110,7 @@ local random = R.random
       self.dragging = not ((e.target or 0) ~= 0 and T(e.target.closest) and T(e.target:closest(".phone")))
     end)
     W.addEventListener(nil, "mouseup", function(_, e)
-      if self.quick:has(e.button) then
+      if T(self.quick:has(e.button)) then
         self.late:add(e.button)
       else
         self.mouseButtons:delete(e.button)
@@ -153,7 +156,7 @@ local random = R.random
       self.fresh:add(action)
       self.over:delete(action)
       self.lastDevice = "touch"
-    elseif self.fresh:has(action) then
+    elseif T(self.fresh:has(action)) then
       self.over:add(action)
     else
       self.virtual:set(action, false)
@@ -163,29 +166,35 @@ local random = R.random
     if T(self.virtual:get(action)) then
       return true
     end
-    if action == "action" and self.mouseButtons:has(0) then
+    if action == "action" and T(self.mouseButtons:has(0)) then
       return true
     end
-    if action == "interact" and self.mouseButtons:has(2) then
+    if action == "interact" and T(self.mouseButtons:has(2)) then
       return true
     end
-    local _t10 = if (self.phone or 0) ~= 0 then PHONE[action] else self.phone
+    local _t10 = if T(self.phone) then PHONE[action] else self.phone
     local ks = if T(_t10) then _t10 else KEYMAP[action]
     if T(ks) then
       for _, k in iter(ks) do
-        if self.keys:has(k) then
+        if T(self.keys:has(k)) then
           return true
         end
       end
     end
-    if self.pad and self.pad.held:has(action) then
+    if T(self.pad) and T(self.pad.held:has(action)) then
       return true
     end
     return false
   end
   Input.held = function(self, action) return self.enabled and self.now:has(action) end
-  Input.pressed = function(self, action) return self.enabled and self.now:has(action) and not self.prev:has(action) end
-  Input.menuPressed = function(self, action) return self.now:has(action) and not self.prev:has(action) end
+  Input.pressed = function(self, action)
+    local _t11 = self.enabled and self.now:has(action)
+    return if T(_t11) then not T(self.prev:has(action)) else _t11
+  end
+  Input.menuPressed = function(self, action)
+    local _t12 = self.now:has(action)
+    return if T(_t12) then not T(self.prev:has(action)) else _t12
+  end
   Input.consume = function(self, action) self.prev:add(action) end
   Input.pollPad = function(self)
     local pads = if T(W.navigator.getGamepads) then W.navigator:getGamepads() else {}
@@ -256,18 +265,24 @@ local random = R.random
     if T(b(nil, 12)) then
       held:add("opt4")
     end
+    if T(b(nil, 5)) then
+      held:add("opt5")
+    end
+    if T(b(nil, 4)) then
+      held:add("opt6")
+    end
     if T(b(nil, 4)) then
       held:add("weapon")
     end
-    local _t15 = held
-    local _t11 = gp.axes[1]
-    local _t16 = dz(nil, if T(_t11) then _t11 else 0)
-    local _t12 = gp.axes[2]
-    local _t17 = -dz(nil, if T(_t12) then _t12 else 0)
-    local _t13 = gp.axes[3]
+    local _t17 = held
+    local _t13 = gp.axes[1]
     local _t18 = dz(nil, if T(_t13) then _t13 else 0)
-    local _t14 = gp.axes[4]
-    self.pad = { held = _t15, mx = _t16, my = _t17, lx = _t18, ly = dz(nil, if T(_t14) then _t14 else 0) }
+    local _t14 = gp.axes[2]
+    local _t19 = -dz(nil, if T(_t14) then _t14 else 0)
+    local _t15 = gp.axes[3]
+    local _t20 = dz(nil, if T(_t15) then _t15 else 0)
+    local _t16 = gp.axes[4]
+    self.pad = { held = _t17, mx = _t18, my = _t19, lx = _t20, ly = dz(nil, if T(_t16) then _t16 else 0) }
     if (R.size(held) or 0) ~= 0 or T(self.pad.mx) or (self.pad.my or 0) ~= 0 or T(self.pad.lx) or T(self.pad.ly) then
       self.lastDevice = "pad"
     end
@@ -303,7 +318,7 @@ local random = R.random
     end
     mx += self.vMove.x
     my += self.vMove.y
-    if self.pad then
+    if T(self.pad) then
       mx += self.pad.mx
       my += self.pad.my
     end
@@ -317,7 +332,7 @@ local random = R.random
     local s = self.sensitivity
     local lx = self.mouse.x * 0.0022 * (s or nan) + self.vLook.x * 0.0052 * (s or nan)
     local ly = self.mouse.y * 0.0022 * (s or nan) + self.vLook.y * 0.0052 * (s or nan)
-    if self.pad then
+    if T(self.pad) then
       lx += self.pad.lx * 2.6 * (s or nan) * (dt or nan)
       ly += self.pad.ly * 2 * (s or nan) * (dt or nan)
     end

@@ -241,6 +241,35 @@ local random = R.random
     end
     return contacts
   end
+  Physics.moveCircle = function(self, pos, dx, dz, r, lowY, highY)
+    local n = math.max(1, math.ceil(hypot(dx, dz) / ((r or nan) * 0.4)))
+    local hit = nil
+    do
+      for i = 0, math.ceil(n) - 1 do
+        pos.x += dx / n
+        pos.z += dz / n
+        if self:resolveCircle(pos, r, lowY, highY) > 0 then
+          hit = self.lastNormal
+        end
+      end
+    end
+    return hit
+  end
+  Physics.crosses = function(self, x0, z0, pos, heights)
+    local dx = pos.x - x0
+    local dz = pos.z - z0
+    local d = hypot(dx, dz)
+    if d < 0.00001 then
+      return false
+    end
+    for _, y in heights do
+      local t = self:raycast(x0, y, z0, dx / d, 0, dz / d, d)
+      if (t or nan) > 0.000001 and (t or nan) < d - 0.000001 then
+        return true
+      end
+    end
+    return false
+  end
   Physics.raycast = function(self, ox, oy, oz, dx, dy, dz, maxDist, wires)
     if wires == nil then
       wires = true

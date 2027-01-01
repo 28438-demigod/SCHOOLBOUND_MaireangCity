@@ -84,7 +84,7 @@ local random = R.random
     else
       p:spawn(66.5, 0, 87, math.pi)
     end
-    if T(G.clock.over) then
+    if G.clock.over then
       G.clock:toMorning()
     end
     G.conduct.lineChecked = G.clock.day
@@ -108,7 +108,7 @@ local random = R.random
     if isNew then
       saveGame(nil, G.state)
       G.hud:banner("ยินดีต้อนรับสู่ ม.ป.", "วัน" .. S(G.clock:get_dayName()) .. " " .. S(G.clock:get_hhmm()) .. " · ไปไหนก็ได้ตามใจ", { time = 4 })
-      G.hud:subtitle("", "🏃 บนแผนที่ = ซ้อมวิ่งกับไข่โอ้ต 6/1 · ★ ข้างลุงยาม = เนื้อเรื่องวันแรก (ไม่ทำก็ได้)", 9)
+      G.hud:subtitle("", "🏃 วงแดงบนแผนที่ = ซ้อมวิ่งกับไข่โอ้ต 6/1 · ★ ข้างลุงยาม = เนื้อเรื่องวันแรก (ไม่ทำก็ได้)", 9)
     else
       G.hud:banner("วัน" .. S(G.clock:get_dayName()) .. " " .. S(G.clock:get_hhmm()), "ยินดีต้อนรับกลับ " .. S(G.state.name), { time = 3 })
     end
@@ -170,6 +170,16 @@ local random = R.random
   local last = W.performance:now()
   local orbitA = 0
   local autoQ = R.ord({ t = 0, frames = 0, slow = 0 }, "t|frames|slow")
+  local rise = R.ord({ calm = 0, wait = 12, since = 99 }, "calm|wait|since")
+  local function useShadows(self, on)
+    G.renderer.shadowMap.enabled = on
+    G.sky:setShadows(on, if G.quality == "high" then 4096 else 2048)
+    G.scene:traverse(function(_, o)
+      if T(o.material) and o.material.needsUpdate ~= nil then
+        o.material.needsUpdate = true
+      end
+    end)
+  end
   local detail = R.ord(R.nul({ list = nil, t = 0 }, "list"), "list|t")
   local function cullDetail(self, dt, cam)
     detail.rebuild = (if (detail.rebuild or 0) ~= 0 then detail.rebuild else 0) - dt
@@ -188,7 +198,7 @@ local random = R.random
     end
     detail.t = 0.25
     local far = if G.cutCam then 140 else 70
-    for _, m in detail.list do
+    for _, m in iter(detail.list) do
       if T(m.matrixAutoUpdate) then
         m.visible = cam.position:distanceTo(m.position) < far * 0.8
         continue
@@ -201,8 +211,13 @@ local random = R.random
     end
   end
   local tmpV = THREE.Vector3.new()
+  local due = 0
   local function loop(self, now)
     W.requestAnimationFrame(nil, loop)
+    if (now or nan) < due - 2 then
+      return
+    end
+    due = math.max(due + 1000 / 60, now - 1000 / 60)
     local real = math.min(0.05, math.max(0, (now - last) / 1000))
     last = now
     G.input:update(real)
@@ -263,6 +278,7 @@ local random = R.random
       G.delivery:update(dt)
       G.joyride:update(dt)
       G.arms:update(dt)
+      G.drops:update(dt)
       G.bout:update(dt)
       G.friends:update()
       G.sports:update(dt)
@@ -277,7 +293,7 @@ local random = R.random
       local eating = 0
       local hall = G.world.rooms:get("canteen").center
       local off = hypot(math.max(0, math.abs(p.x - hall[1]) - 6), math.max(0, math.abs(p.z - hall[3]) - 15))
-      for _, n in G.npcs.list do
+      for _, n in iter(G.npcs.list) do
         if not n.present or math.abs(n.pos.x - p.x) > 45 or math.abs(n.pos.z - p.z) > 45 then
           continue
         end
@@ -318,17 +334,27 @@ local random = R.random
       autoQ.frames += 1
       if (autoQ.t or nan) > 4 then
         local fps = autoQ.frames / autoQ.t
-        if fps < 28 and (G.renderer:getPixelRatio() or nan) > 0.75 then
-          G.renderer:setPixelRatio(math.max(0.75, G.renderer:getPixelRatio() - 0.25))
+        local ratio = G.renderer:getPixelRatio()
+        rise.calm = if fps > 45 then rise.calm + autoQ.t else 0
+        rise.since += autoQ.t
+        if fps < 28 and (ratio or nan) > 0.75 then
+          if (rise.since or nan) < 16 then
+            rise.wait = math.min(240, rise.wait * 2)
+          end
+          rise.since = 99
+          G.renderer:setPixelRatio(math.max(0.75, ratio - 0.25))
           resize(nil)
           if fps < 22 and G.renderer.shadowMap.enabled then
-            G.renderer.shadowMap.enabled = false
-            G.sky:setShadows(false)
-            G.scene:traverse(function(_, o)
-              if T(o.material) and o.material.needsUpdate ~= nil then
-                o.material.needsUpdate = true
-              end
-            end)
+            useShadows(nil, false)
+          end
+        elseif (rise.calm or nan) > (rise.wait or nan) and ((ratio or nan) < (G.best.ratio or nan) or G.best.shadows ~= G.renderer.shadowMap.enabled) then
+          rise.since = 0
+          rise.calm = 0
+          if (ratio or nan) < (G.best.ratio or nan) then
+            G.renderer:setPixelRatio(math.min(G.best.ratio, ratio + 0.25))
+            resize(nil)
+          else
+            useShadows(nil, true)
           end
         end
         autoQ.t = 0

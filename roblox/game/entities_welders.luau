@@ -92,7 +92,7 @@ local random = R.random
     local pp = G.player.pos
     local near = 99
     local how = nil
-    for _, w in self.list do
+    for _, w in iter(self.list) do
       local n = w.n
       local m = n.model
       local there = self:there(n)

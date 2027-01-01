@@ -14,18 +14,23 @@ local random = R.random
   local fmtMoney = M["core/util"].fmtMoney
   local clamp = M["core/util"].clamp
   local drawl = M["core/util"].drawl
-  local BOUNDS = M["world/campus"].BOUNDS
+  local lisp = M["core/util"].lisp
+  local BOUNDS = M["world/campus"].MAP
   local DAYS = M["game/clock"].DAYS
   local DAY_COLORS = M["game/clock"].DAY_COLORS
   local FONT = M["lib/textures"].FONT
   local WEAPONS = M["entities/arms"].WEAPONS
+  local ICONS = M["ui/icons"].ICONS
+  local pic = M["ui/icons"].pic
+  local paint = M["ui/icons"].paint
+  local art = M["ui/icons"].art
   local MAP_SCALE = 2
   local SCHOOL_VIEW = R.ord({ x0 = -112, x1 = 112, z0 = -142, z1 = 100 }, "x0|x1|z0|z1")
   local proj = THREE.Vector3.new()
+  local LISP = R.Set.new({ "ครูพิณ", "ครูแต๋น" })
   local function slowly(_, sp)
-    local _t1 = R.match(sp.text, R.re(".[\\u0e31\\u0e34-\\u0e3a\\u0e47-\\u0e4e]*", "gu"))
-    local l = if T(_t1) then _t1 else {}
-    return R.dyn(R.slice(l, 0, math.ceil((sp.dur - sp.t) * 9) + 7), "join", "")
+    local l = R.dyn(sp.text, "match", R.re(".[\\u0e31\\u0e34-\\u0e3a\\u0e47-\\u0e4e]*", "gu")) or {}
+    return R.join(R.slice(l, 0, math.ceil((sp.dur - sp.t) * 9) + 7), "")
   end
   local HUD = R.class("HUD")
   HUD.constructor = function(self, root)
@@ -42,19 +47,18 @@ local random = R.random
     self.radarCanvas.width = 256
     self.radar:appendChild(self.radarCanvas)
     self.radarWrap:appendChild(self.radar)
-    local bars = el(nil, "div", "radar-bars")
+    local bars = el(nil, "div", "bars")
     self.hpBar = el(nil, "div", "bar hp", "<i></i>")
     self.stBar = el(nil, "div", "bar st", "<i></i>")
     bars:append(self.hpBar, self.stBar)
-    self.radarWrap:appendChild(bars)
     self.radarWrap.classList:add("interactive")
     self.radarWrap:addEventListener("click", function(_) return G.ui:openMap() end)
     h:appendChild(self.radarWrap)
     self.tr = el(nil, "div", "topright")
-    self.clockEl = el(nil, "div", "clock outline")
+    self.clockEl = el(nil, "div", "clock")
     self.dayEl = el(nil, "div", "dayline thin-outline")
     self.periodEl = el(nil, "div", "periodline thin-outline")
-    self.moneyEl = el(nil, "div", "money outline")
+    self.moneyEl = el(nil, "div", "money")
     self.starsEl = el(nil, "div", "stars")
     do
       for i = 0, 4 do
@@ -62,8 +66,8 @@ local random = R.random
       end
     end
     self.conductEl = el(nil, "div", "conduct thin-outline")
-    self.armEl = el(nil, "div", "armline thin-outline hidden")
-    self.tr:append(self.clockEl, self.dayEl, self.periodEl, self.moneyEl, self.starsEl, self.conductEl, self.armEl)
+    self.armEl = el(nil, "div", "armline")
+    self.tr:append(self.clockEl, self.moneyEl, bars, self.starsEl, self.dayEl, self.periodEl, self.conductEl, self.armEl)
     h:appendChild(self.tr)
     self.objEl = el(nil, "div", "objective outline hidden")
     self.subEl = el(nil, "div", "subtitle outline hidden")
@@ -114,14 +118,14 @@ local random = R.random
       return
     end
     self.objText = html
-    self.objEl.innerHTML = html
+    self.objEl.innerHTML = art(nil, html)
     self.objEl.classList:remove("hidden")
   end
   HUD.subtitle = function(self, who, text, time_)
     if time_ == nil then
       time_ = 3.5
     end
-    self.subEl.innerHTML = (if T(who) then "<span class=\"who\">" .. S(who) .. ":</span> " else "") .. S(text)
+    self.subEl.innerHTML = (if T(who) then "<span class=\"who\">" .. S(who) .. ":</span> " else "") .. S(art(nil, text))
     self.subEl.classList:remove("hidden")
     self.subT = time_
     local words = R.replace(text, R.re("\\s*<span class=\"skip\">.*$", ""), "")
@@ -131,15 +135,21 @@ local random = R.random
       who = n.name
       self.subEl:querySelector(".who").textContent = S(who) .. ":"
     end
+    local dull = who ~= G.state.name and (if n then n.def.lisp else LISP:has(who))
+    if T(dull) then
+      local t = lisp(nil, words)
+      self.subEl.innerHTML = "<span class=\"who\">" .. S(who) .. ":</span> " .. S(art(nil, R.replace(text, words, function(_) return t end)))
+      words = t
+    end
     if n and (n.def.slow or 0) ~= 0 then
       local t = drawl(nil, words)
       self.subEl.innerHTML = "<span class=\"who\">" .. S(who) .. ":</span> " .. R.replace(text, words, t)
       words = t
-      local _t2 = math.max(time_, len(t) * 0.13 + 1.5)
-      time_ = _t2
-      self.subT = _t2
+      local _t1 = math.max(time_, len(t) * 0.13 + 1.5)
+      time_ = _t1
+      self.subT = _t1
     end
-    if (v and v ~= "") and v.n.speech == v.speech and not (v.n == n and v.speech.text == words) then
+    if T(v) and v.n.speech == v.speech and not (v.n == n and v.speech.text == words) then
       v.n.speech = nil
     end
     if n and not (n.speech and n.speech.text == words) then
@@ -153,23 +163,23 @@ local random = R.random
       self.room = R.nul({ left = if (map.width or 0) ~= 0 and (map.top or nan) < W.innerHeight * 0.3 then map.right else 0, row = if T(r) and (r.width or 0) ~= 0 then r else nil }, "row")
     end
   end
-  HUD.banner = function(self, big, small, _p3)
+  HUD.banner = function(self, big, small, _p2)
     if small == nil then
       small = ""
     end
-    local _t4 = _p3
-    if _t4 == nil then
-      _t4 = {}
+    local _t3 = _p2
+    if _t3 == nil then
+      _t3 = {}
     end
-    local fail = _t4.fail
+    local fail = _t3.fail
     if fail == nil then
       fail = false
     end
-    local time_ = _t4.time
+    local time_ = _t3.time
     if time_ == nil then
       time_ = 3
     end
-    self.bannerEl.innerHTML = "<div class=\"big" .. (if T(fail) then " fail" else "") .. "\">" .. S(big) .. "</div>" .. (if T(small) then "<div class=\"small outline\">" .. S(small) .. "</div>" else "")
+    self.bannerEl.innerHTML = "<div class=\"big" .. (if T(fail) then " fail" else "") .. "\">" .. S(art(nil, big)) .. "</div>" .. (if T(small) then "<div class=\"small outline\">" .. S(art(nil, small)) .. "</div>" else "")
     self.bannerEl.classList:remove("hidden")
     self.bannerEl.style.animation = "none"
     self.bannerEl.style.animation = ""
@@ -223,7 +233,7 @@ local random = R.random
     local ph = clock:phase()
     self.dayEl.innerHTML = "<span style=\"color:" .. S(DAY_COLORS[ix(clock:get_dow())]) .. "\">●</span> วัน" .. S(DAYS[ix(clock:get_dow())]) .. " · วันที่ " .. S(clock.day + 1)
     local subj = clock:subject()
-    self.periodEl.textContent = S(ph.name) .. (if (subj and subj ~= "") then " · " .. S(subj) else "")
+    self.periodEl.textContent = S(ph.name) .. (if (subj and subj ~= "") then " · " .. S(subj) else if (clock:free() or 0) ~= 0 then " · ว่าง" else "")
     if st.money ~= self.lastMoney then
       if self.lastMoney ~= nil then
         local d = st.money - self.lastMoney
@@ -235,15 +245,14 @@ local random = R.random
     local c = G.conduct
     R.forEach(R.arr(self.starsEl.children, true), function(_, s, i) return s.classList:toggle("on", (i or nan) < (c.stars or nan)) end)
     self.starsEl.classList:toggle("flash", (c.stars or nan) > 0 and not T(c.seen))
-    self.starsEl.style.visibility = if (c.stars or nan) > 0 then "visible" else "hidden"
+    self.starsEl.style.display = if (c.stars or nan) > 0 then "" else "none"
     self.conductEl.textContent = "ความประพฤติ " .. S(st.conduct) .. "/100"
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
-    local armHtml = if arm == "fist" then "" else S(WEAPONS[ix(arm)].icon) .. " " .. S(if T(load) then "<b" .. (if (R.index(st, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(st, load)) .. "</b>" else WEAPONS[ix(arm)].name)
+    local armHtml = S(pic(nil, WEAPONS[ix(arm)].icon)) .. (if T(load) then "<span><b" .. (if (R.index(st, load) or 0) ~= 0 then "" else " class=\"no\"") .. ">" .. S(R.index(st, load)) .. "</b></span>" else "")
     if armHtml ~= self._arm then
       self._arm = armHtml
       self.armEl.innerHTML = armHtml
-      self.armEl.classList:toggle("hidden", not (armHtml ~= ""))
     end
     self.hpBar.firstChild.style.width = S(p.health) .. "%"
     self.hpBar.classList:toggle("low", (p.health or nan) < 25)
@@ -264,7 +273,7 @@ local random = R.random
     local cur = G.interact.current
     local ball = if T(G.sports) and not T(p.vehicle) then G.sports:canUse(p) else nil
     if (T(cur) or (ball and ball ~= "")) and not G.touch then
-      self.promptEl.innerHTML = if ball == "shoot" or not T(cur) then "<kbd>คลิกซ้าย</kbd> " .. S(({ shoot = "ชู้ตบาส", kick = "เตะบอล", bump = "ตีวอลเลย์", spike = "ตบวอลเลย์" })[ball]) else "<kbd>E</kbd> " .. S(cur.label)
+      self.promptEl.innerHTML = if ball == "shoot" or not T(cur) then "<kbd>คลิกซ้าย</kbd> " .. S(({ shoot = "ชู้ตบาส", kick = "เตะบอล", bump = "ตีวอลเลย์", spike = "ตบวอลเลย์" })[ball]) else "<kbd>E</kbd> " .. (if T(cur.icon) then S(pic(nil, cur.icon, "in")) .. " " else "") .. S(cur.label)
       self.promptEl.classList:remove("hidden")
     elseif p:get_lookedAway() and not G.touch then
       self.promptEl.innerHTML = "<kbd>B</kbd> มองไปข้างหน้า"
@@ -275,7 +284,7 @@ local random = R.random
     self.cross.style.display = if (p.mode == "fp" or T(load)) and not T(p.vehicle) and not G.cutCam then "" else "none"
     self.cross.classList:toggle("aim", not not T(load))
     if T(p.vehicle) then
-      self.speedo.innerHTML = S(round(math.abs(p.vehicle.speed) * 3.6)) .. "<small>กม./ชม. · " .. S(if p.vehicle.broken then "🔧 พังแล้ว" else if (p.vehicle.cond or nan) < 99 then "🔧 สภาพ " .. S(math.ceil(p.vehicle.cond)) .. "%" else p.vehicle.name) .. "</small>"
+      self.speedo.innerHTML = S(round(math.abs(p.vehicle.speed) * 3.6)) .. "<small>กม./ชม. · " .. S(if (p.vehicle.broken or 0) ~= 0 then S(pic(nil, "spanner", "in")) .. " พังแล้ว" else if (p.vehicle.cond or nan) < 99 then S(pic(nil, "spanner", "in")) .. " สภาพ " .. S(math.ceil(p.vehicle.cond)) .. "%" else p.vehicle.name) .. "</small>"
       self.speedo.classList:remove("hidden")
     else
       self.speedo.classList:add("hidden")
@@ -287,7 +296,7 @@ local random = R.random
     local cam = G.camera
     local list = if G.npcs then G.npcs:speechList() else {}
     local v = self.voice
-    local lead = if (v and v ~= "") and v.n.speech == v.speech then v.n else nil
+    local lead = if T(v) and v.n.speech == v.speech then v.n else nil
     if T(lead) then
       R.sort(list, function(_, a, b) return R.num(b == lead) - R.num(a == lead) end)
     end
@@ -322,9 +331,9 @@ local random = R.random
       local wide = 220
       local top = 6
       if n == lead then
-        local _t5 = self.room
-        local left = _t5.left
-        local row = _t5.row
+        local _t4 = self.room
+        local left = _t4.left
+        local row = _t4.row
         if self.root.classList:contains("cine") then
           top += H * 0.09
         end
@@ -368,8 +377,8 @@ local random = R.random
     c.width = W_
     c.height = H
     local g = c:getContext("2d")
-    local function tx(_, x) return (x - BOUNDS.x0) * MAP_SCALE end
-    local function tz(_, z) return (z - BOUNDS.z0) * MAP_SCALE end
+    local function tx(_, x) return (R.num(x) - BOUNDS.x0) * MAP_SCALE end
+    local function tz(_, z) return (R.num(z) - BOUNDS.z0) * MAP_SCALE end
     g.fillStyle = "#4f7a3f"
     g:fillRect(0, 0, W_, H)
     g.fillStyle = "rgba(30,70,30,.35)"
@@ -402,8 +411,8 @@ local random = R.random
     for _, p in iter(world.map.polys) do
       g.fillStyle = p.color
       g:beginPath()
-      R.forEach(p.pts, function(_, _p6, i)
-        local x, z = _p6[1], _p6[2]
+      R.forEach(p.pts, function(_, _p5, i)
+        local x, z = _p5[1], _p5[2]
         return if T(i) then g:lineTo(tx(nil, x), tz(nil, z)) else g:moveTo(tx(nil, x), tz(nil, z))
       end)
       g:closePath()
@@ -415,8 +424,8 @@ local random = R.random
       g.lineJoin = "round"
       g.lineCap = "round"
       g:beginPath()
-      R.forEach(l.pts, function(_, _p7, i)
-        local x, z = _p7[1], _p7[2]
+      R.forEach(l.pts, function(_, _p6, i)
+        local x, z = _p6[1], _p6[2]
         return if T(i) then g:lineTo(tx(nil, x), tz(nil, z)) else g:moveTo(tx(nil, x), tz(nil, z))
       end)
       g:stroke()
@@ -486,8 +495,8 @@ local random = R.random
       g.lineCap = "round"
       g:beginPath()
       g:moveTo(R_, R_)
-      for _, _t8 in iter(self.route) do
-        local x, z = _t8[1], _t8[2]
+      for _, _t7 in iter(self.route) do
+        local x, z = _t7[1], _t7[2]
         local rx, ry = toR(nil, x, z)
         g:lineTo(rx, ry)
       end
@@ -507,7 +516,7 @@ local random = R.random
       g:stroke()
     end
     if (sneak and sneak ~= 0) then
-      for _, n in G.npcs.list do
+      for _, n in iter(G.npcs.list) do
         if not n.present or not G.npcs:looksOut(n) or math.abs(n.pos.x - pos.x) + math.abs(n.pos.z - pos.z) > 75 then
           continue
         end
@@ -523,7 +532,7 @@ local random = R.random
       end
     end
     if G.npcs then
-      for _, n in G.npcs.list do
+      for _, n in iter(G.npcs.list) do
         if not n.present then
           continue
         end
@@ -604,7 +613,32 @@ local random = R.random
     end
     g:save()
     g:translate(x, y)
-    local r = if b.big then 10 else 9
+    if b.icon == "home" then
+      local function box(_, c, d)
+        g.fillStyle = c
+        local q = W.Path2D.new(d)
+        R.fill(g, q)
+        g:stroke(q)
+      end
+      g.strokeStyle = "#000"
+      g.lineWidth = 2
+      g.lineJoin = "round"
+      box(nil, "#fff6df", "M-9 -1H9V11H-9z")
+      box(nil, "#e2382f", "M0 -13L14 1H-14z")
+      g.lineWidth = 1.2
+      box(nil, "#7a4a22", "M-6 3H-1V11H-6z")
+      box(nil, "#7fdcff", "M2 3H7V7H2z")
+      if arrow ~= "" then
+        g.fillStyle = "#fff"
+        g.font = "bold 12px " .. S(FONT)
+        g.textAlign = "center"
+        g:fillText(arrow, 17, -9)
+      end
+      g:restore()
+      return
+    end
+    local drawn = not not T(ICONS[b.icon])
+    local r = if drawn then 11 else if b.big then 10 else 9
     g.fillStyle = if T(b.color) then b.color else "#ffd21f"
     g.strokeStyle = "#000"
     g.lineWidth = 2
@@ -616,7 +650,11 @@ local random = R.random
     g.font = "bold " .. S(if T(b.icon) and len(b.icon) > 1 then 11 else 14) .. "px " .. S(FONT)
     g.textAlign = "center"
     g.textBaseline = "middle"
-    g:fillText(if T(b.icon) then b.icon else "", 0, 1)
+    if drawn then
+      paint(nil, g, b.icon, 0, 0, 16, "#0b1024", if T(b.color) then b.color else "#ffd21f")
+    else
+      g:fillText(if T(b.icon) then b.icon else "", 0, 1)
+    end
     if arrow ~= "" then
       g.fillStyle = "#fff"
       g.font = "bold 12px " .. S(FONT)
@@ -683,7 +721,7 @@ local random = R.random
     g.font = "bold " .. S(fs) .. "px " .. S(FONT)
     local put = {}
     for _, l in labels do
-      if seen:has(add(l.text, round(l.x / 30))) then
+      if T(seen:has(add(l.text, round(l.x / 30)))) then
         continue
       end
       seen:add(add(l.text, round(l.x / 30)))
@@ -714,10 +752,10 @@ local random = R.random
     g.lineWidth = 1.5
     g.strokeStyle = "rgba(255,255,255,.75)"
     for _, q in put do
-      if q.x < (q.box[1] or nan) or q.x > (q.box[3] or nan) or q.y < q.box[2] - 3 or q.y > q.box[4] + 3 then
+      if q.x < (R.index(q.box, 0) or nan) or q.x > (R.index(q.box, 2) or nan) or q.y < R.index(q.box, 1) - 3 or q.y > R.index(q.box, 3) + 3 then
         g:beginPath()
         g:moveTo(q.x, q.y)
-        g:lineTo(clamp(nil, q.x, q.box[1], q.box[3]), clamp(nil, q.y, q.box[2], q.box[4]))
+        g:lineTo(clamp(nil, q.x, R.index(q.box, 0), R.index(q.box, 2)), clamp(nil, q.y, R.index(q.box, 1), R.index(q.box, 3)))
         g:stroke()
       end
     end
@@ -760,10 +798,10 @@ local random = R.random
     g:restore()
   end
   HUD.bigMapToWorld = function(self, sx, sy)
-    local _t9 = self.bigMapXf
-    local ox = _t9.ox
-    local oy = _t9.oy
-    local sc = _t9.sc
+    local _t8 = self.bigMapXf
+    local ox = _t8.ox
+    local oy = _t8.oy
+    local sc = _t8.sc
     return { x = (sx - (ox or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.x0, z = (sy - (oy or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.z0 }
   end
   E.HUD = HUD

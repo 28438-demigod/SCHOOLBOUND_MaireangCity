@@ -11,7 +11,7 @@ const decode = (f) => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', f
 const parts = [new Float32Array(RATE / 2)], at = {}; let n = RATE / 2;
 const put = (a) => { parts.push(a); n += a.length; };
 // (what came with a later version stands at the end: a file that was uploaded with an earlier one still fits)
-const LATER = [/^crystal_/], late = ([k]) => LATER.findIndex((r) => r.test(k)) + 1;
+const LATER = [/^crystal_/, /^(civic|car_(lo|mid|hi)|old|turbo|hammer|kapo|scoot|pipe)_?|^(boom|backfire|blowoff|road)/], late = ([k]) => LATER.findIndex((r) => r.test(k)) + 1;
 for (const [name, b] of Object.entries(bank).sort((a, b) => late(a) - late(b))) for (let i = 1; i <= b.n; i++) {
   const key = b.n > 1 ? name + i : name; let d = decode(`${root}assets/sounds/${key}.mp3`), len;
   if (b.loop) { at[key] = [n / RATE + PAD, b.loop, 1]; } else {

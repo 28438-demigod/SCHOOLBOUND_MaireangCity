@@ -42,7 +42,7 @@ local random = R.random
     self.q = THREE.Quaternion.new()
     self.v = THREE.Vector3.new()
     self.w = THREE.Vector3.new()
-    self.pts = R.map(pts, function(_, a) return THREE.Vector3.new(R.unpack(a)) end)
+    self.pts = R.dyn(pts, "map", function(_, a) return THREE.Vector3.new(R.unpack(a)) end)
     local x, y, z = half[1], half[2], half[3]
     self.inv = THREE.Vector3.new(3 / (y * y + z * z), 3 / (x * x + z * z), 3 / (x * x + y * y))
     self.bounce = bounce
@@ -143,7 +143,7 @@ local random = R.random
             if (vt or nan) > 0.0001 then
               vr:divideScalar(vt)
               local kt = 1 + self:spin(tq:copy(r2):cross(vr)):cross(r2):dot(vr)
-              self:add(vr, -math.min(self.grip * jn, vt / kt), r2)
+              self:add(vr, -math.min(R.num(self.grip) * jn, vt / kt), r2)
             end
           end
         end

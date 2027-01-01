@@ -23,7 +23,7 @@ function A:due() return false end
 function A:unpack() end
 function A:init()
   if self.ctx then return end
-  self.ctx = setmetatable({ state = "running" }, { __index = function(_, k) if k == "currentTime" then return W.now() / 1000 end return nil end })
+  self.ctx = setmetatable({ state = "running" }, { __index = function(_, k) if k == "currentTime" then return W.now() / 1000 elseif k == "createBiquadFilter" then return E.filter end return nil end })
   self.master = group("Master", self.vol.master)
   local function sub(name, v) local g = group(name, v) g.Parent = self.master return g end
   self.sfx = sub("Sfx", self.vol.sfx) self.run = sub("Run", self.vol.sfx) self.mus = sub("Music", self.vol.music) self.amb = sub("Around", self:get_ambVol())
@@ -37,6 +37,27 @@ function A:setVolumes(v)
   self.run.Volume = if self.stopped then 0 else self.vol.sfx self.amb.Volume = self:get_ambVol() * (if self.stopped then 0.35 else 1)
 end
 function A:still(on) on = R.T(on) if not self.ctx or on == (self.stopped == true) then return end self.stopped = on self:setVolumes({}) end
+
+-- The web's filters over an engine: Roblox has an equalizer for each sound. `air` (a lowpass that opens with the
+-- throttle) turns the treble up and down, the others turn up the bass or the middle.
+local Filter = {} Filter.__index = Filter
+function E.filter()
+  local f = setmetatable({ isFilter = true, type = "lowpass", Q = { value = 1 }, gain = { value = 0 }, fx = {} }, Filter)
+  f.frequency = { value = 1000, setTargetAtTime = function(q, v) q.value = v if #f.fx > 0 then local k = f:treble() for _, x in f.fx do if math.abs(x.HighGain - k) > 0.4 then x.HighGain = k end end end end }
+  return f
+end
+function Filter:treble() return clamp((math.log(max(self.frequency.value, 200)) - math.log(7000)) * 9, -28, 0) end
+function Filter:connect(to) self.to = to end
+function Filter:disconnect() self.to = nil end
+local function equal(s, f) -- the chain of filters from `f` on, over the sound `s`
+  local x = Instance.new("EqualizerSoundEffect") local low, mid, high = 0, 0, 0
+  while type(f) == "table" and f.isFilter do
+    local hz, db = f.frequency.value, f.gain.value
+    if f.type == "lowpass" then high = f:treble() table.insert(f.fx, x) elseif f.type == "lowshelf" or f.type == "peaking" and hz < 400 then low += db elseif f.type == "peaking" then mid += db elseif f.type == "highpass" then low -= 6 end f = f.to
+  end
+  x.LowGain = clamp(low, -20, 8) x.MidGain = clamp(mid, -20, 8) x.HighGain = high x.Parent = s
+  return f
+end
 
 -- a loudspeaker of its own for each thing heard at once; used again when it is done
 local MOST = 16
@@ -79,7 +100,7 @@ function A:hum(name, dest)
   if not self.ctx then return nil end
   local l = self.smp:get(name) if not l or #l == 0 then return if S.NOTES[name] then nil else NOTHING end
   local e, K = l[1], (BANK[name].gain or 1) * (l[1].vol or 1)
-  local s = Instance.new("Sound") s.SoundId = e.id s.Looped = true s.Volume = 0 s.PlaybackSpeed = e.speed or 1 s.SoundGroup = dest or self.run piece(s, e, true) s.Parent = W.P.soundHome
+  local s = Instance.new("Sound") s.SoundId = e.id s.Looped = true s.Volume = 0 s.PlaybackSpeed = e.speed or 1 if type(dest) == "table" and dest.isFilter then equal(s, dest) dest = nil end s.SoundGroup = dest or self.run piece(s, e, true) s.Parent = W.P.soundHome
   local on, r2 = false, nil if e.from then r2 = { s = s, a = e.from, b = e.from + e.len } table.insert(rounds, r2) end
   local v = glide(function(q) if q > 0.002 then s.Volume = q if not on then on = true if e.from then s.TimePosition = e.from + math.random() * e.len end s:Play() end elseif on then on = false s:Stop() end end, 0)
   local r = glide(function(q) s.PlaybackSpeed = clamp(q * (e.speed or 1), 0.05, 8) end, 1)

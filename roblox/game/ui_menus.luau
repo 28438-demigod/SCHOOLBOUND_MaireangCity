@@ -8,17 +8,21 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
+  local torch = M["world/nightlights"].torch
   local G = M["core/game"].G
   local el = M["core/util"].el
   local fmtMoney = M["core/util"].fmtMoney
   local fmtTime = M["core/util"].fmtTime
   local DAYS = M["game/clock"].DAYS
-  local TIMETABLE = M["game/clock"].TIMETABLE
   local SCHEDULE = M["game/clock"].SCHEDULE
-  local SUBJECT_ROOM = M["game/clock"].SUBJECT_ROOM
+  local myClass = M["game/clock"].myClass
+  local roomOf = M["game/clock"].roomOf
+  local subjectOf = M["game/clock"].subjectOf
   local saveGame = M["game/state"].saveGame
   local saveSettings = M["game/state"].saveSettings
   local CREDITS = M["core/credits"].default
+  local pic = M["ui/icons"].pic
+  local art = M["ui/icons"].art
   local LICENCES = R.ord({
     ["CC BY 3.0"] = "https://creativecommons.org/licenses/by/3.0/",
     ["CC BY 4.0"] = "https://creativecommons.org/licenses/by/4.0/",
@@ -54,10 +58,10 @@ local random = R.random
     self.onKey = onKey
     self.layer:appendChild(node)
     self.pausedByModal = pause
-    if (pause and pause ~= 0) then
+    if T(pause) then
       G.paused = true
     end
-    if not T(lock) then
+    if not (lock and lock ~= "") then
       G.input:releaseLock()
     end
   end
@@ -74,7 +78,7 @@ local random = R.random
     local cb = self.onClose
     self.onClose = nil
     self.layer.innerHTML = ""
-    if (self.pausedByModal or 0) ~= 0 then
+    if T(self.pausedByModal) then
       G.paused = false
     end
     self.modal = nil
@@ -100,14 +104,14 @@ local random = R.random
     if T(self.modal) and (self.onKey or 0) ~= 0 then
       for _, a in { "up", "down", "confirm", "cancel", "pause", "phone", "map", "interact", "left", "right" } do
         local _t4
-        if (inp.phone or 0) ~= 0 then
+        if T(inp.phone) then
           local _t3 = ({ left = "navL", right = "navR" })[a]
           _t4 = if T(_t3) then _t3 else a
         else
           _t4 = a
         end
         local k = _t4
-        if inp:menuPressed(k) then
+        if T(inp:menuPressed(k)) then
           inp:consume(k)
           self:onKey(a)
           break
@@ -121,13 +125,13 @@ local random = R.random
     if not G.running or T(G.ui.blockHotkeys) then
       return
     end
-    if inp:menuPressed("pause") then
+    if T(inp:menuPressed("pause")) then
       inp:consume("pause")
       self:openPause()
-    elseif inp:menuPressed("phone") then
+    elseif T(inp:menuPressed("phone")) then
       inp:consume("phone")
       self:openPhone()
-    elseif inp:menuPressed("map") then
+    elseif T(inp:menuPressed("map")) then
       inp:consume("map")
       self:openMap()
     end
@@ -208,7 +212,7 @@ local random = R.random
     render = function(_)
       R.forEach(rows, function(_, r, i) return r.classList:toggle("sel", i == sel) end)
       local it = items[ix(sel)]
-      desc.innerHTML = if T(it) then if T(it.desc) then it.desc else "" else ""
+      desc.innerHTML = if T(it) then art(nil, if T(it.desc) then it.desc else "") else ""
       if T(okBtn) and T(it) then
         okBtn.textContent = if it.disabled then "เงินไม่พอ" else if (it.price or 0) ~= 0 then "ซื้อ " .. S(fmtMoney(nil, it.price)) else ok
         okBtn.classList:toggle("dim", not not it.disabled)
@@ -323,7 +327,7 @@ local random = R.random
     local p = el(nil, "div", "panel")
     p.innerHTML = "<h2>หยุดเกมชั่วคราว</h2><p style=\"opacity:.8\">" .. S(G.state.name) .. " · " .. S(DAYS[ix(G.clock:get_dow())]) .. " " .. S(G.clock:get_hhmm()) .. " · " .. S(fmtMoney(nil, G.state.money)) .. "</p>"
     local grid = el(nil, "div", "pause-grid")
-    local items = R.join_(false, { "▶ เล่นต่อ", function(_) return self:close() end }, true, if G.missions.active then { { if G.missions.active.def.training then "✖ เลิกซ้อม" else "✖ ยกเลิกภารกิจ", function(_)
+    local items = R.join_(false, { S(pic(nil, "play", "in")) .. " เล่นต่อ", function(_) return self:close() end }, true, if G.missions.active then { { if G.missions.active.def.training then "✖ เลิกซ้อม" else "✖ ยกเลิกภารกิจ", function(_)
       self:close()
       G.missions:fail("ยกเลิกแล้ว เริ่มใหม่ได้ทุกเมื่อ")
     end } } else {}, false, { "⚙ ตั้งค่า", function(_) return self:openSettings(function(_) return self:openPause() end) end }, false, { "🎮 วิธีเล่น", function(_) return self:openHelp(function(_) return self:openPause() end) end }, false, { "💾 เซฟเกม", function(_) self:doSave() end }, false, { "🏫 เกี่ยวกับโรงเรียน", function(_) return self:openAbout(function(_) return self:openPause() end) end }, true, if G.more then G:more(function(_) return self:openPause() end) else {}, false, { "🏠 กลับหน้าหลัก", function(_)
@@ -425,8 +429,8 @@ local random = R.random
   end
   UI.openHelp = function(self, back)
     local touch = G.touch
-    local html = if touch then "\n      <div class=\"keys-table\">\n      🕹️ <b>จอยซ้าย</b> เดิน · <b>ลากจอขวา</b> หันกล้อง<br>\n      <b>วิ่ง</b> กดครั้งเดียววิ่งตลอด ปล่อยจอยก็ยังอยู่โหมดวิ่ง กดซ้ำเพื่อเดิน (หยุดยืน นั่ง หรือขี่รถ แรงจะฟื้น) · <b>กระโดด</b> (กดใส่กำแพง/รั้วเพื่อปีนข้าม) · <b>ย่อ</b><br>\n      <b>E</b> ปุ่มกลางขวา = คุย/ซื้อ/นั่ง/ใช้ของ (ขึ้นตามสถานการณ์)<br>\n      <b>รถ</b> ขึ้น/ลงรถ (ขับด้วยปุ่ม ◀ ▶ ซ้าย, <b>เร่ง</b> <b>เบรก</b> ขวา เบรกค้าง = ถอย หันกล้องไปทางอื่นแล้วกด 🎥 เพื่อมองข้างหน้า) · <b>👊 ต่อย</b> กดต่อเนื่อง = ต่อย-ต่อย-เตะ (คนล้มอยู่ = กระทืบ, ใกล้บอล = เตะบอล) · <b>👁</b> สลับมุมกล้อง<br>\n      <b>👊 อาวุธ</b> เปิดวงล้อ แตะเลือกหมัดหรืออาวุธที่มี (หนังสติ๊ก: กด <b>ยิง</b> ค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผง: กดทีเดียว)<br>\n      <b>📱</b> โทรศัพท์ · <b>🗺</b> หรือแตะมินิแมป = แผนที่ · <b>⏸</b> หยุดเกม</div>" else "\n      <div class=\"keys-table\">\n      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่งเร็ว · <kbd>Space</kbd> กระโดด / ปีนข้าม / เบรกมือ · <kbd>C</kbd> ย่อตัว<br>\n      <kbd>เมาส์</kbd> หันกล้อง · <kbd>คลิกซ้าย</kbd>/<kbd>R</kbd> ต่อย (ต่อย-ต่อย-เตะ คนล้มอยู่ = กระทืบ) / เตะบอล · <kbd>E</kbd> คุย/ซื้อ/นั่ง/ใช้ของ<br>\n      <kbd>F</kbd> ขึ้น/ลงรถ · <kbd>H</kbd> บีบแตร · <kbd>V</kbd> สลับบุคคลที่ 1/3 · <kbd>B</kbd> มองข้างหน้าตอนขับรถ · <kbd>ล้อเมาส์</kbd> ระยะกล้อง<br>\n      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด · <kbd>1</kbd>–<kbd>4</kbd> เลือกคำพูด · <kbd>X</kbd> ค้าง = วงล้ออาวุธ (หนังสติ๊ก: กดโจมตีค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผง: กดทีเดียว)<br>\n      รองรับจอยเกม (Gamepad) ด้วย</div>"
-    self:panel(html .. "\n      <h3>เป้าหมาย</h3>\n      <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>\n      <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย<br><b>1 ดาว</b>: ครูไม่รู้ว่าเราอยู่ไหน แต่ใครเห็นเราจะวิ่งมาจับ (บนแผนที่เล็กเห็นว่าครูมองไปทางไหน) · <b>2 ดาว</b>: ครูหมดสภาพ 2 คนขึ้นไป ครูบอกต่อกัน ออกตามหาเป็นวงกว้างขึ้นเรื่อย ๆ และมากันหลายคน · <b>3 ดาว</b>: ครูหมดสภาพ 5 คนขึ้นไป ครูรู้ที่อยู่เราตลอด<br>ครูหมดสภาพ 70% ขึ้นไปในวันเดียว = 4 ดาว ซ้อน้ำยกตำรวจมา · ล้มซ้อน้ำได้ = 5 ดาว เสี่ยหนูพาทหารถือปืน หน่วยจู่โจม และเฮลิคอปเตอร์มา (หลบหลังกำแพง หรือขับรถหนี)</p>\n      <p>📷 <b>ไอจี</b>: มีเพื่อนได้ 10 คน โทรถามได้ว่าอยู่ไหน หรือท้าชกมวย · กดค้างที่ชื่อเพื่อตั้งเป็นรายการโปรด หรือลบเพื่อน</p>\n      <p>🍛 <b>เลือด</b>: ค่อย ๆ ฟื้นเองถึง 70 ที่เหลือต้องกินอาหาร (โรงอาหาร สหกรณ์ ร้านป้าจิ๊บ) นั่งกินได้เลือดเยอะกว่ายืนกิน<br>📞 ไม่อยากเดินไปซื้อก็โทรสั่ง: โทรศัพท์ → <b>โทร</b> → ป้าจิ๊บ แล้วรอรับข้าวที่ไหนก็ได้</p>\n      <p>😏 <b>แซว</b>: บางคนใจเย็น บางคนทนได้ไม่กี่ครั้ง ถ้าเขาเตือนแล้วยังแซวต่อ ระวังโดนวิ่งไล่</p>\n      <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>", {
+    local html = if touch then "\n      <div class=\"keys-table\">\n      🕹️ <b>จอยซ้าย</b> เดิน · <b>ลากจอขวา</b> หันกล้อง<br>\n      <b>วิ่ง</b> กดครั้งเดียววิ่งตลอด ปล่อยจอยก็ยังอยู่โหมดวิ่ง กดซ้ำเพื่อเดิน (หยุดยืน นั่ง หรือขี่รถ แรงจะฟื้น) · <b>กระโดด</b> (กดใส่กำแพง/รั้วเพื่อปีนข้าม) · <b>ย่อ</b><br>\n      <b>E</b> ปุ่มกลางขวา = คุย/ซื้อ/นั่ง/ใช้ของ (ขึ้นตามสถานการณ์)<br>\n      <b>รถ</b> ขึ้น/ลงรถ (ขับด้วยปุ่ม ◀ ▶ ซ้าย, <b>เร่ง</b> <b>เบรก</b> ขวา เบรกค้าง = ถอย หันกล้องไปทางอื่นแล้วกด 🎥 เพื่อมองข้างหน้า) · <b>👊 ต่อย</b> กดต่อเนื่อง = ต่อย-ต่อย-เตะ (คนล้มอยู่ = กระทืบ, ใกล้บอล = เตะบอล) · <b>👁</b> สลับมุมกล้อง<br>\n      <b>" .. S(pic(nil, "fist", "in")) .. " อาวุธ</b> มุมขวาบน เปิดวงล้อ แตะเลือกหมัดหรืออาวุธที่มี (หนังสติ๊ก: กด <b>ยิง</b> ค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผงกับปืนหักคอ: กดทีเดียว)<br>\n      <b>" .. S(pic(nil, "phone", "in")) .. "</b> โทรศัพท์ · <b>" .. S(pic(nil, "map", "in")) .. "</b> หรือแตะมินิแมป = แผนที่ · <b>" .. S(pic(nil, "pause", "in")) .. "</b> หยุดเกม</div>" else "\n      <div class=\"keys-table\">\n      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่งเร็ว · <kbd>Space</kbd> กระโดด / ปีนข้าม / เบรกมือ · <kbd>C</kbd> ย่อตัว<br>\n      <kbd>เมาส์</kbd> หันกล้อง · <kbd>คลิกซ้าย</kbd>/<kbd>R</kbd> ต่อย (ต่อย-ต่อย-เตะ คนล้มอยู่ = กระทืบ) / เตะบอล · <kbd>E</kbd> คุย/ซื้อ/นั่ง/ใช้ของ<br>\n      <kbd>F</kbd> ขึ้น/ลงรถ · <kbd>H</kbd> บีบแตร · <kbd>V</kbd> สลับบุคคลที่ 1/3 · <kbd>B</kbd> มองข้างหน้าตอนขับรถ · <kbd>ล้อเมาส์</kbd> ระยะกล้อง<br>\n      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>L</kbd> ไฟฉาย · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด · <kbd>1</kbd>–<kbd>4</kbd> เลือกคำพูด · <kbd>X</kbd> ค้าง = วงล้ออาวุธ (หนังสติ๊ก: กดโจมตีค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผงกับปืนหักคอ: กดทีเดียว)<br>\n      รองรับจอยเกม (Gamepad) ด้วย</div>"
+    self:panel(html .. "\n      <h3>เป้าหมาย</h3>\n      <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>\n      <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย<br><b>1 ดาว</b>: ครูไม่รู้ว่าเราอยู่ไหน แต่ใครเห็นเราจะวิ่งมาจับ (บนแผนที่เล็กเห็นว่าครูมองไปทางไหน) · <b>2 ดาว</b>: ครูหมดสภาพ 2 คนขึ้นไป ครูบอกต่อกัน ออกตามหาเป็นวงกว้างขึ้นเรื่อย ๆ และมากันหลายคน · <b>3 ดาว</b>: ครูหมดสภาพ 5 คนขึ้นไป ครูรู้ที่อยู่เราตลอด<br>ครูหมดสภาพ 70% ขึ้นไปในวันเดียว = 4 ดาว ซ้อน้ำยกตำรวจมา · ล้มซ้อน้ำได้ = 5 ดาว เสี่ยหนูพาทหารถือปืน หน่วยจู่โจม และเฮลิคอปเตอร์มา (หลบหลังกำแพง หรือขับรถหนี)<br>ต่อยชาวบ้านให้ชาวบ้านคนอื่นเห็น ตำรวจจะมาตั้งแต่ดาวแรก · ระหว่างติดดาวยังคุยและซื้อของได้ แต่รับภารกิจไม่ได้</p>\n      <p>💸 <b>ค่าปรับ</b>: โดนจับครั้งแรกของวันเสีย 100 บาท ครั้งต่อไปเพิ่มทีละ 100 ขึ้นวันใหม่เริ่มนับใหม่ · หมดสติเพราะเรื่องอื่นเสีย 100 บาท<br>💵 <b>เงินตก</b>: คนที่หมดสภาพเพราะเราทำเงินตกไว้ เดินไปเก็บได้</p>\n      <p>📷 <b>ไอจี</b>: มีเพื่อนได้ 10 คน โทรถามได้ว่าอยู่ไหน หรือท้าชกมวย · กดค้างที่ชื่อเพื่อตั้งเป็นรายการโปรด หรือลบเพื่อน</p>\n      <p>🍛 <b>เลือด</b>: ค่อย ๆ ฟื้นเองถึง 70 ที่เหลือต้องกินอาหาร (โรงอาหาร สหกรณ์ ร้านป้าจิ๊บ) นั่งกินได้เลือดเยอะกว่ายืนกิน<br>📞 ไม่อยากเดินไปซื้อก็โทรสั่ง: โทรศัพท์ → <b>โทร</b> → ป้าจิ๊บ แล้วรอรับข้าวที่ไหนก็ได้</p>\n      <p>😏 <b>แซว</b>: บางคนใจเย็น บางคนทนได้ไม่กี่ครั้ง ถ้าเขาเตือนแล้วยังแซวต่อ ระวังโดนวิ่งไล่</p>\n      <p>🔧 <b>ซ่อมรถ</b>: ขับไปหาอิฐ การช่าง 6/3 ที่แปลงเกษตร 50 บาท หรือจ่าย 400 บาทให้อิฐสอน แล้วซ่อมเองที่ไหนก็ได้ ครั้งละ 75 บาท (ลงมายืนข้างรถ)</p>\n      <p>🏠 <b>บ้านของเรา</b>: บ้านสีฟ้าแถวบ้านพักครู ตอนกลางคืนนอนบนเตียงถึงเช้าได้ เซฟเกมให้ด้วย ดูรูปบ้านในแผนที่ ในบ้านเปลี่ยนได้เฉพาะชุดที่มีแล้ว ชุดใหม่ซื้อที่ห้องน้ำอาคารเขียว ถ้าไม่นอน ตีสองก็หลับเอง<br>🔦 กลางคืนมืดตรงไหน เปิด <b>ไฟฉาย</b> ในโทรศัพท์</p>\n      <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>", {
       title = "วิธีเล่น",
       name = "help",
       buttons = { {
@@ -472,7 +476,7 @@ local random = R.random
     local at = R.yes(if T(G.player.vehicle) then G.player.vehicle.pos else G.player.pos, G.hud.objTarget, G.hud.waypoint)
     G.hud.mapFar = R.some(at, function(_, q) return math.abs(q.x) > 110 or math.abs(q.z) > 98 end)
     local zoom = el(nil, "button", "btn small zoom")
-    local function zl(_) zoom.textContent = if G.hud.mapFar then "🔍 ในโรงเรียน" else "🔍 ดูทั้งหมด" end
+    local function zl(_) zoom.innerHTML = art(nil, if G.hud.mapFar then "🔍 ในโรงเรียน" else "🔍 ดูทั้งหมด") end
     zoom.onclick = function(_)
       G.hud.mapFar = not G.hud.mapFar
       zl(nil)
@@ -514,7 +518,7 @@ local random = R.random
     local render, openApp
     local node = el(nil, "div", "phone")
     local screen = el(nil, "div", "phone-screen")
-    local status = el(nil, "div", "phone-status", "<span>" .. S(G.clock:get_hhmm()) .. "</span><span>ม.ป. 4G ▂▄▆█ 🔋</span>")
+    local status = el(nil, "div", "phone-status", "<span>" .. S(G.clock:get_hhmm()) .. "</span><span>ม.ป. 4G ▂▄▆█ <i class=\"batt\"></i></span>")
     local body = el(nil, "div", "phone-body")
     local nav = el(nil, "div", "phone-nav")
     local bBack = el(nil, "button", "", "◀ กลับ")
@@ -526,7 +530,7 @@ local random = R.random
     local sel = 0
     local cur = nil
     local items = {}
-    local APPS = { { id = "missions", ico = "📋", name = "ภารกิจ", bg = "#ffd21f" }, { id = "map", ico = "🗺️", name = "แผนที่", bg = "#3cba54" }, { id = "timetable", ico = "🗓️", name = "ตารางเรียน", bg = "#4aa3ff" }, { id = "stats", ico = "📊", name = "สถิติ", bg = "#e85d75" }, { id = "ig", ico = "📷", name = "ไอจี", bg = "linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)" }, { id = "dial", ico = "📞", name = "โทร", bg = "#2fae62" }, { id = "music", ico = "🎵", name = "วิทยุ", bg = "#9b59b6" }, { id = "collect", ico = "🍃", name = "ใบยางทองคำ", bg = "#e8b630" }, { id = "save", ico = "💾", name = "เซฟเกม", bg = "#34495e" }, { id = "settings", ico = "⚙️", name = "ตั้งค่า", bg = "#7f8c8d" } }
+    local APPS = { { id = "missions", ico = "tasks", name = "ภารกิจ", bg = "#ffd21f" }, { id = "map", ico = "map", name = "แผนที่", bg = "#3cba54" }, { id = "timetable", ico = "calendar", name = "ตารางเรียน", bg = "#4aa3ff" }, { id = "stats", ico = "chart", name = "สถิติ", bg = "#e85d75" }, { id = "ig", ico = "camera", name = "ไอจี", bg = "linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)" }, { id = "dial", ico = "call", name = "โทร", bg = "#2fae62" }, { id = "music", ico = "music", name = "วิทยุ", bg = "#9b59b6" }, { id = "collect", ico = "leaf", name = "ใบยางทองคำ", bg = "#e8b630" }, { id = "torch", ico = "torch", name = "ไฟฉาย", bg = "#f5b400" }, { id = "save", ico = "save", name = "เซฟเกม", bg = "#34495e" }, { id = "settings", ico = "gear", name = "ตั้งค่า", bg = "#7f8c8d" } }
     local function home(_)
       if cur == "music" then
         self:leaveRadio()
@@ -536,7 +540,7 @@ local random = R.random
       body.innerHTML = "<div class=\"phone-title\">สวัสดี " .. S(G.state.name) .. "</div>" .. (if G.touch then "" else "<div class=\"phone-hint\">เล่นไปเดินไปขับรถไปได้: WASD เดิน/ขับ · ลูกศรเลือก · ลากเมาส์หันมอง</div>")
       local grid = el(nil, "div", "apps")
       items = R.map(APPS, function(_, a, i)
-        local e = el(nil, "div", "app" .. (if i == sel then " sel" else ""), "<div class=\"ico\" style=\"background:" .. S(a.bg) .. "\">" .. S(a.ico) .. "</div>" .. S(a.name))
+        local e = el(nil, "div", "app" .. (if i == sel then " sel" else ""), "<div class=\"ico\" style=\"background:" .. S(a.bg) .. "\">" .. S(pic(nil, a.ico)) .. "</div>" .. S(a.name) .. (if a.id == "torch" and T(G.torch) then " <b>เปิด</b>" else ""))
         e.onclick = function(_)
           sel = i
           openApp(nil, a.id)
@@ -580,6 +584,11 @@ local random = R.random
       end
     end
     openApp = function(_, id)
+      if id == "torch" then
+        torch(nil)
+        home(nil)
+        return
+      end
       G.audio:click()
       cur = id
       if id == "map" then
@@ -591,7 +600,7 @@ local random = R.random
         list(nil, "ภารกิจ", R.map(G.missions:phoneList(), function(_, m)
           return {
             done = m.done,
-            html = "<b>" .. S(m.title) .. "</b>" .. (if m.done then " ✔" else "") .. "<br>" .. S(m.desc) .. "<br><small>📍 " .. S(m.where) .. " · 🕐 " .. S(m.when) .. "</small>",
+            html = (if T(m.icon) then S(pic(nil, m.icon, "in")) .. " " else "") .. "<b>" .. S(m.title) .. "</b>" .. (if m.done then " ✔" else "") .. "<br>" .. S(m.desc) .. "<br><small>📍 " .. S(m.where) .. " · 🕐 " .. S(m.when) .. "</small>",
             onClick = function(_)
             if m.pos then
               G.hud.waypoint = { x = m.pos[1], z = m.pos[3], y = m.pos[2] }
@@ -609,29 +618,40 @@ local random = R.random
           table.insert(rows, { html = "วันนี้วันหยุด 🎉 ไปเที่ยว/ทำภารกิจได้เต็มที่" })
         else
           R.forEach(R.filter(SCHEDULE, function(_, p) return p.period end), function(_, p)
-            local subj = TIMETABLE[ix(d)][p.period - 1 + 1]
-            local _t10 = SUBJECT_ROOM[subj]
-            local room = if T(_t10) then _t10 else "m41"
-            local _t13
-            if room == "field" then
-              _t13 = "สนามฟุตบอล"
-            else
-              local _t12
-              if room == "recycle" then
-                _t12 = "ธนาคารขยะ 3R"
-              else
-                local _t11 = G
-                _t11 = _t11.world
-                _t11 = _t11.rooms
-                _t11 = _t11:get(room)
-                if _t11 ~= nil then
-                  _t11 = _t11.name
-                end
-                _t12 = if T(_t11) then _t11 else "ม.4/1"
+            local cls = myClass(nil)
+            local subj = subjectOf(nil, cls, d, p.period)
+            if not (subj and subj ~= "") then
+              R.push(rows, {
+                html = (if c:phase().id == p.id then "▶ " else "") .. "<b>คาบ " .. S(p.period) .. "</b> " .. fmtTime(nil, p.start) .. "–" .. fmtTime(nil, p["end"]) .. "<br>ว่าง · " .. (if cls == "4/1" then "นั่งเล่นใต้อาคารขาว" else "พักได้ตามสบาย"),
+                onClick = function(_)
+                local s = G.world.rooms:get("b2-under1").seats[1]
+                G.hud.waypoint = { x = s.x, z = s.z, y = s.y }
+                G.hud.routeT = 0
               end
-              _t13 = _t12
+              })
+              return
             end
-            local rn = _t13
+            local room = roomOf(nil, cls, subj)
+            local _t12
+            if room == "field" then
+              _t12 = "สนามฟุตบอล"
+            else
+              local _t11
+              if room == "recycle" then
+                _t11 = "ธนาคารขยะ 3R"
+              else
+                local _t10 = G
+                _t10 = _t10.world
+                _t10 = _t10.rooms
+                _t10 = _t10:get(room)
+                if _t10 ~= nil then
+                  _t10 = _t10.name
+                end
+                _t11 = if T(_t10) then _t10 else "ม.4/1"
+              end
+              _t12 = _t11
+            end
+            local rn = _t12
             local now = c:phase().id == p.id
             R.push(rows, {
               html = (if now then "▶ " else "") .. "<b>คาบ " .. S(p.period) .. "</b> " .. fmtTime(nil, p.start) .. "–" .. fmtTime(nil, p["end"]) .. "<br>" .. S(subj) .. " · " .. S(rn),
@@ -645,13 +665,15 @@ local random = R.random
             })
           end)
         end
-        R.unshift(rows, { html = "<b>วัน" .. S(DAYS[ix(d)]) .. "</b> · ห้อง ม.4/1 (อาคารขาว ชั้น 3)<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน" })
+        R.unshift(rows, {
+          html = "<b>วัน" .. S(DAYS[ix(d)]) .. "</b> · ห้อง ม." .. S(myClass(nil)) .. (if myClass(nil) == "4/1" then " (อาคารขาว ชั้น 3)" else "") .. "<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน"
+        })
         list(nil, "ตารางเรียน", rows)
       elseif id == "stats" then
         local s = G.state
         local st = s.stats
         local gr = s.grades
-        list(nil, "สถิติ", { { html = "👤 <b>" .. S(s.name) .. "</b> · ม.4/1 · สูง 171 ซม." }, { html = "💰 เงิน <b>" .. S(fmtMoney(nil, s.money)) .. "</b> · ⭐ ความประพฤติ <b>" .. S(s.conduct) .. "</b>/100" }, { html = "📚 เข้าเรียน " .. S(gr.attended) .. " คาบ · ตอบถูก " .. S(gr.quizRight) .. "/" .. S(gr.quizTotal) }, {
+        list(nil, "สถิติ", { { html = "👤 <b>" .. S(s.name) .. "</b> · ม." .. S(myClass(nil)) .. " · สูง 171 ซม." }, { html = "💰 เงิน <b>" .. S(fmtMoney(nil, s.money)) .. "</b> · ⭐ ความประพฤติ <b>" .. S(s.conduct) .. "</b>/100" }, { html = "📚 เข้าเรียน " .. S(gr.attended) .. " คาบ · ตอบถูก " .. S(gr.quizRight) .. "/" .. S(gr.quizTotal) }, {
           html = "🚶 เดิน " .. R.toFixed((st.distance / 1000), 2) .. " กม. · 🏍️ ขี่รถ " .. R.toFixed((st.bikeDist / 1000), 2) .. " กม. · 🏃 ฝีเท้า " .. S(if (s.fitness or 0) ~= 0 then s.fitness else 0) .. "/8"
         }, { html = "🍛 กินอาหาร " .. S(st.foodEaten) .. " ครั้ง · ♻️ เก็บขยะ " .. S(st.litter) .. " ชิ้น" }, { html = "⚽ ยิงประตู " .. S(st.goals) .. " · 🏀 ชู้ตลง " .. S(st.hoops) .. " · 🏐 วอลเลย์ " .. S(if (st.volleys or 0) ~= 0 then st.volleys else 0) .. " แต้ม" }, { html = "🚨 โดนจับ " .. S(st.busted) .. " · 😵 หมดสติ " .. S(st.fainted) .. " · ต่อยคน " .. S(st.shoves) }, { html = "✅ ภารกิจสำเร็จ " .. S(len(s.missions.done)) .. "/" .. S(len(G.missions.defs)) } })
       elseif id == "collect" then

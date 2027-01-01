@@ -9,6 +9,8 @@ local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
   local THREE = M["lib/three"]
+  local Oddities = M["game/oddities"].Oddities
+  local Sorcerer = M["game/sorcerer"].Sorcerer
   local litMat = M["lib/builder"].litMat
   local G = M["core/game"].G
   local fmtMoney = M["core/util"].fmtMoney
@@ -28,6 +30,8 @@ local random = R.random
   local SIT_DOWN = 1.2
   local ROAD_SHOP = { { "ข้าวกะเพราหมูสับไข่ดาว", 45, 55 }, { "ข้าวผัดหมู", 40, 48 }, { "ราดหน้าหมู", 40, 45 }, { "คั่วกลิ้งราดข้าว", 45, 52 }, { "ขนมกรุบกรอบ", 10, 8 }, { "น้ำอัดลม", 15, 6 }, { "ไก่ทอด", 20, 22 }, { "ลูกชิ้นปิ้ง", 10, 12 }, { "ไอติมกะทิ", 10, 6 }, { "ข้าวเหนียวหมูทอด", 25, 30 } }
   E.ROAD_SHOP = ROAD_SHOP
+  local GROCERY = { { "น้ำเย็นขวด", 7, 4 }, { "น้ำอัดลมขวดแก้ว", 12, 8 }, { "ไอติมหลอด", 5, 5 }, { "ขนมกรุบกรอบ", 5, 6 }, { "กล้วยฉาบ", 10, 12 }, { "ไข่ต้ม 2 ฟอง", 14, 20 }, { "มาม่าถ้วยใส่ไข่", 25, 34 }, { "ข้าวเหนียวไก่ทอด", 30, 42 }, { "สบู่ก้อน", 15, 0 } }
+  local function pickLine(_, a) return a[math.floor(random() * #a) + 1] end
   local COOP = { { "น้ำเปล่า", 7, 4 }, { "นมกล่อง", 12, 10 }, { "ขนมปังสังขยา", 12, 12 }, { "บ๊วยจอมพลัง", 5, 3 }, { "สมุด", 15, 0 }, { "ปากกา", 10, 0 } }
   local PLUMS = { { "บ๊วยจอมพลัง 1 ซอง", 5, 60, "ซองเดียวรู้เรื่อง เปรี้ยวถึงใจ" }, { "บ๊วยจอมพลัง 1 กระปุก", 20, 300, "ลูกค้ารายใหญ่! กระปุกนี้วิ่งรอบโรงเรียนได้เลย" } }
   local Activities = R.class("Activities")
@@ -44,32 +48,30 @@ local random = R.random
     local I = G.interact
     local W_ = G.world
     local canteen = W_.rooms:get("canteen")
-    R.forEach(canteen.stalls, function(_, st, i)
-      I:add({
-        x = st.front[1],
-        y = st.front[2],
-        z = st.front[3],
-        r = 1.9,
-        label = "ซื้อ: " .. S(st.name),
-        when = function(_) return self:vendorHere("v" .. S(i)) end,
-        run = function(_)
-        return self:foodMenu(st.name, R.map(R.filter(st.items, function(_, it) return (it[2] or nan) > 0 end), function(_, _p1)
-          local n, p = _p1[1], _p1[2]
-          return { n, p, 25 + p * 0.6 }
-        end), "ร้านในโรงอาหาร · กินที่โต๊ะ")
-      end
-      })
-    end)
+    R.forEach(canteen.stalls, function(_, st, i) I:add(R.merge({ x = st.front[1], y = st.front[2], z = st.front[3], r = 1.9 }, self:counter("v" .. S(i)))) end)
     local rs = W_.spots.roadShop
-    I:add({
-      x = rs.counter[1],
-      y = rs.counter[2],
-      z = rs.counter[3],
-      r = 2,
-      label = "สั่งข้าว: ร้านป้าจิ๊บ",
-      when = function(_) return self:vendorHere("shopkeeper") end,
-      run = function(_) return self:foodMenu("ตามสั่งป้าจิ๊บ", ROAD_SHOP, "ข้าวตามสั่ง ขนม น้ำ") end
-    })
+    I:add(R.merge({ x = rs.counter[1], y = rs.counter[2], z = rs.counter[3], r = 2 }, self:counter("shopkeeper")))
+    local gs = W_.spots.grocery
+    I:add(R.merge({ x = gs.counter[1], y = gs.counter[2], z = gs.counter[3], r = 1.9 }, self:counter("paa")))
+    G:on("bought", function(_, name, title)
+      if title ~= "ร้านชำลุงกับป้า" then
+        return
+      end
+      local n = G.npcs:get("paa")
+      local first = G.state.sweetDay ~= G.clock.day
+      local line = if first then "อะ ลูกอมนี่ป้าแถมให้ กินแล้วมีแรงนะลูก" else pickLine(nil, { "ขอบใจนะลูก", "กินให้อร่อยนะลูก", "ค่อย ๆ เดินกลับนะ" })
+      if first then
+        G.state.sweetDay = G.clock.day
+        self:heal(5)
+        G.player.stamina = 100
+        G.hud:notify("🍬 ป้าแถม<b>ลูกอม</b> แรงเต็ม เลือด +5", "money")
+      end
+      if T(n) then
+        n.talkT = 3
+        n:say(line)
+        G.hud:subtitle(n.name, line, 3)
+      end
+    end)
     local coop = W_.rooms:get("coop")
     if T(coop) then
       I:add({
@@ -79,12 +81,12 @@ local random = R.random
         r = 3.2,
         dy = 1,
         label = "ซื้อของ: สหกรณ์โรงเรียน",
-        when = function(_) return (G.clock.minute or nan) > 450 and (G.clock.minute or nan) < 960 and not G.clock:get_weekend() end,
+        when = function(_) return (G.clock.minute or nan) > 450 and (G.clock.minute or nan) < 960 and not G.clock.weekend end,
         run = function(_) return self:coopMenu() end
       })
     end
-    for _, _t2 in { { -33.2, 0.25, -2 }, { 64.2, canteen.center[2], -58.6 } } do
-      local x, y, z = _t2[1], _t2[2], _t2[3]
+    for _, _t1 in { { -33.2, 0.25, -2 }, { 64.2, canteen.center[2], -58.6 } } do
+      local x, y, z = _t1[1], _t1[2], _t1[3]
       I:add({
         x = x,
         y = y,
@@ -129,6 +131,45 @@ local random = R.random
         run = function(_) return self:sleep(b) end
       })
     end
+    local home = W_.spots.home
+    local function free(_) return not T(G.player.seat) and not ((G.conduct.stars or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0) and not G.missions.active end
+    local function night(_) return not G.clock.always and ((G.clock.minute or nan) >= 1080 or (G.clock.minute or nan) < 330) end
+    I:add({
+      x = R.index(home.at, 0),
+      y = R.index(home.at, 1),
+      z = R.index(home.at, 2),
+      r = 1.2,
+      dy = 1,
+      any = true,
+      priority = 2,
+      label = "นอนถึงเช้า (เซฟ)",
+      when = function(_) return night(nil) and free(nil) end,
+      run = function(_) return self:sleep(home, true) end
+    })
+    I:add({
+      x = R.index(home.at, 0),
+      y = R.index(home.at, 1),
+      z = R.index(home.at, 2),
+      r = 1.2,
+      dy = 1,
+      any = true,
+      priority = 2,
+      label = "งีบหลับ (2 ชั่วโมง)",
+      when = function(_) return not night(nil) and free(nil) end,
+      run = function(_) return self:sleep(home, false, 120) end
+    })
+    I:add({
+      x = home.wardrobe[1],
+      y = home.wardrobe[2],
+      z = home.wardrobe[3],
+      r = 0.95,
+      dy = 1,
+      any = true,
+      priority = 2,
+      label = "เปลี่ยนชุด",
+      when = function(_) return not T(G.player.seat) end,
+      run = function(_) return G.missions.rings:wardrobe({ pos = home.wardrobe, h = 0 }) end
+    })
     for _, ph in { W_.spots.phra, W_.spots.phra2 } do
       I:add({
         x = ph.front[1],
@@ -140,9 +181,9 @@ local random = R.random
         run = function(_)
         self.prayed = G.clock.day
         local p = G.player
-        local _t3 = ph.h
-        p.heading = _t3
-        p.yaw = _t3
+        local _t2 = ph.h
+        p.heading = _t2
+        p.yaw = _t2
         p.stamina = 100
         G.state.conduct = math.min(100, G.state.conduct + 1)
         G.audio:success()
@@ -157,9 +198,7 @@ local random = R.random
       z = wc.center[3],
       r = 3.2,
       label = "ขอบ๊วยจอมพลัง",
-      when = function(_)
-      return not ((G.conduct.stars or 0) ~= 0) and math.abs(G.clock.minute + G.clock.day * 1440 - (self.plumAt or -1000000000)) > 30 and not not self:plumFriend()
-    end,
+      when = function(_) return math.abs(G.clock.minute + G.clock.day * 1440 - (self.plumAt or -1000000000)) > 30 and not not self:plumFriend() end,
       run = function(_)
       local n = self:plumFriend()
       self.plumAt = G.clock.minute + G.clock.day * 1440
@@ -188,9 +227,9 @@ local random = R.random
       local out = {}
       local ph = G.clock:phase()
       local sr = G.clock:subjectRoom()
-      local _t4 = if T(room) then room.id == sr else room
-      local full = if T(_t4) then R.dyn(room.seats, "every", function(_, s) return s.taken end) else _t4
-      if (ph.period or 0) ~= 0 and (sr == "field" or sr == "recycle" or T(full)) and not self.attended:has(S(G.clock.day) .. ":" .. S(ph.id)) and G.conduct:inClassPlace(p.pos) then
+      local _t3 = if T(room) then room.id == sr else room
+      local full = if T(_t3) then R.dyn(room.seats, "every", function(_, s) return s.taken end) else _t3
+      if (ph.period or 0) ~= 0 and (sr == "field" or sr == "recycle" or T(full)) and not T(self.attended:has(S(G.clock.day) .. ":" .. S(ph.id))) and G.conduct:inClassPlace(p.pos) then
         table.insert(out, { x = px, y = py, z = pz, r = 5, any = true, priority = 3, label = "เรียนคาบนี้: " .. S(G.clock:subject()), run = function(_) return self:attendClass() end })
       end
       if T(room) and len(room.seats) ~= 0 then
@@ -213,12 +252,12 @@ local random = R.random
             z = best.z,
             r = 1.3,
             any = true,
-            label = if room.type == "canteen" and self.food then "นั่งกิน " .. S(self.food.name) else "นั่ง",
+            label = if room.type == "canteen" and T(self.food) then "นั่งกิน " .. S(self.food.name) else "นั่ง",
             run = function(_) return self:sit(best, room) end
           })
         end
       end
-      if self.food and not (#out ~= 0) then
+      if T(self.food) and not (#out ~= 0) then
         table.insert(out, { x = px, y = py, z = pz, r = 5, any = true, priority = -5, label = "กิน " .. S(self.food.name) .. " (ยืนกิน)", run = function(_) return self:eat(false) end })
       end
       return out
@@ -263,9 +302,11 @@ local random = R.random
       z = 80,
       r = 3,
       label = "กลับบ้าน (เซฟ + ข้ามไปวันพรุ่งนี้)",
-      when = function(_) return ((G.clock.minute or nan) >= 920 or (G.clock.minute or nan) < 360 or G.clock:get_weekend()) and not G.missions.active end,
+      when = function(_) return ((G.clock.minute or nan) >= 920 or (G.clock.minute or nan) < 360 or G.clock.weekend) and not G.missions.active end,
       run = function(_) return self:goHome() end
     })
+    self.odd = Oddities.new(self.scene)
+    self.mage = Sorcerer.new(self.scene)
     self:spawnLitter()
     self:spawnLeaves()
     self:buildFlag()
@@ -274,6 +315,43 @@ local random = R.random
       self:spawnLitter()
       self.attended:clear()
     end)
+  end
+  Activities.counter = function(self, id)
+    return { label = "คุยกับ " .. S(G.npcs:get(id).name), when = function(_) return self:vendorHere(id) end, run = function(_) return G.npcs:talkTo(G.npcs:get(id)) end }
+  end
+  Activities.shopOf = function(self, n)
+    local W_ = G.world
+    local function near(_, at) return hypot(n.pos.x - at[1], n.pos.z - at[3]) < 5 end
+    local buy = "ซื้อของ"
+    if n.type == "seller" then
+      return { buy, function(_) return G.arms:shop(n) end }
+    end
+    if n.def.sells == "ink" then
+      return if G.missions.rings:inkOpen() then { "ดูลายสัก", function(_) return G.missions.rings:tattoo() end } else nil
+    end
+    if T(n.def.sells) then
+      return { "ซื้อบ๊วยจอมพลัง", function(_) return self:plumMenu(n) end }
+    end
+    if n.def.spell then
+      return if G.missions.active then nil else { self.mage:get_offer(), function(_) return self.mage:touch() end }
+    end
+    if n.type == "vendor" then
+      local st = n.stall
+      return if near(nil, st.front) then { buy, function(_)
+        return self:foodMenu(st.name, R.map(R.filter(st.items, function(_, it) return (it[2] or nan) > 0 end), function(_, _p4)
+          local a, p = _p4[1], _p4[2]
+          return { a, p, 25 + p * 0.6 }
+        end), n)
+      end } else nil
+    end
+    if n.type == "shopkeeper" then
+      return if near(nil, W_.spots.roadShop.counter) then { buy, function(_) return self:foodMenu("ตามสั่งป้าจิ๊บ", ROAD_SHOP, n) end } else nil
+    end
+    if T(n.def.grocer) then
+      local p = G.npcs:get("paa")
+      return if p.present and p.state ~= "fall" then { buy, function(_) return self:foodMenu("ร้านชำลุงกับป้า", GROCERY, n) end } else nil
+    end
+    return nil
   end
   Activities.vendorHere = function(self, id)
     local n = G.npcs:get(id)
@@ -292,7 +370,10 @@ local random = R.random
     end
     return nil
   end
-  Activities.foodMenu = function(self, title, items, sub)
+  Activities.foodMenu = function(self, title, items, from)
+    if from == nil then
+      from = nil
+    end
     G.ui:menu({
       title = title,
       sub = "เงินของคุณ " .. S(fmtMoney(nil, G.state.money)) .. " · เลือด " .. S(round(G.player.health)) .. "/100",
@@ -314,6 +395,13 @@ local random = R.random
           G.hud:notify("ซื้อ " .. S(name) .. " แล้ว")
         end
         G:emit("bought", name, title)
+        if T(from) then
+          W.setTimeout(nil, function(_)
+            if not T(G.ui.modal) and G.player.control and from.present and from.pos:distanceTo(G.player.pos) < 4.5 then
+              G.talk:offer(from)
+            end
+          end, 0)
+        end
       end
       }
     end)
@@ -402,7 +490,7 @@ local random = R.random
     })
   end
   Activities.hand = function(self, f)
-    if self.food then
+    if T(self.food) then
       R.dyn(self.more, "push", f)
     else
       self.food = f
@@ -416,7 +504,7 @@ local random = R.random
   end
   Activities.eat = function(self, sitting)
     local f = self.food
-    if not f then
+    if not (f and f ~= "") then
       return
     end
     self.food = nil
@@ -429,7 +517,7 @@ local random = R.random
       W.setTimeout(nil, function(_) return p.model:set("eat", false) end, 4000)
     end
     G.hud:notify((if sitting then "นั่งกิน" else "กิน") .. " <b>" .. S(f.name) .. "</b> — หรอยจังหู! 😋 " .. (if (got and got ~= 0) then "เลือด <b>+" .. S(got) .. "</b>" else "<small>เลือดเต็มอยู่แล้ว</small>"), "money")
-    if len(self.more) ~= 0 and not self.food then
+    if len(self.more) ~= 0 and not T(self.food) then
       self.food = R.shift(self.more)
     end
     G:emit("ate", f.name, sitting)
@@ -438,7 +526,7 @@ local random = R.random
     local p = G.player
     p:sitAt(seat)
     p.room = room
-    if room.type == "canteen" and self.food then
+    if room.type == "canteen" and T(self.food) then
       W.setTimeout(nil, function(_) return self:eat(true) end, 400)
     end
     G:emit("sat", seat, room)
@@ -456,7 +544,7 @@ local random = R.random
     local sr = clock:subjectRoom()
     local _t16 = if (ph.period or 0) ~= 0 then sr else ph.period
     local isMyClass = if T(_t16) then room.id == sr else _t16
-    if T(isMyClass) and not self.attended:has(key) then
+    if T(isMyClass) and not T(self.attended:has(key)) then
       table.insert(out, { x = p.pos.x, y = p.pos.y, z = p.pos.z, r = 3, any = true, priority = 3, label = "เรียนคาบนี้: " .. S(clock:subject()), run = function(_) return self:attendClass() end })
     end
     if room.type == "library" then
@@ -473,7 +561,7 @@ local random = R.random
     local ph = clock:phase()
     local subj = clock:subject()
     self.attended:add(S(clock.day) .. ":" .. S(ph.id))
-    local t = G.npcs:subjectTeacher(subj)
+    local t = G.npcs:teacherOf(clock:subjectRoom(), subj)
     G.hud:subtitle(if t then t.name else "ครู", "เอาล่ะ เปิดหนังสือวิชา" .. S(subj) .. "... ทำแบบฝึกหัดกันหน่อย", 3)
     G.player.seatLocked = true
     local res = R.await(runQuiz(nil, { subject = subj, count = 3, teacher = if t then t.name else "ครู" }))
@@ -539,7 +627,13 @@ local random = R.random
     end
     return { woken = woken, slept = slept }
   end
-  Activities.sleep = function(self, b)
+  Activities.sleep = function(self, b, till, minutes)
+    if till == nil then
+      till = false
+    end
+    if minutes == nil then
+      minutes = 480
+    end
     local p = G.player
     if self.asleep then
       return
@@ -551,23 +645,33 @@ local random = R.random
     p.down = true
     G.hud:fade(true)
     W.setTimeout(nil, function(_)
-      local day = G.clock.day
-      local _t17 = self:sleepFor(480)
+      local c = G.clock
+      local day = c.day
+      local _t17 = self:sleepFor(if till then math.fmod(390 - c.minute + 1440, 1440) else minutes)
       local woken = _t17.woken
+      local slept = _t17.slept
       p.model:set("fall", false)
       p.down = false
       if not woken then
-        p:spawn(R.index(b.at, 0), R.index(b.at, 1), R.index(b.at, 2), b.h + math.pi)
+        p:spawn(R.index(b.at, 0), R.index(b.at, 1), R.index(b.at, 2), b.h + (b.turn or math.pi))
       end
       p.health = 100
       p.stamina = 100
       p.control = true
       self.asleep = false
+      self.late = false
       G.hud:fade(false)
-      if not woken then
-        G.hud:notify("😴 หลับไป 8 ชั่วโมง ตอนนี้ " .. S(G.clock:get_hhmm()) .. " น." .. (if G.clock.day ~= day then " วัน" .. S(G.clock:get_dayName()) else "") .. " · แรงเต็ม เลือดเต็ม")
+      if till then
+        G.ui:doSave()
+        self:morning()
+      elseif not woken then
+        G.hud:notify("😴 หลับไป " .. S(round((slept or nan) / 60)) .. " ชั่วโมง ตอนนี้ " .. S(c:get_hhmm()) .. " น." .. (if c.day ~= day then " วัน" .. S(c:get_dayName()) else "") .. " · แรงเต็ม เลือดเต็ม")
       end
     end, 1500)
+  end
+  Activities.morning = function(self)
+    local d = G.clock
+    G.hud:banner("วัน" .. S(d:get_dayName()), if d.weekend then "วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้" else "เช้าวันใหม่ — เข้าแถว 07:45 น. ที่หน้าเสาธง")
   end
   Activities.nextMorning = function(self)
     local p = G.player
@@ -591,23 +695,28 @@ local random = R.random
   end
   Activities.goHome = function(self)
     local p = G.player
+    local b = G.world.spots.home
+    local c = G.clock
     G.hud:fade(true)
     p.control = false
     W.setTimeout(nil, function(_)
-      if G.clock.always then
-        G.clock:toMorning()
-      else
-        G.clock:skipTo(if G.clock:get_weekend() and G.clock:get_dow() == 5 then 420 else 410, true)
+      if T(p.seat) then
+        p:stand()
       end
-      p:spawn(66.5, 0, 86, math.pi)
+      if c.always then
+        c:toMorning()
+      else
+        c:skipTo(if c.weekend and c:get_dow() == 5 then 420 else 410, (c.minute or nan) >= 390)
+      end
+      p:spawn(R.index(b.at, 0), R.index(b.at, 1), R.index(b.at, 2), b.h + b.turn)
       p.health = 100
       p.stamina = 100
+      self.late = false
       G.conduct:clear(false)
       G.ui:doSave()
       G.hud:fade(false)
       p.control = true
-      local d = G.clock
-      G.hud:banner("วัน" .. S(d:get_dayName()), if d:get_weekend() then "วันหยุด — โรงเรียนเงียบ ๆ ไปเที่ยวหรือทำภารกิจได้" else "เช้าวันใหม่ที่ ม.ป. — เข้าแถว 07:45 นะ", { time = 3.5 })
+      self:morning()
     end, 1200)
   end
   Activities.spawnLitter = function(self)
@@ -810,22 +919,28 @@ local random = R.random
       self.flag.rotation.y = -0.6
     end
     self:updateFans(dt)
-    if T(G.clock.over) and not self.forced and not self.asleep and p.control and not ((p.down or 0) ~= 0) and not p.dismount and not p.climb and not ((p.roll or 0) ~= 0) and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) and not ((G.conduct.stars or 0) ~= 0) and not G.bout.on then
+    self.odd:update(dt)
+    self.mage:update(dt)
+    if G.clock.over and not self.forced and not self.asleep and p.control and not ((p.down or 0) ~= 0) and not p.dismount and not p.climb and not ((p.roll or 0) ~= 0) and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) and not ((G.conduct.stars or 0) ~= 0) and not T(G.bout.on) then
       self:nextMorning()
     end
     local m = G.clock.minute
-    local _t21 = (m or nan) >= 1320 and not self.forced and not self.asleep and not G.missions.active and not ((G.conduct.busy or 0) ~= 0)
-    if _t21 then
-      local _t20 = self
-      _t20 = _t20:roomAt(p.pos)
-      if _t20 ~= nil then
-        _t20 = _t20.id
+    local was = self.lastM or m
+    self.lastM = m
+    if not G.clock.always and (m or nan) >= (was or nan) and m - was < 5 then
+      if (was or nan) < 1320 and (m or nan) >= 1320 then
+        G.hud:notify("🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>", "", 6)
       end
-      _t21 = _t20 ~= "nurse"
+      if (was or nan) < 120 and (m or nan) >= 120 then
+        self.late = true
+      end
+    elseif m ~= was then
+      self.late = false
     end
-    if _t21 then
+    if self.late and not self.forced and not self.asleep and p.control and not T(p.vehicle) and not T(G.ui.modal) and not G.missions.active and not ((G.conduct.busy or 0) ~= 0) then
       self.forced = true
-      G.hud:notify("ดึกแล้ว! ได้เวลากลับบ้านนอน 😴")
+      self.late = false
+      G.hud:notify("ตีสองแล้ว ง่วงจนหลับ 😴")
       self:goHome()
       W.setTimeout(nil, function(_) self.forced = false end, 5000)
     end

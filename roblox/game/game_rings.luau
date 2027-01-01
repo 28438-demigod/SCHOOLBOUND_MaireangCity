@@ -16,6 +16,8 @@ local random = R.random
   local HAIR_CHOICES = M["entities/humanoid"].HAIR_CHOICES
   local HAIR_GOLF = M["entities/humanoid"].HAIR_GOLF
   local OUTFITS = M["entities/humanoid"].OUTFITS
+  local DESIGNS = M["entities/tattoos"].DESIGNS
+  local ZONES = M["entities/tattoos"].ZONES
   local saveGame = M["game/state"].saveGame
   local function flat(_, color, opacity)
     return THREE.MeshBasicMaterial.new({
@@ -30,18 +32,36 @@ local random = R.random
       polygonOffsetUnits = -4
     })
   end
-  local function disc(_, r0, r1) return THREE.RingGeometry.new(r0, r1, 48):rotateX(-math.pi / 2) end
-  local function makeRing(self, scene, x, y, z, r)
+  local function disc(_, r0, r1, k)
+    if k == nil then
+      k = 1
+    end
+    return THREE.RingGeometry.new(r0, r1, 48, k):rotateX(-math.pi / 2)
+  end
+  local function makeRing(self, scene, x, y, z, r, drape)
     if r == nil then
       r = 1.2
     end
+    if drape == nil then
+      drape = false
+    end
     local g = THREE.Group.new()
-    g:add(THREE.Mesh.new(disc(nil, 0.001, r * 0.8), flat(nil, 16718362, 0.55)), THREE.Mesh.new(disc(nil, r * 0.8, r * 0.92), flat(nil, 16777215, 1)), THREE.Mesh.new(disc(nil, r * 0.92, r), flat(nil, 16718362, 0.95)))
+    g:add(THREE.Mesh.new(disc(nil, 0.001, r * 0.8, if T(drape) then 6 else 1), flat(nil, 16718362, 0.55)), THREE.Mesh.new(disc(nil, r * 0.8, r * 0.92), flat(nil, 16777215, 1)), THREE.Mesh.new(disc(nil, r * 0.92, r), flat(nil, 16718362, 0.95)))
     R.forEach(g.children, function(_, m, i)
       m.position.y = 0.06 + i * 0.002
       m.renderOrder = 5
     end)
     g.position:set(x, if G.physics then G.physics:groundAt(x, z, y + 0.6) else y, z)
+    if T(drape) then
+      for _, m in iter(g.children) do
+        local p = m.geometry.attributes.position
+        do
+          for i = 0, math.ceil(p.count) - 1 do
+            p:setY(i, G.terrain:h(x + p:getX(i), z + p:getZ(i)) - g.position.y)
+          end
+        end
+      end
+    end
     scene:add(g)
     return g
   end
@@ -50,22 +70,31 @@ local random = R.random
   E.pulse = pulse
   local OUTFIT_SHOP = { { "scout", 350, "ชุดลูกเสือ (ม.ต้น)" }, { "house", 180, "ชุดคณะสี (ครบ 4 สี)" }, { "suit", 900, "สูท" }, { "casual", 500, "ชุดไปรเวท" } }
   E.OUTFIT_SHOP = OUTFIT_SHOP
+  local STREET_SHOP = { { "farm", 350, "เสื้ออภิเชษฐ์ฟาร์ม" }, { "optic", 290, "เสื้อ KT Optic" }, { "reggae", 590, "เชกูวาร่า × บ็อบมาเล่" } }
   local Rings = R.class("Rings")
   Rings.constructor = function(self, scene)
     local W_ = G.world
     local wc = W_.rooms:get("toiletM").center
     local b = W_.spots.barber
-    self.items = { { id = "wardrobe", pos = wc, r = 0.55, icon = "👕", color = "#ff4a4a", open = function(_) return true end, run = function(_) return self:wardrobe() end }, {
+    self.items = { { id = "wardrobe", pos = wc, r = 0.55, icon = "shirt", color = "#ff4a4a", open = function(_) return true end, run = function(_) return self:wardrobe() end }, {
       id = "barber",
       pos = b.ring,
       r = 0.75,
-      icon = "💈",
+      icon = "scissors",
       color = "#ff4a4a",
       open = function(_)
       local n = G.npcs:get("golf")
       return n.present and n.state == "sit" and n.goalKey == "barber"
     end,
       run = function(_) return self:barber() end
+    }, {
+      id = "tattoo",
+      pos = W_.rooms:get("tattoo").center,
+      r = 0.5,
+      icon = "tattoo",
+      color = "#ff4a4a",
+      open = function(_) return self:inkOpen() end,
+      run = function(_) return self:tattoo() end
     } }
     for _, it in iter(self.items) do
       it.mesh = makeRing(nil, R.unpack(R.join_(false, scene, true, it.pos, false, it.r)))
@@ -87,7 +116,7 @@ local random = R.random
       end
       pulse(nil, it.mesh)
       R.dyn(blips, "push", { x = it.pos[1], y = it.pos[2], z = it.pos[3], color = it.color, icon = it.icon })
-      if it.asked or d > (it.r or nan) or not level or not p.control or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or (p.roll or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 or (G.conduct.stars or 0) ~= 0 then
+      if it.asked or d > (it.r or nan) or not level or not p.control or T(p.vehicle) or T(p.seat) or (p.down or 0) ~= 0 or (p.roll or 0) ~= 0 or T(G.ui.modal) or (G.conduct.busy or 0) ~= 0 then
         continue
       end
       it.asked = true
@@ -135,18 +164,38 @@ local random = R.random
     local title = _p2.title
     local sub = _p2.sub
     local field = _p2.field
+    local part = _p2.part
+    if part == nil then
+      part = nil
+    end
+    local owned = _p2.owned
+    if owned == nil then
+      owned = G.state.outfitsOwned
+    end
     local choices = _p2.choices
     local ok = _p2.ok
     local done = _p2.done
     local onChosen = _p2.onChosen
     local st = G.state
-    local old = st.look[ix(field)]
+    local function get(_, look)
+      local _t5
+      if T(part) then
+        local _t3 = R.index(look, field)
+        local _t4 = R.index((if T(_t3) then _t3 else {}), part)
+        _t5 = if T(_t4) then _t4 else ""
+      else
+        _t5 = R.index(look, field)
+      end
+      return _t5
+    end
+    local function put(_, look, id) return R.merge(look, { [ix(field)] = if T(part) then R.merge(R.index(look, field), { [ix(part)] = id }) else id }) end
+    local old = get(nil, st.look)
     local kept = old
     local timer = 0
     local function wear(_, id)
-      if G.player.look[ix(field)] ~= id then
+      if get(nil, G.player.look) ~= id then
         local seat = G.player.seat
-        G.player:setLook(R.merge(st.look, { [ix(field)] = id }))
+        G.player:setLook(put(nil, st.look, id))
         if field == "hair" then
           G.audio:scissors()
         else
@@ -163,8 +212,8 @@ local random = R.random
       sub = sub,
       ok = ok,
       name = "tryon",
-      start = math.max(0, R.findIndex(choices, function(_, _p3)
-      local id = _p3[1]
+      start = math.max(0, R.findIndex(choices, function(_, _p6)
+      local id = _p6[1]
       return id == old
     end)),
       onFocus = function(_, it)
@@ -175,8 +224,8 @@ local random = R.random
         end
       end, 90)
     end,
-      items = R.dyn(choices, "map", function(_, _p4)
-      local id, c = _p4[1], _p4[2]
+      items = R.dyn(choices, "map", function(_, _p7)
+      local id, c = _p7[1], _p7[2]
       return R.nul({
         id = id,
         label = c.label,
@@ -187,7 +236,7 @@ local random = R.random
         onSelect = function(_)
         if c.price ~= nil then
           st.money -= c.price
-          R.dyn(st.outfitsOwned, "push", if T(c.owns) then c.owns else id)
+          R.dyn(owned, "push", if T(c.owns) then c.owns else id)
           G.audio:cash()
         end
         kept = id
@@ -196,13 +245,13 @@ local random = R.random
     end),
       onClose = function(_)
       W.clearTimeout(nil, timer)
-      st.look[ix(field)] = kept
+      st.look = put(nil, st.look, kept)
       wear(nil, kept)
       done(nil)
       if kept ~= old then
         G.audio:success()
-        onChosen(nil, R.find(choices, function(_, _p5)
-          local id = _p5[1]
+        onChosen(nil, R.find(choices, function(_, _p8)
+          local id = _p8[1]
           return id == kept
         end)[2].label)
         saveGame(nil, st)
@@ -226,32 +275,37 @@ local random = R.random
     end
     G.ui.layer:prepend(pad)
   end
-  Rings.wardrobe = function(self)
+  Rings.wardrobe = function(self, own)
+    if own == nil then
+      own = nil
+    end
     local p = G.player
-    local _t6 = R.arr(self.items[1].pos)
-    local x, y, z = _t6[1], _t6[2], _t6[3]
+    local _t9 = R.arr(if own then own.pos else self.items[1].pos)
+    local x, y, z = _t9[1], _t9[2], _t9[3]
     local door = G.world.nav.nodes[ix(G.world.rooms:get("toiletM").nodes.corr)]
-    local h = math.atan2(door.x - x, door.z - z)
+    local h = if own then own.h else math.atan2(door.x - x, door.z - z)
     local ux = math.sin(h)
     local uz = math.cos(h)
     p:spawn(x - ux * 0.25, y, z - uz * 0.25, h)
     local done = self:pose({ x + ux * 1.15, y + 1.45, z + uz * 1.15 }, { x - ux * 0.25, y + 0.98, z - uz * 0.25 })
-    p.stamina = 100
-    G.audio:splash()
+    if not own then
+      p.stamina = 100
+      G.audio:splash()
+    end
     G.audio:zip()
-    local shop = R.Map.new(OUTFIT_SHOP)
+    local shop = R.Map.new(R.join_(true, OUTFIT_SHOP, true, STREET_SHOP))
     local function setOf(_, id)
-      local _t7 = OUTFITS[ix(id)].set
-      return if T(_t7) then _t7 else id
+      local _t10 = OUTFITS[ix(id)].set
+      return if T(_t10) then _t10 else id
     end
     local function has(_, id) return R.includes(G.state.outfitsOwned, setOf(nil, id)) end
     self:tryOn({
       title = "เปลี่ยนชุด",
-      sub = "เงินของคุณ " .. S(fmtMoney(nil, G.state.money)),
+      sub = if own then "ตู้เสื้อผ้าในบ้าน · ซื้อชุดใหม่ที่ห้องน้ำอาคารเขียว" else "เงินของคุณ " .. S(fmtMoney(nil, G.state.money)),
       field = "outfit",
       ok = "ใส่ชุดนี้",
       done = done,
-      choices = R.map(R.O_keys(OUTFITS), function(_, id)
+      choices = R.map(R.filter(R.O_keys(OUTFITS), function(_, id) return not own or has(nil, id) end), function(_, id)
       return { id, if has(nil, id) then { label = OUTFITS[ix(id)].label } else {
         label = "🔒 " .. S(OUTFITS[ix(id)].label),
         price = shop:get(setOf(nil, id)),
@@ -261,6 +315,110 @@ local random = R.random
     end),
       onChosen = function(_, label) return G.hud:notify("เปลี่ยนเป็น " .. R.replace(label, "🔒 ", "")) end
     })
+  end
+  Rings.inkOpen = function(self)
+    local n = G.npcs:get("mek")
+    return not not T(n) and n.present and not ((n.out or 0) ~= 0) and not n.scripted and R.includes(({ "idle", "pause" }), n.state) and n.goalKey == "stay:tattoo"
+  end
+  Rings.tattoo = function(self)
+    local designs
+    local p = G.player
+    local st = G.state
+    local r = G.world.rooms:get("tattoo")
+    local _t11 = R.arr(self.items[3].pos)
+    local x, y, z = _t11[1], _t11[2], _t11[3]
+    local dx, dz = r.dir[1], r.dir[2]
+    local out = math.atan2(dx, dz)
+    local mek = G.npcs:get("mek")
+    local px = x - dx * 0.62
+    local pz = z - dz * 0.62
+    local function say(_, t, s)
+      if s == nil then
+        s = 3
+      end
+      mek.talkT = s
+      mek:say(t, s)
+      G.hud:subtitle(mek.name, t, s)
+    end
+    local VIEW = { chest = { 0, 1.24, 1 }, back = { math.pi, 1.24, 1 }, armL = { -1.45, 1.17, 0.95 }, armR = { 1.45, 1.17, 0.95 }, neck = { -0.75, 1.44, 0.68 } }
+    p:spawn(px, y, pz, out)
+    p.bare = true
+    p:setLook(st.look)
+    G.audio:rustle()
+    local back = self:pose({ px, y + 1.4, pz }, { px, y + 1.2, pz })
+    local function face(_, zone)
+      local _t12 = VIEW[ix(zone)]
+      local turn, h, d = _t12[1], _t12[2], _t12[3]
+      local _t13 = out + turn
+      p.heading = _t13
+      p.yaw = _t13
+      R.O_assign(G.cutCam, { pos = { px + dx * d, y + h + 0.06, pz + dz * d }, look = { px, y + h, pz } })
+    end
+    local function name(_, zone)
+      local d = DESIGNS[ix(zone)][ix((if T(st.look.ink) then st.look.ink else {})[ix(zone)])]
+      return if T(d) then d.label else "ว่าง"
+    end
+    local function end_(_)
+      p.bare = nil
+      p:setLook(st.look)
+      G.audio:rustle()
+      back(nil)
+    end
+    local first = true
+    local function zones(_, at)
+      if at == nil then
+        at = 0
+      end
+      local next_ = nil
+      local keys = R.O_keys(ZONES)
+      face(nil, keys[at + 1])
+      G.ui:menu({
+        title = "เมฆแทททู",
+        sub = "เงินของคุณ " .. S(fmtMoney(nil, st.money)) .. " · จ่ายครั้งเดียว ลบแล้วใส่กลับได้",
+        ok = "ดูลาย",
+        name = "inkzone",
+        start = at,
+        onFocus = function(_, it) return face(nil, it.id) end,
+        items = R.map(keys, function(_, id) return { id = id, label = ZONES[ix(id)], right = name(nil, id), onSelect = function(_) next_ = id end } end),
+        onClose = function(_)
+        if T(next_) then
+          designs(nil, next_)
+        else
+          end_(nil)
+        end
+      end
+      })
+      if first then
+        first = false
+        say(nil, "ถอดเสื้อเลยเพื่อน เลือกก่อนว่าจะเอาตรงไหน", 3)
+      end
+    end
+    designs = function(_, zone)
+      local D = DESIGNS[ix(zone)]
+      local function has(_, id) return R.includes(st.inkOwned, S(zone) .. ":" .. S(id)) end
+      face(nil, zone)
+      self:tryOn({
+        title = ZONES[ix(zone)],
+        sub = "เงินของคุณ " .. S(fmtMoney(nil, st.money)),
+        field = "ink",
+        part = zone,
+        owned = st.inkOwned,
+        ok = "เอาลายนี้",
+        choices = R.join_(false, { "", { label = "ไม่มีลาย" } }, true, R.map(R.O_entries(D), function(_, _p14)
+        local id, d = _p14[1], _p14[2]
+        return { id, if has(nil, id) then { label = d.label } else { label = d.label, price = d.price, owns = S(zone) .. ":" .. S(id) } }
+      end)),
+        done = function(_) return zones(nil, R.indexOf(R.O_keys(ZONES), zone)) end,
+        onChosen = function(_, label)
+        local off = label == "ไม่มีลาย"
+        if not off then
+          G.audio:needle()
+        end
+        say(nil, if off then "ลบเกลี้ยง! เสียดายฝีมือเราเหมือนกันนะ" else S(label) .. " เสร็จแล้ว! คมกริบ ห้ามเกานะ", 3.2)
+      end
+      })
+    end
+    zones(nil)
   end
   Rings.barber = function(self)
     local p = G.player
@@ -272,18 +430,18 @@ local random = R.random
     p:sitAt(seat)
     p.model:set("sit", true)
     N:goNow(golf)
-    local back = self:pose({ b.cam[1], seat.y + 1.42, b.cam[3] }, { b.look[1], seat.y + 1.14, b.look[3] })
+    local back = self:pose({ b.cam[1], seat.y + 1.42, b.cam[3] }, { R.index(b.look, 0), seat.y + 1.14, R.index(b.look, 2) })
     G.hud:subtitle("กอล์ฟ บาร์เบอร์", "นั่งเลยเพื่อน วันนี้เอาทรงไหน?", 3)
     self:tryOn({
       title = "กอล์ฟบาร์เบอร์",
       sub = "ตัดฟรี · ⭐ มีที่กอล์ฟที่เดียว",
       field = "hair",
       ok = "ตัดทรงนี้",
-      choices = R.join_(true, R.map(R.O_entries(HAIR_GOLF), function(_, _p8)
-      local id, label = _p8[1], _p8[2]
+      choices = R.join_(true, R.map(R.O_entries(HAIR_GOLF), function(_, _p15)
+      local id, label = _p15[1], _p15[2]
       return { id, { label = "⭐ " .. S(label) } }
-    end), true, R.map(R.O_entries(HAIR_CHOICES), function(_, _p9)
-      local id, label = _p9[1], _p9[2]
+    end), true, R.map(R.O_entries(HAIR_CHOICES), function(_, _p16)
+      local id, label = _p16[1], _p16[2]
       return { id, { label = label } }
     end)),
       done = function(_)

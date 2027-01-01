@@ -85,8 +85,18 @@ local random = R.random
     local x1 = math.max(a.x, b.x) + 8
     local z0 = math.min(a.z, b.z) - 8
     local z1 = math.max(a.z, b.z) + 8
-    local own = if (b.round or 0) ~= 0 then nil else G.player.vehicle
-    self.cars = if G.vehicles then R.map(R.filter(G.vehicles.list, function(_, v) return v ~= own and (v.spec.nose or nan) > 1.2 and math.abs(v.speed) < 2 and v.pos.x > x0 and v.pos.x < x1 and v.pos.z > z0 and v.pos.z < z1 end), function(_, v) return { x = v.pos.x, y = v.pos.y, z = v.pos.z, c = math.cos(v.heading), s = math.sin(v.heading), hx = v.spec.half + 0.3, hz = v.spec.nose + 0.3 } end) else {}
+    local own = if T(b.round) then nil else G.player.vehicle
+    self.cars = if G.vehicles then R.map(R.filter(G.vehicles.list, function(_, v) return v ~= own and math.abs(v.speed) < 2 and v.pos.x > x0 and v.pos.x < x1 and v.pos.z > z0 and v.pos.z < z1 end), function(_, v)
+      return {
+        x = v.pos.x,
+        y = v.pos.y,
+        z = v.pos.z,
+        c = math.cos(v.heading),
+        s = math.sin(v.heading),
+        hx = v.spec.half + (if (v.spec.nose or nan) > 1.2 then 0.3 else 0.16),
+        hz = v.spec.nose + (if (v.spec.nose or nan) > 1.2 then 0.3 else 0.16)
+      }
+    end) else {}
   end
   Runner.open = function(self, x, y, z)
     for _, c in iter(self.cars) do
@@ -393,7 +403,7 @@ local random = R.random
     if (P:resolveCircle(s, R_ + 0.02, a.y + KNEE, a.y + KNEE + TALL, 5) or 0) ~= 0 then
       s.y = P:groundAt(s.x, s.z, a.y + 0.5, 0.05)
     end
-    local part = if n.part and n.part.b == b and G.time - n.part.t < 0.5 then n.part.g else nil
+    local part = if T(n.part) and n.part.b == b and G.time - n.part.t < 0.5 then n.part.g else nil
     n.part = nil
     local no = self.none
     local wedged = (n.wedge or nan) > 1
@@ -411,7 +421,7 @@ local random = R.random
         return way
       end
       local e = g and g.pts[len(g.pts)]
-      local left = if (e and e ~= 0) then hypot(e.x - b.x, e.z - b.z) else math.huge
+      local left = if T(e) then hypot(e.x - b.x, e.z - b.z) else math.huge
       if g and not g.big then
         local hop = self:hop(s, b, near, left - 0.5)
         if hop then
@@ -468,7 +478,7 @@ local random = R.random
     end)
     if (lead and lead ~= 0) then
       R.unshift(pts, R.unpack(lead))
-    elseif not T(way.over) then
+    elseif not way.over then
       local k = math.min(len(pts) - 1, 8)
       while k >= 0 and not self:clear(s, pts[k + 1]) do
         k -= 1
@@ -523,7 +533,7 @@ local random = R.random
       local aim = nil
       if d < 45 and not ((n.wayJam or nan) > (G.time or nan)) then
         self:around(a, tgt)
-        local k = if T(lead) and d > 2.5 and hypot(lead.x, lead.z) > 1 then clamp(nil, d / (R.num(speed) + 2), 0, 0.9) * 0.75 else 0
+        local k = if lead and d > 2.5 and hypot(lead.x, lead.z) > 1 then clamp(nil, d / add(speed, 2), 0, 0.9) * 0.75 else 0
         if (k and k ~= 0) and self:clear(a, R.nul({ x = tgt.x + lead.x * k, y = nil, z = tgt.z + lead.z * k }, "y")) then
           aim = { lead.x * k, lead.z * k }
         elseif self:clear(a, tgt) then
@@ -549,12 +559,12 @@ local random = R.random
       local uz = dz + w.oz
       local _t8 = hypot(ux, uz)
       local l_ = if (_t8 or 0) ~= 0 then _t8 else 1
-      return self:free(n, ux / l_, uz / l_, math.min(R.num(speed) * R.num(dt), if T(hold) then d - hold else l_), speed, dt)
+      return self:free(n, ux / l_, uz / l_, math.min(R.num(speed) * R.num(dt), if T(hold) then d - R.num(hold) else l_), speed, dt)
     end
-    if T(w) and not (T(w.over) and not T(w.i)) then
+    if T(w) and not (w.over and not T(w.i)) then
       local m = hypot(tgt.x - w.bx, tgt.z - w.bz)
       w.t -= dt
-      if ((w.t or nan) <= 0 and not (w.sure and m < 0.5 and (w.t or nan) > -8 and (w.pts[ix(w.i)] or 0) ~= 0)) or m > 1.6 + d * 0.12 or math.abs(tgt.y - w.by) > 1.5 then
+      if ((w.t or nan) <= 0 and not (w.sure and m < 0.5 and (w.t or nan) > -8 and T(w.pts[ix(w.i)]))) or m > 1.6 + d * 0.12 or math.abs(tgt.y - w.by) > 1.5 then
         w.old = true
       end
     end
@@ -573,8 +583,8 @@ local random = R.random
       return self:free(n, dx / (if (d or 0) ~= 0 then d else 1), dz / (if (d or 0) ~= 0 then d else 1), math.min(R.num(speed) * 0.5 * R.num(dt), d), R.num(speed) * 0.5, dt, true)
     end
     local q = w.pts[ix(w.i)]
-    if not (q and q ~= 0) then
-      if d < 3 and d > hold + 0.35 and math.abs(tgt.y - a.y) < 0.6 and not ((n.leapT or nan) > (G.time or nan)) then
+    if not T(q) then
+      if d < 3 and d > R.num(hold) + 0.35 and math.abs(tgt.y - a.y) < 0.6 and not ((n.leapT or nan) > (G.time or nan)) then
         n.leapT = G.time + 0.6 + random() * 0.5
         local to = self:beside(n, tgt)
         if to then
@@ -585,13 +595,17 @@ local random = R.random
       return 0
     end
     local prev = w.pts[w.i - 1 + 1]
-    if T(w.over) and not T(w.i) and hypot(q.x - a.x, q.z - a.z) < 2.2 then
+    if w.over and not T(w.i) and hypot(q.x - a.x, q.z - a.z) < 2.2 then
       w.i += 1
-      w.on = not not ((w.pts[2] or 0) ~= 0 and w.pts[2].path)
+      w.on = not not (T(w.pts[2]) and w.pts[2].path)
       return self:leap(n, dt, q)
     end
-    if q.path and (((prev and prev ~= 0) and prev.path and w.on) or (T(w.over) and not T(w.i))) then
-      local left = self.npcs:stepToward(n, q.x, q.y, q.z, speed, dt)
+    if q.path and ((T(prev) and prev.path and T(w.on)) or (w.over and not T(w.i))) then
+      n.standing = false
+      local left = self.npcs.by:walk(n, q, speed, dt)
+      if n.standing then
+        return 0
+      end
       if (left or nan) < 0.3 then
         n.segFrom = a:clone()
         w.i += 1
@@ -644,7 +658,7 @@ local random = R.random
     if to == nil then
       to = nil
     end
-    if (to and to ~= 0) then
+    if T(to) then
       local d = hypot(to.x - n.pos.x, to.z - n.pos.z)
       n.leap = { x = n.pos.x, y = n.pos.y, z = n.pos.z, to = to, d = d, u = 0, sec = clamp(nil, d / 3.4, 0.34, 0.62) }
       n.model:set("air", true)
@@ -692,13 +706,13 @@ local random = R.random
     end
     local x0 = n.pos.x
     local z0 = n.pos.z
-    n.pos.x += ux * st
-    n.pos.z += uz * st
+    n.pos.x += ux * (st or nan)
+    n.pos.z += uz * (st or nan)
     G.physics:resolveCircle(n.pos, 0.28, n.pos.y + KNEE, n.pos.y + KNEE + TALL)
     self.npcs:settle(n, n.pos.y, dt)
     n.heading = dampAngle(nil, n.heading, math.atan2(ux, uz), 12, dt)
     local got = hypot(n.pos.x - x0, n.pos.z - z0)
-    n.wayStuck = if not wait_ and st > R.num(speed) * R.num(dt) * 0.6 and got < st * 0.4 then add(if T(n.wayStuck) then n.wayStuck else 0, dt) else 0
+    n.wayStuck = if not wait_ and (st or nan) > R.num(speed) * R.num(dt) * 0.6 and got < (st or nan) * 0.4 then add(if T(n.wayStuck) then n.wayStuck else 0, dt) else 0
     if (n.wayStuck or nan) > 0.25 then
       n.wayStuck = 0
       n.wayJam = G.time + 1.2
@@ -709,10 +723,10 @@ local random = R.random
       n.wedge = if T(j) and G.time - j.t < 2.5 and hypot(j.x - n.pos.x, j.z - n.pos.z) < 0.4 then (if (n.wedge or 0) ~= 0 then n.wedge else 0) + 1 else 0
       n.jamAt = { t = G.time, x = n.pos.x, z = n.pos.z }
     end
-    return if st > 0.0001 then st / R.num(dt) else 0
+    return if (st or nan) > 0.0001 then (st or nan) / R.num(dt) else 0
   end
   Runner.away = function(self, n, p, dt)
-    n.awayT = (if (n.awayT or 0) ~= 0 then n.awayT else 0) - (dt or nan)
+    n.awayT = (if (n.awayT or 0) ~= 0 then n.awayT else 0) - R.num(dt)
     if (n.awayT or nan) <= 0 or not n.awayTo then
       n.awayT = 0.35 + random() * 0.2
       self:around(n.pos, n.pos)

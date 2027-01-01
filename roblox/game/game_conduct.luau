@@ -14,7 +14,9 @@ local random = R.random
   local isStaff = M["entities/npc"].isStaff
   local inRoom
   local OFFENCES = R.ord({
+    pee = { stars = 1, points = 8, label = "ฉี่ใส่คอมแอร์ท่านรอง" },
     fight = { label = "ชกต่อยเพื่อน", stars = 1, points = 4 },
+    extort = { label = "ไถตังเพื่อน", stars = 1, points = 6 },
     hitTeacher = { label = "ทำร้ายครู", stars = 1, points = 12 },
     resist = { label = "สู้กับครู", stars = 1, points = 3 },
     hitAdult = { label = "ทำร้ายผู้อื่น", stars = 1, points = 8 },
@@ -22,10 +24,13 @@ local random = R.random
     speeding = { label = "ขับรถเร็วในโรงเรียน", stars = 1, points = 3 },
     borrow = { label = "เอารถคนอื่นไปขี่", stars = 0, points = 1 },
     steal = { label = "แย่งรถชาวบ้าน", stars = 1, points = 8 }
-  }, "fight|hitTeacher|resist|hitAdult|hit|speeding|borrow|steal")
+  }, "pee|fight|extort|hitTeacher|resist|hitAdult|hit|speeding|borrow|steal")
   E.OFFENCES = OFFENCES
   local SCHOOL_MAX = 3
   local OUT = { 0, 0, 2, 5 }
+  local FINE = 100
+  local CALL = { "ฮัลโหล ตำรวจไหม! มีคนทำร้ายกัน!", "แจ้งตำรวจเดี๋ยวนี้เลย!", "ช่วยด้วย! ใครก็ได้โทรเรียกตำรวจที!" }
+  local function isTown(_, n) return n.type == "villager" or n.type == "shopkeeper" end
   local POLICE_AT = 0.7
   local Conduct = R.class("Conduct")
   Conduct.constructor = function(self)
@@ -42,11 +47,15 @@ local random = R.random
     self.lineChecked = -1
     self.wasInside = nil
   end
-  Conduct.forget = function(self) self.who = R.Set.new() end
+  Conduct.forget = function(self)
+    self.who = R.Set.new()
+    self.down = R.Set.new()
+    self.law = false
+  end
   Conduct.count = function(self, type_, who)
     local o = OFFENCES[type_]
     local id = if T(who) then who.id else ""
-    local fresh = not T(id) or not self.who:has(id)
+    local fresh = not T(id) or not T(self.who:has(id))
     if (type_ == "hitTeacher" or type_ == "resist") and not isStaff(nil, who) and who.type ~= "guard" and who.type ~= "warden" then
       return { fresh = false, level = 0 }
     end
@@ -56,11 +65,22 @@ local random = R.random
     return { fresh = fresh, level = if (o.stars or 0) ~= 0 then self:level() else o.stars }
   end
   Conduct.level = function(self)
-    local k = self:staffOut().out
-    return if (k or nan) >= (OUT[4] or nan) then 3 else if (k or nan) >= (OUT[3] or nan) then 2 else 1
+    local k = math.max(self:staffOut().now, if self.law then self:townOut() else 0)
+    return if k >= (OUT[4] or nan) then 3 else if k >= (OUT[3] or nan) then 2 else 1
   end
   Conduct.setStars = function(self, k)
     local before = self.stars
+    if k > (before or nan) and k <= 3 and self.merit == G.clock.day then
+      self.merit = nil
+      k -= 1
+      G.hud:notify("🙏 บุญที่ไหว้หลวงพ่อไว้ช่วยแล้ว ดาวครูหายไป 1 ดวง", "good", 4)
+      if k <= (before or nan) then
+        if not (k and k ~= 0) then
+          self:forget()
+        end
+        return
+      end
+    end
     self.stars = clamp(nil, k, 0, 5)
     if (self.stars or nan) <= (before or nan) then
       return
@@ -70,7 +90,7 @@ local random = R.random
     G.hud:flashStars()
     self.arrived = false
     self.sentAt = G.time
-    if self.stars == 1 and not ((self.told or 0) ~= 0) then
+    if self.stars == 1 and not T(self.told) then
       self.told = true
       G.hud:notify("ครูที่<b>เห็นเรา</b>จะวิ่งมาจับ หนีให้พ้นสายตา", "bad", 4)
     end
@@ -90,27 +110,52 @@ local random = R.random
       G.audio:fail()
     end
   end
+  Conduct.mercy = function(self)
+    if (self.stars or nan) > 1 then
+      self.stars -= 1
+      self.unseen = 0
+    else
+      self:clear(false)
+    end
+    G.hud:notify("🙏 ดาวครูลดลง 1 ดวง" .. (if (self.stars or 0) ~= 0 then "" else " ครูเลิกตามแล้ว"), "good", 4)
+  end
   Conduct.beaten = function(self, n)
-    if (self.busy or 0) ~= 0 or (T(G.bout) and G.bout:has(n)) then
+    if (self.busy or 0) ~= 0 or (T(G.bout) and T(G.bout:has(n))) then
       return
+    end
+    if (self.stars or nan) > 0 then
+      self.down:add(n)
     end
     if (self.stars or nan) > 0 and (self.stars or nan) < SCHOOL_MAX then
       self:setStars(math.max(self.stars, self:level()))
     end
     self:escalate()
   end
+  Conduct.townOut = function(self)
+    return #R.filter(G.npcs.list, function(_, n)
+      local _t1 = isTown(nil, n) and n.out
+      return if (_t1 or 0) ~= 0 then self.down:has(n) else _t1
+    end)
+  end
   Conduct.staffOut = function(self)
     local all = R.filter(G.npcs.list, function(_, n) return isStaff(nil, n) or n.type == "guard" end)
     local out = #R.filter(all, function(_, n) return if (n.out or 0) ~= 0 then n.outDay == G.clock.day else n.out end)
     local need = math.ceil(#all * POLICE_AT)
-    return { out = out, need = need, all = #all, next = R.find(({ { OUT[3], 2 }, { OUT[4], 3 }, { need, 4 } }), function(_, q) return (out or nan) < (q[1] or nan) end) or nil }
+    local now = #R.filter(all, function(_, n) return if (n.out or 0) ~= 0 then self.down:has(n) else n.out end)
+    return R.nul({
+      out = out,
+      now = now,
+      need = need,
+      all = #all,
+      next = if (now or nan) < (OUT[3] or nan) then { OUT[3], 2 } else if (now or nan) < (OUT[4] or nan) then { OUT[4], 3 } else if (out or nan) < need then { need, 4 } else nil
+    }, "next")
   end
   Conduct.escalate = function(self)
     local day = G.clock.day
     local function out(_, id)
       local n = G.npcs:get(id)
-      local _t1 = if T(n) then n.out else n
-      return if (_t1 or 0) ~= 0 then n.outDay == day else _t1
+      local _t2 = if T(n) then n.out else n
+      return if (_t2 or 0) ~= 0 then n.outDay == day else _t2
     end
     if self.stars == 3 and not ((out(nil, "sia") or 0) ~= 0) then
       local s = self:staffOut()
@@ -130,7 +175,7 @@ local random = R.random
   Conduct.inCampus = function(self, x, z)
     local c = G.world.campus
     local f = c.farm
-    if T(f) and x > (f.x0 or nan) and x < (f.x1 or nan) and z > (f.z0 or nan) and z < (f.z1 or nan) then
+    if (f and f ~= "") and x > (f.x0 or nan) and x < (f.x1 or nan) and z > (f.z0 or nan) and z < (f.z1 or nan) then
       return true
     end
     return x > (c.x0 or nan) and x < (c.x1 or nan) and z > (c.z0 or nan) and z < (c:zAt(x) or nan)
@@ -143,7 +188,7 @@ local random = R.random
     if not T(o) or (self.busy or 0) ~= 0 then
       return false
     end
-    if G.missions and T(G.missions.excused) and G.missions:excused(type_) then
+    if G.missions and T(G.missions.excused) and T(G.missions:excused(type_)) then
       return false
     end
     local now = G.time
@@ -154,15 +199,27 @@ local random = R.random
     if T(opts.victim) then
       w = R.filter(w, function(_, n) return n ~= opts.victim end)
     end
-    if not (#w ~= 0) then
+    local town = if type_ == "hitAdult" and T(opts.victim) and isTown(nil, opts.victim) then G.npcs:townsfolk(pos.x, pos.y, pos.z, opts.victim) else {}
+    if not (#w ~= 0) and not (#town ~= 0) then
       if T(opts.victim) and opts.victim.type == "student" and random() < 0.3 then
         opts.victim:say("เดี๋ยวฟ้องครูฝ่ายปกครองเลย!")
       end
       return false
     end
-    local _t2 = self:count(type_, if T(opts.victim) then opts.victim else opts.seen)
-    local fresh = _t2.fresh
-    local level = _t2.level
+    if #town ~= 0 and not self.law and (self.stars or nan) <= SCHOOL_MAX then
+      self.law = true
+      self.arrived = false
+      self.sentAt = now
+      G.audio:siren(0.5)
+      local words = CALL[math.floor(random() * #CALL) + 1]
+      if town[1].present then
+        town[1]:say(words, 3)
+      end
+      G.hud:notify("🚓 <b>" .. S(town[1].name) .. "</b> เห็น! โทรแจ้ง<b>ตำรวจ</b>แล้ว", "bad", 4.5)
+    end
+    local _t3 = self:count(type_, if T(opts.victim) then opts.victim else opts.seen)
+    local fresh = _t3.fresh
+    local level = _t3.level
     if (o.stars or 0) ~= 0 then
       self.unseen = 0
     end
@@ -175,6 +232,9 @@ local random = R.random
     end
     self:escalate()
     if not (level and level ~= 0) and (o.stars or 0) ~= 0 then
+      return true
+    end
+    if not (#w ~= 0) then
       return true
     end
     G.state.conduct = math.max(0, G.state.conduct - o.points)
@@ -198,7 +258,7 @@ local random = R.random
     if msg == nil then
       msg = true
     end
-    if (self.stars or 0) ~= 0 and (msg and msg ~= 0) then
+    if (self.stars or 0) ~= 0 and T(msg) then
       G.hud:notify(if (self.stars or nan) > 3 then "รอดตัวไป! พวกนั้นถอยกลับแล้ว" else "รอดตัวไป! ครูเลิกตามแล้ว", "money")
     end
     self.stars = 0
@@ -220,9 +280,9 @@ local random = R.random
         self.unseen += dt
       end
       self.seen = seen
-      if (self.stars or nan) > SCHOOL_MAX and not self.arrived then
+      if ((self.stars or nan) > SCHOOL_MAX or self.law) and not self.arrived then
         self.unseen = 0
-        self.arrived = R.some(G.npcs.pursuers, function(_, n) return if (n.def.star or 0) ~= 0 then n.canSee else n.def.star end) or G.time - self.sentAt > 45
+        self.arrived = R.some(G.npcs.pursuers, function(_, n) return if T(n.def.star) then n.canSee else n.def.star end) or G.time - self.sentAt > (if (self.stars or nan) > SCHOOL_MAX then 45 else 28)
       end
       local need = ({ 0, 11, 18, 19, 20, 20 })[self.stars + 1]
       if (self.unseen or nan) > (need or nan) then
@@ -236,8 +296,8 @@ local random = R.random
     local clock = G.clock
     local min = clock.minute
     local inside = self:inCampus(pos.x, pos.z)
-    local function excused(_, k) return not not (G.missions and T(G.missions.excused) and G.missions:excused(k)) or (k == "skip" and not not G.npcs.follower) end
-    if not inside and self.wasInside and clock:isSchoolTime() and not clock:get_weekend() and not excused(nil, "escape") then
+    local function excused(_, k) return not not (G.missions and T(G.missions.excused) and T(G.missions:excused(k))) or (k == "skip" and not not T(G.npcs.follower)) end
+    if not inside and self.wasInside and clock:isSchoolTime() and not clock.weekend and not excused(nil, "escape") then
       local w = G.npcs:witnesses(pos.x, pos.y, pos.z)
       if #w ~= 0 then
         w[1]:say("ยังไม่เลิกเรียนนะ กลับเข้ามาก่อน!")
@@ -245,13 +305,17 @@ local random = R.random
     end
     self.wasInside = inside
     local ph = clock:phase()
-    if (ph.period or 0) ~= 0 and not clock:get_weekend() and (min or nan) > add(ph.start, 6) and not ((self.stars or 0) ~= 0) and not excused(nil, "skip") and not self:inClassPlace(pos) then
+    if self.outOf ~= add(clock.day, ph.id) then
+      self.outOf = add(clock.day, ph.id)
+      self.outAt = G.time
+    end
+    if (ph.period or 0) ~= 0 and not clock.weekend and (min or nan) > add(ph.start, 20) and G.time - self.outAt > 30 and not ((self.stars or 0) ~= 0) and not T(G.npcs.raid.on) and not excused(nil, "skip") and not self:inClassPlace(pos) then
       local key = add(clock.day, ph.id)
       if self.skipWarned ~= key or ((self.skipGrace or 0) ~= 0 and (G.time or nan) > (self.skipGrace or nan)) then
         local w = G.npcs:witnesses(pos.x, pos.y, pos.z, 22)
         if #w ~= 0 and self.skipWarned ~= key then
           self.skipWarned = key
-          self.skipGrace = G.time + 30
+          self.skipGrace = G.time + 40
           w[1]:say("คาบเรียนแล้ว ไป" .. self:classPlaceName(true) .. "ได้แล้วนะ")
         elseif #w ~= 0 then
           self.skipGrace = 0
@@ -262,10 +326,10 @@ local random = R.random
         end
       end
     end
-    if not clock:get_weekend() and (min or nan) >= 480 and (min or nan) < 500 and self.lineChecked ~= clock.day then
+    local lx, lz = G.world.spots.playerLine[1], G.world.spots.playerLine[2]
+    if not clock.weekend and (min or nan) >= 480 and (min or nan) < 500 and self.lineChecked ~= clock.day and ((min or nan) >= 495 or hypot(pos.x - lx, pos.z - lz) <= 8) then
       self.lineChecked = clock.day
-      local lx, lz = G.world.spots.playerLine[1], G.world.spots.playerLine[2]
-      if hypot(pos.x - lx, pos.z - lz) > 8 and not (G.missions and G.missions:excused("late")) then
+      if hypot(pos.x - lx, pos.z - lz) > 8 and not (G.missions and T(G.missions:excused("late"))) then
         G.state.conduct = math.max(0, G.state.conduct - 2)
         G.hud:notify("ไม่มาเข้าแถวเคารพธงชาติ −2 คะแนนความประพฤติ", "bad", 4)
       elseif hypot(pos.x - lx, pos.z - lz) <= 8 then
@@ -307,6 +371,25 @@ local random = R.random
     local p = G.player
     return if (self.stars or nan) > 0 then R.find(G.npcs.pursuers, function(_, n) return n.canSee and n.state == "chase" and n.pos:distanceTo(p.pos) < 9 end) or nil else nil
   end
+  Conduct.fine = function(self, caught)
+    local st = G.state
+    local day = G.clock.day
+    if not st.fine or st.fine.day ~= day then
+      st.fine = { day = day, n = 0 }
+    end
+    local _t5
+    if caught then
+      st.fine.n += 1
+      local _t4 = st.fine.n
+      _t5 = FINE * _t4
+    else
+      _t5 = FINE
+    end
+    local cost = _t5
+    local paid = math.min(cost, math.max(0, st.money))
+    st.money -= paid
+    return (if paid < cost then if (paid and paid ~= 0) then "เสีย ฿" .. S(paid) .. " (มีแค่นี้)" else "ไม่มีเงินให้เสียสักบาท" else "เสีย ฿" .. S(cost)) .. (if caught and (st.fine.n or nan) > 1 then " · โดนจับครั้งที่ " .. S(st.fine.n) .. " ของวัน" else "")
+  end
   Conduct.caught = function(self, by)
     if (self.busy or 0) ~= 0 or self.stars == 0 then
       return
@@ -324,9 +407,10 @@ local random = R.random
     p.down = true
     G.state.stats.busted += 1
     local extra = 3 + self.stars * 2
+    local lost = self:fine(true)
     G.state.conduct = math.max(0, G.state.conduct - extra)
     G.audio:fail()
-    G.hud:banner("โดนจับ!", if (by and by ~= 0) and (by.def.star or 0) ~= 0 then S(by.name) .. "ส่งตัวให้ครูออยที่ห้องพักครู  −" .. S(extra) .. " คะแนน" else S(if (by and by ~= 0) then by.name else "ครู") .. " พาไปพบครูออยที่ห้องพักครู  −" .. S(extra) .. " คะแนน", { fail = true, time = 3.2 })
+    G.hud:banner("โดนจับ!", if (by and by ~= 0) and T(by.def.star) then S(by.name) .. "ส่งตัวให้ครูออยที่ห้องพักครู  −" .. S(extra) .. " คะแนน · " .. lost else S(if (by and by ~= 0) then by.name else "ครู") .. " พาไปพบครูออยที่ห้องพักครู  −" .. S(extra) .. " คะแนน · " .. lost, { fail = true, time = 3.2 })
     if G.missions then
       G.missions:fail("โดนจับได้")
     end
@@ -373,7 +457,7 @@ local random = R.random
     p.down = true
     G.state.stats.fainted += 1
     G.audio:fail()
-    G.hud:banner("หมดสติ!", if why ~= "" then "สาเหตุ: " .. why else "ตื่นมาอีกทีที่ห้องพยาบาล", { fail = true, time = 3.2 })
+    G.hud:banner("หมดสติ!", (if T(why) then "สาเหตุ: " .. S(why) else "ตื่นมาอีกทีที่ห้องพยาบาล") .. " · " .. self:fine(false), { fail = true, time = 3.2 })
     if G.missions then
       G.missions:fail("หมดสติ")
     end

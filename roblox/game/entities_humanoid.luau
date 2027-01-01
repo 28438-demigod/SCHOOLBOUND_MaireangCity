@@ -14,6 +14,7 @@ local random = R.random
   local damp = M["core/util"].damp
   local armMesh = M["entities/arms"].armMesh
   local GUNS = M["entities/arms"].GUNS
+  local PRINT_SHIRT = M["entities/prints"].PRINT_SHIRT
   local BONES = M["entities/body"].BONES
   local JOINT = M["entities/body"].JOINT
   local SKIN = M["entities/body"].SKIN
@@ -26,6 +27,7 @@ local random = R.random
   local PE_SHIRT = R.ord({ shirt = "#86b8e8", shirtStyle = "polo", collar = "#f2ea2a", crest = true }, "shirt|shirtStyle|collar|crest")
   local BARE = R.ord(R.nul({
     hoodie = nil,
+    hoodUp = nil,
     cardi = nil,
     open = nil,
     varsity = nil,
@@ -34,6 +36,7 @@ local random = R.random
     denim = nil,
     sport = nil,
     stripes = nil,
+    track = nil,
     collar = nil,
     crest = false,
     tie = nil,
@@ -46,8 +49,12 @@ local random = R.random
     socks = "#f2f2f2",
     shoes = "#1a1a1a",
     pantsStyle = "long",
-    emb = "#1d2a6b"
-  }, "hoodie|cardi|open|varsity|sleeves|jacket|denim|sport|stripes|collar|tie|scarf|beret|skirt|belt|sockTop"), "hoodie|cardi|open|varsity|sleeves|jacket|denim|sport|stripes|collar|crest|tie|scarf|beret|skirt|belt|sockTop|slim|socks|shoes|pantsStyle|emb")
+    emb = "#1d2a6b",
+    art = nil,
+    wrap = nil,
+    rasta = nil,
+    baggy = 0
+  }, "hoodie|hoodUp|cardi|open|varsity|sleeves|jacket|denim|sport|stripes|track|collar|tie|scarf|beret|skirt|belt|sockTop|art|wrap|rasta"), "hoodie|hoodUp|cardi|open|varsity|sleeves|jacket|denim|sport|stripes|track|collar|crest|tie|scarf|beret|skirt|belt|sockTop|slim|socks|shoes|pantsStyle|emb|art|wrap|rasta|baggy")
   local WHITE = R.merge(BARE, { shirt = "#f4f5f2", shirtStyle = "short" })
   local PE = R.merge(BARE, PE_SHIRT, { pants = "#1f2f6b", shoes = "#f4f4f4", emb = "#1338a8" })
   local SCARF = "#e9bf2c"
@@ -74,6 +81,29 @@ local random = R.random
   E.WEAR = WEAR
   WEAR.run = { boy = R.merge(BARE, R.nul({ shirt = "#ff86b3", shirtStyle = "tee", pants = "#15182a", pantsStyle = "shorts", belt = nil, shoes = "#f0f0f0", emb = "#ffffff" }, "belt")) }
   WEAR.run.girl = WEAR.run.boy
+  local function stripped(_, o, colour)
+    return R.merge(o, BARE, R.nul({
+      bare = true,
+      shirt = if T(o.skin) then o.skin else SKIN.tan,
+      emb = if T(o.skin) then o.skin else SKIN.tan,
+      shirtStyle = "short",
+      under = nil,
+      soil = 0,
+      apron = nil,
+      vest = nil,
+      suit = nil,
+      cap = nil,
+      strap = nil,
+      packStraps = nil,
+      amulet = nil,
+      whistle = nil,
+      watch = nil,
+      longSleeve = nil,
+      candy = nil,
+      print = nil
+    }, "shirt|emb|under|apron|vest|suit|cap|strap|packStraps|amulet|whistle|watch|longSleeve|candy|print"), if (colour and colour ~= "") then { pants = colour, pantsStyle = "shorts", belt = "#f4f4f0", shoes = colour } else { pants = o.pants, pantsStyle = o.pantsStyle, rasta = o.rasta, shoes = o.shoes, socks = o.socks, sockTop = o.sockTop, belt = if T(o.belt) then o.belt else "#1a1a1a" })
+  end
+  E.stripped = stripped
   local HANDLE = { "bag", "boom", "pinkbag", "lunch" }
   local function dressed(_, look, kind) return R.merge(look, WEAR[kind][if look.female then "girl" else "boy"]) end
   E.dressed = dressed
@@ -89,8 +119,43 @@ local random = R.random
     houseGreen = house(nil, "เขียว", "#2f9e4f"),
     housePurple = house(nil, "ม่วง", "#7b46b8"),
     suit = R.merge(BARE, { shirt = "#1b1d25", suit = "#23262f", shirtStyle = "long", pants = "#1b1d25", shoes = "#0e0e10", socks = "#1b1d25", emb = "#1b1d25", tieColor = "#8c1d2f", label = "สูท" }),
-    casual = R.merge(BARE, { shirt = "#2f2f35", shirtStyle = "tee", pants = "#3b5f8f", shoes = "#e8e8e8", emb = "#ff4d4d", label = "ชุดไปรเวท" })
-  }, "white|pe|scout|houseRed|houseYellow|houseGreen|housePurple|suit|casual")
+    casual = R.merge(BARE, { shirt = "#2f2f35", shirtStyle = "tee", pants = "#3b5f8f", shoes = "#e8e8e8", emb = "#ff4d4d", label = "ชุดไปรเวท" }),
+    farm = R.merge(BARE, R.nul({
+    shirt = PRINT_SHIRT.farm,
+    shirtStyle = "tee",
+    baggy = 0.005,
+    art = { "farm", 0.717, 0.125, 0.705, 0.165 },
+    pants = "#33435e",
+    pantsStyle = "shorts",
+    shoes = "#e8e8e8",
+    socks = "#f2f2f2",
+    sockTop = 0.075,
+    label = "เสื้ออภิเชษฐ์ฟาร์ม"
+  }, "shirt")),
+    optic = R.merge(BARE, R.nul({
+    shirt = PRINT_SHIRT.optic,
+    shirtStyle = "tee",
+    baggy = 0.004,
+    art = { "optic", 0.722, 0.12, 0.71, 0.155 },
+    pants = "#1d1f25",
+    slim = 0.94,
+    shoes = "#f0f0f0",
+    label = "เสื้อ KT Optic"
+  }, "shirt")),
+    reggae = R.merge(BARE, R.nul({
+    shirt = PRINT_SHIRT.che,
+    shirtStyle = "tee",
+    baggy = 0.003,
+    art = { "che", 0.728, 0.13 },
+    pants = "#ffffff",
+    pantsStyle = "shorts",
+    rasta = true,
+    wrap = true,
+    socks = nil,
+    shoes = "#6a4526",
+    label = "เชกูวาร่า × บ็อบมาเล่"
+  }, "shirt|socks"))
+  }, "white|pe|scout|houseRed|houseYellow|houseGreen|housePurple|suit|casual|farm|optic|reggae")
   E.OUTFITS = OUTFITS
   local HAIR_CHOICES = R.ord({
     short = "สั้นเรียบ",
@@ -255,7 +320,12 @@ local random = R.random
       weld = 0,
       squat = 0,
       grind = 0,
-      carry = 0
+      pour = 0,
+      match = 0,
+      carry = 0,
+      wai = 0,
+      pee = 0,
+      moon = 0
     }
     self.back = 1
     if T(o.gear) then
@@ -357,7 +427,7 @@ local random = R.random
   end
   Humanoid.stow = function(self, strum, drum, sit)
     local g = self.gear
-    if self.bare then
+    if T(self.bare) then
       g.visible = false
       return
     end
@@ -379,6 +449,10 @@ local random = R.random
         g.position:set(-0.01 * (H or nan), y(nil, 0.66), -(0.1 + deep * 0.6) * (H or nan))
         g.rotation:set(0, math.pi, 0.34)
       end
+    elseif self.o.gear == "sidebag" then
+      g.visible = sit < 0.5 and (self.blend.fall or nan) < 0.3
+      g.position:set(-(0.118 * math.pow(self.o.build, 0.8) + 0.006) * (H or nan), y(nil, 0.515), -0.035 * (H or nan))
+      g.rotation:set(0, -math.pi / 2 - 0.12, 0.05)
     elseif self.o.gear == "drum" then
       g.visible = (drum or nan) > 0.5 and sit < 0.5
       g.position:set(0, y(nil, 0.585), (0.175 + deep) * (H or nan))
@@ -455,12 +529,12 @@ local random = R.random
       legL = lerp(nil, legL, s * 0.68 - 0.22, k)
       legR = lerp(nil, legR, -s * 0.68 - 0.22, k)
     end
-    local thL = legL - (sit or nan) * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
-    local thR = legR - (sit or nan) * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
-    local shL = kneeL + (sit or nan) * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
-    local shR = kneeR + (sit or nan) * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
+    local thL = legL - sit * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
+    local thR = legR - sit * SIT - (ride or nan) * 1.15 - R.num(crouch) * 1.1
+    local shL = kneeL + sit * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
+    local shR = kneeR + sit * SIT + (ride or nan) * 1.25 + R.num(crouch) * 2
     local bob = math.abs(c) * 0.025 * moving * still * (1 + run)
-    local sitDrop = (sit or nan) * (J.hip - J.knee - 0.045) + R.num(crouch) * 0.32 * ((H or nan) / 1.7)
+    local sitDrop = sit * (J.hip - J.knee - 0.045) + R.num(crouch) * 0.32 * ((H or nan) / 1.7)
     local hipY = J.hip + bob - sitDrop
     local breathe = math.sin(self.t * 1.8) * 0.012
     local spX = run * 0.22 * still + breathe + (ride or nan) * 0.25 + R.num(self.blend.phone) * 0.12 + R.num(crouch) * 0.3
@@ -519,6 +593,48 @@ local random = R.random
       headX = lerp(nil, headX, 0.42, game_)
       spX = lerp(nil, spX, 0.14, game_)
     end
+    local wai = self.blend.wai
+    if (wai or nan) > 0.01 then
+      aL = lerp(nil, aL, -0.4, wai)
+      aR = lerp(nil, aR, -0.4, wai)
+      fL = lerp(nil, fL, -2.32, wai)
+      fR = lerp(nil, fR, -2.32, wai)
+      zL = lerp(nil, zL, -0.03, wai)
+      zR = lerp(nil, zR, 0.03, wai)
+      inL = lerp(nil, inL, -0.47, wai)
+      inR = lerp(nil, inR, 0.47, wai)
+      spX = lerp(nil, spX, 0.22, wai)
+      headX = lerp(nil, headX, 0.4, wai)
+    end
+    local pee = self.blend.pee
+    if (pee or nan) > 0.01 then
+      aL = lerp(nil, aL, -0.12, pee)
+      aR = lerp(nil, aR, -0.12, pee)
+      fL = lerp(nil, fL, -0.72, pee)
+      fR = lerp(nil, fR, -0.72, pee)
+      zL = lerp(nil, zL, 0.02, pee)
+      zR = lerp(nil, zR, -0.02, pee)
+      inL = lerp(nil, inL, -0.62, pee)
+      inR = lerp(nil, inR, 0.62, pee)
+      spX = lerp(nil, spX, -0.1 + math.sin(self.t * 2.3) * 0.02, pee)
+      headX = lerp(nil, headX, 0.2 - 0.45 * math.max(0, math.sin(self.t * 0.9)), pee)
+    end
+    local moon = self.blend.moon
+    if (moon or nan) > 0.01 then
+      thL = lerp(nil, thL, s * 0.34 - 0.3 * math.max(0, math.sin((ph or nan) - 1.2)), moon)
+      thR = lerp(nil, thR, -s * 0.34 - 0.3 * math.max(0, math.sin((ph or nan) + math.pi - 1.2)), moon)
+      shL = lerp(nil, shL, 0.95 * math.max(0, math.sin((ph or nan) - 1.2)), moon)
+      shR = lerp(nil, shR, 0.95 * math.max(0, math.sin((ph or nan) + math.pi - 1.2)), moon)
+      aR = lerp(nil, aR, -1.28, moon)
+      fR = lerp(nil, fR, -2.26, moon)
+      zR = lerp(nil, zR, -0.34, moon)
+      inR = lerp(nil, inR, 0.29, moon)
+      aL = lerp(nil, aL, -s * 0.42, moon)
+      fL = lerp(nil, fL, -0.35, moon)
+      zL = lerp(nil, zL, 0.16, moon)
+      spX = lerp(nil, spX, 0.14, moon)
+      headX = lerp(nil, headX, 0.3, moon)
+    end
     local carry = self.blend.carry
     if (carry or nan) > 0.01 then
       aL = lerp(nil, aL, CARRY[1], carry)
@@ -572,6 +688,34 @@ local random = R.random
       spX = lerp(nil, spX, lerp(nil, 0.3, 0.52, lo), weld)
       spY = lerp(nil, spY, u * 0.06, weld)
       headX = lerp(nil, headX, 0.2, weld)
+    end
+    local pour = self.blend.pour
+    local match = self.blend.match
+    if (pour or nan) > 0.01 then
+      local u = math.sin(self.t * 1.1)
+      aR = lerp(nil, aR, -0.78 + u * 0.04, pour)
+      fR = lerp(nil, fR, -0.55, pour)
+      zR = lerp(nil, zR, 0.1 + u * 0.05, pour)
+      aL = lerp(nil, aL, -0.42, pour)
+      fL = lerp(nil, fL, -0.95, pour)
+      zL = lerp(nil, zL, -0.3, pour)
+      inL = lerp(nil, inL, -0.35, pour)
+      spX = lerp(nil, spX, 0.16, pour)
+      spY = lerp(nil, spY, u * 0.12, pour)
+      headX = lerp(nil, headX, 0.26, pour)
+    end
+    if (match or nan) > 0.01 then
+      local u = (if (self.struck or 0) ~= 0 then self.struck else 0) * math.pow(math.max(0, math.sin(self.t * 10)), 2)
+      aL = lerp(nil, aL, -0.62, match)
+      fL = lerp(nil, fL, -1.15, match)
+      zL = lerp(nil, zL, -0.22, match)
+      inL = lerp(nil, inL, -0.3, match)
+      aR = lerp(nil, aR, -0.66 - u * 0.14, match)
+      fR = lerp(nil, fR, -1.05 - u * 0.12, match)
+      zR = lerp(nil, zR, 0.2 - u * 0.22, match)
+      inR = lerp(nil, inR, 0.25, match)
+      spX = lerp(nil, spX, 0.14, match)
+      headX = lerp(nil, headX, 0.3, match)
     end
     aR = lerp(nil, aR, -0.5, phone)
     fR = lerp(nil, fR, -1.75, phone)
@@ -801,10 +945,10 @@ local random = R.random
         spY = lerp(nil, spY, 0.12, aim)
         headX = lerp(nil, headX, -up * 0.6, aim)
       end
-      thL = lerp(nil, thL, -0.22, (aim or nan) * (1 - moving))
-      shL = lerp(nil, shL, 0.24, (aim or nan) * (1 - moving))
-      thR = lerp(nil, thR, 0.2, (aim or nan) * (1 - moving))
-      shR = lerp(nil, shR, 0.12, (aim or nan) * (1 - moving))
+      thL = lerp(nil, thL, -0.22, aim * (1 - moving))
+      shL = lerp(nil, shL, 0.24, aim * (1 - moving))
+      thR = lerp(nil, thR, 0.2, aim * (1 - moving))
+      shR = lerp(nil, shR, 0.12, aim * (1 - moving))
     elseif (aim or nan) > 0.01 then
       aL = lerp(nil, aL, -1.5 - (if (self.aimUp or 0) ~= 0 then self.aimUp else 0), aim)
       fL = lerp(nil, fL, -0.06, aim)
@@ -1011,6 +1155,22 @@ local random = R.random
       fR = lerp(nil, lerp(nil, fR, -0.6, e), -1.15, q)
       zR = lerp(nil, lerp(nil, zR, -0.45, e), -0.3, q)
       inR = lerp(nil, inR, 0.5, q)
+      if (ro.loose or 0) ~= 0 then
+        local w = ro.loose * (1 - q * 0.45)
+        local g = ro.a
+        local f = self.t * 7
+        thL += w * 0.62 * math.sin(g + 0.6)
+        thR += w * 0.62 * math.sin(g * 1.15 + 2.9)
+        shL += w * 0.5 * (1 + math.sin(f))
+        shR += w * 0.5 * (1 + math.sin(f * 0.8 + 2))
+        aL += w * 1 * math.sin(f * 0.9 + 1)
+        aR += w * 1 * math.sin(f + 3.4)
+        zL += w * (0.75 + 0.4 * math.sin(f * 1.2))
+        zR -= w * (0.75 + 0.4 * math.sin(f * 1.1 + 2))
+        fL -= w * 0.5
+        fR -= w * 0.35
+        spY += w * 0.35 * math.sin(f * 0.6)
+      end
       spX = lerp(nil, lerp(nil, spX, 0.2, e), 0.78, q) + up * 0.3
       headX = lerp(nil, lerp(nil, headX, -0.4, e), 0.62, q) - up * 0.25
       spY = lerp(nil, spY, 0, q)
@@ -1074,7 +1234,7 @@ local random = R.random
     if self.o.robot or (self.o.upright or 0) ~= 0 then
       local rb = self.o.robot
       local up = 1 - math.max(fall, ride, crouch)
-      local k = up * (1 - run) * (1 - R.num(air)) * (1 - (sit or nan))
+      local k = up * (1 - run) * (1 - R.num(air)) * (1 - sit)
       local free = k * (1 - math.max(guard, phone, wave, eat, game_, aim, if (pu and pu ~= 0) then 1 else 0))
       local q = clamp(nil, (if T(rb) then 2.4 else 1) * s, -1, 1) * moving
       twist = if T(rb) then 0.15 else 0.45
@@ -1121,8 +1281,11 @@ local random = R.random
     if bag and self.held == self.arm then
       self.prop.rotation.x = -(aR + fR) * (point or nan)
     end
+    if self.held == "jerry" or self.held == "jerry2" then
+      self.prop.rotation.x = -(aR + fR + spX) + 1.02 * (pour or nan)
+    end
     if self.held == "sling" then
-      self.prop.userData:pull((aim or nan) * 0.36 * (self.draw or 1))
+      self.prop.userData:pull(aim * 0.36 * (self.draw or 1))
     end
     if T(self.gear) then
       self:stow(strum, drum, math.max(sit, ride))

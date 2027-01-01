@@ -13,6 +13,7 @@ local random = R.random
   local lerp = M["core/util"].lerp
   local rng = M["core/util"].rng
   local BANK = M["lib/sounds"].default
+  local PACKS = M["lib/sounds"].default
   local PAD = 0.12
   local MOST = 26
   local VOICES = R.ord({
@@ -29,11 +30,120 @@ local random = R.random
     start = "crystal_start",
     wait = 1.55
   },
-    moped = { two = true, loops = { "moped" }, idle = 42, top = 96, gears = { 0.4, 1.1 }, vol = 0.4 },
-    car = { loops = { "car_idle", "car_run" }, idle = 30, top = 112, gears = { 0.17, 0.32, 0.52, 0.76, 1.1 }, vol = 0.36, start = "car_start" },
-    racer = { loops = { "car_idle", "car_run", "bike_top" }, idle = 32, top = 140, gears = { 0.2, 0.36, 0.56, 0.78, 1.1 }, vol = 0.5, start = "car_start" },
-    diesel = { loops = { "diesel_idle", "car_run" }, idle = 24, top = 85, gears = { 0.16, 0.32, 0.54, 0.78, 1.1 }, vol = 0.42, start = "diesel_start" }
-  }, "bike|tuned|crystal|moped|car|racer|diesel")
+    filano = {
+    two = true,
+    loops = { "scoot_idle", "scoot_run" },
+    idle = 14,
+    top = 56,
+    cvt = 0.55,
+    vol = 0.4,
+    start = "bike_start",
+    eq = { { "lowpass", 1500, 0.6 }, { "peaking", 230, 1.2, 4 } }
+  },
+    giorno = {
+    two = true,
+    loops = { "scoot_idle", "scoot_run" },
+    idle = 17,
+    top = 72,
+    cvt = 0.62,
+    vol = 0.38,
+    start = "bike_start",
+    startRate = 1.12,
+    eq = { { "highpass", 130, 0.7 }, { "peaking", 900, 1.1, 7 } }
+  },
+    honda = {
+    loops = { "civic_idle", "civic_lo", "civic_mid", "civic_hi" },
+    idle = 25,
+    top = 172,
+    gears = { 0.17, 0.31, 0.49, 0.72, 1.32 },
+    vol = 1,
+    air = { 1500, 7000 },
+    start = "car_start",
+    startRate = 1.06
+  },
+    car = {
+    loops = { "car_idle", "car_lo", "car_mid", "car_hi" },
+    idle = 23,
+    top = 136,
+    gears = { 0.19, 0.35, 0.55, 0.78, 1.36 },
+    vol = 1,
+    air = { 1300, 5600 },
+    start = "car_start",
+    startRate = 0.96
+  },
+    old = {
+    loops = { "old_idle", "old_lo", "old_run" },
+    idle = 20,
+    top = 92,
+    gears = { 0.24, 0.44, 0.7, 1.2 },
+    vol = 0.95,
+    air = { 1400, 6000 },
+    start = "car_start",
+    startRate = 0.82,
+    wait = 1.1
+  },
+    diesel = { loops = { "turbo_idle", "turbo_lo", "turbo_run" }, idle = 23, top = 80, gears = { 0.16, 0.3, 0.48, 0.7, 1.25 }, vol = 1, air = { 1400, 6000 }, start = "diesel_start" },
+    hammer = { loops = { "hammer_idle", "hammer_run" }, idle = 20, top = 66, gears = { 0.18, 0.36, 0.6, 0.84, 1.2 }, vol = 1, air = { 1400, 6000 }, start = "diesel_start", startRate = 0.94 },
+    farm = {
+    loops = { "hammer_idle", "hammer_run" },
+    idle = 17,
+    top = 58,
+    gears = { 0.22, 0.44, 0.72, 1.1 },
+    vol = 1.05,
+    air = { 1700, 8000 },
+    start = "diesel_start",
+    startRate = 0.82,
+    wait = 1,
+    eq = { { "peaking", 300, 0.9, 4 } }
+  },
+    van = {
+    loops = { "turbo_idle", "turbo_lo", "turbo_run" },
+    idle = 21,
+    top = 70,
+    gears = { 0.18, 0.36, 0.6, 0.84, 1.2 },
+    vol = 1.05,
+    air = { 1000, 3200 },
+    start = "diesel_start",
+    startRate = 0.94,
+    eq = { { "lowshelf", 170, 0.7, 2 } }
+  },
+    lorry = {
+    loops = { "hammer_idle", "hammer_run" },
+    idle = 13,
+    top = 46,
+    gears = { 0.14, 0.28, 0.44, 0.62, 0.82, 1.1 },
+    vol = 1.15,
+    air = { 1100, 3800 },
+    start = "diesel_start",
+    startRate = 0.7,
+    eq = { { "lowshelf", 160, 0.7, 4 } }
+  },
+    kapo = { loops = { "kapo_idle", "kapo_lo", "kapo_run" }, idle = 16, top = 70, gears = { 0.24, 0.46, 0.74, 1.15 }, vol = 0.95, air = { 1400, 6000 }, start = "car_start", startRate = 1.2 },
+    boost = {
+    loops = { "turbo_idle", "turbo_lo", "turbo_run" },
+    idle = 24,
+    top = 118,
+    gears = { 0.13, 0.25, 0.4, 0.58, 0.8, 1.12 },
+    vol = 1.2,
+    air = { 2200, 9500 },
+    start = "diesel_start",
+    startRate = 1.08,
+    valve = 0.3,
+    eq = { { "lowshelf", 150, 0.7, 4 }, { "peaking", 420, 0.8, 3 } }
+  },
+    racer = {
+    loops = { "pipe_idle", "pipe_lo", "pipe_mid", "pipe_hi" },
+    idle = 21,
+    top = 168,
+    gears = { 0.19, 0.35, 0.55, 0.78, 1.14 },
+    vol = 1.15,
+    air = { 1900, 9000 },
+    start = "car_start",
+    startRate = 0.86,
+    pops = 0.55,
+    valve = 0.3
+  }
+  }, "bike|tuned|crystal|filano|giorno|honda|car|old|diesel|hammer|farm|van|lorry|kapo|boost|racer")
   for _, V in R.O_values(VOICES) do
     V.loops = R.filter(V.loops, function(_, n) return BANK[ix(n)] end)
   end
@@ -51,6 +161,14 @@ local random = R.random
     self.last = {}
     self.live = 0
     self.ear = { x = 0, y = 0, z = 0, rx = 1, rz = 0 }
+    local OC = if T(W.window.OfflineAudioContext) then W.window.OfflineAudioContext else W.window.webkitOfflineAudioContext
+    local _t1, _t2, _t3 = pcall(function()
+      self.dec = if T(OC) then OC.new(1, 1, 44100) else nil
+    end)
+    if not _t1 then
+      local _ = _t2
+      self.dec = nil
+    end
     self.loading = self:load()
   end
   Audio.get_ambVol = function(self) return self.vol.ambient * math.min(1, self.vol.sfx / 0.9) end
@@ -86,16 +204,16 @@ local random = R.random
     if wet == nil then
       wet = false
     end
-    local _t1 = ({ concrete = "step_concrete", grass = "step_grass", tile = "step_tile", track = "step_track" })[ix(surface)]
-    local n = if T(_t1) then _t1 else "step_tile"
+    local _t4 = ({ concrete = "step_concrete", grass = "step_grass", tile = "step_tile", track = "step_track" })[ix(surface)]
+    local n = if T(_t4) then _t4 else "step_tile"
     if T(self:play(n, 0.2 * R.num(vol), { vary = 0.08 })) then
       if wet then
         self:play("step_wet", 0.11 * R.num(vol), { vary = 0.1 })
       end
       return
     end
-    local _t2 = ({ concrete = 900, grass = 500, tile = 1400, wood = 600, metal = 2000, track = 700 })[ix(surface)]
-    local f = if T(_t2) then _t2 else 900
+    local _t5 = ({ concrete = 900, grass = 500, tile = 1400, wood = 600, metal = 2000, track = 700 })[ix(surface)]
+    local f = if T(_t5) then _t5 else 900
     self:noise(0.08, { vol = 0.12 * R.num(vol), freq = f * (0.85 + random() * 0.3), q = 1.2 })
     self:tone(90 + random() * 30, 0.06, { vol = 0.08 * R.num(vol), type = "sine" })
   end
@@ -192,14 +310,14 @@ local random = R.random
       at = nil
     end
     local o = { vary = 0.09, at = at, near = 4, far = 30 }
-    local _t3 = ({ stick = "stick", block = "block", kick = "heavy", stomp = "heavy" })[ix(kind)]
-    local n = if T(_t3) then _t3 else "punch"
+    local _t6 = ({ stick = "stick", block = "block", kick = "heavy", stomp = "heavy" })[ix(kind)]
+    local n = if T(_t6) then _t6 else "punch"
     if T(self:play(n, ({ punch = 0.6, heavy = 0.68, stick = 0.62, block = 0.36 })[ix(n)] * vol, o)) then
       return
     end
-    local _t5 = 0.32 * vol
-    local _t4 = ({ stick = 620, stomp = 260, block = 700 })[ix(kind)]
-    self:noise(0.07, { vol = _t5, freq = if T(_t4) then _t4 else 380, q = 0.8 })
+    local _t8 = 0.32 * vol
+    local _t7 = ({ stick = 620, stomp = 260, block = 700 })[ix(kind)]
+    self:noise(0.07, { vol = _t8, freq = if T(_t7) then _t7 else 380, q = 0.8 })
     self:tone(95, 0.09, { vol = 0.25 * vol, slide = -40 })
   end
   Audio.ouch = function(self, n, big)
@@ -210,7 +328,7 @@ local random = R.random
       big = false
     end
     local who = if T(n) then n else G.player
-    local L = if T(n) then if (n.def.look or 0) ~= 0 then n.def.look else {} else {}
+    local L = if T(n) then if T(n.def.look) then n.def.look else {} else {}
     if not T(big) and G.time - (who.criedT or -9) < 0.45 then
       return
     end
@@ -254,8 +372,8 @@ local random = R.random
       delay_ = 0
     end
     if not T(self:play("gong", 0.42, { vary = 0, delay = delay_ })) then
-      for _, _t6 in { { 620, 0.2 }, { 1240, 0.1 }, { 1870, 0.06 } } do
-        local f, v = _t6[1], _t6[2]
+      for _, _t9 in { { 620, 0.2 }, { 1240, 0.1 }, { 1870, 0.06 } } do
+        local f, v = _t9[1], _t9[2]
         self:tone(f, 0.7, { vol = v, type = "sine", delay = delay_ })
       end
     end
@@ -353,24 +471,40 @@ local random = R.random
     if k == nil then
       k = 1
     end
-    if T(self:play("pop", 0.75 * k, { vary = 0.06 })) then
+    if T(self:play("pop", 0.75 * R.num(k), { vary = 0.06 })) then
       return
     end
-    self:noise(0.05, { vol = 0.34 * k, freq = 1500, q = 0.5 })
-    self:tone(420, 0.13, { vol = 0.34 * k, type = "triangle", slide = -290 })
-    self:tone(150, 0.16, { vol = 0.24 * k, slide = -70 })
+    self:noise(0.05, { vol = 0.34 * R.num(k), freq = 1500, q = 0.5 })
+    self:tone(420, 0.13, { vol = 0.34 * R.num(k), type = "triangle", slide = -290 })
+    self:tone(150, 0.16, { vol = 0.24 * R.num(k), slide = -70 })
+  end
+  Audio.breaker = function(self, k)
+    if k == nil then
+      k = 1
+    end
+    self:play("pop", 0.8 * k, { rate = 0.62, vary = 0.04 })
+    self:play("shot", 0.34 * k, { rate = 0.7, vary = 0.05 })
+    self:noise(0.24, { vol = 0.3 * k, freq = 520, q = 0.4 })
+    self:tone(120, 0.2, { vol = 0.28 * k, type = "triangle", slide = -80 })
+  end
+  Audio.hinge = function(self, shut)
+    if shut == nil then
+      shut = false
+    end
+    self:noise(0.03, { vol = 0.16, freq = if shut then 1500 else 2300, q = 2 })
+    self:tone(if shut then 240 else 330, 0.05, { vol = 0.12, type = "square", slide = -90 })
   end
   Audio.siren = function(self, k)
     if k == nil then
       k = 1
     end
-    local _t8 = T(self.wail)
-    if not _t8 then
-      local _t7 = self:hum("siren")
-      self.wail = _t7
-      _t8 = T(_t7)
+    local _t11 = T(self.wail)
+    if not _t11 then
+      local _t10 = self:hum("siren")
+      self.wail = _t10
+      _t11 = T(_t10)
     end
-    if _t8 then
+    if _t11 then
       self.wail:set(0.42 * k, 0.5)
       W.clearTimeout(nil, self.wailT)
       self.wailT = W.setTimeout(nil, function(_)
@@ -454,11 +588,11 @@ local random = R.random
     h.g.gain:setTargetAtTime(0, self.t, 0.1)
     W.setTimeout(nil, function(_)
       for _, o in iter(h.all) do
-        local _t9, _t10, _t11 = pcall(function()
+        local _t12, _t13, _t14 = pcall(function()
           o:stop()
         end)
-        if not _t9 then
-          local _ = _t10
+        if not _t12 then
+          local _ = _t13
         end
       end
       h.g:disconnect()
@@ -504,8 +638,8 @@ local random = R.random
     if at == nil then
       at = nil
     end
-    local _t12 = ({ bell = "bicycle", car = "horn_car" })[kind]
-    if T(self:play(if T(_t12) then _t12 else "horn_bike", 0.4, { vary = 0.02, at = at, near = 6, far = 60 })) then
+    local _t15 = ({ bell = "bicycle", car = "horn_car" })[kind]
+    if T(self:play(if T(_t15) then _t15 else "horn_bike", 0.4, { vary = 0.02, at = at, near = 6, far = 60 })) then
       return
     end
     if kind == "bell" then
@@ -550,6 +684,17 @@ local random = R.random
       self:noise(0.3, { vol = 0.2 * k, freq = 3200, q = 1.4 })
     end
   end
+  Audio.boom = function(self, at)
+    if at == nil then
+      at = nil
+    end
+    if T(self:play("boom", 1.15, { at = at, near = 16, far = 260, vary = 0.05 })) then
+      return
+    end
+    self:noise(0.9, { vol = 0.5, freq = 160, q = 0.4, type = "lowpass" })
+    self:noise(0.3, { vol = 0.35, freq = 900, q = 0.5 })
+    self:tone(80, 0.7, { vol = 0.4, slide = -50 })
+  end
   Audio.screech = function(self, k, at, len_)
     if k == nil then
       k = 1
@@ -577,6 +722,14 @@ local random = R.random
   end
   Audio.zip = function(self) self:play("zip", 0.3) end
   Audio.rustle = function(self) self:play("cloth", 0.34, { rate = 0.9 }) end
+  Audio.needle = function(self)
+    do
+      for i = 0, 2 do
+        self:tone(118, 0.42, { vol = 0.05, type = "sawtooth", delay = i * 0.5 })
+        self:tone(236, 0.42, { vol = 0.025, type = "square", delay = i * 0.5 })
+      end
+    end
+  end
   Audio.scissors = function(self)
     if (self.t or nan) > (if (self.cutT or 0) ~= 0 then self.cutT else 0) then
       self.cutT = self.t + 0.9
@@ -611,8 +764,8 @@ local random = R.random
     local seq = { { "G3", 1 }, { "C4", 1 }, { "E4", 1.5 }, { "D4", 0.5 }, { "C4", 1 }, { "E4", 1 }, { "G4", 2 }, { "A4", 1 }, { "G4", 1 }, { "E4", 1.5 }, { "F4", 0.5 }, { "D4", 2 }, { "G4", 1 }, { "C5", 1 }, { "B4", 1 }, { "A4", 1 }, { "G4", 1.5 }, { "E4", 0.5 }, { "C4", 3 } }
     local t = 0
     local beat = 0.42
-    for _, _t13 in seq do
-      local n, d = _t13[1], _t13[2]
+    for _, _t16 in seq do
+      local n, d = _t16[1], _t16[2]
       local f = N[ix(n)]
       self:tone(f, d * beat * 1.05, { vol = 0.09, type = "triangle", delay = t, release = d * beat })
       self:tone(f / 2, d * beat * 1.05, { vol = 0.06, type = "sine", delay = t, release = d * beat })
@@ -684,20 +837,52 @@ local random = R.random
     if start == nil then
       start = false
     end
-    if not self.ctx or self.engines:has(id) then
+    if not self.ctx or T(self.engines:has(id)) then
       return
     end
-    local _t14 = VOICES[ix(voice)]
-    local V = if T(_t14) then _t14 else VOICES.bike
+    local _t17 = VOICES[ix(voice)]
+    local V = if T(_t17) then _t17 else VOICES.bike
     if len(V.loops) ~= 0 and R.dyn(V.loops, "every", function(_, n) return self.smp:has(n) end) then
+      local eq = R.dyn((V.eq or {}), "map", function(_, _p18)
+        local type_ = _p18[1]
+        local f_ = _p18[2]
+        local q = _p18[3]
+        local db = _p18[4]
+        if db == nil then
+          db = 0
+        end
+        local b = self.ctx:createBiquadFilter()
+        b.type = type_
+        b.frequency.value = f_
+        b.Q.value = q
+        b.gain.value = db
+        return b
+      end)
+      local air = if T(V.air) then self.ctx:createBiquadFilter() else nil
+      if T(air) then
+        air.type = "lowpass"
+        air.frequency.value = V.air[1] * 2
+        air.Q.value = 0.5
+        R.dyn(eq, "push", air)
+      end
+      R.forEach(eq, function(_, b, i)
+        local _t20 = b
+        local _t19 = eq[i + 1 + 1]
+        return _t20:connect(if T(_t19) then _t19 else self.run)
+      end)
       self.engines:set(id, R.nul({
         V = V,
+        eq = eq,
+        air = air,
         gear = 0,
         rev = 0,
         load = 1,
-        from = add(self.t, if start and T(self:play(V.start, 0.42, { vary = 0.02 })) then if T(V.wait) then V.wait else 0.7 else 0),
-        all = R.dyn(V.loops, "map", function(_, n) return { h = self:hum(n), hz = BANK[ix(n)].hz } end),
-        shut = if T(V.shut) and self.smp:has(V.shut) then { h = self:hum(V.shut), hz = BANK[ix(V.shut)].hz } else nil
+        gas = false,
+        pops = 0,
+        popT = 0,
+        from = add(self.t, if start and T(self:play(V.start, 0.42, { vary = 0.02, rate = if (V.startRate or 0) ~= 0 then V.startRate else 1 })) then if T(V.wait) then V.wait else 0.7 else 0),
+        all = R.dyn(V.loops, "map", function(_, n) return { h = self:hum(n, eq[1]), hz = BANK[ix(n)].hz } end),
+        shut = if T(V.shut) and T(self.smp:has(V.shut)) then { h = self:hum(V.shut), hz = BANK[ix(V.shut)].hz } else nil
       }, "shut"))
       return
     end
@@ -716,7 +901,7 @@ local random = R.random
     g:connect(self.run)
     o1:start()
     o2:start()
-    self.engines:set(id, { o1 = o1, o2 = o2, f = f, g = g, two = not not V.two })
+    self.engines:set(id, { o1 = o1, o2 = o2, f = f, g = g, two = not not V.two, voice = voice })
   end
   Audio.engineSet = function(self, id, k, vol, side, dop, gas)
     if vol == nil then
@@ -736,27 +921,44 @@ local random = R.random
       return
     end
     local t = self.t
+    local _t22 = not ((e.all or 0) ~= 0)
+    if _t22 then
+      local _t21 = VOICES[ix(e.voice)]
+      _t22 = R.dyn((if T(_t21) then _t21 else VOICES.bike).loops, "every", function(_, n) return self.smp:has(n) end)
+    end
+    if _t22 then
+      self:engineStop(id)
+      self:engineStart(id, e.voice)
+      e = self.engines:get(id)
+    end
     if (e.all or 0) ~= 0 then
       local V = e.V
-      local G_ = V.gears
-      local top = len(G_) - 1
+      local G_ = V.gears or { 1.1 }
+      local top = #G_ - 1
       if (t or nan) < (e.from or nan) then
         return
       end
       e.from = t + 0.04
+      local was = e.gear
       while (e.gear or nan) < top and k > (G_[ix(e.gear)] or nan) do
         e.gear += 1
       end
       while (e.gear or nan) > 0 and k < G_[e.gear - 1 + 1] * 0.82 do
         e.gear -= 1
       end
-      local want = clamp(nil, k / G_[ix(e.gear)], 0, 1.05)
+      if T(e.air) and (e.gear or nan) > (was or nan) and gas then
+        e.cut = t + 0.13
+      end
+      local want = if (V.cvt or 0) ~= 0 then if k < 0.04 then 0 else clamp(nil, V.cvt * (if gas then 1 else 0.7) + (1 - V.cvt) * k, 0, 1.05) else clamp(nil, k / G_[ix(e.gear)], 0, 1.05)
       e.rev = lerp(nil, e.rev, want, 0.45)
       local hz = lerp(nil, V.idle, V.top, e.rev)
-      local v0 = clamp(nil, vol, 0, 1) * V.vol * (0.6 + 0.4 * e.rev)
+      local v0 = clamp(nil, vol, 0, 1) * V.vol * (if T(V.air) then (0.7 + 0.3 * R.num(e.load)) * (if (t or nan) < (if (e.cut or 0) ~= 0 then e.cut else 0) then 0.5 else 1) * (0.9 + 0.1 * e.rev) else 0.6 + 0.4 * e.rev)
       local L = e.all
       local S_ = e.shut
       e.load = lerp(nil, e.load, if gas then 1 else 0, if gas then 0.5 else 0.25)
+      if T(e.air) then
+        e.air.frequency:setTargetAtTime(lerp(nil, V.air[1], V.air[2], R.num(e.load) * (0.35 + 0.65 * e.rev)) * (0.45 + 0.55 * clamp(nil, vol, 0, 1)), t, 0.05)
+      end
       local g = if (S_ and S_ ~= "") then (1 - R.num(e.load)) * clamp(nil, (e.rev - 0.12) / 0.15, 0, 1) else 0
       local v = v0 * math.sqrt(1 - g * 0.92)
       if (S_ and S_ ~= "") then
@@ -768,13 +970,58 @@ local random = R.random
           L[i + 1].h:set(if u > 0 then v * math.sin(math.min(1, u) * math.pi / 2) else 0, 0.06, hz / L[i + 1].hz * dop, side)
         end
       end
-      return
+      local flame = false
+      if (V.pops or 0) ~= 0 then
+        local shut = if T(e.gas) then not gas else e.gas
+        if ((shut and shut ~= "") or (e.gear or nan) > (was or nan)) and (e.rev or nan) > 0.5 and (t or nan) > (if (e.valveT or 0) ~= 0 then e.valveT else 0) then
+          e.valveT = t + 0.5
+          self:play("blowoff", V.valve * vol, { pan = side, vary = 0.06 })
+        end
+        if (shut and shut ~= "") and (e.rev or nan) > 0.42 then
+          e.pops = 2 + math.floor(random() * 4)
+          e.popT = t + 0.1
+        elseif gas then
+          e.pops = if (e.gear or nan) > (was or nan) and random() < 0.6 then 1 else 0
+        end
+        if (e.pops or nan) > 0 and (t or nan) >= (e.popT or nan) then
+          e.pops -= 1
+          e.popT = t + 0.12 + random() * 0.36
+          flame = true
+          self:play("backfire", V.pops * vol * (0.7 + random() * 0.45), { pan = side, vary = 0.12 })
+        end
+        e.gas = gas
+      end
+      return flame
     end
     local fr = (if e.two then 38 else 30) + k * (if e.two then 120 else 80)
     e.o1.frequency:setTargetAtTime(fr, t, 0.05)
     e.o2.frequency:setTargetAtTime(fr * 0.5, t, 0.05)
     e.f.frequency:setTargetAtTime(500 + k * 1800, t, 0.05)
     e.g.gain:setTargetAtTime(clamp(nil, vol, 0, 1) * (0.05 + k * 0.07), t, 0.08)
+  end
+  Audio.roll = function(self, v, k)
+    if v == nil then
+      v = 0
+    end
+    if k == nil then
+      k = 1
+    end
+    local h = self.tyres
+    if not T(h) then
+      if v < 0.5 or not self.ctx or not T(self.smp:has("road")) then
+        return
+      end
+      local _t23 = self:hum("road")
+      self.tyres = _t23
+      h = _t23
+    end
+    if not (k and k ~= 0) then
+      self.tyres = nil
+      h:stop(0.15)
+      return
+    end
+    local f = clamp(nil, v / 28, 0, 1.4)
+    h:set(k * 0.5 * math.pow(f, 1.15), 0.12, 0.62 + 0.5 * f, 0)
   end
   Audio.engineStop = function(self, id)
     local e = self.engines:get(id)
@@ -786,16 +1033,19 @@ local random = R.random
       for _, q in iter(if T(e.shut) then R.join_(true, e.all, false, e.shut) else e.all) do
         q.h:stop(0.12)
       end
+      if len(e.eq) ~= 0 then
+        W.setTimeout(nil, function(_) return e.eq[len(e.eq)]:disconnect() end, 1200)
+      end
       return
     end
     e.g.gain:setTargetAtTime(0, self.t, 0.05)
     W.setTimeout(nil, function(_)
-      local _t15, _t16, _t17 = pcall(function()
+      local _t24, _t25, _t26 = pcall(function()
         e.o1:stop()
         e.o2:stop()
       end)
-      if not _t15 then
-        local _ = _t16
+      if not _t24 then
+        local _ = _t25
       end
     end, 300)
   end
@@ -819,28 +1069,28 @@ local random = R.random
     self._cock = 5
     self._cic = 6
   end
-  Audio.updateAmbient = function(self, dt, _p18)
-    local day = _p18.day
+  Audio.updateAmbient = function(self, dt, _p27)
+    local day = _p27.day
     if day == nil then
       day = 1
     end
-    local rain = _p18.rain
+    local rain = _p27.rain
     if rain == nil then
       rain = 0
     end
-    local crowd = _p18.crowd
+    local crowd = _p27.crowd
     if crowd == nil then
       crowd = 0
     end
-    local cafe = _p18.cafe
+    local cafe = _p27.cafe
     if cafe == nil then
       cafe = 0
     end
-    local indoor = _p18.indoor
+    local indoor = _p27.indoor
     if indoor == nil then
       indoor = 0
     end
-    local minute = _p18.minute
+    local minute = _p27.minute
     if minute == nil then
       minute = 720
     end
@@ -850,9 +1100,9 @@ local random = R.random
     end
     local out = 1 - indoor * 0.55
     local dry = 1 - math.min(1, rain * 1.6)
-    local _t19 = self._bed - dt
-    self._bed = _t19
-    if _t19 <= 0 then
+    local _t28 = self._bed - dt
+    self._bed = _t28
+    if _t28 <= 0 then
       self._bed = 0.2
       self:bed(a.day, 0.2 * day * out * (0.15 + 0.85 * dry), 1)
       self:bed(a.night, 0.26 * (1 - day) * out * (0.3 + 0.7 * dry), 1)

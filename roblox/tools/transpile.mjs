@@ -3,21 +3,21 @@ import { readFileSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { posix } from 'node:path';
 import { luaStr, Program, Gen, N, S, B, A, O, F, U, X } from './js2luau.mjs';
 
-export const MODULES = ['core/game', 'core/util', 'core/audio', 'core/input', ['world/sky', ['KEYS', 'dayLight']], 'core/physics', 'core/rigid', 'world/nav', ['world/campus', ['BOUNDS', 'roadZAt', 'roadNearest', 'roadLength', 'roadAt', 'P', 'wallZAt']],
-  ['entities/body', ['BONES', 'JOINT', 'shoulderX']], 'entities/looks', 'entities/arms', 'entities/humanoid', 'entities/cast', 'entities/chassis', 'entities/models', 'entities/wreck', 'entities/roll', 'entities/vehicle', 'entities/runner', 'entities/player', 'entities/skits', 'entities/welders', 'entities/npc', 'entities/dogs', 'world/loose',
-  'game/state', 'game/quiz', 'game/clock', 'game/conduct', 'game/interact', 'game/rings', 'game/banter', 'game/activities', 'game/roads', 'game/rider', 'game/delivery', 'game/joyride', 'game/force', 'game/friends', 'game/sports', 'game/bout', 'game/weapons', 'game/talk', 'game/missions',
+export const MODULES = ['core/game', 'core/util', 'core/audio', 'core/input', ['world/sky', ['KEYS', 'dayLight']], 'core/physics', 'core/rigid', ['ui/icons', ['ICONS', 'pic', 'SIGNS', 'TINT', 'DOTS', 'art', 'paint']], 'world/nav', ['world/campus', ['BOUNDS', 'MAP', 'roadZAt', 'roadNearest', 'roadLength', 'roadAt', 'P', 'wallZAt']],
+  ['entities/body', ['BONES', 'JOINT', 'shoulderX']], 'entities/looks', ['entities/tattoos', ['DESIGNS', 'ZONES']], ['entities/prints', ['PRINT_SHIRT']], 'entities/arms', 'entities/humanoid', 'entities/cast', 'entities/chassis', 'entities/models', 'entities/wreck', 'entities/roll', 'entities/lane', 'entities/vehicle', 'entities/passby', 'entities/runner', 'entities/player', 'entities/skits', 'entities/welders', 'entities/haul', 'entities/firebugs', 'entities/bully', 'entities/raid', 'entities/npc', 'entities/dogs', 'world/loose',
+  'game/state', 'game/quiz', 'game/clock', 'game/conduct', 'game/interact', 'game/rings', 'game/repair', 'game/oddities', 'game/sorcerer', 'game/trails', 'game/drops', ['world/nightlights', ['torch']], 'game/banter', 'game/activities', 'game/roads', 'game/rider', 'game/delivery', 'game/joyride', 'game/force', 'game/friends', 'game/sports', 'game/bout', 'game/weapons', 'game/talk', 'game/missions',
   'ui/hud', 'ui/menus', 'ui/screens', 'ui/touch', 'ui/wheel', ['main', ['loop', 'title', 'creator', 'startGame', 'useTouch']]];
 // written by hand for Roblox (roblox/lib): what the browser and three.js do on the web
-const SHIMS = { three: 'three', shapes: 'shapes', rng: 'rng', 'three/examples/jsm/utils/BufferGeometryUtils.js': 'three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js': 'three', 'world/builder': 'builder', 'world/textures': 'textures', 'entities/face': 'face', 'core/render': 'render', 'world/posters': 'textures', 'world/trees': 'builder', 'core/credits.json': '../core/credits', 'core/sounds.json': 'sounds' };
+const SHIMS = { three: 'three', shapes: 'shapes', rng: 'rng', 'three/examples/jsm/utils/BufferGeometryUtils.js': 'three', 'three/examples/jsm/geometries/RoundedBoxGeometry.js': 'three', 'world/builder': 'builder', 'world/textures': 'textures', 'entities/face': 'face', 'core/render': 'render', 'world/posters': 'textures', 'world/trees': 'builder', 'core/credits.json': '../core/credits', 'core/sounds.json': 'sounds', 'core/packs.json': 'sounds', icons: 'icons' };
 
 const num = [N], pt = [N];
 const NUMBERS = 'still nose half top dur phase swingT fallT subT sideStep left right ox oy oz roll lean dmg vx vy ey heal ph k0 dressK k castK'.split(' '); // (numbers, where there are any)
 // methods that are written by hand for Roblox (lib/audio.luau)
 const DROP = { 'core/audio': ['load', 'unpack', 'due', 'init', 'sleep', 'setVolumes', 'still', 'play', 'hum', 'tone', 'noise', 'stopMusic', 'bed'], 'game/activities': ['buildFlag'] };
 // and functions (lib/shapes.luau)
-const HAND = { 'entities/humanoid': { bendWrist: 'shapes' }, 'core/util': { rng: 'rng' }, 'entities/models': { loft: 'shapes', hull: 'shapes', dent: 'shapes', burn: 'shapes' } };
+const HAND = { 'game/drops': { heap: 'shapes', moneyMat: 'shapes' }, 'entities/humanoid': { bendWrist: 'shapes' }, 'core/util': { rng: 'rng' }, 'ui/icons': { paint: 'icons', art: 'icons' }, 'entities/models': { loft: 'shapes', hull: 'shapes', dent: 'shapes', burn: 'shapes' } };
 // what reads differently there: the logo is drawn by gui.luau (a picture would have to be uploaded to Roblox first), and it is always the whole screen
-const SAYS = { 'ui/screens': [[/<img src="assets\/logo\.png"[^]*?<\/i>'\}\)\)">/, '<img alt="SCHOOLBOUND: MAIREANGCITY">'], ['เล่นแนวนอน · แนะนำให้เปิดเต็มจอ', 'เล่นแนวนอน']],
+const SAYS = { 'ui/icons': [[/const SIGN = new RegExp[^\n]*\n/, ''], [/export const art = [^\n]*\n/, 'export function art(html) { return html; }\n']], 'ui/screens': [[/<img src="assets\/logo\.png"[^]*?<\/i>'\}\)\)">/, '<img alt="SCHOOLBOUND: MAIREANGCITY">'], ['เล่นแนวนอน · แนะนำให้เปิดเต็มจอ', 'เล่นแนวนอน']],
   'ui/menus': [[/\$\{G\.touch \? `<label><input type="checkbox" id="st-fs"[^]*?<\/label>` : ''\}/, '']] };
 const read = (src, n) => (SAYS[n] || []).reduce((s, [a, b]) => { const t = s.replace(a, b); if (t === s) throw new Error('nothing to change in ' + n + ': ' + a); return t; }, readFileSync(`${src}/${n}.js`, 'utf8'));
 // functions whose parameters are all numbers

@@ -850,9 +850,9 @@ E.special.svg = function(n, o, w, h, op, I)
     if q ~= n and q.tag == "svg" then
       local x, y, qw = tonumber(a.x) or 0, tonumber(a.y) or 0, tonumber(a.width) or 64 local vb = {} for v in string.gmatch(a.viewBox or "0 0 64 64", "[%-%d.]+") do table.insert(vb, tonumber(v)) end
       local r = qw / vb[3] local m = map map = function(px1, py1) return m(x + (px1 - vb[1]) * r, y + (py1 - vb[2]) * r) end k *= r
-    elseif q.tag == "g" and a.transform then local t, cx, cy = string.match(a.transform, "rotate%(([%-%d.]+)%s+([%d.]+)%s+([%d.]+)%)") if t then t = math.rad(tonumber(t)) cx = tonumber(cx) cy = tonumber(cy) local m, c, sn = map, math.cos(t), math.sin(t) map = function(px1, py1) local dx, dy = px1 - cx, py1 - cy return m(cx + dx * c - dy * sn, cy + dx * sn + dy * c) end end end
+    elseif q.tag == "g" and a.transform then local t, cx, cy = string.match(a.transform, "rotate%(([%-%d.]+)%s+([%-%d.]+)%s+([%-%d.]+)%)") if t then t = math.rad(tonumber(t)) cx = tonumber(cx) cy = tonumber(cy) local m, c, sn = map, math.cos(t), math.sin(t) map = function(px1, py1) local dx, dy = px1 - cx, py1 - cy return m(cx + dx * c - dy * sn, cy + dx * sn + dy * c) end end end
     local shape
-    if q.tag == "path" then shape = corners(a.d) elseif q.tag == "rect" then local x, y, qw, qh = tonumber(a.x), tonumber(a.y), tonumber(a.width), tonumber(a.height) shape = { { { x, y }, { x + qw, y }, { x + qw, y + qh }, { x, y + qh }, { x, y } } } end
+    if q.tag == "path" then shape = corners(a.d) elseif q.tag == "circle" then shape = M["lib/icons"].ring(tonumber(a.cx) or 0, tonumber(a.cy) or 0, tonumber(a.r) or 1) elseif q.tag == "rect" then local x, y, qw, qh = tonumber(a.x) or 0, tonumber(a.y) or 0, tonumber(a.width), tonumber(a.height) shape = { { { x, y }, { x + qw, y }, { x + qw, y + qh }, { x, y + qh }, { x, y } } } end
     if shape then
       -- (an icon's own parts are filled like the svg they are in)
       local f = s.fill or q.fillOf if not f then local p = q.parentNode while p and p ~= n.parentNode do if p.s and p.s.fill then f = p.s.fill break end p = p.parentNode end end f = f or "#ffffff"

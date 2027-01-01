@@ -33,7 +33,7 @@ local random = R.random
     quality = "medium",
     events = R.Map.new(),
     on = function(self, name, fn)
-    if not self.events:has(name) then
+    if not T(self.events:has(name)) then
       self.events:set(name, R.Set.new())
     end
     self.events:get(name):add(fn)

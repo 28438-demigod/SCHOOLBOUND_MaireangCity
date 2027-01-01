@@ -8,6 +8,7 @@ local function round(x) return math.floor(x + 0.5) end
 local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
+  local torch = M["world/nightlights"].torch
   local THREE = M["lib/three"]
   local G = M["core/game"].G
   local clamp = M["core/util"].clamp
@@ -18,7 +19,10 @@ local random = R.random
   local Humanoid = M["entities/humanoid"].Humanoid
   local OUTFITS = M["entities/humanoid"].OUTFITS
   local SKIN = M["entities/humanoid"].SKIN
+  local stripped = M["entities/humanoid"].stripped
+  local paintOwn = M["entities/body"].paintOwn
   local WEAPONS = M["entities/arms"].WEAPONS
+  local isGun = M["entities/arms"].isGun
   local place = M["entities/chassis"].place
   local tilt = M["entities/chassis"].tilt
   local rollStep = M["entities/roll"].rollStep
@@ -37,7 +41,7 @@ local random = R.random
     local _t1 = OUTFITS[ix(look.outfit)]
     local o = if T(_t1) then _t1 else OUTFITS.white
     local _t2 = SKIN[ix(look.skin)]
-    return R.merge({ height = PLAYER_HEIGHT, female = false, skin = if T(_t2) then _t2 else SKIN.tan, hair = "#121212", hairStyle = if T(look.hair) then look.hair else "spiky" }, o, { build = 1, glasses = not not look.glasses })
+    return R.merge({ height = PLAYER_HEIGHT, female = false, skin = if T(_t2) then _t2 else SKIN.tan, hair = "#121212", hairStyle = if T(look.hair) then look.hair else "spiky" }, o, { build = 1, glasses = not not T(look.glasses), own = true })
   end
   E.playerLookOpts = playerLookOpts
   local UP = THREE.Vector3.new(0, 1, 0)
@@ -65,6 +69,7 @@ local random = R.random
     self.mode = "tp"
     self.tpDist = 3.2
     self.vehicle = nil
+    self.hauled = nil
     self.seat = nil
     self.control = true
     self.bobPhase = 0
@@ -84,7 +89,9 @@ local random = R.random
       self.scene:remove(self.model.mesh)
       self.model:dispose()
     end
-    self.model = Humanoid.new(R.merge(playerLookOpts(nil, look), R.nul({ glove = if T(self.gloves) then self.gloves else nil }, "glove")))
+    paintOwn(nil, look.ink)
+    local o = playerLookOpts(nil, look)
+    self.model = Humanoid.new(R.merge(if T(self.bare) then stripped(nil, o, if self.bare == true then nil else self.bare) else o, R.nul({ glove = if T(self.gloves) then self.gloves else nil }, "glove")))
     self.model.mesh.castShadow = true
     self.scene:add(self.model.mesh)
   end
@@ -178,7 +185,7 @@ local random = R.random
     if by == nil then
       by = nil
     end
-    if (n or nan) <= 0 or (self.health or nan) <= 0 or (T(G.bout) and G.bout.on) then
+    if (n or nan) <= 0 or (self.health or nan) <= 0 or (T(G.bout) and T(G.bout.on)) then
       return
     end
     self.health = math.max(0, self.health - (n or nan))
@@ -188,7 +195,7 @@ local random = R.random
       G.hud:flashDamage()
     end
     if (self.health or nan) <= 0 and (G.conduct or 0) ~= 0 then
-      local cop = if (by or 0) ~= 0 then by else G.conduct:arrester()
+      local cop = if (by and by ~= 0) and not by.def.pistol then by else G.conduct:arrester()
       if (cop and cop ~= 0) and (G.conduct.stars or nan) > 0 then
         G.conduct:caught(cop)
       else
@@ -207,7 +214,7 @@ local random = R.random
         if (inp.look.x or 0) ~= 0 or (inp.look.y or 0) ~= 0 then
           self.recentering = false
         end
-        if inp:pressed("recenter") then
+        if T(inp:pressed("recenter")) then
           self.recentering = true
         end
       else
@@ -215,7 +222,7 @@ local random = R.random
       end
       self.pitch = clamp(nil, self.pitch - inp.look.y, -1.45, 1.45)
     end
-    if inp:pressed("camera") and not T(G.ui.modal) then
+    if T(inp:pressed("camera")) and not T(G.ui.modal) then
       self.mode = if self.mode == "fp" then "tp" else "fp"
       self.forceShowHead = false
       if T(self.vehicle) then
@@ -225,6 +232,9 @@ local random = R.random
       if G.hud then
         G.hud:notify(if self.mode == "fp" then "มุมมองบุคคลที่ 1" else "มุมมองบุคคลที่ 3")
       end
+    end
+    if T(inp:pressed("torch")) and self.control and (not T(G.ui.modal) or phone) then
+      torch(nil)
     end
     if (inp.wheelDelta or 0) ~= 0 and self.mode == "tp" then
       self.tpDist = clamp(nil, self.tpDist + inp.wheelDelta * 0.4, 1.6, 7)
@@ -237,7 +247,7 @@ local random = R.random
       self:catchBreath(dt)
     end
     if T(self.vehicle) then
-      self.model:set("ride", not self.mount)
+      self.model:set("ride", not self.mount and not (self.hauled and T(self.hauled.free)))
       self.model:set("sit", false)
       self.model:set("air", false)
       self:updateModel(dt, if self.mount then self.mount.sp else 0)
@@ -263,7 +273,7 @@ local random = R.random
     self.model:set("phone", phone and not T(self.seat) and not ((self.down or 0) ~= 0))
     if T(self.seat) then
       local wantsUp = self.control and (hypot(inp.move.x, inp.move.y) > 0.5 or inp:pressed("jump"))
-      if wantsUp and not self.seatLocked then
+      if T(wantsUp) and not self.seatLocked then
         self:stand()
       else
         self.pos:set(self.seat.x, self.seat.y, self.seat.z)
@@ -296,16 +306,22 @@ local random = R.random
       my = self.autoWalk.y
     end
     local mag = math.min(1, hypot(mx, my))
-    if ctrl and inp:pressed("crouch") then
+    if ctrl and T(inp:pressed("crouch")) then
       self.crouching = not self.crouching
     end
-    local wantSprint = stroll and (inp:held("sprint") or G.touchSprint) and mag > 0.3 and not self.crouching
+    local _t6 = stroll
+    if _t6 then
+      local _t5 = inp:held("sprint")
+      _t6 = if T(_t5) then _t5 else G.touchSprint
+    end
+    local _t7 = if T(_t6) then mag > 0.3 else _t6
+    local wantSprint = if T(_t7) then not self.crouching else _t7
     if (self.stamina or nan) <= 0 then
       self.staminaLock = 1.5
     end
     self.staminaLock -= dt
-    local _t5 = if T(wantSprint) then (self.staminaLock or nan) <= 0 else wantSprint
-    self.sprinting = if T(_t5) then (self.stamina or nan) > (if self.winded then 30 else 0) else _t5
+    local _t8 = if T(wantSprint) then (self.staminaLock or nan) <= 0 else wantSprint
+    self.sprinting = if T(_t8) then (self.stamina or nan) > (if self.winded then 30 else 0) else _t8
     if (self.stamina or nan) <= 0 then
       self.winded = true
     elseif T(self.sprinting) or (self.stamina or nan) > 30 then
@@ -319,14 +335,14 @@ local random = R.random
       self:catchBreath(dt)
     end
     local speed = if self.crouching then 1.5 else if T(self.sprinting) then runSpeed(nil, if (G.state.fitness or 0) ~= 0 then G.state.fitness else 0) else if mag < 0.55 and inp.lastDevice ~= "kbm" then 1.7 else 2.6
-    if G.input:held("walk") then
+    if T(G.input:held("walk")) then
       speed = 1.6
     end
     if self.atk and (self.atk.busy or nan) > 0 then
       speed *= 0.55
     end
-    local aiming = not not ((self.aim or 0) ~= 0 and (self.aim.on or (self.aim.pop or nan) > 0))
-    if aiming and self.aim.on then
+    local aiming = not not (T(self.aim) and (T(self.aim.on) or (self.aim.pop or nan) > 0))
+    if aiming and T(self.aim.on) then
       speed = math.min(speed, 1.9)
     end
     local cy = math.cos(self.yaw)
@@ -357,7 +373,7 @@ local random = R.random
     local dirX = if wl > 0.2 then wx / wl else math.sin(self.heading)
     local dirZ = if wl > 0.2 then wz / wl else math.cos(self.heading)
     self.jumpCool = math.max(0, (if (self.jumpCool or 0) ~= 0 then self.jumpCool else 0) - (dt or nan))
-    if ctrl and inp:pressed("jump") and not self.crouching then
+    if ctrl and T(inp:pressed("jump")) and not self.crouching then
       if self.onGround and (self.jumpCool or nan) <= 0 then
         if not self:tryClimb(true, dirX, dirZ) then
           self.vel.y = 5.3
@@ -379,7 +395,7 @@ local random = R.random
         return
       end
     end
-    if ctrl and inp:pressed("jump") and self.crouching then
+    if ctrl and T(inp:pressed("jump")) and self.crouching then
       self.crouching = false
     end
     self.vel.y -= 20 * (dt or nan)
@@ -388,11 +404,16 @@ local random = R.random
     end
     local px0 = self.pos.x
     local pz0 = self.pos.z
-    self.pos.x += self.vel.x * (dt or nan)
-    self.pos.z += self.vel.z * (dt or nan)
     local stepH = if self.onGround then 0.45 else 0.25
     local P = G.physics
-    local hitWall = if P:resolveCircle(self.pos, self.radius, self.pos.y + stepH, self.pos.y + self:get_bodyTop()) > 0 then P.lastNormal else nil
+    local hitWall = P:moveCircle(self.pos, self.vel.x * (dt or nan), self.vel.z * (dt or nan), self.radius, self.pos.y + stepH, self.pos.y + self:get_bodyTop())
+    local function through(_)
+      if P:crosses(px0, pz0, self.pos, { self.pos.y + stepH + 0.05, self.pos.y + 0.85, self.pos.y + self:get_bodyTop() - 0.1 }) then
+        self.pos.x = px0
+        self.pos.z = pz0
+      end
+    end
+    through(nil)
     if hitWall and not self.onGround and ctrl and wl > 0.3 and hitWall.x * dirX + hitWall.z * dirZ < -0.45 and self:tryClimb(false, dirX, dirZ) then
       self:updateModel(dt, 0)
       return
@@ -403,6 +424,7 @@ local random = R.random
     if G.vehicles then
       G.vehicles:pushCircle(self.pos, self.radius, self.pos.y)
     end
+    through(nil)
     local ground = P:groundAt(self.pos.x, self.pos.z, self.pos.y + stepH)
     local ny = self.pos.y + self.vel.y * (dt or nan)
     if self.vel.y > 0 then
@@ -449,26 +471,26 @@ local random = R.random
     self.airT = if self.onGround then 0 else (if (self.airT or 0) ~= 0 then self.airT else 0) + (dt or nan)
     self.model:set("air", not self.onGround and (self.airT or nan) > 0.1)
     self.model.airV = self.vel.y / 5
-    if ctrl and inp:pressed("action") then
+    if ctrl and T(inp:pressed("action")) then
       inp:consume("action")
       if not (T(G.sports) and G.sports:tryKick(self)) then
         local k = G.arms:inHand()
         if k == "sling" then
           self:draw()
-        elseif k == "popgun" then
-          R.dyn(self, "pop")
+        elseif isGun(nil, k) then
+          R.dyn(self, "pop", k)
         else
           self:attack()
         end
       end
     end
-    if ctrl and inp:pressed("weapon") and not ((self.aim or 0) ~= 0 and self.aim.on) and not (self.atk and (self.atk.busy or nan) > 0) then
+    if ctrl and T(inp:pressed("weapon")) and not (T(self.aim) and T(self.aim.on)) and not (self.atk and (self.atk.busy or nan) > 0) then
       inp:consume("weapon")
       G.wheel:open()
     end
     self:updateAim(dt, ctrl)
     self:updateAttack(dt)
-    if ctrl and inp:pressed("vehicle") then
+    if ctrl and T(inp:pressed("vehicle")) then
       inp:consume("vehicle")
       if G.vehicles then
         G.vehicles:tryEnter(self)
@@ -484,7 +506,7 @@ local random = R.random
     if (speed or nan) > 3 then
       G.audio:land()
     end
-    if airT > 0.12 or (speed or nan) > 3 then
+    if (airT or nan) > 0.12 or (speed or nan) > 3 then
       local k = clamp(nil, speed / 9, 0.3, 1)
       self.model.landDip = 1
       self.model.landAmt = k
@@ -500,7 +522,7 @@ local random = R.random
   end
   Player.tryClimb = function(self, fromGround, dx, dz)
     local P = G.physics
-    if T(self.vehicle) or T(self.seat) or self.climb or not P or (T(G.bout) and G.bout.on) then
+    if T(self.vehicle) or T(self.seat) or self.climb or not P or (T(G.bout) and T(G.bout.on)) then
       return false
     end
     local r = self.radius
@@ -569,6 +591,16 @@ local random = R.random
       end
     else
       return false
+    end
+    do
+      local d = edge + 0.1
+      local to = hypot((lx or nan) - x0, (lz or nan) - z0)
+      while d < to do
+        if not ((P:free(x0 + dx * d, top + 0.02, z0 + dz * d, 0.05, 0.85) or 0) ~= 0) then
+          return false
+        end
+        d += 0.1
+      end
     end
     local h = top - feet
     self.climb = {
@@ -639,20 +671,20 @@ local random = R.random
         self.landCam = 0.3
         G.audio:step(surfaceAt(nil, self.pos.x, self.pos.y, self.pos.z), 1)
       end
-      if (c.crouch or 0) ~= 0 then
+      if T(c.crouch) then
         self.crouching = true
       end
     end
   end
   Player.draw = function(self)
-    local _t7 = self.aim
-    if not T(_t7) then
-      local _t6 = { on = false, t = 0, cool = 0 }
-      self.aim = _t6
-      _t7 = _t6
+    local _t10 = self.aim
+    if not T(_t10) then
+      local _t9 = { on = false, t = 0, cool = 0 }
+      self.aim = _t9
+      _t10 = _t9
     end
-    local A = _t7
-    if A.on or (A.cool or nan) > 0 then
+    local A = _t10
+    if T(A.on) or (A.cool or nan) > 0 then
       return
     end
     if not ((G.state.ammo or 0) ~= 0) then
@@ -666,68 +698,88 @@ local random = R.random
     A.full = false
     G.audio:stretch()
   end
-  Player.pop = function(self)
-    local _t9 = self.aim
-    if not T(_t9) then
-      local _t8 = { on = false, t = 0, cool = 0 }
-      self.aim = _t8
-      _t9 = _t8
+  Player.pop = function(self, k)
+    if k == nil then
+      k = G.arms:inHand()
     end
-    local A = _t9
+    local _t12 = self.aim
+    if not T(_t12) then
+      local _t11 = { on = false, t = 0, cool = 0 }
+      self.aim = _t11
+      _t12 = _t11
+    end
+    local A = _t12
     if (A.cool or nan) > 0 then
       return
     end
-    if not ((G.state.shells or 0) ~= 0) then
+    local W_ = WEAPONS[ix(k)]
+    if not ((R.index(G.state, W_.load) or 0) ~= 0) then
       A.cool = 0.8
       G.audio:back()
-      G.hud:notify("ลูกฉับโผงหมด นัดละ ฿50 ที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1", "bad", 2.5)
+      G.hud:notify(S(W_.round) .. "หมด " .. S(W_.pack) .. " นัด ฿" .. S(W_.shell) .. " ที่ <b>พีคุง</b> กับ <b>ไข่ด้วง</b> ห้องการงานอาชีพ 1", "bad", 2.5)
       return
     end
-    A.cool = WEAPONS.popgun.dur
+    A.cool = W_.dur
     A.pop = 1.4
+    A.with = k
     if self.mode ~= "fp" then
       self.heading = self.yaw
     end
-    G.arms:shoot(1, "popgun")
+    G.arms:shoot(1, k)
     self.model.recoil = 1
   end
   Player.updateAim = function(self, dt, ctrl)
     local A = self.aim
     local m = self.model
-    if not (A and A ~= 0) then
+    if not T(A) then
       return
     end
     A.cool -= dt
+    local hand = G.arms:inHand()
     if (A.pop or nan) > 0 then
-      A.pop = if ctrl and G.arms:inHand() == "popgun" then A.pop - (dt or nan) else 0
+      A.pop = if ctrl and hand == A.with then A.pop - (dt or nan) else 0
     end
-    if ctrl and (A.cool or nan) <= 0 and (G.state.shells or 0) ~= 0 and G.input:held("action") and G.arms:inHand() == "popgun" then
-      R.dyn(self, "pop")
+    if ctrl and (A.cool or nan) <= 0 and isGun(nil, hand) and (R.index(G.state, WEAPONS[ix(hand)].load) or 0) ~= 0 and T(G.input:held("action")) then
+      R.dyn(self, "pop", hand)
     end
-    if not A.on and (A.cool or nan) <= 0 and ctrl and (G.state.ammo or 0) ~= 0 and G.input:held("action") and G.arms:inHand() == "sling" and not (self.atk and (self.atk.busy or nan) > 0) then
+    if m.held == "breaker" and m.prop then
+      local u = if A.with == "breaker" and (A.cool or nan) > 0 and (A.pop or nan) > 0 then 1 - A.cool / WEAPONS.breaker.dur else 0
+      local k = clamp(nil, (u - 0.2) / 0.14, 0, 1) * (1 - clamp(nil, (u - 0.76) / 0.1, 0, 1))
+      if k > 0 and not T(A.open) then
+        A.open = true
+        G.audio:hinge()
+      elseif T(A.open) and k == 0 then
+        A.open = false
+        if u > 0 then
+          G.audio:hinge(true)
+        end
+      end
+      m.prop.userData:fold(k)
+    end
+    if not T(A.on) and (A.cool or nan) <= 0 and ctrl and (G.state.ammo or 0) ~= 0 and T(G.input:held("action")) and G.arms:inHand() == "sling" and not (self.atk and (self.atk.busy or nan) > 0) then
       self:draw()
     end
-    if A.on then
+    if T(A.on) then
       A.t += dt
       if not ctrl or G.arms:inHand() ~= "sling" then
         A.on = false
-      elseif not G.input:held("action") and (A.t or nan) > 0.34 then
+      elseif not T(G.input:held("action")) and (A.t or nan) > 0.34 then
         A.on = false
         A.cool = 0.3
         G.arms:shoot(A.t / (DRAW or nan))
       end
-      if A.on and not T(A.full) and (A.t or nan) >= (DRAW or nan) then
+      if T(A.on) and not T(A.full) and (A.t or nan) >= (DRAW or nan) then
         A.full = true
         G.audio:tone(980, 0.05, { vol = 0.09, type = "triangle" })
       end
     end
-    A.k = damp(nil, if (A.k or 0) ~= 0 then A.k else 0, if A.on then 1 else if (A.pop or nan) > 0 then 0.6 else 0, 10, dt)
-    m:set("aim", A.on or (A.pop or nan) > 0)
-    m.draw = if A.on then clamp(nil, (A.t - 0.08) / ((DRAW or nan) - 0.08), 0, 1) else 0
+    A.k = damp(nil, if (A.k or 0) ~= 0 then A.k else 0, if T(A.on) then 1 else if (A.pop or nan) > 0 then 0.6 else 0, 10, dt)
+    m:set("aim", if T(A.on) then A.on else (A.pop or nan) > 0)
+    m.draw = if T(A.on) then clamp(nil, (A.t - 0.08) / ((DRAW or nan) - 0.08), 0, 1) else 0
     m.aimUp = clamp(nil, self.pitch, -0.9, 0.9)
     G.hud.cross.classList:toggle("draw", A.on)
-    G.hud.cross.classList:toggle("full", A.on and not not T(A.full))
-    if A.on then
+    G.hud.cross.classList:toggle("full", if T(A.on) then not not T(A.full) else A.on)
+    if T(A.on) then
       G.hud.cross.style:setProperty("--pull", R.toFixed(clamp(nil, A.t / (DRAW or nan), 0, 1), 2))
     end
   end
@@ -765,23 +817,23 @@ local random = R.random
     G.audio:swing(1, kind == "stick")
   end
   Player.updateAttack = function(self, dt)
-    local _t11 = self.atk
-    if not _t11 then
-      local _t10 = { busy = 0, step = 0, last = -9, queued = false, guardT = 0 }
-      self.atk = _t10
-      _t11 = _t10
+    local _t14 = self.atk
+    if not _t14 then
+      local _t13 = { busy = 0, step = 0, last = -9, queued = false, guardT = 0 }
+      self.atk = _t13
+      _t14 = _t13
     end
-    local a = _t11
+    local a = _t14
     a.guardT -= dt
-    local _t18 = self.model
-    local _t12 = (a.guardT or nan) > 0 or (if T(G.bout) then G.bout.on else G.bout)
-    local _t13 = if T(_t12) then not ((self.down or 0) ~= 0) else _t12
-    local _t14 = if T(_t13) then G.arms:inHand() == "fist" else _t13
-    local _t15 = if T(_t14) then self.mode ~= "fp" else _t14
-    local _t16 = if T(_t15) then not T(self.vehicle) else _t15
-    local _t17 = if T(_t16) then not T(self.seat) else _t16
-    _t18:set("guard", if T(_t17) then not self.climb else _t17)
-    if self.mode == "fp" and G.bout.on and not ((self.down or 0) ~= 0) then
+    local _t21 = self.model
+    local _t15 = (a.guardT or nan) > 0 or (if T(G.bout) then G.bout.on else G.bout)
+    local _t16 = if T(_t15) then not ((self.down or 0) ~= 0) else _t15
+    local _t17 = if T(_t16) then G.arms:inHand() == "fist" else _t16
+    local _t18 = if T(_t17) then self.mode ~= "fp" else _t17
+    local _t19 = if T(_t18) then not T(self.vehicle) else _t18
+    local _t20 = if T(_t19) then not T(self.seat) else _t19
+    _t21:set("guard", if T(_t20) then not self.climb else _t20)
+    if self.mode == "fp" and T(G.bout.on) and not ((self.down or 0) ~= 0) then
       self.model.target.guard = 0.62
     end
     if (a.busy or nan) <= 0 then
@@ -803,9 +855,17 @@ local random = R.random
   Player.updateModel = function(self, dt, speed)
     local m = self.model
     local arm = if T(G.arms) then G.arms:inHand() else "fist"
-    m.arm = if arm == "fist" then nil else arm
+    local _t22 = if T(G.torch) then not T(self.tool) else G.torch
+    local _t23 = if T(_t22) then arm == "fist" else _t22
+    local _t24 = if T(_t23) then not (self.atk and (self.atk.guardT or nan) > 0) else _t23
+    local _t25 = if T(_t24) then not T(self.seat) else _t24
+    local _t26 = if T(_t25) then not T(self.vehicle) else _t25
+    local light = if T(_t26) then not (T(G.bout) and T(G.bout.on)) else _t26
+    m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if arm == "fist" then nil else arm
     m.inView = self.mode == "fp"
-    m:set("armed", not not T(m.arm) and self.mode == "fp" and not T(self.sprinting))
+    local _t28 = m
+    local _t27 = not not T(m.arm) and not T(self.tool) and (if T(light) then light else self.mode == "fp")
+    _t28:set("armed", if T(_t27) then not T(self.sprinting) else _t27)
     if not T(m.arm) then
       m:set("aim", false)
     end
@@ -836,7 +896,7 @@ local random = R.random
     if G.cutCam then
       local c = G.cutCam
       cam.position:lerp(tmpV:set(c.pos[1], c.pos[2], c.pos[3]), if c.snap then 1 else 1 - math.exp(-3 * dt))
-      cam:lookAt(c.look[1], c.look[2], c.look[3])
+      cam:lookAt(R.index(c.look, 0), R.index(c.look, 1), R.index(c.look, 2))
       if c.shift then
         cam:setViewOffset(W.innerWidth, W.innerHeight, R.shift(c), 0, W.innerWidth, W.innerHeight)
       end
@@ -849,7 +909,7 @@ local random = R.random
     local mo = self.mount
     local ro = self.roll
     local off = self.dismount
-    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then 1 - smooth01(nil, ro.t / 0.6) else if T(v) then 1 else 0
+    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then if ro.toss and not T(ro.v) then 0 else 1 - smooth01(nil, ro.t / (if (ro.blend or 0) ~= 0 then ro.blend else 0.6)) else if T(v) then 1 else 0
     local yaw = self.yaw
     if T(v) then
       if self.recentering then
@@ -872,13 +932,13 @@ local random = R.random
       self.yaw = yaw
     end
     self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if T(v) then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
-    local _t21 = if T(v) then v else off and off.v
-    if not T(_t21) then
-      local _t19 = if (ro or 0) ~= 0 then ek > 0 else ro
-      local _t20 = if (_t19 or 0) ~= 0 then self.mode ~= "fp" else _t19
-      _t21 = if (_t20 or 0) ~= 0 then ro.v else _t20
+    local _t31 = if T(v) then v else off and off.v
+    if not T(_t31) then
+      local _t29 = if (ro or 0) ~= 0 then ek > 0 else ro
+      local _t30 = if (_t29 or 0) ~= 0 then self.mode ~= "fp" else _t29
+      _t31 = if (_t30 or 0) ~= 0 then ro.v else _t30
     end
-    local on = _t21
+    local on = _t31
     cam.rotation.order = "YXZ"
     if self.mode == "fp" then
       local gl = self.glance
@@ -898,9 +958,9 @@ local random = R.random
         ez = tmpV.z + fz * k
         if T(on) then
           local E_ = on.spec.view
-          local q = if not E_ then ek else if mo then smooth01(nil, math.max(0, mo.t - mo.walk) / (mo.dur * 0.55)) else if off then 1 - smooth01(nil, off.t / (off.dur * 0.6)) else 1
-          if E_ then
-            place(nil, on, 0, E_[1], E_[2], tmpV)
+          local q = if not T(E_) then ek else if mo then smooth01(nil, math.max(0, mo.t - mo.walk) / (mo.dur * 0.55)) else if off then 1 - smooth01(nil, off.t / (off.dur * 0.6)) else if self.hauled then 1 - smooth01(nil, self.hauled.t / 0.4) else 1
+          if T(E_) then
+            place(nil, on, 0, R.index(E_, 0), R.index(E_, 1), tmpV)
             ex = lerp(nil, ex, tmpV.x, q)
             ey = lerp(nil, ey, tmpV.y, q)
             ez = lerp(nil, ez, tmpV.z, q)
@@ -953,7 +1013,7 @@ local random = R.random
       local tx = lerp(nil, foot.x, at.x, ek)
       local tz = lerp(nil, foot.z, at.z, ek)
       local ty = lerp(nil, foot.y + (if T(self.seat) then 1.1 else if self.crouching then 1.1 else if (ro and ro ~= 0) then 1.55 - 0.5 * ro.low else 1.55), at.y + (if T(on) and T(on.spec.car) then math.max(1.75, on.spec.seatY + on.spec.eye + 0.4) else 1.6), ek)
-      local close = if (self.aim or 0) ~= 0 and (self.aim.k or nan) > 0.01 then 1 - 0.45 * self.aim.k else 1
+      local close = if T(self.aim) and (self.aim.k or nan) > 0.01 then 1 - 0.45 * self.aim.k else 1
       local dist = if T(on) then lerp(nil, self.tpDist, math.max(self.tpDist, on.camDist), ek) else self.tpDist * close
       local pitch = clamp(nil, self.pitch + self.hillCam, -1.2, 0.9)
       local cp = math.cos(pitch)
@@ -1005,16 +1065,16 @@ local random = R.random
       local i = 0
       local j = len(pts) - 1
       while i < len(pts) do
-        local xi = pts[i + 1][1]
-        local zi = pts[i + 1][2]
-        local xj = pts[j + 1][1]
-        local zj = pts[j + 1][2]
-        if ((zi or nan) > z) ~= ((zj or nan) > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi then
+        local xi = R.index(pts[i + 1], 0)
+        local zi = R.index(pts[i + 1], 1)
+        local xj = R.index(pts[j + 1], 0)
+        local zj = R.index(pts[j + 1], 1)
+        if ((zi or nan) > z) ~= ((zj or nan) > z) and x < add((R.num(xj) - R.num(xi)) * (z - R.num(zi)) / (R.num(zj) - R.num(zi)), xi) then
           inside = not inside
         end
-        local _t22 = i
-        i = _t22 + 1
-        j = _t22
+        local _t32 = i
+        i = _t32 + 1
+        j = _t32
       end
     end
     return inside

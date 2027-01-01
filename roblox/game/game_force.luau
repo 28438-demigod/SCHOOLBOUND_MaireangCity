@@ -139,7 +139,7 @@ local random = R.random
     G.audio:heliStart()
   end
   Heli.leave = function(self)
-    if self.on and self.state ~= "leave" then
+    if T(self.on) and self.state ~= "leave" then
       self.state = "leave"
       self.t = 0
       local a = self.heading
@@ -266,14 +266,17 @@ local random = R.random
     return if T(p.vehicle) then p.vehicle.pos else p.pos
   end
   Force.send = function(self, star)
+    local law = star < 4
     self.star = star
     self.crew:clear()
     self.t = 0
     self.sirenT = 0
     self.sees = false
-    local list = R.filter(G.npcs.list, function(_, n) return n.def.star == star and not ((n.out or 0) ~= 0) end)
+    local list = R.filter(G.npcs.list, function(_, n)
+      return n.def.star == (if law then 4 else star) and not ((n.out or 0) ~= 0) and not (law and (n.type ~= "police" or (n.def.ride or nan) >= star or n.present))
+    end)
     self:dropCars(false)
-    local kinds = if star == 4 then { "police", "police", "police" } else { "jeep", "jeep", "army" }
+    local kinds = if star < 5 then { "police", "police", "police" } else { "jeep", "jeep", "army" }
     local used = R.filter(R.dyn(R.map(kinds, function(_, _, i) return R.filter(list, function(_, n) return n.def.ride == i end) end), "map", function(_, l, i) return { l = l, kind = kinds[ix(i)] } end), function(_, c) return len(c.l) end)
     local way = self:route()
     R.forEach(used, function(_, c, i)
@@ -406,8 +409,8 @@ local random = R.random
     local yaw = G.player.yaw
     local function hidden(_, _p12)
       local x, z = _p12[1], _p12[2]
-      local dx = x - p.x
-      local dz = z - p.z
+      local dx = R.num(x) - p.x
+      local dz = R.num(z) - p.z
       local d = hypot(dx, dz)
       return d > 95 or (d > 26 and ((dx * math.sin(yaw) + dz * math.cos(yaw)) / d < 0.2 or not G.physics:lineOfSight(p.x, p.y + 1.6, p.z, x, G.terrain:h(x, z) + 1.4, z)))
     end
@@ -436,7 +439,7 @@ local random = R.random
     local _t13 = way.pts[ix(k)]
     local x, z = _t13[1], _t13[2]
     local n = way.pts[math.min(len(way.pts) - 1, add(k, 2)) + 1]
-    local h = math.atan2(n[1] - x, n[2] - z)
+    local h = math.atan2(R.num(R.index(n, 0)) - R.num(x), R.num(R.index(n, 1)) - R.num(z))
     if not T(v) then
       v = Vehicle.new(kind, if kind == "police" then "#f1f2f0" else "#66714a", x, z, h)
       v.force = true
@@ -456,7 +459,7 @@ local random = R.random
       R.dyn(_t15, "push", v)
     end
     if not v.heads then
-      local lamp = ({ police = { 0.66, 0.86, 2.6 }, jeep = { 0.74, 1.05, 2.16 }, army = { 0.84, 1.3, 3.32 } })[kind]
+      local lamp = ({ police = { 0.66, 0.86, 2.6 }, jeep = { 0.74, 1.05, 2.16 }, army = { 0.84, 1.3, 3.32 } })[ix(kind)]
       local m = THREE.MeshBasicMaterial.new({ map = glowTex(nil), color = "#fff2c8", transparent = true, opacity = 0.85, depthWrite = false, blending = THREE.AdditiveBlending, fog = false })
       local g = {}
       for _, s in { 1, -1 } do
@@ -525,6 +528,9 @@ local random = R.random
   end
   Force.deliver = function(self, n, star)
     if self.star ~= star then
+      if star < 4 and not CARS:prepare() then
+        return false
+      end
       self:send(star)
     end
     local c = self.crew:get(n.id)
@@ -568,7 +574,7 @@ local random = R.random
       return true
     end
     local h = self.heli
-    if not h or not h.on or h.state == "leave" then
+    if not h or not T(h.on) or h.state == "leave" then
       c.foot = true
       G.npcs:arriveForce(n)
       return true
@@ -621,13 +627,13 @@ local random = R.random
     local last = len(W_.pts) - 1
     local reach = 3.4 + math.abs(v.speed) * 0.3
     r.t += dt
-    while (r.i or nan) < last and hypot(W_.pts[ix(r.i)][1] - v.pos.x, W_.pts[ix(r.i)][2] - v.pos.z) < reach do
+    while (r.i or nan) < last and hypot(R.num(R.index(W_.pts[ix(r.i)], 0)) - v.pos.x, R.num(R.index(W_.pts[ix(r.i)], 1)) - v.pos.z) < reach do
       r.i += 1
     end
     local _t20 = W_.pts[ix(r.i)]
     local tx, tz = _t20[1], _t20[2]
-    local ang = angleDiff(nil, v.heading, math.atan2(tx - v.pos.x, tz - v.pos.z))
-    local left = r.stop - (R.index(W_.at, r.i) - hypot(tx - v.pos.x, tz - v.pos.z))
+    local ang = angleDiff(nil, v.heading, math.atan2(R.num(tx) - v.pos.x, R.num(tz) - v.pos.z))
+    local left = r.stop - (R.index(W_.at, r.i) - hypot(R.num(tx) - v.pos.x, R.num(tz) - v.pos.z))
     local p = self:who()
     local pd = hypot(p.x - v.pos.x, p.z - v.pos.z)
     local fx, fz = v:forward()
@@ -641,12 +647,12 @@ local random = R.random
       end
     end
     block(nil, p.x, p.z, 1.9, 5.5)
-    for _, o in G.vehicles.list do
+    for _, o in iter(G.vehicles.list) do
       if o ~= v and math.abs(o.pos.x - v.pos.x) < 18 and math.abs(o.pos.z - v.pos.z) < 18 then
         block(nil, o.pos.x, o.pos.z, 1.9, v.spec.len + o.spec.len + 2.4)
       end
     end
-    for _, n in G.npcs.list do
+    for _, n in iter(G.npcs.list) do
       if n.present and n.state ~= "fall" and math.abs(n.pos.x - v.pos.x) < 9 and math.abs(n.pos.z - v.pos.z) < 9 and (n.pos.x - v.pos.x) * fx + (n.pos.z - v.pos.z) * fz > 0 then
         want = math.min(want, 5)
       end
@@ -663,7 +669,7 @@ local random = R.random
       self:halt(v)
       return
     end
-    G.audio:engineStart(v.id, if T(S_.voice) then S_.voice else "car")
+    G.audio:engineStart(v.id, S_.voice)
     local _t21 = G.audio:from(v.pos, 7, 75)
     local loud, side = _t21[1], _t21[2]
     G.audio:engineSet(v.id, clamp(nil, math.abs(v.speed) / S_.max, 0, 1) + 0.15, loud, side)
@@ -702,17 +708,17 @@ local random = R.random
     self.crew:clear()
     self.sees = false
     self:dropCars(true)
-    if self.heli and self.heli.on then
+    if self.heli and T(self.heli.on) then
       self.heli:gone()
     end
   end
   Force.update = function(self, dt)
     local stars = G.conduct.stars
     local h = self.heli
-    if (stars or nan) > 2 then
+    if (stars or nan) > 2 or G.conduct.law then
       CARS:prepare()
     end
-    if (self.star or 0) ~= 0 and stars ~= self.star and not (stars == 5 and self.star == 4) then
+    if T(self.star) and stars ~= self.star and not (stars == 5 and self.star == 4) then
       self.star = 0
       self.crew:clear()
       self.sees = false
@@ -723,7 +729,7 @@ local random = R.random
         v.hot = false
       end
     end
-    if (self.star or 0) ~= 0 then
+    if T(self.star) then
       self.t += dt
     end
     local p = self:who()
@@ -734,7 +740,7 @@ local random = R.random
         if v.heads then
           v.heads.visible = (G.sky.dayFactor or nan) < 0.5 and not not (v.hot or v.driver)
         end
-        local on = v.hot and self.star == 4
+        local on = v.hot and (self.star or nan) > 0 and (self.star or nan) < 5
         local d = v.pos:distanceTo(P.pos)
         if on and (T(v.route) or G.time - R.num(v.out) < 8) then
           near = math.min(near, d)
@@ -757,12 +763,12 @@ local random = R.random
         G.audio:siren(clamp(nil, 1.15 - near / 130, 0.15, 1))
       end
       self.tidyT = (if (self.tidyT or 0) ~= 0 then self.tidyT else 0) - (dt or nan)
-      if not ((self.star or 0) ~= 0) and (self.tidyT or nan) <= 0 then
+      if not T(self.star) and (self.tidyT or nan) <= 0 then
         self.tidyT = 1
         self:dropCars(false)
       end
     end
-    if not h or not h.on then
+    if not h or not T(h.on) then
       return
     end
     if h.state == "drop" then
@@ -782,7 +788,7 @@ local random = R.random
     end
     local c = G.npcs.lastSeen or p
     h:update(dt, c, if h.state == "leave" then nil else if self.sees then p else c)
-    if not h.on then
+    if not T(h.on) then
       self.sees = false
       return
     end
@@ -800,12 +806,12 @@ local random = R.random
   Force.blips = function(self)
     local o = {}
     for _, v in iter(self.cars) do
-      if T(v.route) or (v.hot and (self.star or 0) ~= 0) then
-        table.insert(o, { x = v.pos.x, z = v.pos.z, color = if v.kind == "police" then if math.fmod(math.floor(G.time * 4), 2) ~= 0 then "#ff5a5a" else "#6b8bff" else "#8fa05c", icon = "🚓" })
+      if T(v.route) or (v.hot and T(self.star)) then
+        table.insert(o, { x = v.pos.x, z = v.pos.z, color = if v.kind == "police" then if math.fmod(math.floor(G.time * 4), 2) ~= 0 then "#ff5a5a" else "#6b8bff" else "#8fa05c", icon = "police" })
       end
     end
-    if self.heli and self.heli.on then
-      table.insert(o, { x = self.heli.pos.x, z = self.heli.pos.z, color = "#ff8a5a", icon = "🚁" })
+    if self.heli and T(self.heli.on) then
+      table.insert(o, { x = self.heli.pos.x, z = self.heli.pos.z, color = "#ff8a5a", icon = "helicopter" })
     end
     return o
   end

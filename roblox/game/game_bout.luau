@@ -12,6 +12,7 @@ local random = R.random
   local clamp = M["core/util"].clamp
   local dampAngle = M["core/util"].dampAngle
   local el = M["core/util"].el
+  local stripped = M["entities/humanoid"].stripped
   local PUPILS = M["entities/npc"].PUPILS
   local saveGame = M["game/state"].saveGame
   local function pick(_, a) return a[math.floor(random() * #a) + 1] end
@@ -19,7 +20,7 @@ local random = R.random
   local RED = "#c8202a"
   local BLUE = "#1f4fc4"
   local CHEER = { "เอาเลย ๆ!", "ซ้าย! ขวา! เตะ!", "หลบสิหู!", "โห! หมัดเมื่อกี้!", "สู้ ๆ!", "การ์ดสูงไว้!", "เข้าไป ๆ!", "หรอยจังหู คู่นี้!" }
-  local function boxes(_, n) return not T(n.def.sells) and not R.includes(({ "seller", "barber" }), n.type) end
+  local function boxes(_, n) return (not T(n.def.sells) or n.def.sells == "ink") and not R.includes(({ "seller", "barber" }), n.type) end
   E.boxes = boxes
   local Bout = R.class("Bout")
   Bout.constructor = function(self, root)
@@ -33,7 +34,7 @@ local random = R.random
     local r = G.world.rooms:get("boxing").ring
     self.ring = r
   end
-  Bout.has = function(self, n) return self.on and n == self.n end
+  Bout.has = function(self, n) return if T(self.on) then n == self.n else self.on end
   Bout.at = function(self, a, b)
     local r = self.ring
     return { r.x + r.ax * a + r.bx * b, r.y, r.z + r.az * a + r.bz * b }
@@ -44,7 +45,7 @@ local random = R.random
     if G.missions.active then
       return "เธอมีธุระอยู่ไม่ใช่หรือ ทำให้เสร็จก่อนค่อยมา"
     end
-    if (m or nan) > 970 or (m or nan) < 430 or G.clock:get_weekend() then
+    if (m or nan) > 970 or (m or nan) < 430 or G.clock.weekend then
       return "ห้องชกมวยปิดแล้วนิ ไว้วันหลังนะ"
     end
     if G.time - (n.noAt or -999) < 75 then
@@ -86,7 +87,7 @@ local random = R.random
     self.count = 3.6
     self.down = nil
     self.cheerT = 1
-    self.power = (if (n.def.power or 0) ~= 0 and not n.def.pen then n.def.power else 1) * (if n.def.squad then 1.1 else 1)
+    self.power = (if (n.def.power or 0) ~= 0 and not n.def.pen and n.def.holds ~= "wrench" then n.def.power else 1) * (if n.def.squad then 1.1 else 1)
     self.tough = if (n.def.tough or 0) ~= 0 then n.def.tough else if n.def.temper then 1.15 else if n.def.look.female or (n.def.look.build or nan) < 0.95 then 0.85 else 1
     self.hadHealth = p.health
     G.hud.waypoint = nil
@@ -102,9 +103,10 @@ local random = R.random
     p.pitch = -0.06
     p.stamina = 100
     p.gloves = RED
+    p.bare = RED
     p:setLook(p.look)
     self:take(n, bx, by, bz, h + math.pi, "box")
-    n.model:wear(R.merge(n.def.look, R.nul({ cap = nil, strap = nil, packStraps = nil, glove = BLUE }, "cap|strap|packStraps")))
+    n.model:wear(R.merge(if n.def.look.female or n.def.crew == "artroom" then n.def.look else stripped(nil, n.def.look, BLUE), R.nul({ cap = nil, strap = nil, packStraps = nil, glove = BLUE }, "cap|strap|packStraps")))
     n.model.arm = nil
     n.model.bare = true
     if T(d1) and not ((d1.out or 0) ~= 0) and not R.includes(({ "chase", "fall" }), d1.state) and d1 ~= G.npcs.follower then
@@ -116,6 +118,7 @@ local random = R.random
     self.bar:querySelector(".me b").textContent = G.state.name
     self.bar:querySelector(".foe b").textContent = n.name
     self.bar.classList:remove("hidden")
+    W.document.body.classList:add("boxing")
     self.phase = "count"
     G.hud:fade(false)
     G.hud:cut(0.2)
@@ -295,7 +298,7 @@ local random = R.random
         n.guardUp = 0.8
       end
     end
-    local want = if (n.hitPending or nan) > 0 or (n.atkCd or nan) < 0.25 then 0.95 else if (n.back or 0) ~= 0 then 1.9 else 1.35
+    local want = if (n.hitPending or nan) > 0 or (n.atkCd or nan) < 0.25 then 0.95 else if T(n.back) then 1.9 else 1.35
     local pace = if (n.def.pace or 0) ~= 0 then n.def.pace else 1
     local go = clamp(nil, (d - want) * 3, -1.5, 2.4) * pace
     local sd = (if (n.sideStep or 0) ~= 0 then n.sideStep else 0) * 0.8 * pace
@@ -415,6 +418,7 @@ local random = R.random
     local n = self.n
     self.on = false
     p.gloves = nil
+    p.bare = nil
     p:setLook(p.look)
     p.down = false
     p.model:clearModes()
@@ -448,6 +452,7 @@ local random = R.random
     self.n = nil
     self.phase = nil
     self.bar.classList:add("hidden")
+    W.document.body.classList:remove("boxing")
     saveGame(nil, G.state)
   end
   Bout.update = function(self, dt)
@@ -456,7 +461,7 @@ local random = R.random
     end
     local p = G.player
     local n = self.n
-    if not self.on then
+    if not T(self.on) then
       return
     end
     self:keep(p.pos)

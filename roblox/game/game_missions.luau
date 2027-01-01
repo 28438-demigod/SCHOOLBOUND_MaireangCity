@@ -18,7 +18,9 @@ local random = R.random
   local makeRing = M["game/rings"].makeRing
   local pulse = M["game/rings"].pulse
   local Rings = M["game/rings"].Rings
+  local Repairs = M["game/repair"].Repairs
   local inRoom = M["game/conduct"].inRoom
+  local myClass = M["game/clock"].myClass
   local saveGame = M["game/state"].saveGame
   local PLAYER_CLASS = M["entities/npc"].PLAYER_CLASS
   local TRACK_ROUTE = M["entities/npc"].TRACK_ROUTE
@@ -614,7 +616,7 @@ local random = R.random
     scene:add(g)
     return g
   end
-  local function isSchoolDay(_, c) return not c:get_weekend() end
+  local function isSchoolDay(_, c) return not c.weekend end
   local function phaseIn(_, c, ...)
     local ids = { ... }
     return R.includes(ids, c:phase().id)
@@ -622,18 +624,18 @@ local random = R.random
   local DEFS = { {
     id = "first_day",
     title = "วันแรกที่ ม.ป.",
-    icon = "★",
+    icon = "star",
     desc = "เนื้อเรื่องเสริม: วันแรกของนักเรียนใหม่ ม.4/1 (ไม่ทำก็ได้)",
     where = "ข้างลุงยามที่ประตูโรงเรียน",
     whenText = "06:00–14:30 (วันเรียน)",
     story = true,
     pos = { 72.8, 0, 62 },
-    when = function(_, c) return isSchoolDay(nil, c) and (c.minute or nan) >= 360 and (c.minute or nan) < 870 end,
+    when = function(_, c) return isSchoolDay(nil, c) and (c.minute or nan) >= 360 and (c.minute or nan) < 870 and myClass(nil) == "4/1" end,
     run = tutorial
   }, {
     id = "lunch",
     title = "ข้าวเที่ยงหรอยจังหู",
-    icon = "🍛",
+    icon = "food",
     desc = "พาเพื่อนไปกินข้าวที่โรงอาหาร",
     where = "หน้าโรงอาหาร",
     whenText = "พักเที่ยง 11:50–12:50 (วันเรียน)",
@@ -644,7 +646,7 @@ local random = R.random
   }, R.nul({
     id = "notebook",
     title = "สมุดการบ้านหาย",
-    icon = "📒",
+    icon = "book",
     desc = "ช่วยครูตาตามหาสมุดการบ้าน",
     where = "ห้องวิชาการ (อาคาร 1 ชั้น 2)",
     whenText = "ช่วงพัก/ก่อนเรียน/หลังเลิกเรียน",
@@ -656,7 +658,7 @@ local random = R.random
   }, "pos"), {
     id = "recycle",
     title = "3R รักษ์โลก",
-    icon = "♻",
+    icon = "recycle",
     desc = "เก็บขยะ 8 ชิ้นไปธนาคารขยะ",
     where = "ธนาคารขยะ 3R",
     whenText = "07:00–18:00",
@@ -667,7 +669,7 @@ local random = R.random
   }, R.nul({
     id = "snack",
     title = "ภารกิจลับ: ขนมร้านป้าจิ๊บ",
-    icon = "🤫",
+    icon = "sneak",
     desc = "แอบออกไปซื้อขนมให้เพื่อนโดยไม่ให้ครูเห็น",
     where = "ห้อง ม.4/1 (อาคารขาว ชั้น 3)",
     whenText = "ระหว่างคาบเรียน 2–6",
@@ -679,7 +681,7 @@ local random = R.random
   }, "pos"), R.nul({
     id = "penalty",
     title = "ดวลจุดโทษกับครูด้วง",
-    icon = "⚽",
+    icon = "football",
     desc = "ยิงจุดโทษให้เข้า 3 ใน 5 ลูก",
     where = "สนามฟุตบอล",
     whenText = "หลังเลิกเรียน / วันหยุด",
@@ -690,7 +692,7 @@ local random = R.random
   }, "pos"), {
     id = "hoops",
     title = "ชู้ตบาสท้าเพื่อน",
-    icon = "🏀",
+    icon = "basketball",
     desc = "ชู้ตลงห่วง 5 ลูกใน 60 วินาที",
     where = "แป้นบาส ลานคอนกรีต",
     whenText = "พัก / พักเที่ยง / หลังเลิกเรียน",
@@ -701,7 +703,7 @@ local random = R.random
   }, {
     id = "race",
     title = "จักรยานรอบลู่",
-    icon = "🚲",
+    icon = "bicycle",
     desc = "ปั่นจักรยาน 2 รอบลู่ให้ทันเวลา",
     where = "ลู่วิ่งข้างสนาม",
     whenText = "หลังเลิกเรียน / วันหยุด",
@@ -712,7 +714,7 @@ local random = R.random
   }, R.nul({
     id = "letter",
     title = "จดหมายด่วนถึงลุงยาม",
-    icon = "✉",
+    icon = "mail",
     desc = "นำจดหมายจากฝ่ายทะเบียนไปให้ลุงยามให้ทันเวลา",
     where = "ห้องพักครู (ตึกฟ้า ชั้น 2)",
     whenText = "08:00–16:00 วันเรียน",
@@ -765,6 +767,7 @@ local random = R.random
     TRAIN.pos[2] = W_.spots.coachSeat.y
     self.trainRing = makeRing(nil, R.unpack(R.join_(false, self.scene, true, TRAIN.pos, false, 1.33)))
     self.rings = Rings.new(self.scene)
+    self.repairs = Repairs.new(self.scene)
     G.npcs:get("eggoat").onTalk = function(_)
       local _t5
       if self:canTrain() then
@@ -786,7 +789,8 @@ local random = R.random
   Missions.excused = function(self, type_) return self.excuseSet:has(type_) end
   Missions.phoneList = function(self)
     local train = {
-      title = "🏃 " .. S(TRAIN.title),
+      title = TRAIN.title,
+      icon = "run",
       desc = "วิ่งได้เร็วและนานขึ้นทุกครั้งที่ซ้อมจบ",
       where = "วงแดงข้างไข่โอ้ต 6/1 ริมลู่วิ่ง",
       when = "05:30–20:00 ทุกวัน",
@@ -795,7 +799,8 @@ local random = R.random
     }
     return R.join_(false, train, true, R.map(R.filter(self.defs, function(_, d) return not d.story or not self:isDone(d.id) end), function(_, d)
       return {
-        title = (if T(d.icon) then S(d.icon) .. " " else "") .. S(d.title),
+        title = d.title,
+        icon = d.icon,
         desc = S(d.desc) .. (if (d.reward or 0) ~= 0 then " · รางวัล " .. S(fmtMoney(nil, d.reward)) else ""),
         where = d.where,
         when = d.whenText,
@@ -844,7 +849,7 @@ local random = R.random
       self.trainAsked = false
     end
     if open then
-      table.insert(blips, { x = TRAIN.pos[1], y = TRAIN.pos[2], z = TRAIN.pos[3], color = "#ff4a4a", icon = "🏃" })
+      table.insert(blips, { x = TRAIN.pos[1], y = TRAIN.pos[2], z = TRAIN.pos[3], color = "#ff4a4a", icon = "run" })
       if not self.trainAsked and (self.cooldown or nan) <= 0 and away < 1.35 and math.abs(p.pos.y - TRAIN.pos[2]) < 1.2 and p.control and not T(p.vehicle) and not T(p.seat) and not T(G.ui.modal) then
         if can then
           self:askTrain()
@@ -859,17 +864,22 @@ local random = R.random
       end
     end
     self.rings:update(blips)
+    self.repairs:update(dt, blips)
     G.friends:blips(blips)
     G.delivery:blips(blips)
     do
       local s = G.npcs:get("peekung")
       if s.present and s.goalKey == "sell" then
-        table.insert(blips, { x = s.pos.x, y = s.pos.y, z = s.pos.z, color = "#c9a06a", icon = "🎯" })
+        table.insert(blips, { x = s.pos.x, y = s.pos.y, z = s.pos.z, color = "#c9a06a", icon = "sling" })
       end
     end
-    table.insert(blips, { x = CP.canteen.x, z = CP.canteen.z, color = "#ff8a3d", icon = "🍛" })
-    table.insert(blips, { x = G.world.spots.roadShop.counter[1], z = G.world.spots.roadShop.counter[3], color = "#6fe07a", icon = "฿" })
-    table.insert(blips, { x = 70, z = 14, color = "#3aa655", icon = "♻" })
+    table.insert(blips, { x = CP.canteen.x, z = CP.canteen.z, color = "#ff8a3d", icon = "food" })
+    table.insert(blips, { x = G.world.spots.roadShop.counter[1], z = G.world.spots.roadShop.counter[3], color = "#6fe07a", icon = "baht" })
+    table.insert(blips, { x = 70, z = 14, color = "#3aa655", icon = "recycle" })
+    do
+      local h = G.world.spots.home.door
+      table.insert(blips, { x = h[1], z = h[3], color = "#7fdcff", icon = "home" })
+    end
     G.hud.blips = blips
     if not self.active then
       return
@@ -1143,8 +1153,10 @@ local random = R.random
     local t = 0
     return self:waitFor(function(_)
       t += G.dtGame
-      local skip = G.skipDialog or G.input:menuPressed("skip") or G.input:menuPressed("confirm") or (t > 0.4 and G.input:menuPressed("interact"))
-      if skip then
+      local _t16 = G.skipDialog or G.input:menuPressed("skip")
+      local _t17 = if T(_t16) then _t16 else G.input:menuPressed("confirm")
+      local skip = if T(_t17) then _t17 else t > 0.4 and G.input:menuPressed("interact")
+      if T(skip) then
         G.skipDialog = false
         G.input:consume("interact")
         G.input:consume("confirm")
@@ -1154,8 +1166,8 @@ local random = R.random
     end)
   end
   Ctx.talk = R.async(function(self, lines)
-    for _, _t16 in lines do
-      local who, text, sec = _t16[1], _t16[2], _t16[3]
+    for _, _t18 in lines do
+      local who, text, sec = _t18[1], _t18[2], _t18[3]
       R.await(self:say(who, text, if T(sec) then sec else math.max(2.6, len(text) * 0.065)))
     end
   end)
@@ -1172,15 +1184,15 @@ local random = R.random
     G.hud.root.classList:remove("cine")
   end
   Ctx.npc = function(self, id) return G.npcs:get(id) end
-  Ctx.bring = function(self, id, x, y, z, h, _p17)
+  Ctx.bring = function(self, id, x, y, z, h, _p19)
     if h == nil then
       h = nil
     end
-    local _t18 = _p17
-    if _t18 == nil then
-      _t18 = {}
+    local _t20 = _p19
+    if _t20 == nil then
+      _t20 = {}
     end
-    local teleport = _t18.teleport
+    local teleport = _t20.teleport
     if teleport == nil then
       teleport = false
     end
@@ -1213,9 +1225,9 @@ local random = R.random
     local p = G.player
     n.targetHeading = math.atan2(p.pos.x - n.pos.x, p.pos.z - n.pos.z)
     local yaw = math.atan2(n.pos.x - p.pos.x, n.pos.z - p.pos.z)
-    local _t19 = yaw
-    p.heading = _t19
-    p.yaw = _t19
+    local _t21 = yaw
+    p.heading = _t21
+    p.yaw = _t21
     p.pitch = -0.05
   end
   Ctx.quiz = function(self, subject, count)

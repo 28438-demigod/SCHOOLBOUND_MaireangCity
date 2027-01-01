@@ -105,7 +105,7 @@ local random = R.random
     if v.driver == G.player then
       return "เอารถป้ามาคืนก่อน แล้วค่อยสั่ง!"
     end
-    if not T(self.at) and (v.tip or flat(nil, v.pos, { x = v.home[1], z = v.home[3] }) > 3) then
+    if not T(self.at) and (v.tip or flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) > 3) then
       return "รถป้าหายไปไหนก็ไม่รู้ วันนี้ไปส่งให้ไม่ได้ลูก เดินมาเอาที่ร้านนะ"
     end
     if (G.conduct.stars or nan) > 3 then
@@ -135,11 +135,11 @@ local random = R.random
     self.v.bag.visible = false
     self.load = false
     self.n.model.arm = if T(self.n.def.look.arm) then self.n.def.look.arm else nil
-    if (o and o ~= "") and back then
+    if (o and o ~= "") and T(back) then
       G.state.money += o.price
     end
     if (o and o ~= "") and (text and text ~= "") then
-      G.hud:notify(S(text) .. (if back then " <small>ได้เงินคืน " .. S(fmtMoney(nil, o.price)) .. "</small>" else ""), if back then "" else "bad", 4)
+      G.hud:notify(S(text) .. (if T(back) then " <small>ได้เงินคืน " .. S(fmtMoney(nil, o.price)) .. "</small>" else ""), if T(back) then "" else "bad", 4)
     end
   end
   Delivery.hand = function(self)
@@ -235,7 +235,7 @@ local random = R.random
       G.vehicles:seat(v)
     end
     self:go(if T(self.load) then "ride" else "home")
-    if not self:drive(if T(self.load) then self:spot() else BIKES:near(v.home[1], v.home[3], 4)) then
+    if not self:drive(if T(self.load) then self:spot() else BIKES:near(R.index(v.home, 0), R.index(v.home, 2), 4)) then
       self:giveUp()
     end
   end
@@ -258,7 +258,7 @@ local random = R.random
       self:settle()
       return
     end
-    if self.at == "home" and flat(nil, v.pos, { x = v.home[1], z = v.home[3] }) < 6 then
+    if self.at == "home" and flat(nil, v.pos, { x = R.index(v.home, 0), z = R.index(v.home, 2) }) < 6 then
       self:go("in")
       return
     end
@@ -306,7 +306,7 @@ local random = R.random
         local b = G.vehicles:beside(q, q:sideOf(n.pos.x, n.pos.z))
         R.O_assign(self.door, { x = R.index(b.at, 0), y = q.pos.y, z = R.index(b.at, 1) })
       end
-      local here = not G.bout.on and (if T(q) then flat(nil, self.door, n.pos) < 0.7 and math.abs(q.speed) < 1.5 else (d_ or nan) < 1.75) and dy < 1.3 and (p.health or nan) > 0
+      local here = not T(G.bout.on) and (if T(q) then flat(nil, self.door, n.pos) < 0.7 and math.abs(q.speed) < 1.5 else (d_ or nan) < 1.75) and dy < 1.3 and (p.health or nan) > 0
       if self.at == "give" then
         n.heading = dampAngle(nil, n.heading, math.atan2(to.x - n.pos.x, to.z - n.pos.z), 9, dt)
         n.model:set("point", (self.t or nan) < 1)
@@ -394,8 +394,8 @@ local random = R.random
     local v = self.v
     self:release()
     if not v.driver then
-      v.pos:set(v.home[1], v.home[2], v.home[3])
-      v.heading = v.home[4]
+      v.pos:set(R.index(v.home, 0), R.index(v.home, 1), R.index(v.home, 2))
+      v.heading = R.index(v.home, 3)
       calm(nil, v)
       v.day = G.clock.day
       G.vehicles:sync(v, 0)
@@ -468,7 +468,7 @@ local random = R.random
       G.vehicles:unseat(v, random() - 0.5, random() - 0.5, 3, "ram")
       return
     end
-    if self:get_riding() then
+    if self.riding then
       if not T(v.route) then
         return
       end
@@ -543,7 +543,7 @@ local random = R.random
   Delivery.blips = function(self, out)
     if T(self.at) and self.at ~= "cook" then
       local q = self.place
-      R.dyn(out, "push", { x = q.x, y = q.y, z = q.z, color = "#4fce86", icon = "🛵" })
+      R.dyn(out, "push", { x = q.x, y = q.y, z = q.z, color = "#4fce86", icon = "moto" })
     end
   end
   Delivery.page = function(self, ui)
@@ -651,6 +651,6 @@ local random = R.random
     end
     return "ป้าถือข้าวเดินไปหาอยู่ อยู่" .. S(G.friends:placeName(self.n.pos.x, self.n.pos.y, self.n.pos.z)) .. "แล้ว"
   end
-  R.getters(Delivery, { "place" })
+  R.getters(Delivery, { "riding", "place" })
   E.Delivery = Delivery
 end

@@ -132,7 +132,7 @@ local random = R.random
     G.interact:provider(function(_, px, py, pz)
       local best = nil
       local bd = 1.5
-      for _, d in self.list do
+      for _, d in iter(self.list) do
         local q = hypot(d.pos.x - px, d.pos.z - pz)
         if q < bd and math.abs(d.pos.y - py) < 1 then
           bd = q
@@ -152,7 +152,7 @@ local random = R.random
   end
   Dogs.update = function(self, dt)
     local p = G.player.pos
-    for _, d in self.list do
+    for _, d in iter(self.list) do
       local far = hypot(d.pos.x - p.x, d.pos.z - p.z)
       d.group.visible = far < 90
       if far > 90 then
@@ -169,7 +169,7 @@ local random = R.random
         if d.state == "walk" then
           local a = self:R() * math.pi * 2
           local r = self.R:range(1.6, 3.4)
-          d.to = { self.home[1] + math.cos(a) * r, self.home[2] + math.sin(a) * r }
+          d.to = { R.index(self.home, 0) + math.cos(a) * r, R.index(self.home, 1) + math.sin(a) * r }
         else
           d.to = d.bowl
         end
@@ -177,8 +177,8 @@ local random = R.random
       end
       local sp = 0
       if d.state == "walk" or d.state == "back" then
-        local dx = R.index(d.to, 0) - d.pos.x
-        local dz = R.index(d.to, 1) - d.pos.z
+        local dx = R.num(R.index(d.to, 0)) - d.pos.x
+        local dz = R.num(R.index(d.to, 1)) - d.pos.z
         local q = hypot(dx, dz)
         if q < 0.12 then
           local back = d.state == "back"

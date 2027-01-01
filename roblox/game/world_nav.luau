@@ -119,7 +119,10 @@ local random = R.random
       end
     end
   end
-  NavGraph.path = function(self, from, to)
+  NavGraph.path = function(self, from, to, shut)
+    if shut == nil then
+      shut = nil
+    end
     if (from or nan) < 0 or (to or nan) < 0 then
       return nil
     end
@@ -173,6 +176,9 @@ local random = R.random
           continue
         end
         local nn = self.nodes[ix(nb)]
+        if shut and T(shut(nil, cn, nn)) then
+          continue
+        end
         local cost = g[ix(cur)] + hypot(nn.x - cn.x, nn.z - cn.z) + math.abs(nn.y - cn.y) * 1.5
         if cost < (g[ix(nb)] or nan) then
           g[ix(nb)] = cost

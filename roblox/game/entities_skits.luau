@@ -189,7 +189,7 @@ local random = R.random
     x:stroke()
     local map = texFromCanvas(nil, c, { ["repeat"] = false })
     self:stink(map)
-    for _, n in self.mgr.list do
+    for _, n in iter(self.mgr.list) do
       if T(n.def.smell) then
         local g = THREE.Group.new()
         g.visible = false
@@ -283,7 +283,7 @@ local random = R.random
     h.say = _t6
     if _t6 <= 0 then
       h.say = 0.5
-      for _, n in self.mgr.list do
+      for _, n in iter(self.mgr.list) do
         if not n.present or not R.includes(FREE, n.state) or (n.talkT or nan) > 0 or (t or nan) < (n.reekT or 0) or T(n.def.smell) then
           continue
         end
@@ -618,7 +618,7 @@ local random = R.random
     if D.s == 2 then
       go(nil, damp(nil, u, 0, 8, dt))
       n.pos.y = q.floor
-      if n.heed and not D.helped then
+      if n.heed and not ((D.helped or 0) ~= 0) then
         D.t = math.min(D.t, R.num(D.stay) - 1)
         return 0
       end
@@ -641,7 +641,7 @@ local random = R.random
       return 0
     end
     if D.s == 3 then
-      local k = math.min(1, D.t / (if D.helped then 0.75 else 1.2))
+      local k = math.min(1, D.t / (if (D.helped or 0) ~= 0 then 0.75 else 1.2))
       m.climbT = k
       n.pos.y = lerp(nil, q.floor, q.y, ss(nil, 0.1, 0.72, k))
       go(nil, lerp(nil, D.u, half + 0.42, ss(nil, 0.45, 1, k)))
@@ -651,7 +651,7 @@ local random = R.random
         m.landAmt = 0.4
         D.s = 4
         D.t = 0
-        if not D.helped then
+        if not ((D.helped or 0) ~= 0) then
           n:say(pick(nil, out), 2.8)
         end
       end
@@ -694,9 +694,45 @@ local random = R.random
     n.model:set("air", false)
     n.model:set("wave", false)
   end
+  Skits.cheer = function(self, dt)
+    local _t15 = self.fan
+    if not ((_t15 or 0) ~= 0) then
+      _t15 = R.find(self.mgr.list, function(_, n) return n.def.cheers end)
+      self.fan = _t15
+    end
+    local b = _t15
+    local a = if (b or 0) ~= 0 then self.mgr:get(b.def.cheers.who) else b
+    local _t17 = not (a and a ~= 0)
+    if not _t17 then
+      local _t16 = (if (self.cheerT or 0) ~= 0 then self.cheerT else 0) - (dt or nan)
+      self.cheerT = _t16
+      _t17 = _t16 > 0
+    end
+    if _t17 then
+      return
+    end
+    if self.reply then
+      self.reply = false
+      self.cheerT = 14
+      if a.present and a.state ~= "fall" then
+        a:say(pick(nil, { "ขอบใจ! อีกรอบเดียว!", "เห็นแล้ว ๆ!", "เก็บน้ำไว้ให้ด้วย!" }), 2.4)
+      end
+      return
+    end
+    if b.goalKey ~= "cheers" or b.state ~= "idle" or b.heed or not a.present or a.state == "fall" or a.pos:distanceTo(b.pos) > 8 then
+      return
+    end
+    b.targetHeading = math.atan2(a.pos.x - b.pos.x, a.pos.z - b.pos.z)
+    b.model:set("wave", true)
+    W.setTimeout(nil, function(_) return b.model:set("wave", false) end, 1700)
+    b:say(pick(nil, { "แดน สู้ ๆ!", "แดน! อีกรอบเดียว!", "ไวกว่าเมื่อวานอีก!", "น้ำอยู่นี่นะ!" }), 2.4)
+    self.reply = true
+    self.cheerT = 1.6
+  end
   Skits.update = function(self, dt)
     self:carry(dt)
     self:reeks(dt)
+    self:cheer(dt)
     self:keepOut()
     self:watch(dt)
     local p = G.player
@@ -710,9 +746,9 @@ local random = R.random
     elseif p.onGround then
       self.fell = false
     end
-    for _, _t15 in self.airs do
-      local n = _t15.n
-      local g = _t15.g
+    for _, _t18 in self.airs do
+      local n = _t18.n
+      local g = _t18.g
       local d = if n.present and n.state ~= "fall" and not ((n.out or 0) ~= 0) then n.pos:distanceTo(p.pos) else 99
       local on = d < 13
       g.visible = on

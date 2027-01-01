@@ -25,6 +25,8 @@ local random = R.random
   local ARM = 8.4
   local SAG = 0.9
   local WIRE = 8
+  local LINES = { { ARM, 0.6, SAG }, { ARM, -0.6, SAG }, { 6.5, 0.14, 1.15 }, { 6.2, -0.14, 1.3 } }
+  local STAKE = 0.42
   local function painted(self, geo, color)
     local g = if T(geo.index) then geo:toNonIndexed() else geo
     local c = THREE.Color.new(color)
@@ -45,17 +47,30 @@ local random = R.random
     self.cones = {}
     self.posts = {}
     self.poles = {}
+    self.stakes = {}
+    self.light = {}
     self.day = 0
     self.moving = R.Set.new()
   end
-  Loose.cone = function(self, x, y, z, rot, col) R.dyn(self.cones, "push", R.nul({ x = x, y = y, z = z, rot = rot, col = col, body = nil }, "body")) end
+  Loose.cone = function(self, x, y, z, rot, col)
+    R.dyn(self.light, "push", self.cones[R.dyn(self.cones, "push", R.nul({ x = x, y = y, z = z, rot = rot, col = col, up = 0.2, body = nil }, "body")) - 1 + 1])
+  end
+  Loose.stake = function(self, x, y, z, rot)
+    local o = R.nul({ x = x, y = y, z = z, rot = rot, up = STAKE, stake = true, body = nil }, "body")
+    o.col = G.physics:add({ x = x, z = z, hx = 0.08, hz = 0.08, rot = rot, minY = y - 0.2, maxY = y + 0.9, tag = "furn", walkable = false, solid = true })
+    R.dyn(self.stakes, "push", o)
+    R.dyn(self.light, "push", o)
+  end
   Loose.post = function(self, x, y, z, rot, h, col, lamp)
     local p = R.nul({ x = x, y = y, z = z, rot = rot, h = h, col = col, lamp = lamp, body = nil }, "body")
     col.post = p
     R.dyn(self.posts, "push", p)
   end
-  Loose.pole = function(self, x, y, z, rot, col)
-    local p = { x = x, y = y, z = z, rot = rot, col = col, lean = { 0, 0 }, to = { 0, 0 }, v = { 0, 0 } }
+  Loose.pole = function(self, x, y, z, rot, col, light)
+    if light == nil then
+      light = 0
+    end
+    local p = { x = x, y = y, z = z, rot = rot, col = col, light = light, lean = { 0, 0 }, to = { 0, 0 }, v = { 0, 0 } }
     col.pole = p
     R.dyn(self.poles, "push", p)
   end
@@ -84,6 +99,12 @@ local random = R.random
     local cg = mergeGeometries(nil, C_)
     cg:translate(0, -0.2, 0)
     self.coneMesh = inst(nil, cg, litMat(nil, { vertexColors = true }, { roughness = 0.6 }), len(self.cones))
+    do
+      local k = { painted(nil, box(nil, 0.15, 0.62, 0.15, 0, 0.23, 0), "#efefe9"), painted(nil, box(nil, 0.153, 0.17, 0.153, 0, 0.62, 0), "#1b1c1e"), painted(nil, box(nil, 0.15, 0.16, 0.15, 0, 0.785, 0), "#efefe9"), (painted(nil, tube(nil, 0.02, 0.1, 0.05, 0.885, 4):rotateY(math.pi / 4), "#efefe9")) }
+      local g = mergeGeometries(nil, k)
+      g:translate(0, -STAKE, 0)
+      self.stakeMesh = inst(nil, g, litMat(nil, { vertexColors = true }, { roughness = 0.75 }), len(self.stakes))
+    end
     local h = if len(self.posts) ~= 0 then self.posts[1].h else 6
     local post = mergeGeometries(nil, { tube(nil, 0.06, 0.09, h, 0, 6), box(nil, 0.8, 0.06, 0.06, 0.35, h / 2 - 0.05, 0), (box(nil, 0.38, 0.09, 0.18, 0.75, h / 2 - 0.15, 0)) })
     self.postMesh = inst(nil, post, MT.metal, len(self.posts))
@@ -96,6 +117,13 @@ local random = R.random
     end)(nil)) })
     self.stumps = inst(nil, st, MT.metal, len(self.posts))
     self.poleMesh = inst(nil, mergeGeometries(nil, { tube(nil, 0.1, 0.16, 9, 4.5, 6), (box(nil, 0.12, 0.12, 1.6, 0, ARM, 0)) }), MT.concrete, len(self.poles))
+    do
+      local pipe = THREE.CylinderGeometry.new(0.03, 0.035, 2.35, 6)
+      pipe:rotateX(math.pi / 2 - 0.22)
+      pipe:translate(0, 6.95, 1.2)
+      self.poleArm = inst(nil, mergeGeometries(nil, { pipe, (box(nil, 0.24, 0.1, 0.62, 0, 7.2, 2.6)) }), MT.metal, len(self.poles))
+      self.poleGlass = inst(nil, box(nil, 0.19, 0.05, 0.5, 0, 7.135, 2.62), MT.lampOn, len(self.poles))
+    end
     self.wire = THREE.LineSegments.new(THREE.BufferGeometry.new(), THREE.LineBasicMaterial.new({ color = 2236962 }))
     self.spans = {}
     do
@@ -107,10 +135,10 @@ local random = R.random
         end
       end
     end
-    self.wire.geometry:setAttribute("position", THREE.BufferAttribute.new(table.create(len(self.spans) * 2 * WIRE * 6, 0), 3))
+    self.wire.geometry:setAttribute("position", THREE.BufferAttribute.new(table.create(len(self.spans) * #LINES * WIRE * 6, 0), 3))
     self.wire.frustumCulled = false
     scene:add(self.wire)
-    for _, c in self.cones do
+    for _, c in iter(self.light) do
       self:show(c)
     end
     for _, p in self.posts do
@@ -134,12 +162,13 @@ local random = R.random
     mesh.instanceMatrix.needsUpdate = true
   end
   Loose.show = function(self, o)
-    local i = R.indexOf(self.cones, o)
+    local i = R.indexOf((if o.stake then self.stakes else self.cones), o)
     if (i or nan) >= 0 then
+      local M_ = if o.stake then self.stakeMesh else self.coneMesh
       if T(o.body) then
-        self:put(self.coneMesh, i, o.body.p, o.body.q)
+        self:put(M_, i, o.body.p, o.body.q)
       else
-        self:put(self.coneMesh, i, p4:set(o.x, o.y + 0.2, o.z), q4:setFromAxisAngle(UP, o.rot))
+        self:put(M_, i, p4:set(o.x, add(o.y, o.up), o.z), q4:setFromAxisAngle(UP, o.rot))
       end
       return
     end
@@ -159,6 +188,9 @@ local random = R.random
     i = R.indexOf(self.poles, o)
     if (i or nan) >= 0 then
       self:put(self.poleMesh, i, p4:set(o.x, o.y, o.z), self:leaning(o, q4))
+      local s = if T(o.light) then a4:set(1, 1, o.light):clone() else NONE
+      self:put(self.poleArm, i, p4, self:leaning(o, q4), s)
+      self:put(self.poleGlass, i, p4, q4, s)
     end
   end
   Loose.leaning = function(self, o, q)
@@ -170,17 +202,18 @@ local random = R.random
   end
   Loose.hang = function(self, spans)
     local at = self.wire.geometry.attributes.position
-    local function end_(_, o, s) return a4:set(0, ARM, s * 0.6):applyQuaternion(self:leaning(o, q4)):add(p4:set(o.x, o.y, o.z)):toArray() end
+    local function end_(_, o, y, z) return a4:set(0, y, z):applyQuaternion(self:leaning(o, q4)):add(p4:set(o.x, o.y, o.z)):toArray() end
     for _, S_ in spans do
-      local k = R.indexOf(self.spans, S_) * 2 * WIRE * 2
-      for _, s in { -1, 1 } do
-        local a = end_(nil, S_[1], s)
-        local b = end_(nil, S_[2], s)
+      local k = R.indexOf(self.spans, S_) * #LINES * WIRE * 2
+      for _, _t2 in LINES do
+        local y, z, sag = _t2[1], _t2[2], _t2[3]
+        local a = end_(nil, S_[1], y, z)
+        local b = end_(nil, S_[2], y, z)
         local function pt(_, t)
-          local _t3 = at
-          local _t2 = k
-          k = _t2 + 1
-          return _t3:setXYZ(_t2, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - math.sin(t * math.pi) * SAG, a[3] + (b[3] - a[3]) * t)
+          local _t4 = at
+          local _t3 = k
+          k = _t3 + 1
+          return _t4:setXYZ(_t3, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - math.sin(t * math.pi) * sag, a[3] + (b[3] - a[3]) * t)
         end
         do
           for i = 0, WIRE - 1 do
@@ -208,17 +241,15 @@ local random = R.random
       local b = dx * s + dz * c
       return math.abs(a) < S_.half + r and math.abs(b) < S_.nose + r + sp * 0.02 and dx * vx + dz * vz > 0
     end
-    for _, o in self.cones do
+    for _, o in iter(self.light) do
       local x = if T(o.body) then o.body.p.x else o.x
       local z = if T(o.body) then o.body.p.z else o.z
-      local h = if T(o.body) then o.body.p.y - 0.2 else o.y
+      local h = if T(o.body) then o.body.p.y - R.num(o.up) else o.y
       if math.abs(x - v.pos.x) > 4.5 or math.abs(z - v.pos.z) > 4.5 or math.abs(h - y) > 1 or (T(o.body) and G.time - o.hitAt < 0.25) or not into(nil, x, z, 0.16) then
         continue
       end
-      self:fling(o, vx, vz, if T(S_.car) then 1 else 0.8)
-      if not T(S_.car) then
-        v.speed *= 0.93
-      end
+      self:fling(o, vx, vz, (if T(S_.car) then 1 else 0.8) * (if o.stake then 0.6 else 1))
+      v.speed *= if o.stake then if T(S_.car) then 0.93 else 0.75 else if T(S_.car) then 1 else 0.93
     end
     local broke = false
     for _, o in self.posts do
@@ -253,8 +284,8 @@ local random = R.random
     local sp = hypot(vx, vz)
     local function r(_) return random() - 0.5 end
     if not T(o.body) then
-      o.body = Body.new({ { 0.18, -0.2, 0.18 }, { -0.18, -0.2, 0.18 }, { 0.18, -0.2, -0.18 }, { -0.18, -0.2, -0.18 }, { 0.09, 0.1, 0 }, { -0.09, 0.1, 0 }, { 0, 0.1, 0.09 }, { 0, 0.1, -0.09 }, { 0, 0.35, 0 } }, { 0.17, 0.26, 0.17 }, { bounce = 0.42, grip = 0.5 })
-      o.body.p:set(o.x, o.y + 0.2, o.z)
+      o.body = if o.stake then Body.new(R.flatMap(({ -1, 1 }), function(_, a) return R.flatMap(({ -1, 1 }), function(_, b_) return { { a * 0.075, -STAKE, b_ * 0.075 }, { a * 0.075, 0.45, b_ * 0.075 } } end) end), { 0.1, 0.44, 0.1 }, { bounce = 0.18, grip = 0.7 }) else Body.new({ { 0.18, -0.2, 0.18 }, { -0.18, -0.2, 0.18 }, { 0.18, -0.2, -0.18 }, { -0.18, -0.2, -0.18 }, { 0.09, 0.1, 0 }, { -0.09, 0.1, 0 }, { 0, 0.1, 0.09 }, { 0, 0.1, -0.09 }, { 0, 0.35, 0 } }, { 0.17, 0.26, 0.17 }, { bounce = 0.42, grip = 0.5 })
+      o.body.p:set(o.x, add(o.y, o.up), o.z)
       o.body.q:setFromAxisAngle(UP, o.rot)
       o.col.solid = false
     end
@@ -269,15 +300,15 @@ local random = R.random
     b.still = 0
     o.hitAt = G.time
     self.moving:add(o)
-    G.audio:play("kick", clamp(nil, sp / 14, 0.15, 0.55), { rate = 1.25, at = b.p, near = 5, far = 45 })
+    G.audio:play(if o.stake then "chip" else "kick", clamp(nil, sp / 14, 0.15, 0.55), { rate = if o.stake then 0.9 else 1.25, at = b.p, near = 5, far = 45 })
   end
   Loose.snap = function(self, o, vx, vz)
     local h = o.h
     local sp = hypot(vx, vz)
     local at = { x = o.x, y = o.y, z = o.z }
-    local _t4 = Body.new({ { 0.07, -h / 2, 0 }, { -0.07, -h / 2, 0 }, { 0, -h / 2, 0.07 }, { 0.75, h / 2 - 0.15, 0.1 }, { 0.75, h / 2 - 0.15, -0.1 }, { 0, h / 2, 0.06 }, { 0, h / 2, -0.06 }, { 0.06, 0, 0 }, { -0.06, 0, 0 } }, { 0.4, h / 2, 0.4 }, { bounce = 0.2, grip = 0.65 })
-    o.body = _t4
-    local b = _t4
+    local _t5 = Body.new({ { 0.07, -h / 2, 0 }, { -0.07, -h / 2, 0 }, { 0, -h / 2, 0.07 }, { 0.75, h / 2 - 0.15, 0.1 }, { 0.75, h / 2 - 0.15, -0.1 }, { 0, h / 2, 0.06 }, { 0, h / 2, -0.06 }, { 0.06, 0, 0 }, { -0.06, 0, 0 } }, { 0.4, h / 2, 0.4 }, { bounce = 0.2, grip = 0.65 })
+    o.body = _t5
+    local b = _t5
     b.p:set(o.x, o.y + h / 2 + 0.05, o.z)
     b.q:setFromAxisAngle(UP, o.rot)
     local r = h / 2 - 0.55
@@ -290,7 +321,7 @@ local random = R.random
     self:show(o)
     G.audio:crash(clamp(nil, sp / 18, 0.3, 0.9), true, at)
     G.audio:play("ping", 0.5, { rate = 0.55, at = at, near = 6, far = 70 })
-    for _, n in G.npcs.list do
+    for _, n in iter(G.npcs.list) do
       if n.present and hypot(n.pos.x - o.x, n.pos.z - o.z) < 12 and random() < 0.5 then
         n:sayRandom("scared")
       end
@@ -301,7 +332,7 @@ local random = R.random
     if not T(o) or (hard or nan) < 2.5 then
       return false
     end
-    local k = clamp(nil, hard * 0.007 * math.sqrt(mass / 1700), 0.012, 0.11)
+    local k = clamp(nil, R.num(hard) * 0.007 * math.sqrt(mass / 1700), 0.012, 0.11)
     local l0 = hypot(R.index(o.to, 0), R.index(o.to, 1))
     local room = math.max(0, 0.36 - l0)
     o.to[1] -= nx * math.min(k, room)
@@ -314,20 +345,20 @@ local random = R.random
   end
   Loose.update = function(self, dt)
     local p = G.player
-    local _t6 = G.clock.day ~= self.day
-    if _t6 then
-      local _t5 = (if (self.tidy or 0) ~= 0 then self.tidy else 0) - (dt or nan)
-      self.tidy = _t5
-      _t6 = _t5 <= 0
+    local _t7 = G.clock.day ~= self.day
+    if _t7 then
+      local _t6 = (if (self.tidy or 0) ~= 0 then self.tidy else 0) - (dt or nan)
+      self.tidy = _t6
+      _t7 = _t6 <= 0
     end
-    if _t6 then
+    if _t7 then
       self.tidy = 1
       if T(self:away(p)) then
         self:restore()
       end
     end
     if p and not T(p.vehicle) and not T(p.seat) then
-      for _, o in self.cones do
+      for _, o in iter(self.light) do
         local b = o.body
         if T(b) and math.abs(b.p.x - p.pos.x) < 0.4 and math.abs(b.p.z - p.pos.z) < 0.4 and math.abs(b.p.y - p.pos.y) < 0.6 and hypot(p.vel.x, p.vel.z) > 1.2 and G.time - o.hitAt > 0.4 then
           b.v:set(p.vel.x * 0.9, 1.4, p.vel.z * 0.9)
@@ -384,11 +415,11 @@ local random = R.random
       for s = 0, 1 do
         for _, i in { 0, 1 } do
           local h = (dt or nan) / 2
-          local _t7 = i
-          o.v[_t7 + 1] = add(o.v[_t7 + 1], ((R.index(o.to, i) - o.lean[i + 1]) * 70 - R.index(o.v, i) * 2.6) * h)
           local _t8 = i
-          o.lean[_t8 + 1] += R.index(o.v, i) * h
-          far = math.max(far, math.abs(R.index(o.v, i)), math.abs(R.index(o.to, i) - o.lean[i + 1]))
+          o.v[_t8 + 1] = add(o.v[_t8 + 1], ((R.num(R.index(o.to, i)) - o.lean[i + 1]) * 70 - R.num(R.index(o.v, i)) * 2.6) * h)
+          local _t9 = i
+          o.lean[_t9 + 1] += R.num(R.index(o.v, i)) * h
+          far = math.max(far, math.abs(R.index(o.v, i)), math.abs(R.num(R.index(o.to, i)) - o.lean[i + 1]))
         end
       end
     end
@@ -403,15 +434,15 @@ local random = R.random
   Loose.away = function(self, p)
     local at = if T(p.vehicle) then p.vehicle.pos else p.pos
     local function near(_, o) return hypot(o.x - at.x, o.z - at.z) < 70 or (if T(o.body) then hypot(o.body.p.x - at.x, o.body.p.z - at.z) < 70 else o.body) end
-    return not R.some(R.join_(true, R.filter(self.cones, function(_, o) return o.body end), true, R.filter(self.posts, function(_, o) return o.body end), true, R.filter(self.poles, function(_, o)
-      local _t9 = R.index(o.to, 0)
-      return if (_t9 or 0) ~= 0 then _t9 else R.index(o.to, 1)
+    return not R.some(R.join_(true, R.filter(self.light, function(_, o) return o.body end), true, R.filter(self.posts, function(_, o) return o.body end), true, R.filter(self.poles, function(_, o)
+      local _t10 = R.index(o.to, 0)
+      return if T(_t10) then _t10 else R.index(o.to, 1)
     end)), near)
   end
   Loose.restore = function(self)
     self.day = G.clock.day
     self.moving:clear()
-    for _, o in R.join_(true, self.cones, true, self.posts) do
+    for _, o in R.join_(true, self.light, true, self.posts) do
       if T(o.body) then
         o.body = nil
         o.col.solid = true
@@ -419,7 +450,7 @@ local random = R.random
       end
     end
     for _, o in self.poles do
-      if (R.index(o.to, 0) or 0) ~= 0 or (R.index(o.to, 1) or 0) ~= 0 or T(o.lean[1]) or T(o.lean[2]) then
+      if T(R.index(o.to, 0)) or T(R.index(o.to, 1)) or T(o.lean[1]) or T(o.lean[2]) then
         o.lean = { 0, 0 }
         o.to = { 0, 0 }
         o.v = { 0, 0 }

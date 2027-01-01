@@ -136,7 +136,7 @@ function BA:setXY(i, x, y) local a, k = self.array, i * self.itemSize a[k + 1], 
 function BA:getComponent(i, c) return self.array[i * self.itemSize + c + 1] end
 -- (the shapes have no corners of their own: one stands for all, looking up)
 local UPWARD = { count = 1, getX = function() return 0 end, getY = function() return 1 end, getZ = function() return 0 end }
-local ONE = { count = 1, getX = function() return 0 end, getY = function() return 0 end, getZ = function() return 0 end }
+local ONE = { count = 1, getX = function() return 0 end, getY = function() return 0 end, getZ = function() return 0 end, setX = function() end, setY = function() end, setZ = function() end }
 
 local Geo = R.class("BufferGeometry") E.BufferGeometry = Geo
 local prim
@@ -305,7 +305,7 @@ Inst.constructor = function(self, g, m, n) Mesh.constructor(self, g, m) self.cou
 function Inst:setMatrixAt(i, m) self.at[i + 1] = m:clone() self.changed[i + 1] = true end
 local Lines = R.class("LineSegments", Mesh) E.LineSegments = Lines Lines.isLines = true
 local Points = R.class("Points", Mesh) E.Points = Points Points.isPoints = true
-local Sprite = R.class("Sprite", O) E.Sprite = Sprite Sprite.isSprite = true Sprite.constructor = function(self, m) O.constructor(self) self.material = m end
+local Sprite = R.class("Sprite", O) E.Sprite = Sprite Sprite.isSprite = true Sprite.constructor = function(self, m) O.constructor(self) self.material = m self.center = { x = 0.5, y = 0.5, set = function(c, x, y) c.x, c.y = x, y return c end } end -- (`center`: the point of the picture that is at its place)
 local Cam = R.class("PerspectiveCamera", O) E.PerspectiveCamera = Cam
 Cam.isCamera = true
 Cam.constructor = function(self, fov, aspect, near, far) O.constructor(self) self.fov, self.aspect, self.near, self.far = fov, aspect, near, far self.matrixWorld = setmetatable({}, { __index = function(_, k) if k ~= "elements" then return nil end local c = self._cf local r, u, b, p = c.XVector, c.YVector, c.ZVector, c.Position return { r.X, r.Y, r.Z, 0, u.X, u.Y, u.Z, 0, b.X, b.Y, b.Z, 0, p.X, p.Y, p.Z, 1 } end }) end

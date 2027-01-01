@@ -13,6 +13,10 @@ local max, min, abs, sin, cos, sqrt = math.max, math.min, math.abs, math.sin, ma
 E.SKIN = M["lib/face"].SKIN
 function E.bodyMaterial() return THREE.MeshStandardMaterial.new({ roughness = 0.85 }) end
 
+-- what เมฆ has drawn on the player (`ink`: which design on which part of the body); worn by the body made next
+local own = {}
+function E.paintOwn(_, ink) own = if type(ink) == "table" then ink else {} end
+
 -- how broad the blocks are (the bones follow: humanoid.js asks for `hx` and `shoulderX`)
 J.hx = 0.077
 local function broad(b) return (b or 1) ^ 0.7 end
@@ -35,6 +39,8 @@ function E.buildBody(_, o, full)
   local soil = tonumber(o.soil) or 0
   local shirt = if soil > 0 then mix(o.shirt, "#b08a4e", 0.42 * soil) else o.shirt
   local skin, style = o.skin, o.shirtStyle
+  local nude = has(o.bare) and not f -- (a boxer without a shirt, boys and men only)
+  if nude then shirt = skin end
   local long, tee, polo = style == "long" or has(o.longSleeve), style == "tee", style == "polo"
   local bones, n = {}, 0
   local function add(bone, k, sx, sy, sz, c, colour)
@@ -51,10 +57,11 @@ function E.buildBody(_, o, full)
   local function turn(x, y, z) return CF.Angles(x or 0, y or 0, z or 0) end
 
   -- ---------------------------------------------------------------- the trunk
-  local knit = if has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open elseif has(o.denim) then o.denim elseif has(o.varsity) or has(o.sport) or has(o.stripes) then shirt else nil
-  local untuck = tee or knit ~= nil or (not has(o.belt) and not has(o.skirt) and not long)
+  local knit = if has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open elseif has(o.denim) then o.denim elseif has(o.varsity) or has(o.sport) or has(o.stripes) or has(o.track) then shirt else nil
+  local untuck = not nude and (tee or knit ~= nil or (not has(o.belt) and not has(o.skirt) and not long))
   local coat = if has(o.jacket) then o.jacket elseif has(o.suit) then str(o.suit, shirt) else shirt
-  local TW, TD = trunkW(o), (if f then 0.142 else 0.16) * B ^ 0.6
+  local wide = (tonumber(o.baggy) or 0) * 3
+  local TW, TD = trunkW(o) + wide, wide + (if f then 0.142 else 0.16) * B ^ 0.6
   local hx = J.hx * min(1.12, B ^ 0.95) * (if f then 1.02 else 1)
   local LW = min((if f then 0.136 else 0.15) * B ^ 0.7 * (0.6 + 0.4 * slim), hx * 2 - 0.003) local LD = max(LW * 1.02, TD * 0.88)
   local HW, HD = min(hx * 2 + LW, TW), TD - 0.004
@@ -63,13 +70,14 @@ function E.buildBody(_, o, full)
   local F = TD / 2 -- (the chest's front)
   local paunch = belly * 0.026
   local function front(y) return if paunch > 0 and y < 0.752 and y > 0.6 then F + paunch else F end
-  block("spine", 0, 0.598, 0.834, TW, TD, 0, coat)
+  local chest = block("spine", 0, 0.598, 0.834, TW, TD, 0, coat)
+  local neck
   if untuck then block("hips", 0, 0.528, 0.605, max(TW, HW) + 0.004, TD + 0.004, 0, coat) end
   block("hips", 0, 0.497, if untuck then 0.535 else 0.602, HW, HD, 0, lower)
   if paunch > (if full then 0.004 else 0.02) then block("spine", 0, 0.606, 0.752, TW * 0.93, TD, paunch, coat) if full and untuck and paunch > 0.012 then block("hips", 0, 0.54, 0.612, TW * 0.9, TD, paunch * 0.8, coat) end end
   if full then
     if not untuck and has(o.belt) and not skirt then block("hips", 0, 0.588, 0.612, max(HW, TW) + 0.006, TD + 0.006, 0, o.belt) box("hips", 0, 0.6, F + 0.004, 0.034, 0.02, 0.006, "#d8bd62") end
-    block("spine", 0, 0.83, 0.856, 0.085, 0.085, 0, skin)
+    neck = block("spine", 0, 0.83, 0.856, 0.085, 0.085, 0, skin)
   end
 
   -- ---------------------------------------------------------------- the head
@@ -103,8 +111,8 @@ function E.buildBody(_, o, full)
   -- ---------------------------------------------------------------- the hair
   local st, hair = o.hairStyle or "short", hair0
   if (tonumber(o.grey) or 0) > 0 then hair = mix(hair, "#b9b5af", 0.6 * tonumber(o.grey)) end
-  local covered = has(o.helmet) or has(o.hood)
-  local hat = has(o.cap) or has(o.beret)
+  local covered = has(o.helmet) or has(o.hood) or has(o.hoodUp)
+  local hat = has(o.cap) or has(o.beret) or has(o.fedora)
   local D = RH * 2
   -- the top of the hair, from the hairline up, and what goes down behind and at the sides
   local function crown(y0, thick, wide) if not hat then drum("head", (y0 or 0.984) + 0.008, TOP + thick, D + (wide or 0.012), -0.002, hair) end end
@@ -185,6 +193,11 @@ function E.buildBody(_, o, full)
   elseif has(o.beret) then local c = str(o.beret, "#3a1f24") drum("head", 0.996, TOP + 0.01, D + 0.016, -0.002, c) add("head", "cyl", 0.026, D + 0.05, D + 0.05, at(0.014, TOP + 0.016, -0.004) * turn(0, 0, -0.16) * UP, c) if full then box("head", 0.04, 1.012, RH, 0.018, 0.02, 0.012, "#e0b84a") end
   elseif has(o.helmet) then
     local c = str(o.helmet, "#e8e8e4") drum("head", 0.984, TOP + 0.02, D + 0.036, -0.002, c) drum("head", TOP + 0.014, TOP + 0.042, D - 0.01, -0.002, c) drum("head", 0.978, 0.992, D + 0.062, 0.004, dim(c, 0.85))
+  elseif has(o.fedora) then
+    local c = str(o.fedora, "#17181b") drum("head", 0.99, TOP + 0.036, D + 0.01, -0.002, c) drum("head", 1.0, 1.022, D + 0.018, -0.002, str(o.hatBand, dim(c, 0.7))) add("head", "cyl", 0.01, D + 0.13, D + 0.13, at(0, 0.995, 0) * turn(0.05) * UP, c)
+  elseif has(o.hoodUp) then -- the hood of a sweater over the head, open round the face
+    local c = str(o.hoodUp, shirt) drum("head", 0.99, TOP + 0.016, D + 0.03, -0.006, c) drum("head", 0.852, 1.0, D + 0.026, -0.024, c)
+    if full then local rim = dim(c, 1.3) for _, s in { 1, -1 } do box("head", s * (RH - 0.008), 0.925, 0.07, 0.022, 0.15, 0.03, rim) end end
   elseif has(o.hood) then local c = str(o.hood, shirt) drum("head", 0.99, TOP + 0.014, D + 0.024, -0.002, c) drum("head", 0.85, 1.0, D + 0.022, -0.02, c) block("spine", 0, 0.822, 0.866, D + 0.01, TD * 0.96, -0.004, c) end
   if full then
     if has(o.shades) or has(o.glasses) then
@@ -207,10 +220,12 @@ function E.buildBody(_, o, full)
     if skirt then if full and not has(o.long) then block(thigh, x, 0.27, 0.42, LW * bare, LD * bare, 0, skin) end
     elseif shorts then block(thigh, x, 0.335, 0.53, LW, LD, 0, o.pants) if full then block(thigh, x, 0.27, 0.345, LW * bare, LD * bare, 0, skin) end
     else block(thigh, x, 0.272, 0.53, LW, LD, 0, o.pants) end
+    if has(o.rasta) then local y0, y1 = if shorts then 0.335 else 0.272, 0.494 local m = if full then 5 else 2 for i = 0, m do block(thigh, x, y0 + (y1 - y0) * i / (m + 1), y0 + (y1 - y0) * (i + 1) / (m + 1), LW + 0.004, LD + 0.004, 0, ({ "#1f8f3c", "#f6c81e", "#cf1f26" })[i % 3 + 1]) end end
     if skirt and has(o.long) then block(shin, x, 0.03, 0.12, LW * bare, LD * bare, 0, skin)
     elseif skirt or shorts then
       local top = tonumber(o.sockTop) or (if shorts or not adult then 0.135 else 0.03)
       block(shin, x, top, if full then 0.298 else 0.36, LW * bare * 0.99, LD * bare * 0.99, 0, skin) if top > 0.05 then block(shin, x, 0.03, top + 0.001, LW * bare * 1.02, LD * bare * 1.02, 0, if has(o.socks) then o.socks else skin) end
+    elseif (tonumber(o.crop) or 0) > 0 then block(shin, x, o.crop, 0.296, LW * 0.985, LD * 0.985, 0, o.pants) block(shin, x, 0.034, o.crop + 0.002, LW * bare, LD * bare, 0, str(o.socks, skin))
     else block(shin, x, 0.034, 0.296, LW * 0.985, LD * 0.985, 0, o.pants) end
     block("foot" .. L, x, 0.001, 0.058, LW * 1.03, LD + 0.05, 0.024, shoes)
   end
@@ -233,18 +248,27 @@ function E.buildBody(_, o, full)
   local sleeves = if has(o.sleeves) then o.sleeves elseif has(o.jacket) then o.jacket elseif has(o.hoodie) then o.hoodie elseif has(o.cardi) then o.cardi elseif has(o.open) then o.open elseif has(o.denim) then o.denim elseif has(o.suit) then coat else shirt
   local longS = long or knit ~= nil or has(o.jacket) or has(o.suit) or has(o.varsity)
   local hand = if has(o.glove) then str(o.glove, "#c8202a") else skin
+  -- a picture that goes all the way round an arm (its middle on the outside): a quarter on each side, the part of it at that height
+  local function round4(q, name, s, y0, y1) local d = M["lib/pictures"].PICS[name] if not d or not q then return end
+    q.pics = q.pics or {} local w, h = d[1] / 4, d[2] local function row(y) return h * (1 - math.clamp((y - 0.47) / (0.832 - 0.47), 0, 1)) end
+    for _, f in { { if s > 0 then "Right" else "Left", 1.5 }, { "Back", if s > 0 then 0.5 else 2.5 }, { "Front", if s > 0 then 2.5 else 0.5 } } do table.insert(q.pics, { name, f[1], f[2] * w, row(y1), w, max(1, row(y0) - row(y1)) }) end
+  end
   for _, s in { 1, -1 } do
     local L, x = if s > 0 then "L" else "R", s * sx
     local arm, fore = "arm" .. L, "fore" .. L
-    if longS then
+    local ink = if not full or longS then nil elseif has(o.own) and has(own["arm" .. L]) then "armL_" .. tostring(own["arm" .. L]) elseif has(o.tattoo) then "arm_all" else nil
+    if nude then
+      local a = block(arm, x, 0.622, 0.832, aw * 0.94, ad * 0.94, 0, skin) local b = block(fore, x, if has(o.glove) then 0.5 else 0.41, 0.656, aw * 0.88, ad * 0.88, 0, skin) if ink then round4(a, ink, s, 0.622, 0.832) round4(b, ink, s, 0.41, 0.63) end
+    elseif longS then
       block(arm, x, 0.622, 0.832, aw, ad, 0, sleeves) block(fore, x, 0.48, 0.658, aw * 0.985, ad * 0.985, 0, sleeves) block(fore, x, 0.41, 0.49, aw * 0.88, ad * 0.88, 0, hand)
     else
-      block(arm, x, 0.7, 0.832, aw, ad, 0, sleeves) if full then block(arm, x, 0.622, 0.71, aw * 0.9, ad * 0.9, 0, skin) end block(fore, x, if has(o.glove) then 0.5 else 0.41, if full then 0.656 else 0.71, aw * 0.88, ad * 0.88, 0, skin) if has(o.glove) then block(fore, x, 0.408, 0.505, aw * 0.94, ad * 0.94, 0, hand) end
+      block(arm, x, 0.7, 0.832, aw + wide / 2, ad + wide / 2, 0, sleeves) local a = if full then block(arm, x, 0.622, 0.71, aw * 0.9, ad * 0.9, 0, skin) else nil local b = block(fore, x, if has(o.glove) then 0.5 else 0.41, if full then 0.656 else 0.71, aw * 0.88, ad * 0.88, 0, skin) if ink then round4(a, ink, s, 0.622, 0.71) round4(b, ink, s, 0.41, 0.63) end if has(o.glove) then block(fore, x, 0.408, 0.505, aw * 0.94, ad * 0.94, 0, hand) end
       if full and has(o.collar) then block(arm, x, 0.698, 0.714, aw + 0.004, ad + 0.004, 0, o.collar) end
     end
     if full and longS then -- bands round the sleeves of a sweater
       local function round(y, h, c) block(if y > 0.64 then arm else fore, x, y, y + h, aw + 0.004, ad + 0.004, 0, c) end
       if has(o.sport) then round(0.73, 0.03, o.sport[1]) round(0.714, 0.009, o.sport[2] or o.sport[1]) end
+      if has(o.track) then box(arm, x + s * (aw / 2 + 0.001), 0.727, 0, 0.004, 0.2, 0.014, o.track) box(fore, x + s * (aw / 2 + 0.001), 0.56, 0, 0.004, 0.14, 0.014, o.track) end
       if has(o.stripes) then for _, y in { 0.522, 0.58, 0.676, 0.734, 0.79 } do round(y, 0.028, o.stripes) end end
     end
     if has(o.glove) then block(fore, x, 0.402, 0.47, aw * 1.16, ad * 1.2, 0.004, hand) end
@@ -257,18 +281,38 @@ function E.buildBody(_, o, full)
   if has(o.race) then box("spine", 0, 0.755, F + 0.001, TW * 0.92, 0.026, 0.004, str(o.race, "#d8202a")) end
   if has(o.stripes) then for _, q in { 0.617, 0.669, 0.721, 0.773 } do block("spine", 0, q, q + 0.026, TW + 0.004, TD + 0.004, if q < 0.75 then paunch / 2 else 0, o.stripes) end end
   if has(o.vest) then local c = str(o.vest, "#2a2d2a") block("spine", 0, 0.62, 0.815, TW + 0.008, TD + 0.02 + paunch, paunch / 2, c) if full then for i = -1, 1 do box("spine", i * TW * 0.28, 0.668, F + 0.02 + paunch, TW * 0.22, 0.05, 0.02, dim(c, 0.8)) end end end
+  if has(o.cape) then -- a cloak over the shoulders, open in front; the lining inside
+    local c = str(o.cape, "#7a2430") block("spine", 0, 0.3, 0.836, TW + aw * 1.5, 0.014, -F - 0.024, c) block("spine", 0, 0.3, 0.314, TW + aw * 1.5 + 0.002, 0.016, -F - 0.024, "#c79a3c") block("spine", 0, 0.826, 0.862, TW * 0.72, TD + 0.05, -0.006, c)
+    if full then for _, s in { 1, -1 } do box("spine", s * (TW / 2 + aw * 0.72), 0.57, -F * 0.5, 0.012, 0.52, TD * 0.5, c) end box("spine", 0, 0.836, F + 0.024, 0.03, 0.03, 0.01, "#c79a3c", turn(0, 0, pi / 4)) end
+  end
+  if has(o.robe) then for _, s in { 1, -1 } do add("spine", "box", 0.13, 0.27, 0.009, at(0.03, 0.715, s * F) * turn(0, 0, -0.42), str(o.robe, "#d9801a")) end end
+  if has(o.wrap) then -- ผ้าขาวม้า round the waist, its knot in front, both ends hanging down
+    local w, d = max(TW, HW) + 0.016, TD + 0.016 + paunch block("hips", 0, 0.562, 0.612, w, d, paunch / 2, "#c4474a")
+    if full then block("hips", 0, 0.574, 0.581, w + 0.002, d + 0.002, paunch / 2, "#f1e9dc") block("hips", 0, 0.594, 0.6, w + 0.002, d + 0.002, paunch / 2, "#2f3f7c") local z = F + 0.014 + paunch box("hips", 0.03, 0.588, z, 0.045, 0.034, 0.02, "#a5383c") for i, q in { { 0.016, 0.505 }, { 0.055, 0.49 } } do box("hips", q[1], q[2], z - 0.002 + i * 0.002, 0.036, 0.15, 0.006, if i == 1 then "#c4474a" else "#b23f44") box("hips", q[1], q[2] - 0.05, z + i * 0.002, 0.037, 0.008, 0.006, "#f1e9dc") end end
+  end
+  if full and type(o.art) == "table" then chest.pics = {} local name, r1 = "print_" .. tostring(o.art[1]), 0.236 -- (the block's height: how large a picture on it is)
+    local function on(face, y, size) local d = M["lib/pictures"].PICS[name] if d then table.insert(chest.pics, { name, face, 0, 0, d[1], d[2], 0.5, (0.834 - y) / r1, size * H * 1.35 }) end end
+    on("Back", tonumber(o.art[2]) or 0.717, tonumber(o.art[3]) or 0.12) if tonumber(o.art[5]) then on("Front", o.art[4], o.art[5]) end
+  end
+  if full and has(o.own) then
+    if nude and has(own.chest) then chest.pics = chest.pics or {} table.insert(chest.pics, { "chest_" .. own.chest, "Back", 0, 0, 85, 85 }) end
+    if nude and has(own.back) then chest.pics = chest.pics or {} table.insert(chest.pics, { "back_" .. own.back, "Front", 0, 0, 85, 85 }) end
+    if has(own.neck) then neck.pics = {} for _, q in { { "Back", 16 }, { "Right", 32 }, { "Left", 0 } } do table.insert(neck.pics, { "neck_" .. own.neck, q[1], q[2], 2, 32, 14 }) end end
+  end
   if full then
-    if not tee and not has(o.hood) then -- a collar: two points in front, and the skin between them
+    if nude then -- plain and sporty: a line under the chest and down the middle, a shadow's worth
+      local c = dim(skin, 0.86) for _, s in { 1, -1 } do box("spine", s * TW * 0.23, 0.742, F, TW * 0.34, 0.005, 0.003, c) end box("spine", 0, 0.68, F, 0.005, 0.11, 0.003, c)
+    elseif not tee and not has(o.hood) and not has(o.hoodUp) then -- a collar: two points in front, and the skin between them
       local c = if has(o.collar) then o.collar elseif has(o.suit) then "#f7f7f4" else dim(shirt, 0.94)
       block("spine", 0, 0.828, 0.846, 0.112, 0.108, 0, c)
       for _, s in { 1, -1 } do add("spine", "box", 0.05, 0.03, 0.008, at(s * 0.032, 0.818, F + 0.001) * turn(0, 0, -s * 0.5), c) end
       if not has(o.tie) and not has(o.scarf) then add("spine", "box", 0.028, 0.028, 0.004, at(0, 0.824, F + 0.0005) * turn(0, 0, pi / 4), if has(o.under) then o.under else skin) end
     else block("spine", 0, 0.829, 0.842, 0.108, 0.104, 0, dim(coat, 0.82)) end
-    if (style == "short" or polo or long) and not has(o.suit) and not knit and not has(o.jacket) then
+    if (style == "short" or polo or long) and not nude and not has(o.suit) and not knit and not has(o.jacket) then
       if polo then box("spine", 0, 0.785, F, 0.016, 0.06, 0.004, dim(shirt, 0.82)) elseif paunch < 0.004 then box("spine", 0, 0.71, F, 0.014, 0.206, 0.004, dim(shirt, 0.86)) end
       if not f and not has(o.crest) then box("spine", TW * 0.25, 0.752, F, TW * 0.2, 0.042, 0.005, dim(shirt, 0.92)) end
     end
-    if has(o.emb) and not has(o.jacket) then box("spine", TW * 0.25, 0.783, F + 0.001, TW * 0.17, 0.007, 0.005, o.emb) end
+    if has(o.emb) and not nude and not has(o.jacket) and type(o.art) ~= "table" then box("spine", TW * 0.25, 0.783, F + 0.001, TW * 0.17, 0.007, 0.005, o.emb) end
     if has(o.badge) then box("spine", TW * 0.27, 0.766, F + 0.001, 0.03, 0.03, 0.006, str(o.badge, "#f2c230"), turn(0, 0, pi / 4)) end
     if has(o.crest) then box("spine", TW * 0.25, 0.755, F + 0.001, 0.034, 0.036, 0.005, "#1338a8") box("spine", TW * 0.25, 0.755, F + 0.003, 0.018, 0.018, 0.005, "#f2ea2a", turn(0, 0, pi / 4)) end
     if has(o.tie) or has(o.suit) then local c = if has(o.suit) then str(o.tieColor, "#8c1d2f") else str(o.tie, "#1f2f6b") box("spine", 0, 0.82, F + 0.005, 0.028, 0.024, 0.012, dim(c, 0.85)) box("spine", 0, 0.74, front(0.74) + 0.003, 0.034, 0.14, 0.006, c) end
@@ -278,6 +322,9 @@ function E.buildBody(_, o, full)
     if has(o.open) or has(o.cardi) then box("spine", 0, 0.715, front(0.715), 0.09 * wideK, 0.236, 0.004, "#f4f5f2") end
     if has(o.hoodie) then block("spine", 0, 0.8, 0.858, 0.17, 0.05, -F - 0.012, dim(o.hoodie, 0.9)) for _, s in { 1, -1 } do box("spine", s * 0.022, 0.785, F + 0.002, 0.006, 0.055, 0.005, "#f4f5f2") end box("spine", 0, 0.645, front(0.645) + 0.001, TW * 0.6, 0.05, 0.006, dim(o.hoodie, 0.9)) end
     if has(o.sport) then for _, side in { 1, -1 } do for _, s in { 1, -1 } do for _, q in { { 0.735, 0.034, o.sport[1] }, { 0.705, 0.011, o.sport[2] or o.sport[1] } } do add("spine", "box", TW * 0.55, q[2], 0.005, at(s * TW * 0.23, q[1], side * F) * turn(0, 0, s * 0.4), q[3]) end end end end
+    if has(o.track) then box("spine", 0, 0.7, F + 0.001, 0.008, 0.25, 0.005, "#c4c9ce") for _, side in { 1, -1 } do for _, s in { 1, -1 } do add("spine", "box", TW * 0.36, 0.009, 0.005, at(s * TW * 0.3, 0.782, side * F) * turn(0, 0, s * 0.42), o.track) end end block("spine", 0, 0.83, 0.866, 0.118, 0.114, 0, shirt) block("spine", 0, 0.862, 0.869, 0.121, 0.117, 0, o.track) end
+    if type(o.candy) == "table" then local q = 0 for _, side in { 1, -1 } do for j = 0, 4 do for i = 0, 4 - j % 2 do local y = 0.618 + j * 0.04 local c = o.candy[(q * 7 + j * 3) % #o.candy + 1] q += 1 add("spine", "cyl", 0.005, 0.026, 0.026, at((i - (4 - j % 2) / 2) * 0.052 * wideK, y, if side > 0 then front(y) else -F) * turn(0, pi / 2, 0), c) end end end end
+    if has(o.beads) then for i = 0, 10 do local t = i / 5 - 1 local y = 0.735 + 0.085 * abs(t) ^ 1.7 box("spine", t * 0.05, y, F + 0.004, 0.014, 0.014, 0.012, o.beads) end end
     if has(o.varsity) then local c = str(o.varsity, "#f4f5f2") box("spine", 0, 0.715, F, 0.014, 0.23, 0.005, c) block("hips", 0, 0.528, 0.542, max(TW, HW) + 0.008, TD + 0.008, 0, c) end
     if has(o.denim) then
       box("spine", 0, 0.715, F, 0.026, 0.236, 0.005, dim(o.denim, 0.86))

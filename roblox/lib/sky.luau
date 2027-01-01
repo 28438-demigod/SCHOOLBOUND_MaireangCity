@@ -16,7 +16,7 @@ local Sky = R.class("Sky") E.Sky = Sky
 Sky.constructor = function(self)
   self.r = rng(nil, 5) self.time = 0 self.rain = 0 self.rainTarget = 0 self.weatherTimer = 600 self.cover = 0.45
   self.dayFactor = 1 self.alwaysDay = false self.lampSprites = {} self.now = { top = C.new(), horizon = C.new(), sun = C.new(), fog = C.new(), sunI = 2, amb = 0.8, night = 0, minute = 720, lamp = 0 }
-  for i, l in G.world.lamps do self.lampSprites[i] = { x = l[1], y = l[2], z = l[3], visible = true } end
+  for i, l in G.world.lamps do self.lampSprites[i] = { x = l[1], y = l[2], z = l[3], k = l[4] or 0, visible = true } end
 end
 function Sky:topAt(x, z) return World.topAt(x, z) end
 function Sky:covered(x, y, z) return World.topAt(x, z) > y end

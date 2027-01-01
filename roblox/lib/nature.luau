@@ -36,9 +36,10 @@ end
 -- leaves and trunk of each kind (lib/world.luau tells which is which)
 local TREE = {
   { c = { 0.35, 0.67, 0.23 }, t = { 0.62, 0.55, 0.46 } }, { c = { 0.31, 0.64, 0.21 }, t = { 0.52, 0.37, 0.26 } }, { c = { 0.4, 0.75, 0.27 }, t = { 0.5, 0.36, 0.24 } }, { c = { 0.29, 0.61, 0.2 }, t = { 0.54, 0.4, 0.29 } },
-  { c = { 0.44, 0.76, 0.25 }, t = { 0.65, 0.55, 0.42 } }, { c = { 0.57, 0.83, 0.28 }, t = { 0.52, 0.65, 0.34 } }, { c = { 0.24, 0.6, 0.25 }, t = { 0.5, 0.4, 0.3 } }, { c = { 0.36, 0.71, 0.24 }, t = { 0.58, 0.52, 0.45 } }
+  { c = { 0.44, 0.76, 0.25 }, t = { 0.65, 0.55, 0.42 } }, { c = { 0.57, 0.83, 0.28 }, t = { 0.52, 0.65, 0.34 } }, { c = { 0.24, 0.6, 0.25 }, t = { 0.5, 0.4, 0.3 } }, { c = { 0.36, 0.71, 0.24 }, t = { 0.58, 0.52, 0.45 } },
+  { c = { 0.3, 0.64, 0.22 }, t = { 0.74, 0.72, 0.63 } }
 }
-local RUBBER, ORCHARD, BUSH, ROUND, PALM, BANANA, ASHOKA, TIERS = 1, 2, 3, 4, 5, 6, 7, 8
+local RUBBER, ORCHARD, BUSH, ROUND, PALM, BANANA, ASHOKA, TIERS, ARECA = 1, 2, 3, 4, 5, 6, 7, 8, 9
 
 -- the tree from far away
 local function plain(t)
@@ -56,9 +57,9 @@ local function plain(t)
   elseif T == ASHOKA then for i = 0, 4 do local q = cr * (1.75 - i * 0.32) block(0.86 + i * 0.07, q, ch * 0.52, q, x, top + ch * (0.12 + i * 0.4), z, rot + i * 0.6) end
   elseif T == TIERS then for i = 0, 2 do local q = cr * (1.85 - i * 0.5) local ax, az = at(i * 2, 0.15) block(0.86 + i * 0.13, q, ch * 0.62, q, ax, top - 0.3 + i * ch * 1.1, az, rot + i * 0.7) end
   else -- palms and bananas: leaves that arch over
-    local f, l, w = if T == PALM then 9 else 6, (if T == PALM then 3.2 else 2.6) * cr, if T == PALM then 0.5 else 0.62
+    local f, l, w = if (T == PALM or T == ARECA) then 9 else 6, (if (T == PALM or T == ARECA) then 3.2 else 2.6) * cr, if (T == PALM or T == ARECA) then 0.5 else 0.62
     for i = 0, f - 1 do
-      local a, el = rot + i / f * 2 * pi, if T == PALM then 0.35 - i % 2 * 0.25 else 0.8 - i % 3 * 0.25 local c0 = CF.new(x, top, z) * CF.Angles(0, a, 0)
+      local a, el = rot + i / f * 2 * pi, if (T == PALM or T == ARECA) then 0.35 - i % 2 * 0.25 else 0.8 - i % 3 * 0.25 local c0 = CF.new(x, top, z) * CF.Angles(0, a, 0)
       local p = c0 * CF.Angles(-el, 0, 0) put(BLADE, r, g, b, w, 0.04, l * 0.55, p * CF.new(0, 0, l * 0.27)) p *= CF.new(0, 0, l * 0.53) * CF.Angles(el + 0.55, 0, 0) put(BLADE, r * 0.86, g * 0.88, b * 0.86, w * 0.75, 0.04, l * 0.55, p * CF.new(0, 0, l * 0.26))
     end
   end
@@ -103,7 +104,7 @@ local function full(t)
   elseif T == TIERS then
     trunk(tr * 2, 0.8) for i = 0, 2 do local q, h = cr * (1 - i * 0.26), top - 0.3 + i * ch * 1.1 beam(br, bg, bb, x + lx, h - ch * 0.8, z + lz, x + lx, h + 0.2, z + lz, tr * (1.3 - i * 0.25)) for j = 0, 6 - i do local a = rot + i * 0.5 + j / (7 - i) * 6.28 local w = q * rnd(0.62, 0.82) leaf(if j % 2 == 0 then 0.96 else 1.1, w, ch * rnd(0.26, 0.36), w, x + lx + cos(a) * q * 0.6, h + rnd(-0.12, 0.12), z + lz + sin(a) * q * 0.6, 0.14) end leaf(0.8, q * 0.9, ch * 0.3, q * 0.9, x + lx, h - 0.05, z + lz, 0.05) end
   else
-    local palm = T == PALM
+    local palm = (T == PALM or T == ARECA)
     if palm then local n = 6 local px, py, pz = x, y - 0.25, z for i = 1, n do local s = i / n local bend = sin(s * 1.6) * 0.09 * th local nx, ny, nz = x + cos(rot) * bend, y + th * s, z + sin(rot) * bend local c = if i % 2 == 0 then 0.92 else 1.04 beam(br * c, bg * c, bb * c, px, py, pz, nx, ny, nz, tr * (2.2 - s * 0.8)) beam(br * 0.75, bg * 0.75, bb * 0.75, nx, ny - 0.035, nz, nx, ny + 0.035, nz, tr * (2.35 - s * 0.8)) px, py, pz = nx, ny, nz end x, z = px, pz for i = 0, 4 do local a = rot + i * 1.26 put(E.ball, 0.45, 0.6, 0.22, 0.24, 0.24, 0.24, CF.new(x + cos(a) * 0.24, top - 0.16 - i % 2 * 0.1, z + sin(a) * 0.24)) end
     else beam(br, bg, bb, x, y - 0.2, z, x, y + th * 0.6, z, tr * 2.2) beam(br * 1.1, bg * 1.1, bb * 1.1, x, y + th * 0.55, z, x, top + 0.1, z, tr * 1.7) end
     local f, l, w = if palm then 11 else 8, (if palm then 3.2 else 2.5) * cr, if palm then 0.52 else 0.5
@@ -135,7 +136,7 @@ end
 -- leaves before the eyes, or between them and the player, let one see through
 local function clear(t, on) t.faded = on for _, f in { t.full, t.low } do if f then for _, p in f:GetChildren() do if t.T == BANANA or p.Material ~= Mat.Wood then p.Transparency = if on then 0.85 else 0 end end end end end
 local function between(t, x, y, z)
-  local palm = t.T == PALM or t.T == BANANA local rx, ry = t.cr * (if palm then 2.3 else 1.1), if palm then t.cr * 1.1 else t.ch * 0.85 local cy = t.y + t.th + (if palm then 0 else t.ch * 0.42)
+  local palm = (t.T == PALM or t.T == ARECA) or t.T == BANANA local rx, ry = t.cr * (if palm then 2.3 else 1.1), if palm then t.cr * 1.1 else t.ch * 0.85 local cy = t.y + t.th + (if palm then 0 else t.ch * 0.42)
   local p = G.player.pos local ax, ay, az = (x - t.x) / rx, (y - cy) / ry, (z - t.z) / rx local bx, by, bz = (p.x - t.x) / rx - ax, (p.y + 1.3 - cy) / ry - ay, (p.z - t.z) / rx - az
   local l = bx * bx + by * by + bz * bz local k = if l > 1e-6 then min(1, max(0, -(ax * bx + ay * by + az * bz) / l)) else 0
   return (ax + bx * k) ^ 2 + (ay + by * k) ^ 2 + (az + bz * k) ^ 2 < (if t.faded then 1.1 else 0.95)

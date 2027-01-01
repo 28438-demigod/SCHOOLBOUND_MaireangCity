@@ -39,6 +39,8 @@ local random = R.random
     v.ease = nil
     v.tip = nil
     v.tum = nil
+    v.rearing = 0
+    v.up = false
     v.sway = 0
     v.rollOut = 0
     v.dip = 0
@@ -158,7 +160,7 @@ local random = R.random
     if q == nil then
       q = q1
     end
-    return q:setFromEuler(e1:set(-v.pitch, v.heading, v.roll + v.lean))
+    return q:setFromEuler(e1:set(-v.pitch - v.rearing, v.heading, v.roll + v.lean))
   end
   local function loosen(self, v)
     if v.tum then
@@ -185,6 +187,8 @@ local random = R.random
     v.ease = nil
     v.tip = nil
     v.air = 0
+    v.rearing = 0
+    v.up = false
     if not T(S_.car) and not ((v.fallen or nan) > 0) then
       v.fallen = 0.001
     end
@@ -333,9 +337,20 @@ local random = R.random
         v.rollOut = damp(nil, v.rollOut, if (v.air or nan) > 0.1 then 0 else clamp(nil, v.speed * v.speed / S_.wheelbase * math.tan(v.steerAng) * 0.0045, -0.055, 0.055), 6, dt)
       end
       v.dip = if (v.dip or 0) ~= 0 then damp(nil, v.dip, 0, 7, if (dt or 0) ~= 0 then dt else 0) else 0
-      g.quaternion:setFromEuler(e1:set(-v.pitch + R.num(v.sway), v.heading, v.roll + v.lean + v.rollOut))
+      if (v.rearing or 0) ~= 0 and v.driver ~= G.player then
+        v.rearing = damp(nil, v.rearing, 0, 7.5, if (dt or 0) ~= 0 then dt else 0)
+      end
+      g.quaternion:setFromEuler(e1:set(-v.pitch + R.num(v.sway) - v.rearing, v.heading, v.roll + v.lean + v.rollOut))
       g.position:copy(v.pos)
       g.position.y += 0.12 * v.fallen - v.dip
+      if (v.rearing or 0) ~= 0 then
+        local s = math.sin(v.rearing)
+        local c = 1 - math.cos(v.rearing)
+        local back = S_.wheelR * s - S_.axle * c
+        g.position.y += S_.axle * s + S_.wheelR * c
+        g.position.x += math.sin(v.heading) * back
+        g.position.z += math.cos(v.heading) * back
+      end
     end
     local E_ = v.ease
     if E_ then
@@ -360,7 +375,7 @@ local random = R.random
     local s = math.sin(v.heading)
     out:set(x, y, z):applyQuaternion(g.quaternion):add(g.position)
     if k < 1 then
-      out:lerp(v1:set(v.pos.x + x * c + z * s, v.pos.y + y, v.pos.z - x * s + z * c), 1 - k)
+      out:lerp(v1:set(v.pos.x + x * c + z * s, add(v.pos.y, y), v.pos.z - x * s + z * c), 1 - k)
     end
     return out
   end

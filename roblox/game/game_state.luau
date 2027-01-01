@@ -34,6 +34,7 @@ local random = R.random
       version = 1,
       created = W.Date:now(),
       name = if T(look.name) then look.name else "นักเรียนใหม่",
+      cls = "4/1",
       look = R.O_assign({ outfit = "white", skin = "tan", hair = "spiky" }, look),
       money = 120,
       day = 0,
@@ -45,14 +46,22 @@ local random = R.random
       missions = { done = {}, best = {} },
       inventory = {},
       outfitsOwned = { "white", "pe" },
+      inkOwned = {},
       collectibles = {},
       ig = {},
+      igMore = 0,
       igFav = {},
       weapons = {},
       arm = "fist",
       ammo = 0,
       shells = 0,
+      slugs = 0,
+      canMend = false,
+      darkPsy = false,
       boutDay = -1,
+      fine = { day = -1, n = 0 },
+      raidDay = -1,
+      helped = -1,
       order = nil,
       fitness = 0,
       tutorialDone = false,
@@ -106,7 +115,7 @@ local random = R.random
       if not T(s) or s.version ~= 1 then
         return "return", nil
       end
-      if (s.look or 0) ~= 0 then
+      if T(s.look) then
         local _t14 = ({ lavender = "pe", whiteShorts = "white", activity = "houseGreen" })[ix(s.look.outfit)]
         s.look.outfit = if T(_t14) then _t14 else s.look.outfit
       end

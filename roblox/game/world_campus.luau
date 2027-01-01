@@ -10,6 +10,8 @@ local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
   local BOUNDS = R.ord({ x0 = -150, x1 = 376, z0 = -160, z1 = 175 }, "x0|x1|z0|z1")
   E.BOUNDS = BOUNDS
+  local MAP = R.merge(BOUNDS, { x1 = 452 })
+  E.MAP = MAP
   local ROAD_RAW = { { -384, 198 }, { -313, 130 }, { -248, 118 }, { -189, 130 }, { -118, 148 }, { -53, 142 }, { 0, 112 }, { 44, 92 }, { 65, 77 }, { 118, 47 }, { 165, 21 }, { 236, 15 }, { 313, 12 }, { 360, -6 }, { 390, -41 }, { 402, -100 }, { 405, -159 }, { 416, -219 } }
   local function catmull(self, points, segs)
     if segs == nil then
@@ -128,7 +130,7 @@ local random = R.random
     backWc = { x = -51.5, z = -50.5, rot = 0 },
     phra = { x = 35.6, z = 12.9, rot = math.pi / 2 },
     petanque = { x = -51, z = 20, rot = 0.2 },
-    petSalas = { id = "petsalas", name = "ศาลาข้างลานเปตอง", rot = 0.26, long = true, at = { { 16.1, -1, -38.8 }, { 15.1, -1, -35.1 } } },
+    petSalas = { id = "petsalas", name = "ศาลาข้างลานเปตอง", rot = 0.26, long = true, at = { { 15.75, -1, -39.15 }, { 14.68, -1, -35.13 } } },
     workshop = { x = 80, z = -5, rot = math.pi / 2 },
     canteen = { x = 60, z = -45.6, rot = 0 },
     garage = { x = 90, z = -14.5, rot = -math.pi / 2 },
