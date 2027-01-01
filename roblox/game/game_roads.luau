@@ -102,10 +102,10 @@ local random = R.random
             c.x = M_.x0 + i * M_.s
             c.z = M_.z0 + j * M_.s
             local t = T_:h(c.x, c.z)
-            local g = P:groundAt(c.x, c.z, t + 0.5)
+            local g = P:groundAt(c.x, c.z, add(t, 0.5))
             y[k + 1] = g
             up[k + 1] = g - t
-            ok[k + 1] = if P:resolveCircle(c, self.r, g + 0.42, g + 2.6, 1) == 0 then 1 else 0
+            ok[k + 1] = if P:resolveCircle(c, self.r, add(g, 0.42), add(g, 2.6), 1) == 0 then 1 else 0
             if i == M_.w - 1 and (T(self.light) or j % 2 ~= 0) then
               coroutine.yield()
             end
@@ -145,7 +145,7 @@ local random = R.random
           local x, z = _t1[1], _t1[2]
           local road = (roadNearest(nil, x, z).dist or nan) < 4.5
           cost[k + 1] = (if road then 0.7 else 1) + R.reduce(around(nil, k), function(_, a, m) return a + (if (seen[ix(m)] or 0) ~= 0 then 0 else 0.8) end, 0)
-          if T(self.light) and T(G.sky:covered(x, y[k + 1] + 1.6, z)) then
+          if T(self.light) and T(G.sky:covered(x, add(y[k + 1], 1.6), z)) then
             roof[k + 1] = 1
             cost[k + 1] += 5
           end

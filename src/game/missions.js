@@ -243,7 +243,7 @@ export class Missions {
     blips.push({ x: CP.canteen.x, z: CP.canteen.z, color: '#ff8a3d', icon: 'food' });
     blips.push({ x: G.world.spots.roadShop.counter[0], z: G.world.spots.roadShop.counter[2], color: '#6fe07a', icon: 'baht' });
     blips.push({ x: 70, z: 14, color: '#3aa655', icon: 'recycle' });
-    { const h = G.world.spots.home.door; blips.push({ x: h[0], z: h[2], color: '#7fdcff', icon: 'home' }); }
+    for (const s of G.world.spots.stops) blips.push({ x: s.stand[0], z: s.stand[2], color: '#7fdcff', icon: 'home' }); // (ลุงอูด, who takes the player home)
     G.hud.blips = blips;
     if (!this.active) return;
     for (const w of [...this.waiters]) {

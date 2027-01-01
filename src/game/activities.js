@@ -164,6 +164,7 @@ export class Activities {
     if (n.type === 'seller') return [buy, () => G.arms.shop(n)];
     if (n.def.sells === 'ink') return G.missions.rings.inkOpen() ? ['ดูลายสัก', () => G.missions.rings.tattoo()] : null;
     if (n.def.sells) return ['ซื้อบ๊วยจอมพลัง', () => this.plumMenu(n)];
+    if (n.def.market) return ['ซื้อ / ขายของ', () => G.farm.shop(n)];
     if (n.def.spell) return G.missions.active ? null : [this.mage.offer, () => this.mage.touch()];
     if (n.type === 'vendor') { const st = n.stall; return near(st.front) ? [buy, () => this.foodMenu(st.name, st.items.filter((it) => it[1] > 0).map(([a, p]) => [a, p, 25 + p * 0.6]), n)] : null; }
     if (n.type === 'shopkeeper') return near(W.spots.roadShop.counter) ? [buy, () => this.foodMenu('ตามสั่งป้าจิ๊บ', ROAD_SHOP, n)] : null;
@@ -535,7 +536,7 @@ export class Activities {
     // always day: a word ten minutes before the next day begins (user)
     if (G.clock.always && was < SCHOOL_DAY[1] - 10 && m >= SCHOOL_DAY[1] - 10 && m < SCHOOL_DAY[1] && !G.clock.weekend) G.hud.notify('🌇 <b>ใกล้ค่ำแล้ว</b> อีก 10 นาทีจะข้ามวันถัดไป', '', 7);
     if (G.clock.net) this.late = false; else if (!G.clock.always && m >= was && m - was < 5) {
-      if (was < 1320 && m >= 1320) G.hud.notify('🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>', '', 6);
+      if (was < 1320 && m >= 1320) G.hud.notify('🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(ให้ลุงอูดที่รถสองแถวหน้าโรงเรียนไปส่ง · ไฟฉายอยู่ในโทรศัพท์)</small>', '', 6);
       if (was < 120 && m >= 120) this.late = true;
     } else if (m !== was) this.late = false;
     if (this.late && !this.forced && !this.asleep && p.control && !p.vehicle && !G.ui.modal && !G.missions.active && !G.conduct.busy) {

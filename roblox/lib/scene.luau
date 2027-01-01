@@ -33,14 +33,14 @@ local folder, cells, list, wet, stains, nextStain = nil, {}, {}, {}, {}, 0
 local STAIN = { 85, 60, 38, 0, 0 }
 -- Metres from which things are there, at the five levels of detail (0 the best, 4: blocks only, for the slowest phones): the small, the
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
-local FAR = { { 125, 105, 80, 60, 30 }, { 42, 36, 28, 22, 0 }, { 330, 230, 150, 100, 70 }, { 1e6, 520, 290, 180, 110 }, [7] = { 1e6, 1e6, 1e6, 1e6, 42 } } -- (7: what is long but thin: rails, frames, wires)
-local SIZE, level = { 32, 20, 48, 64, [7] = 64 }, 0
+local FAR = { { 125, 105, 80, 60, 30 }, { 42, 36, 28, 22, 0 }, { 330, 230, 150, 100, 70 }, { 800, 520, 290, 180, 110 }, [7] = { 800, 700, 600, 500, 42 }, [8] = { 800, 740, 680, 600, 480 } } -- (7: what is long but thin: rails, frames, wires)
+local SIZE, level = { 32, 20, 48, 64, [7] = 64, [8] = 128 }, 0 -- (8: all that is large; it is 2.4 km to the market)
 -- The ground is there twice, in squares: closely made where the player is, in large pieces further away than this.
 local LAND, land, plots, soil = { 175, 145, 115, 95, 60 }, {}, {}, nil
 local function plot(layer, x, z)
   local i, j = floor((x - soil[1]) / soil.land), floor((z - soil[2]) / soil.land) local k = i .. "," .. j
   local c = plots[k] if not c then
-    c = { x = soil[1] + (i + 0.5) * soil.land, z = soil[2] + (j + 0.5) * soil.land, [5] = Instance.new("Folder"), [6] = Instance.new("Folder"), on = 6, far = LAND[level + 1] }
+    c = { x = soil[1] + (i + 0.5) * soil.land, z = soil[2] + (j + 0.5) * soil.land, [5] = Instance.new("Folder"), [6] = Instance.new("Folder"), [9] = Instance.new("Folder"), on = 6, far = LAND[level + 1] }
     c[5].Name = "Land " .. k c[6].Name = "Far land " .. k c[6].Parent = folder plots[k] = c table.insert(land, c)
   end
   return c[layer]
@@ -83,18 +83,19 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
   for i = 1, #text, 30 do
     count += 1
     local kind, layer, look = string.sub(text, i, i), byte(text, i + 1) - 48, read(text, i + 2, 2) + 1
-    local x, y, z = read(text, i + 4, 4) / 40000 - 900, read(text, i + 8, 3) / 5000 - 50, read(text, i + 11, 4) / 40000 - 900
+    local x, y, z = read(text, i + 4, 4) / 22000 - 900, read(text, i + 8, 3) / 3500 - 50, read(text, i + 11, 4) / 22000 - 2300
     local sx, sy, sz = read(text, i + 15, 4) / 40000, read(text, i + 19, 4) / 40000, read(text, i + 23, 4) / 40000
     if kind == "s" and abs(sx - sy) < 0.03 * sx and abs(sx - sz) < 0.03 * sx then kind = "o" sy = sx sz = sx end
     local p = mould(kind, look):Clone() p.Size = V3.new(sx * S, sy * S, sz * S) p.CFrame = CF.new(x * S, y * S, z * S) * turns[read(text, i + 27, 3) + 1]
-    if layer > 4 then -- (the middle of a wedge is not the middle of its box, and that may lie on the edge of a square)
+    if layer == 5 or layer == 6 then -- (the middle of a wedge is not the middle of its box, and that may lie on the edge of a square)
       if kind == "w" then local up, look_ = p.CFrame.UpVector, p.CFrame.LookVector x -= (up.X * sy + look_.X * sz) / 6 z -= (up.Z * sy + look_.Z * sz) / 6 end
       p.Parent = plot(layer, x, z) if count % 1500 == 0 then step(count / n * 0.8) end
       continue
     end
     if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 elseif sx + sy + sz - m - min(sx, sy, sz) < 0.25 then layer = 7 end end
+    if layer == 0 and max(sx, sy, sz) < 45 then layer = 8 end
     if rain[at] == count - 1 then table.insert(wet, { p, rain[at + 1], sy, x, z }) at += 2 end
-    local pic = shows[count] p.Parent = home(if pic then 0 else layer, x, z)
+    local pic = shows[count] p.Parent = home(if pic then 8 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
     if looks[look].lamp then E.lamps = E.lamps or {} table.insert(E.lamps, p) end
     if count % 1500 == 0 then step(count / n * 0.8) end
@@ -138,11 +139,11 @@ end
 -- what is small comes and goes with the player; a few cells looked at a frame, few of them moved
 local turn, lot, gone = 0, 0, nil
 function E.update(x, z, all, y)
-  M["lib/nature"].update(x, z, all, y) stain(x, z, all) smooth(if all then 1e6 else 1500)
+  M["lib/nature"].update(x, z, all, y) M["lib/nature"].horizon(x, z) stain(x, z, all) smooth(if all then 1e6 else 1500)
   local busy = gone if gone then gone.Parent = nil gone = nil end -- (first the one comes, in the next frame the other goes: never a hole)
   if #land > 0 and (all or not busy) then
     for _ = 1, if all then #land else 8 do
-      lot = lot % #land + 1 local c = land[lot] local d = (c.x - x) ^ 2 + (c.z - z) ^ 2 local to = if d < c.far ^ 2 then 5 elseif d > (c.far + 14) ^ 2 then 6 else c.on
+      lot = lot % #land + 1 local c = land[lot] local d = (c.x - x) ^ 2 + (c.z - z) ^ 2 local to = if d < c.far ^ 2 then 5 elseif d > 1e6 then 9 elseif d > (c.far + 14) ^ 2 then 6 else c.on
       if to ~= c.on then local old = c[c.on] c.on = to c[to].Parent = folder if all then old.Parent = nil else gone = old return end end
     end
   end

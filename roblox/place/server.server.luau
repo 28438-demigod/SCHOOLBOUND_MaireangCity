@@ -140,7 +140,7 @@ move.OnServerEvent:Connect(function(p, b)
   h.pos = at for q in here do if q ~= p then move:FireClient(q, p.UserId, b) end end
 end)
 folk.OnServerEvent:Connect(function(p, b)
-  local h = here[p] if not h or type(b) ~= "buffer" or buffer.len(b) > 870 or buffer.len(b) % 19 ~= 0 or often(h, "folk", 0.05) then return end
+  local h = here[p] if not h or type(b) ~= "buffer" or buffer.len(b) > 870 or buffer.len(b) % 21 ~= 0 or often(h, "folk", 0.05) then return end
   for q in here do if q ~= p then folk:FireClient(q, p.UserId, b) end end
 end)
 -- ปืนหักคอ for Robux: the number of the product is in BreakerProduct (place.mjs); 0: it is not for sale that way

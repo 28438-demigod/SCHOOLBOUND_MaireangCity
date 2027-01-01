@@ -304,6 +304,7 @@ local random = R.random
       G.npcs:update(dt)
       G.force:update(dt)
       G.delivery:update(dt)
+      G.farm:update(dt)
       G.joyride:update(dt)
       G.arms:update(dt)
       if G.online then
@@ -353,6 +354,12 @@ local random = R.random
       G.audio:hear(p.x, p.y + (if G.cutCam then 0 else 1.5), p.z, math.atan2(d.x, d.z))
     end
     cullDetail(nil, dt, cam)
+    if T(G.hills) then
+      local h = G.hills.position
+      local c = cam.position
+      h.x = math.max(0, c.x - 480) + math.min(0, c.x + 200)
+      h.z = math.min(0, c.z + 300) + math.max(0, c.z - 300)
+    end
     G.sky:update(if paused then 0 else dt, G.clock.minute, cam.position)
     G.hud:update(dt)
     if G.touchUI then

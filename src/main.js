@@ -29,6 +29,7 @@ import { Force } from './game/force.js';
 import { Drops } from './game/drops.js';
 import { Activities } from './game/activities.js';
 import { Delivery } from './game/delivery.js';
+import { Farm } from './game/farm.js';
 import { Joyride } from './game/joyride.js';
 import { Sports } from './game/sports.js';
 import { Interactions } from './game/interact.js';
@@ -152,6 +153,7 @@ async function boot() {
   G.drops = new Drops(scene);
   G.friends = new Friends();
   G.delivery = new Delivery();
+  G.farm = new Farm(scene);
   G.joyride = new Joyride();
   G.bout = new Bout(uiRoot);
   G.wheel = new Wheel(uiRoot);
@@ -408,6 +410,7 @@ function loop(now) {
     G.npcs.update(dt);
     G.force.update(dt);
     G.delivery.update(dt);
+    G.farm.update(dt);
     G.joyride.update(dt);
     G.arms.update(dt);
     if (G.online) G.online.update(dt);
@@ -436,6 +439,7 @@ function loop(now) {
   G.player.updateCamera(dt, cam);
   { const d = cam.getWorldDirection(tmpV), p = G.cutCam ? cam.position : G.player.pos; G.audio.hear(p.x, p.y + (G.cutCam ? 0 : 1.5), p.z, Math.atan2(d.x, d.z)); }
   cullDetail(dt, cam);
+  if (G.hills) { const h = G.hills.position, c = cam.position; h.x = Math.max(0, c.x - 480) + Math.min(0, c.x + 200); h.z = Math.min(0, c.z + 300) + Math.max(0, c.z - 300); } // (the hills on the horizon are never reached)
   G.sky.update(paused ? 0 : dt, G.clock.minute, cam.position);
   G.hud.update(dt);
   if (G.touchUI) { G.touchUI.update(); G.touchUI.setVisible(!G.ui.modal || G.ui.modal === 'phone'); }

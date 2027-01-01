@@ -44,6 +44,7 @@ class Peer {
     this.model.mesh.visible = false; G.scene.add(this.model.mesh);
   }
   get speech() { return this.words || TAG; }
+  get spared() { return false; } // (npc.js: blows and shots ask it of everybody)
   say(text, t = 4) { this.words = { text, t, dur: t }; }
   wear(look) { this.look = tidy(look); this.def.look = wears(this.look); this.model.wear(this.def.look); }
 }
@@ -108,7 +109,7 @@ export class Online {
     const m = p.model;
     if (p.present && G.time - p.heard > GONE) { p.present = false; this.alight(p); }
     if (p.words && (p.words.t -= dt) <= 0) p.words = null;
-    if (!p.present) { m.mesh.visible = false; return; }
+    if (!p.present || G.farm.here(p.to)) { this.alight(p); m.mesh.visible = false; return; } // (out at the house everybody is by themselves: farm.js)
     const late = Math.min(0.25, G.time - p.heard); // (they have gone on since)
     const k = 1 - Math.exp(-11 * dt); p.pos.x += (p.to.x + p.vel.x * late - p.pos.x) * k; p.pos.z += (p.to.z + p.vel.z * late - p.pos.z) * k; p.pos.y += (p.to.y - p.pos.y) * k;
     p.heading = dampAngle(p.heading, p.toH, 12, dt);
@@ -147,7 +148,7 @@ export class Online {
   }
 
   // ---- blows and shots
-  get targets() { return this.list.filter((p) => p.present && p.health > 0); }
+  get targets() { return this.list.filter((p) => p.present && p.health > 0 && !G.farm.here(p.to)); }
   // the player has struck somebody: the server says what it does
   strike(p, kind, k = 1) {
     if (this.safe > 0) this.safe = 0;
@@ -180,7 +181,7 @@ export class Online {
   // what the others see of it
   did(kind, side = 1, from = null, to = null) { this.net.act('did', kind, from ? [side, ...from, ...to] : [side]); }
   seen(p, kind, n) {
-    if (!p.present || p.pos.distanceTo(G.camera.position) > 90) return;
+    if (!p.present || G.farm.here(p.to) || p.pos.distanceTo(G.camera.position) > 90) return;
     if (n.length < 7) { const swing = kind === 'stick', dur = { stomp: 0.62, stick: 0.56, kick: 0.5 }[kind] || 0.32; p.model.punch = { kind: swing ? 'swipe' : kind, side: n[0] < 0 ? -1 : 1, t: 0, dur }; G.audio.swing(1, swing, p.pos); return; }
     G.arms.ghost(p, kind, n.slice(1, 4), n.slice(4, 7)); p.model.recoil = 1;
   }
@@ -201,5 +202,5 @@ export class Online {
       G.hud.timer(null); G.hud.fade(false); this.net.act('alive');
     }, LIE * 1000);
   }
-  blips(l) { this.folk.blips(l); for (const p of this.list) if (p.present) l.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, color: '#4fa8ff', icon: p.veh && p.veh[0] ? 'moto' : 'face' }); }
+  blips(l) { this.folk.blips(l); for (const p of this.list) if (p.present && !G.farm.here(p.to)) l.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, color: '#4fa8ff', icon: p.veh && p.veh[0] ? 'moto' : 'face' }); }
 }

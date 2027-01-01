@@ -184,7 +184,7 @@ function HUD.drawRadar(self, dt)
 end
 local big = HUD.drawBigMap
 function HUD.drawBigMap(self, cv)
-  local w = self.waypoint local sig = `{self.mapFar}{w and w.x}{w and w.z}{self.objTarget and self.objTarget.x}{cv.width}` local now = W.now()
+  local w = self.waypoint local sig = `{self.mapFar}{self.mapWay}{w and w.x}{w and w.z}{self.objTarget and self.objTarget.x}{cv.width}` local now = W.now()
   if cv.sig == sig and now - (cv.drew or 0) < 700 then if cv.I and cv.I.map and not cv.shown then cv.shown = true E.show(cv) end return end
   cv.sig = sig cv.drew = now cv.ops = cv.ops or {} table.clear(cv.ops) big(self, cv) cv.shown = cv.I ~= nil and cv.I.map ~= nil E.show(cv)
 end

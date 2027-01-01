@@ -7,6 +7,8 @@
 // cross-section, and embankments feather between them.
 import * as THREE from 'three';
 import { DEM, BARE } from './dem_data.js';
+import { WAY } from './dem_way.js';
+import { Way, wideNat } from './way.js';
 
 function unb64(s) {
   const bin = atob(s);
@@ -82,7 +84,11 @@ export class Terrain {
   }
   // natural height, eased to 0 at the edge of the ground mesh so it meets the horizon hills
   nat(x, z) {
-    const e = Math.min(x - GROUND.x0, GROUND.x1 - x, z - GROUND.z0, GROUND.z1 - z);
+    const e = Math.min(x - GROUND.x0, GROUND.x1 - x, z - GROUND.z0, GROUND.z1 - z), a = sstep(200, 360, x), b = 1 - sstep(-160, 0, z); // (a, b: to the north and to the east the land goes on, round the road to ทานพอ: way.js)
+    if (a > 0 && (x > GROUND.x1 - 120 || z < GROUND.z0 + 120)) {
+      const k = Math.min(1, Math.max(0, (Math.min(GROUND.x1 - x, z - GROUND.z0)) / 120)), w = wideNat(x, z), out = Math.min(WAY.x0 + (WAY.nx - 1) * WAY.step - x, z - WAY.z0);
+      return (k > 0 ? w + (this.natRaw(x, z) - w) * k : w) * Math.min(x > GROUND.x1 - 160 ? Math.max(b, sstep(0, 160, GROUND.x1 - x)) : 1, z < GROUND.z0 + 160 ? Math.max(a, sstep(0, 160, z - GROUND.z0)) : 1) * sstep(0, 160, out);
+    }
     return this.natRaw(x, z) * sstep(0, 160, e) + this.bias(x, z);
   }
   // The 30 m model smooths the school's hill away: players who know the place
@@ -231,11 +237,17 @@ export class Terrain {
     const c = new Float32Array(nx * nz);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) c[j * nx + i] = this.compute(x0 + i * step, z0 + j * step);
     this.cache = { x0, z0, step, nx, nz, data: c };
+    this.way = new Way((x, z) => this.h(x, z), (x, z) => this.nat(x, z));
     return this;
   }
 
   // Final ground height at (x, z).
   h(x, z) {
+    if (this.way) { const y = this.way.h(x, z); if (y !== null) return y; }
+    return this.base(x, z);
+  }
+  // the same without the road to ทานพอ
+  base(x, z) {
     const C = this.cache;
     if (!C) return this.compute(x, z);
     const fx = (x - C.x0) / C.step, fz = (z - C.z0) / C.step;
@@ -316,7 +328,7 @@ export class Terrain {
     const nx = xs.length, nz = zs.length, n = nx * nz;
     const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), sp = new Float32Array(n);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i, x = xs[i], z = zs[j], y = this.h(x, z);
+      const k = j * nx + i, x = xs[i], z = zs[j], y = this.base(x, z) - (this.way ? this.way.sink(x, z) : 0);
       pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
       uv[k * 2] = x / 6; uv[k * 2 + 1] = -z / 6;
       // laterite shows on the quarry and on steep cut banks
@@ -352,6 +364,15 @@ export class Terrain {
     m.name = 'terrain';
     return m;
   }
+}
+
+// The land beyond that, to the north and the east: large squares to look at from the road to ทานพอ
+export function wideLand(TR, material, CELL = 40) {
+  const X0 = 210, X1 = 2130, Z0 = -1770, Z1 = 30, out = []; // (GROUND's corner lies on a line of them)
+  const P = [], U = [], I = [], at = new Map(), v = (x, z) => { const k = x + ',' + z; if (!at.has(k)) { at.set(k, P.length / 3); P.push(x, TR.nat(x, z) - TR.way.sink(x, z), z); U.push(x / 6, -z / 6); } return at.get(k); };
+  for (let z = Z0; z < Z1; z += CELL) for (let x = X0; x < X1; x += CELL) { if (x < GROUND.x1 && z >= GROUND.z0) continue; const a = v(x, z), b = v(x + CELL, z), c = v(x, z + CELL), d = v(x + CELL, z + CELL); I.push(a, c, b, b, c, d); out.push([x, z]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('splat', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3), 1)); g.setIndex(I); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.name = 'land'; return m;
 }
 
 // Subdivide a flat (y-up) geometry until no edge exceeds maxEdge, then lay it

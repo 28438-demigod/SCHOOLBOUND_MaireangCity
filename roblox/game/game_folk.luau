@@ -24,7 +24,7 @@ local random = R.random
   local ACTS = { "carry", "drain", "slide" }
   local PUNCH = { "punch", "kick", "stomp", "swing", "swipe" }
   local LAST = R.ord({ punch = 0.6, kick = 0.5, stomp = 0.62, swing = 0.95, swipe = 0.56 }, "punch|kick|stomp|swing|swipe")
-  local MOST = 45
+  local MOST = 41
   local KEEP = 6
   local CARS = 1000
   local FORCE = 2000
@@ -52,7 +52,7 @@ local random = R.random
           arms:add(a)
         end
       end
-      n.solo = not not (d.holy or d.spell or d.moonwalk) or n == G.npcs.bully.big or n == G.npcs.bully.small
+      n.solo = not not (d.holy or d.spell or d.moonwalk or d.ferry or T(d.market)) or n == G.npcs.bully.big or n == G.npcs.bully.small
       n.owner = 0
       n.busy = false
       n.ghost = false
@@ -289,7 +289,7 @@ local random = R.random
     if v.bag and T(v.bag.visible) then
       f += 16
     end
-    return { CARS + v.num, round(v.pos.x * 50), round(v.pos.y * 50), round(v.pos.z * 50), turn(nil, v.heading), byte(nil, math.abs(v.speed) * 4), 0, f, byte(nil, v.pitch * 80 + 128), byte(nil, v.roll * 80 + 128), (byte(nil, v.steerAng * 120 + 128)) }
+    return { CARS + v.num, round(v.pos.x * 50), round(v.pos.y * 50), round(v.pos.z * 50), turn(nil, v.heading), byte(nil, math.abs(v.speed) * 4), 0, f, byte(nil, v.pitch * 80 + 128), byte(nil, v.roll * 80 + 128), (byte(nil, R.num(v.steerAng) * 120 + 128)) }
   end
   Folk.due = function(self, o, row, near, hot)
     local t = G.time
@@ -728,7 +728,7 @@ local random = R.random
     v.speed = g.speed
     v.pitch += (g.pitch - v.pitch) * k
     v.roll += (g.roll - v.roll) * k
-    v.steerAng += (g.steer - v.steerAng) * k
+    v.steerAng = add(v.steerAng, (R.num(g.steer) - R.num(v.steerAng)) * k)
   end
   Folk.seeForce = function(self, id, r)
     local i = r[1] - FORCE

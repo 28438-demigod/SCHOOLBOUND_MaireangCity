@@ -318,6 +318,9 @@ local random = R.random
     if T(n.def.sells) then
       return { "ซื้อบ๊วยจอมพลัง", function(_) return self:plumMenu(n) end }
     end
+    if T(n.def.market) then
+      return { "ซื้อ / ขายของ", function(_) return G.farm:shop(n) end }
+    end
     if n.def.spell then
       return if G.missions.active then nil else { self.mage:get_offer(), function(_) return self.mage:touch() end }
     end
@@ -797,7 +800,7 @@ local random = R.random
       if f == nil then
         f = 0
       end
-      return { x, G.physics:groundAt(x, z, G.terrain:h(x, z) + f + 0.2, 0.05) + 0.9, z }
+      return { x, add(G.physics:groundAt(x, z, add(add(G.terrain:h(x, z), f), 0.2), 0.05), 0.9), z }
     end)), R.Boolean)
     local shape = THREE.Shape.new()
     shape:moveTo(0, -0.22)
@@ -932,7 +935,7 @@ local random = R.random
       self.late = false
     elseif not G.clock.always and (m or nan) >= (was or nan) and m - was < 5 then
       if (was or nan) < 1320 and (m or nan) >= 1320 then
-        G.hud:notify("🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(บ้านของเรา อยู่ข้างบ้านพักครู · ไฟฉายอยู่ในโทรศัพท์)</small>", "", 6)
+        G.hud:notify("🌙 สี่ทุ่มแล้ว กลับไปนอนที่บ้านได้ <small>(ให้ลุงอูดที่รถสองแถวหน้าโรงเรียนไปส่ง · ไฟฉายอยู่ในโทรศัพท์)</small>", "", 6)
       end
       if (was or nan) < 120 and (m or nan) >= 120 then
         self.late = true

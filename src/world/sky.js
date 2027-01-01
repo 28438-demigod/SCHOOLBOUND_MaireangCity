@@ -6,7 +6,7 @@ import { clamp, lerp, rng, smooth } from '../core/util.js';
 import { NightLights } from './nightlights.js';
 import { getMat } from './builder.js';
 
-const COVER = { x0: -160, x1: 340, z0: -150, z1: 190, cell: 0.5 };
+const COVER = { x0: -160, x1: 340, z0: -275, z1: 190, cell: 0.5 };
 
 const SKY_VS = `
 varying vec3 vDir;

@@ -59,6 +59,16 @@ local random = R.random
       end }, { "เต้นต่อเลย", function(_) return self:drop() end } })
       return
     end
+    if n.def.ferry then
+      if G.farm.riding then
+        return
+      end
+      self:drop()
+      self.n = n
+      n.heed = true
+      self:show(R.join_(true, G.farm:rides(n), false, { "แซวขำ ๆ", function(_) return self:teaseSeller(n) end }, false, { "ยังไม่ไป", function(_) return self:drop() end }))
+      return
+    end
     if T(SELLERS[ix(n.id)]) then
       local shop = G.activities:shopOf(n)
       if n.scripted or G.activities.mage.act then
@@ -159,7 +169,7 @@ local random = R.random
   end
   Talk.choose = function(self, i)
     local o = self.opts[ix(i)]
-    if not o or not T(self:near()) then
+    if not T(o) or not T(self:near()) then
       return
     end
     self:hide()

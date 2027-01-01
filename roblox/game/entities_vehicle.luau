@@ -49,6 +49,7 @@ local random = R.random
   local function rideY(_, spec, H) return spec.seatY + 0.06 - 0.52 * (H or nan) end
   local CAR = 100 / 3.6
   local BIKE = 80 / 3.6
+  local OPEN = R.ord({ x0 = BOUNDS.x0 - 60, x1 = BOUNDS.x1 + 90, z0 = BOUNDS.z0 - 60, z1 = BOUNDS.z1 + 60 }, "x0|x1|z0|z1")
   local SPECS = R.ord({
     bike = {
     name = "เวฟ 110i",
@@ -640,7 +641,7 @@ local random = R.random
     self.body = m.body
     self.full = m.full
     self.shape = m.body.geometry
-    self.pos = THREE.Vector3.new(x, (if (opts.y or 0) ~= 0 then opts.y else 0) + (if T(G.terrain) then G.terrain:h(x, z) else 0), z)
+    self.pos = THREE.Vector3.new(x, add(if (opts.y or 0) ~= 0 then opts.y else 0, if T(G.terrain) then G.terrain:h(x, z) else 0), z)
     self.heading = heading
     self.speed = 0
     self.knock = nil
@@ -1342,7 +1343,7 @@ local random = R.random
       for _, side in { pref, -pref } do
         local x, z = v:toWorld(R.num(side) * (v.spec.stand[1] + out), v.spec.stand[2] + along)
         local g = G.physics:groundAt(x, z, y + 0.6)
-        if math.abs(g - y) < 0.7 and (G.physics:free(x, g + 0.35, z, 0.28, 1.35) or 0) ~= 0 and not inCar(nil, x, z) and G.physics:lineOfSight(v.pos.x, y + 1, v.pos.z, x, y + 1, z) then
+        if math.abs(g - y) < 0.7 and (G.physics:free(x, add(g, 0.35), z, 0.28, 1.35) or 0) ~= 0 and not inCar(nil, x, z) and G.physics:lineOfSight(v.pos.x, y + 1, v.pos.z, x, y + 1, z) then
           return { side = side, at = { x, z } }
         end
       end
@@ -1847,7 +1848,7 @@ local random = R.random
       k = v.turn
     end
     local S_ = v.spec
-    local r = S_.wheelbase / math.tan(S_.steer * (1 + 0.24 * (k or nan)))
+    local r = S_.wheelbase / math.tan(R.num(S_.steer) * (1 + 0.24 * (k or nan)))
     local f = v.speed * v.speed / (R.num(S_.grip) * (1 + 0.45 * (k or nan)))
     return math.atan(S_.wheelbase / math.sqrt(r * r + f * f))
   end
@@ -1993,10 +1994,9 @@ local random = R.random
     self:bounds(v)
   end
   Vehicles.bounds = function(self, v)
-    local x = clamp(nil, v.pos.x, BOUNDS.x0 - 60, BOUNDS.x1 + 90)
-    local z = clamp(nil, v.pos.z, BOUNDS.z0 - 60, BOUNDS.z1 + 60)
-    if x ~= v.pos.x or z ~= v.pos.z then
-      self:nudge(v, x - v.pos.x, z - v.pos.z)
+    local q = G.terrain.way:keep(v.pos.x, v.pos.z, OPEN, 1)
+    if q then
+      self:nudge(v, q.x - v.pos.x, q.z - v.pos.z)
     end
   end
   Vehicles.nudge = function(self, v, dx, dz)
@@ -2508,7 +2508,7 @@ local random = R.random
       v.speed = 0
     end
     v.heading = dampAngle(nil, v.heading, math.atan2(tx, tz) + yaw, if (ai.turnT or nan) > 0 then 1.7 else 5, dt)
-    v.pos.y = G.terrain:h(v.pos.x, v.pos.z) + 0.05
+    v.pos.y = add(G.terrain:h(v.pos.x, v.pos.z), 0.05)
     do
       local A = v.spec.axle
       local sx = math.sin(v.heading) * A
@@ -2570,11 +2570,11 @@ local random = R.random
     R.forEach(v.wheels, function(_, w, i)
       w.rotation.x = v.wheelRot
       if if T(v.spec.car) then w.position.z > 0 else i == 0 then
-        w.rotation.y = v.steerAng * (if T(v.spec.car) then 1 else 0.6)
+        w.rotation.y = R.num(v.steerAng) * (if T(v.spec.car) then 1 else 0.6)
       end
     end)
     if T(v.front) then
-      v.front.rotation.y = v.steerAng * 0.6
+      v.front.rotation.y = R.num(v.steerAng) * 0.6
     end
     local rider = if T(v.crew) and T(v.crew.mesh.visible) then v.crew else v.riderModel
     if (rider and rider ~= "") and T(rider.mesh.visible) then

@@ -16,7 +16,7 @@ const HERE = 25, OUT = 26, BUSY = 27, SHOT = 28; // and these
 const AT_WORK = ['chase', 'brawl', 'flee', 'follow', 'box', 'errand', 'rope', 'toBike']; // with one of the players
 const ACTS = ['carry', 'drain', 'slide'];
 const PUNCH = ['punch', 'kick', 'stomp', 'swing', 'swipe'], LAST = { punch: 0.6, kick: 0.5, stomp: 0.62, swing: 0.95, swipe: 0.56 };
-const MOST = 45; // of them in one word to the others (a word may have 900 bytes, each takes 19)
+const MOST = 41; // of them in one word to the others (a word may have 900 bytes, each takes 21)
 const KEEP = 6;  // seconds: whoever stands still is told of this often
 const CARS = 1000, FORCE = 2000, HELI = 9; // numbers from here on: the road's vehicles; what the police and the army came in
 const byte = (v) => clamp(Math.round(v), 0, 255), turn = (h) => { const k = h / (Math.PI * 2); return Math.floor((k - Math.floor(k)) * 256) % 256; };
@@ -29,7 +29,7 @@ export class Folk {
     for (const n of G.npcs.list) {
       const d = n.def; for (const a of [d.look.arm, d.weld, d.burn, d.holds, d.gun]) if (typeof a === 'string') arms.add(a);
       // (those who have something with each player apart: everybody has their own)
-      n.solo = !!(d.holy || d.spell || d.moonwalk) || n === G.npcs.bully.big || n === G.npcs.bully.small; n.owner = 0; n.alone = n.ghost = n.busy = false; n.g = null; n.sent = null;
+      n.solo = !!(d.holy || d.spell || d.moonwalk || d.ferry || d.market) || n === G.npcs.bully.big || n === G.npcs.bully.small; n.owner = 0; n.alone = n.ghost = n.busy = false; n.g = null; n.sent = null;
     }
     this.arms = ['', ...[...arms].sort()];
     this.cars = G.vehicles.list.filter((v) => v.rider); this.byNum = new Map();

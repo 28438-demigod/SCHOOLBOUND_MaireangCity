@@ -106,7 +106,7 @@ local random = R.random
         return false
       end
     end
-    return G.physics:free(x, y + KNEE - 0.03, z, R_ - 0.02, TALL)
+    return G.physics:free(x, add(y, KNEE) - 0.03, z, R_ - 0.02, TALL)
   end
   Runner.reach = function(self, a, b, up)
     if up == nil then
@@ -122,7 +122,7 @@ local random = R.random
       for i = 1, m do
         local x = a.x + dx * i / m
         local z = a.z + dz * i / m
-        local g = P:groundAt(x, z, y + 0.5, 0.05)
+        local g = P:groundAt(x, z, add(y, 0.5), 0.05)
         if g - y > up or y - g > DOWN or not ((self:open(x, g, z) or 0) ~= 0) then
           return d * (i - 1) / m
         end
@@ -213,7 +213,7 @@ local random = R.random
             if seen[k + 1] ~= stamp then
               local x = a.x + ni * CELL
               local z = a.z + nj * CELL
-              local g = P:groundAt(x, z, y + 0.5, 0.05)
+              local g = P:groundAt(x, z, add(y, 0.5), 0.05)
               rise = g - y
               if (rise or nan) > UP or (rise or nan) < -DOWN then
                 continue

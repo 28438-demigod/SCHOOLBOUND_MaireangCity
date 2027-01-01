@@ -21,6 +21,7 @@ const rideY = (spec, H) => spec.seatY + 0.06 - 0.52 * H;
 
 // (user) what is not tuned: cars go up to 100 km/h, motorbikes to 80; how soon they get there is each one's own (accel)
 const CAR = 100 / 3.6, BIKE = 80 / 3.6;
+const OPEN = { x0: BOUNDS.x0 - 60, x1: BOUNDS.x1 + 90, z0: BOUNDS.z0 - 60, z1: BOUNDS.z1 + 60 }; // (how far one gets round the school; the road to ทานพอ: way.js)
 export const SPECS = {
   bike: { name: 'เวฟ 110i', max: BIKE, accel: 6.5, brake: 14, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'bike', lean: true },
   bicycle: { name: 'จักรยาน', max: 8.5, accel: 3.2, brake: 9, rev: 1.2, wheelbase: 1.05, steer: 0.7, r: 0.32, len: 0.55, seatY: 0.85, eye: 0.82, camDist: 3.2, wheelR: 0.34, engine: null, lean: true },
@@ -770,8 +771,8 @@ export class Vehicles {
     this.bounds(v);
   }
   bounds(v) {
-    const x = clamp(v.pos.x, BOUNDS.x0 - 60, BOUNDS.x1 + 90), z = clamp(v.pos.z, BOUNDS.z0 - 60, BOUNDS.z1 + 60);
-    if (x !== v.pos.x || z !== v.pos.z) this.nudge(v, x - v.pos.x, z - v.pos.z);
+    const q = G.terrain.way.keep(v.pos.x, v.pos.z, OPEN, 1);
+    if (q) this.nudge(v, q.x - v.pos.x, q.z - v.pos.z);
   }
   nudge(v, dx, dz) { v.pos.x += dx; v.pos.z += dz; if (v.tum) { v.tum.p.x += dx; v.tum.p.z += dz; } }
 

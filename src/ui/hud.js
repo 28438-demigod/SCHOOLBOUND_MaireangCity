@@ -10,6 +10,7 @@ import { WEAPONS } from '../entities/arms.js';
 import { ICONS, pic, paint, art } from './icons.js';
 
 const MAP_SCALE = 2; // px per metre for the pre-rendered map
+const WAY_VIEW = { x0: -150, x1: 1900, z0: -1490, z1: 190 }; // (all the way to ทานพอ)
 const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -142, z1: 100 };
 const proj = new THREE.Vector3();
 
@@ -251,6 +252,16 @@ export class HUD {
     this.mapTx = tx; this.mapTz = tz;
   }
 
+  // the road on to ทานพอ and its market, off the edge of the drawn map: what lies near `by` only, if given
+  drawWay(g, to, k, by = null) {
+    const P = G.terrain.way.pts, near = (x, z, d) => !by || (Math.abs(x - by.x) < d && Math.abs(z - by.z) < d), bar = (x0, z0, x1, z1) => { const [a, b] = to(x0, z0), [c, d] = to(x1, z1); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
+    if (by && by.x < 250) return;
+    g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = '#5a5a60'; g.lineWidth = Math.max(8 * k, 3);
+    for (let i = 0; i < P.length - 1; i += 3) { const a = P[i], b = P[Math.min(P.length - 1, i + 3)]; if (near(a[0], a[1], 190)) bar(a[0], a[1], b[0], b[1]); }
+    g.lineCap = 'butt';
+    for (const q of G.world.map.blocks) if (near(q.x, q.z, 150)) { g.strokeStyle = q.color; g.lineWidth = q.d * k; bar(q.x - q.hx * q.c, q.z + q.hx * q.s, q.x + q.hx * q.c, q.z - q.hx * q.s); }
+  }
+
   drawRadar(dt) {
     if (!this.mapCanvas) this.buildMapCanvas();
     const cv = this.radarCanvas, g = cv.getContext('2d');
@@ -266,6 +277,7 @@ export class HUD {
     g.rotate(Math.PI + yaw);
     g.scale(zoom, zoom);
     g.drawImage(this.mapCanvas, -this.mapTx(pos.x), -this.mapTz(pos.z));
+    this.drawWay(g, (x, z) => [(x - pos.x) * MAP_SCALE, (z - pos.z) * MAP_SCALE], MAP_SCALE, pos);
     g.restore();
     // route line to waypoint
     const toR = (x, z) => {
@@ -277,10 +289,14 @@ export class HUD {
     const target = this.waypoint || this.objTarget;
     if (target && this.routeT <= 0) {
       this.routeT = 1;
-      const nav = G.world.nav;
-      const a = nav.nearest(pos.x, pos.y, pos.z, 2.5), b = nav.nearest(target.x, target.y ?? 0, target.z, 3);
-      const path = nav.path(a, b);
-      this.route = path ? [...path.map((i) => [nav.nodes[i].x, nav.nodes[i].z]), [target.x, target.z]] : null;
+      const nav = G.world.nav, W = G.terrain.way, far = (q) => { const k = W.at(q.x, q.z); return k && k.s > 30 ? k.s : 0; };
+      const from = far(pos), to = far(target), A = from && !to ? { x: W.pts[0][0], y: 0, z: W.pts[0][1] } : pos, Z = to && !from ? { x: W.pts[0][0], y: 0, z: W.pts[0][1] } : target;
+      let way = []; if (from || to) { const d = from < to ? 1 : -1; for (let s = from; (to - s) * d > 0; s += d * 16) { const q = W.point(s); way.push([q.x, q.z]); } } // (along the road to ทานพอ)
+      if (from && to) this.route = [...way, [target.x, target.z]];
+      else {
+        const a = nav.nearest(A.x, A.y, A.z, 2.5), b = nav.nearest(Z.x, Z.y ?? 0, Z.z, 3), path = nav.path(a, b);
+        this.route = path ? [...(from ? way : []), ...path.map((i) => [nav.nodes[i].x, nav.nodes[i].z]), ...(to ? way : []), [target.x, target.z]] : null;
+      }
     }
     if (!target) this.route = null;
     if (this.route) {
@@ -374,18 +390,19 @@ export class HUD {
     const g = cv.getContext('2d');
     const mc = this.mapCanvas;
     // the school fills the screen; `mapFar` shows the road, the villages and the temple too
-    const near = !this.mapFar, V = near ? SCHOOL_VIEW : BOUNDS;
+    const near = !this.mapFar, all = !!this.mapWay, V = all ? WAY_VIEW : near ? SCHOOL_VIEW : BOUNDS;
     const sc = Math.min(W / (V.x1 - V.x0), H / (V.z1 - V.z0)) / MAP_SCALE;
-    const mid = (a, b, c, full) => { const o = c / 2 - ((a + b) / 2) * MAP_SCALE * sc; return full * sc <= c ? (c - full * sc) / 2 : clamp(o, c - full * sc, 0); };
+    const mid = (a, b, c, full) => { const o = c / 2 - ((a + b) / 2) * MAP_SCALE * sc; return all ? o : full * sc <= c ? (c - full * sc) / 2 : clamp(o, c - full * sc, 0); };
     const ox = mid(V.x0 - BOUNDS.x0, V.x1 - BOUNDS.x0, W, mc.width), oy = mid(V.z0 - BOUNDS.z0, V.z1 - BOUNDS.z0, H, mc.height);
-    g.fillStyle = '#1d2a1d'; g.fillRect(0, 0, W, H);
+    g.fillStyle = all ? '#3d5f33' : '#1d2a1d'; g.fillRect(0, 0, W, H);
     g.drawImage(mc, ox, oy, mc.width * sc, mc.height * sc);
     const toS = (x, z) => [ox + this.mapTx(x) * sc, oy + this.mapTz(z) * sc];
+    if (all) this.drawWay(g, toS, MAP_SCALE * sc);
     this.bigMapXf = { ox, oy, sc };
     // labels
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    const labels = [...G.world.map.labels];
-    for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'garage', 'roadshop', 'temple', 'futsal', 'sala'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
+    const labels = all ? G.world.map.far : [...G.world.map.labels];
+    if (!all) for (const b of G.world.buildings) if (b.name && b.rooms && (b.rooms.length || ['canteen', 'dome', 'garage', 'roadshop', 'temple', 'futsal', 'sala'].includes(b.id))) labels.push({ x: b.x, z: b.z, text: b.name });
     // each name goes as near its place as it can without covering another name
     // or an icon; one that had to move gets a thin line back to the place
     const seen = new Set(), fs = clamp(7 * sc, 11 * cv.width / (cv.clientWidth || cv.width), 13 * cv.width / (cv.clientWidth || cv.width)), h = fs * 1.25, taken = [];

@@ -47,7 +47,7 @@ export const PUPILS = ['student', 'athlete', 'barber', 'roamer', 'seller'];
 export const gunOf = (n) => n.def.gun || (G.online && n.type === 'police' && G.conduct.wave ? 'police' : null);
 export const isStaff = (n) => STAFF.includes(n.type);
 // with several players nobody can knock down those the others want to buy from or to help (user): NPC.spared
-const VITAL = (type, def) => ['vendor', 'shopkeeper', 'seller', 'barber'].includes(type) || !!def.sells || !!def.grocer || ['t0', 't5', 't8', 'boem', 'guard', 'dan', 'eggoat', 'it', 'waen', 'lung', 'paa'].includes(def.id);
+const VITAL = (type, def) => ['vendor', 'shopkeeper', 'seller', 'barber'].includes(type) || !!def.sells || !!def.grocer || !!def.ferry || !!def.market || ['t0', 't5', 't8', 'boem', 'guard', 'dan', 'eggoat', 'it', 'waen', 'lung', 'paa'].includes(def.id);
 const HUNTERS = (n) => (STAFF.includes(n.type) || n.type === 'guard') && n.type !== 'director'; // who runs after the player
 // Pairs of rooms the classes go round (see lessons)
 const TRACKS = [
@@ -484,6 +484,8 @@ export class NPCs {
       if (min < 360 || min > 1230) return hideGoal('home', 'roadshopIn');
       return spot('shop', rs.keeper[0], rs.keeper[1], rs.keeper[2], rs.h + Math.PI);
     }
+    if (n.def.ferry) { const s = G.farm ? G.farm.stop : sp.stops[0], q = s.stand; return spot('stay:' + s.id, q[0], q[1], q[2], q[3]); } // (beside the truck, where the player is: farm.js)
+    if (n.def.market) { const q = sp.market && sp.market[n.def.market]; if (!q) return hideGoal('home', 'roadW'); return spot('stay:market', q[0], q[1], q[2], q[3]); }
     if (n.def.holy) return { key: 'monk', type: 'seat', seat: G.world.spots.monk, node: null };
     if (n.def.spell) return spot('stay:post', n.def.post[0], G.terrain.h(n.def.post[0], n.def.post[1]), n.def.post[1], n.def.post[2]); // (nobody has seen him come or go)
     if (n.def.grocer) { const s = sp.grocery; if (min < 350 || min > 1250) return hideGoal('home', 'groIn'); return n.def.grocer === 'chair' ? { key: 'grocer', type: 'seat', seat: s.chair, node: s.chair.node } : spot('shop', s.keeper[0], s.keeper[1], s.keeper[2], 0); }

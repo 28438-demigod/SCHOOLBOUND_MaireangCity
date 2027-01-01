@@ -942,19 +942,19 @@ local random = R.random
       local up = if T(self.aimUp) then self.aimUp else 0
       local kick = (if (self.recoil or 0) ~= 0 then self.recoil else 0) * 0.12
       if gun.two then
-        aR = lerp(nil, aR, -0.76 - up * 0.6 + kick, aim)
-        fR = lerp(nil, fR, -0.81 - up * 0.4 - kick, aim)
+        aR = lerp(nil, aR, -0.76 - R.num(up) * 0.6 + kick, aim)
+        fR = lerp(nil, fR, -0.81 - R.num(up) * 0.4 - kick, aim)
         zR = lerp(nil, zR, -0.02, aim)
         inR = lerp(nil, inR, 0, aim)
-        aL = lerp(nil, aL, -1 - up, aim)
+        aL = lerp(nil, aL, -1 - R.num(up), aim)
         fL = lerp(nil, fL, -0.36, aim)
         zL = lerp(nil, zL, -0.5, aim)
         inL = lerp(nil, inL, -0.1, aim)
-        headX = lerp(nil, headX, 0.06 - up * 0.6, aim)
+        headX = lerp(nil, headX, 0.06 - R.num(up) * 0.6, aim)
         spY = lerp(nil, spY, 0, aim)
         spX = lerp(nil, spX, 0.07, aim)
       else
-        aR = lerp(nil, aR, -1.5 - up - kick * 2, aim)
+        aR = lerp(nil, aR, -1.5 - R.num(up) - kick * 2, aim)
         fR = lerp(nil, fR, -0.07, aim)
         zR = lerp(nil, zR, 0.07, aim)
         inR = lerp(nil, inR, 0, aim)
@@ -966,10 +966,10 @@ local random = R.random
       thR = lerp(nil, thR, 0.2, aim * (1 - moving))
       shR = lerp(nil, shR, 0.12, aim * (1 - moving))
     elseif (aim or nan) > 0.01 then
-      aL = lerp(nil, aL, -1.5 - (if T(self.aimUp) then self.aimUp else 0), aim)
+      aL = lerp(nil, aL, -1.5 - R.num(if T(self.aimUp) then self.aimUp else 0), aim)
       fL = lerp(nil, fL, -0.06, aim)
       zL = lerp(nil, zL, -0.24, aim)
-      aR = lerp(nil, aR, -1.35 - (if T(self.aimUp) then self.aimUp else 0) * 0.7, aim)
+      aR = lerp(nil, aR, -1.35 - R.num(if T(self.aimUp) then self.aimUp else 0) * 0.7, aim)
       fR = lerp(nil, fR, -1.95 + 0.5 * (1 - (self.draw or 1)), aim)
       zR = lerp(nil, zR, -0.3, aim)
       inR = lerp(nil, inR, 0.5, aim)

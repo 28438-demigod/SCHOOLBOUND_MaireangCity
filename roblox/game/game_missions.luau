@@ -410,7 +410,7 @@ local random = R.random
     do
       shot = 0
       while shot < 5 do
-        ball.pos:set(ps[1], G.physics:footing(ps[1], 0, ps[3]) + 0.11, ps[3])
+        ball.pos:set(ps[1], add(G.physics:footing(ps[1], 0, ps[3]), 0.11), ps[3])
         ball.vel:set(0, 0, 0)
         keeper_.guess = 0.45 + random() * 0.6
         c:obj("ลูกที่ <b>" .. S(shot + 1) .. "/5</b> · เข้าแล้ว <b>" .. S(goals) .. "</b> ลูก (ต้องเข้า 3)")
@@ -441,7 +441,7 @@ local random = R.random
     end
     c:target(nil)
     local fc = sp.fieldCenter
-    ball.pos:set(fc[1], G.physics:footing(fc[1], 0, fc[3]) + 0.3, fc[3])
+    ball.pos:set(fc[1], add(G.physics:footing(fc[1], 0, fc[3]), 0.3), fc[3])
     ball.vel:set(0, 0, 0)
     if goals < 3 then
       c:fail("ยิงเข้า " .. S(goals) .. " ลูก — ครูด้วงชนะ!")
@@ -859,8 +859,8 @@ local random = R.random
         local d = (if math.fmod(a, 2) ~= 0 then b.hx else b.hz) + 1.6
         local x = b.x + math.sin(h) * d
         local z = b.z + math.cos(h) * d
-        local y = G.physics:groundAt(x, z, G.terrain:h(x, z) + 0.6)
-        if not ((G.physics:free(x, y + 0.35, z, 0.35, 1.3) or 0) ~= 0) then
+        local y = G.physics:groundAt(x, z, add(G.terrain:h(x, z), 0.6))
+        if not ((G.physics:free(x, add(y, 0.35), z, 0.35, 1.3) or 0) ~= 0) then
           continue
         end
         local e = roadNearest(nil, x, z).dist
@@ -1044,9 +1044,8 @@ local random = R.random
     table.insert(blips, { x = CP.canteen.x, z = CP.canteen.z, color = "#ff8a3d", icon = "food" })
     table.insert(blips, { x = G.world.spots.roadShop.counter[1], z = G.world.spots.roadShop.counter[3], color = "#6fe07a", icon = "baht" })
     table.insert(blips, { x = 70, z = 14, color = "#3aa655", icon = "recycle" })
-    do
-      local h = G.world.spots.home.door
-      table.insert(blips, { x = h[1], z = h[3], color = "#7fdcff", icon = "home" })
+    for _, s in iter(G.world.spots.stops) do
+      table.insert(blips, { x = s.stand[1], z = s.stand[3], color = "#7fdcff", icon = "home" })
     end
     G.hud.blips = blips
     if not self.active then

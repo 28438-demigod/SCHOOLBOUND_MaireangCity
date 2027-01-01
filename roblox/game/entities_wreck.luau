@@ -371,7 +371,7 @@ local random = R.random
     if not o.fire then
       c:multiplyScalar(0.2 + 0.8 * G.sky.dayFactor)
     end
-    q.s.position:set(x + r(nil) * spread, y + r(nil) * spread * 0.4, z + r(nil) * spread)
+    q.s.position:set(x + r(nil) * spread, add(y, r(nil) * spread * 0.4), z + r(nil) * spread)
     q.s.material.blending = if glow then THREE.AdditiveBlending else THREE.NormalBlending
     q.s.material.map = if o.ball then self.blaze else if glow then self.glow else self.smoke
     q.ball = not not o.ball
@@ -429,7 +429,7 @@ local random = R.random
     end
     do
       for i = 0, 2 do
-        self:cloud(self.fumes, x, y + 0.12, z, { color = "#cdbb9b", dur = 0.8, vy = 0.5, r0 = 0.25, r1 = 0.7 + 0.7 * k, a = 0.42 * k }, 0.5)
+        self:cloud(self.fumes, x, add(y, 0.12), z, { color = "#cdbb9b", dur = 0.8, vy = 0.5, r0 = 0.25, r1 = 0.7 + 0.7 * k, a = 0.42 * k }, 0.5)
       end
     end
   end

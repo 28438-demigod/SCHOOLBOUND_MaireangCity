@@ -129,7 +129,7 @@ function E.trees(text, AT, near, step)
   local i, n, count = 1, #text, 0
   local function num(k) local v = 0 for _ = 1, k do v = v * N + AT[byte(text, i)] i += 1 end return v end
   while i <= n do
-    local t = { T = num(1) + 1, x = num(3) / 100 - 900, y = num(3) / 100 - 100, z = num(3) / 100 - 900, th = num(2) / 100, tr = num(2) / 400, cr = num(2) / 100, ch = num(2) / 100, rot = num(2) / 1000, tint = num(1) / 60, wide = byte(text, i) == 49 } i += 1
+    local t = { T = num(1) + 1, x = num(3) / 100 - 900, y = num(3) / 100 - 100, z = num(3) / 100 - 2300, th = num(2) / 100, tr = num(2) / 400, cr = num(2) / 100, ch = num(2) / 100, rot = num(2) / 1000, tint = num(1) / 60, wide = byte(text, i) == 49 } i += 1
     home = near(t.x, t.z) if not t.wide then t.grove = home t.low = Instance.new("Folder") t.low.Name = "Tree" home = t.low table.insert(wood, t) end
     plain(t) if t.low then t.low.Parent = t.grove end
     count += 1 if count % 300 == 0 then step(count / 1700) end
@@ -170,8 +170,16 @@ local function triangle(a, b, c, th, r, g, bl) -- two wedges back to back, as in
       local p = HILL:Clone() p.Color = Color3.new(calm(r, g, bl)) p.Size = V3.new(th * S, h * S, L * S) p.CFrame = CF.fromMatrix(m * S, xx, u, zz) p.Parent = home end
   end
 end
+local ring, rest, ringX, ringZ = nil, nil, 0, 0
+-- they are never reached: on the way to ทานพอ they go along with the player
+function E.horizon(x, z)
+  local a, b = max(0, x - 480) + min(0, x + 200), min(0, z + 300) + max(0, z - 300)
+  if not ring or abs(a - ringX) + abs(b - ringZ) < (if a == 0 and b == 0 then 0.01 else 30) then return end ringX = a ringZ = b
+  if not rest then rest = {} for _, p in ring:GetChildren() do rest[p] = p.CFrame end end
+  local by = V3.new(a * S, 0, b * S) for p, c in rest do p.CFrame = c + by end
+end
 function E.hills(folder)
-  ready() home = folder local rnd = dice(11)
+  ready() home = Instance.new("Folder") home.Name = "Hills" home.Parent = folder ring = home local rnd = dice(11)
   -- two rows, the further one paler; the Khao Luang range stands in the west
   for _, q in { { 730, 880, 60, 26, 44, 70, 0.42, 0.63, 0.4 }, { 880, 1080, 54, 60, 70, 230, 0.52, 0.68, 0.67 } } do
     local n, hs = q[3], {} for i = 0, n - 1 do local a = i / n * 2 * pi hs[i] = q[4] + rnd() * q[5] + max(0, -cos(a)) * q[6] * (0.6 + 0.4 * sin(a * 7)) + sin(a * 5) * 16 end
@@ -186,7 +194,7 @@ function E.soil(text, AT, x0, z0, nx, nz) -- 0 grass, 1 earth, 2 dry grass, 3 gr
   sx0, sz0, snx, snz = x0, z0, nx, nz local b, at = buffer.create(nx * nz), 0
   for i = 1, #text, 2 do local a = AT[byte(text, i)] local n = a % 18 * N + AT[byte(text, i + 1)] buffer.fill(b, at, a // 18, n) at += n end soil = b
 end
-local function kind(x, z) local i, j = floor(x - sx0), floor(z - sz0) if i < 0 or j < 0 or i >= snx or j >= snz then return 0 end return buffer.readu8(soil, j * snx + i) end
+local function kind(x, z) if x > 300 and z < -205 then local w = G.terrain.way local q = w:at(x, z) if q and (math.abs(q.o) < 5 or w:town(q.s) > 0.5) then return 4 end end local i, j = floor(x - sx0), floor(z - sz0) if i < 0 or j < 0 or i >= snx or j >= snz then return 0 end return buffer.readu8(soil, j * snx + i) end
 E.kind = kind
 local CELL = 1.5
 local ring = {} for i = -14, 14 do for j = -14, 14 do local d = sqrt(i * i + j * j) * CELL if d < 20 then table.insert(ring, { i, j, d }) end end end table.sort(ring, function(a, b) return a[3] < b[3] end)

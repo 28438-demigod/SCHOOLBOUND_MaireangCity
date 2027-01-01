@@ -22,7 +22,7 @@ local random = R.random
     if tag == nil then
       tag = ""
     end
-    return self:addAt(x, y + (if T(G.terrain) then G.terrain:h(x, z) else 0), z, name, tag)
+    return self:addAt(x, add(y, if T(G.terrain) then G.terrain:h(x, z) else 0), z, name, tag)
   end
   NavGraph.addAt = function(self, x, y, z, name, tag)
     if name == nil then

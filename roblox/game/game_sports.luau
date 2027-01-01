@@ -279,7 +279,7 @@ local random = R.random
         local prevY = b.pos.y
         b.vel.y -= 9.8 * h
         b.pos:addScaledVector(b.vel, h)
-        local g = G.physics:groundAt(b.pos.x, b.pos.z, b.pos.y + 0.2) + b.r
+        local g = add(G.physics:groundAt(b.pos.x, b.pos.z, b.pos.y + 0.2), b.r)
         if b.pos.y < g then
           b.pos.y = g
           if b.kind == "volley" then
@@ -424,7 +424,7 @@ local random = R.random
             W.setTimeout(nil, function(_)
               if not G.missions.active or G.missions.active.def.id ~= "penalty" then
                 local fc = G.world.spots.fieldCenter
-                b.pos:set(fc[1], G.physics:footing(fc[1], 0, fc[3]) + 0.3, fc[3])
+                b.pos:set(fc[1], add(G.physics:footing(fc[1], 0, fc[3]), 0.3), fc[3])
                 b.vel:set(0, 0, 0)
               end
             end, 2500)

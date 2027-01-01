@@ -5,6 +5,7 @@ import { treesToKeep } from './world.mjs';
 const CH = []; for (let c = 33; c < 127; c++) if (c !== 92 && c !== 93) CH.push(String.fromCharCode(c));
 const N = CH.length; // (keep in step with lib/world.luau)
 const big = (v, n) => { let s = ''; v = Math.max(0, Math.round(v)); for (let i = 0; i < n; i++) { s = CH[v % N] + s; v = Math.floor(v / N); } if (v) throw new Error('scene: a number too large'); return s; };
+import { Way } from '../../src/world/way.js';
 export const VOX = 1, SOIL = { x0: -262, z0: -254, nx: 726, nz: 548 }; // the part of the ground that is made closely, in square metres
 const BARE = 40.5; // from here on (of 0-99, smoothed) the ground is bare earth: a narrow bank keeps its width
 
@@ -96,7 +97,7 @@ function sheet(d, soil, wide, cap, fine, ground, rough) {
 // what a material of the web game is in Roblox
 const STUFF = [
   [/^(concrete|grime|doorOld|plazaDecal|volleyDecal|gravelDecal|roofAsb|roofOld|drainWet)/, 'Concrete'], [/^(wood|carton)/, 'Wood'], [/^roofRust/, 'CorrodedMetal'], [/^roof(MaroonTile|Red|Orange)/, 'ClayRoofTiles'], [/^(roof|clad)/, 'Plastic'],
-  [/Tile$|^hallFloor/, 'CeramicTiles'], [/(Plain|Win|Vent)$|^(white|green|ceiling|turquoise|watGold|watSky|watWall|watRust|watBlue|watBay)$/, 'Plaster'], [/^(marble|watStone)/, 'Marble'], [/^(road|oldAsphalt)/, 'Asphalt'], [/^(potGreen|creeper)/, 'LeafyGrass'], [/^(fieldDecal|weed)/, 'Grass'],
+  [/Tile$|^hallFloor/, 'CeramicTiles'], [/(Plain|Win|Vent)$|^(white|green|ceiling|turquoise|watGold|watSky|watWall|watRust|watBlue|watBay)$/, 'Plaster'], [/^(marble|watStone)/, 'Marble'], [/^(road|oldAsphalt|asphalt$)/, 'Asphalt'], [/^(potGreen|creeper)/, 'LeafyGrass'], [/^(fieldDecal|weed)/, 'Grass'],
   [/^trackDecal/, 'Sand'], [/^brick/, 'Brick'], [/^stoneWall/, 'Cobblestone'], [/^(temple(Old|Sand|Red|Post)|lilac|lilacDark|blue|cream|sky|lime|yellow|pink)$/, 'Plaster'], [/^(metal|steel)$/, 'Metal'],
   [/^(oldStone|hillStone)/, 'Rock'], [/^(court|templeDecal)$/, 'Concrete'], [/^(home(Ceil|Cream)|temple(Cream|Ped))$/, 'Plaster'], [/^(home(Cloth|Rug)|kioskCloth)$/, 'Fabric'], [/^(red|teal|orange|darkGray|kioskGreen|shutterSage|door(LightBlue|Yellow))$/, 'Plastic'],
   [/^dumpEarth|^trashHeap/, 'Ground'], [/^gravel/, 'Pebble'], [/^(fabric|curtain|awning|umbrella|tarp)/, 'Fabric'], [/^(glass|puddle)/, 'Glass'],
@@ -143,7 +144,7 @@ export function writeScene(d, put) {
   const part = (k, mi, c, x, y, z, sx, sy, sz, layer, why = 'part') => {
     if (dot(cross(x, y), z) < 0) z = mul(z, -1); const size = [sx, sy, sz].map((v) => Math.max(0.015, v));
     if (+layer < 5) { const r = [0, 1, 2].map((i) => (Math.abs(x[i]) * sx + Math.abs(y[i]) * sy + Math.abs(z[i]) * sz) / 2); over.push([c[0] - r[0], c[0] + r[0], c[1] - r[1], c[1] + r[1], c[2] - r[2], c[2] + r[2], out.length]); if (k === 'b' && looks[mi].wall && y[1] > 0.995 && sy > 0.8) walls.push([out.length, c, x, z, sx, sy, sz]); }
-    out.push(k + layer + big(mi, 2) + c.map((v, i) => (i === 1 ? big((v + 50) * 5000, 3) : big((v + 900) * 40000, 4))).join('') + size.map((v) => big(v * 40000, 4)).join('') + big(turn(x, y, z), 3)); count[why] = (count[why] || 0) + 1;
+    out.push(k + layer + big(mi, 2) + c.map((v, i) => (i === 1 ? big((v + 50) * 3500, 3) : big((v + (i ? 2300 : 900)) * 22000, 4))).join('') + size.map((v) => big(v * 40000, 4)).join('') + big(turn(x, y, z), 3)); count[why] = (count[why] || 0) + 1;
   };
   const layerOf = (m, detail) => (m < 0.34 ? 2 : m < 1.3 || detail ? 1 : 0);
   const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
@@ -376,7 +377,24 @@ export function writeScene(d, put) {
   for (const [c, x, z, s] of flat) { const rx = Math.abs(x[0]) * s[0] / 2 + Math.abs(z[0]) * s[2] / 2, rz = Math.abs(x[2]) * s[0] / 2 + Math.abs(z[2]) * s[2] / 2, top = c[1] + s[1] / 2; cells(c[0] - rx, c[0] + rx, c[2] - rz, c[2] + rz, (k, px, pz) => { for (let i = 0; i < 9; i++) { const [X, Z] = point(i, px, pz), v = [X - c[0], 0, Z - c[2]]; if (Math.abs(dot(v, x)) > s[0] / 2 || Math.abs(dot(v, z)) > s[2] / 2) continue; const g = h(X, Z); if (top <= g - 0.25 || c[1] - s[1] / 2 >= g + 0.12) continue; let t = tops.get(k); if (!t) tops.set(k, t = new Float32Array(9).fill(-99)); t[i] = Math.max(t[i], top - g); cover[k] |= 1 << i; } }); }
   for (const [k, t] of tops) for (const v of t) if (v > -90) cap[k] = Math.min(cap[k], v - 0.03);
   // far ground: large pieces, a little lower than what they meet
-  { const F = (i, j) => d.far[j * 81 + i], x1 = SOIL.x0 + SOIL.nx * VOX, z1 = SOIL.z0 + SOIL.nz * VOX, st = 5; const pt = (i, j) => { i = Math.min(80, i); j = Math.min(81, j); const x = -710 + i * 20, z = -810 + j * 20; return [x, F(i, j) - (x > SOIL.x0 - 5 && x < x1 + 5 && z > SOIL.z0 - 5 && z < z1 + 5 ? 5 : 0.6), z]; }; for (let j = 0; j < 81; j += st) for (let i = 0; i < 80; i += st) { const a = pt(i, j), b = pt(i + st, j), c = pt(i, j + st), e = pt(i + st, j + st); if (a[0] > SOIL.x0 && b[0] < x1 && a[2] > SOIL.z0 && c[2] < z1) continue; tri(a, c, b, 2, farGreen, 0, 'far'); tri(b, c, e, 2, farGreen, 0, 'far'); } }
+  { const F = (i, j) => d.far[j * 81 + i], x1 = SOIL.x0 + SOIL.nx * VOX, z1 = SOIL.z0 + SOIL.nz * VOX, st = 5; const pt = (i, j) => { i = Math.min(80, i); j = Math.min(81, j); const x = -710 + i * 20, z = -810 + j * 20; return [x, F(i, j) - (x > SOIL.x0 - 5 && x < x1 + 5 && z > SOIL.z0 - 5 && z < z1 + 5 ? 5 : 0.6), z]; }; for (let j = 0; j < 81; j += st) for (let i = 0; i < 80; i += st) { const a = pt(i, j), b = pt(i + st, j), c = pt(i, j + st), e = pt(i + st, j + st); if (a[0] > SOIL.x0 && b[0] < x1 && a[2] > SOIL.z0 && c[2] < z1) continue; if (a[0] >= 190 && c[2] <= -210) continue; // (there: `wide`)
+      tri(a, c, b, 2, farGreen, 0, 'far'); tri(b, c, e, 2, farGreen, 0, 'far'); } }
+
+  // the land round the road to ทานพอ, thick, so that nothing shows between large squares and small ones
+  const SX = SOIL.x0 + SOIL.nx * VOX + 5, deep = (x, z) => (x < SX && z > SOIL.z0 - 5 ? 4.4 : 0);
+  for (const [x, z, t, ya, yb, yc, ye] of d.wide) { const a = [x, ya - deep(x, z), z], b = [x + t, yb - deep(x + t, z), z], c = [x, yc - deep(x, z + t), z + t], e = [x + t, ye - deep(x + t, z + t), z + t], k = t > 60 ? 0 : 8; tri(a, c, b, 5, farGreen, k, 'wide'); tri(b, c, e, 5, farGreen, k, 'wide'); }
+  // that road itself: the strip it lies on, its plates, its lines
+  { const w = new Way(null, null, d.way), G0 = (i, j) => { const [x, z] = w.corner(i, w.off[j]); return [x, w.hs[i * w.off.length + j], z]; }, TW = 1.2;
+    for (let i = 0; i < w.n - 1; i++) for (let j = 0; j < w.off.length - 1; j++) {
+      const a = G0(i, j), b = G0(i, j + 1), c = G0(i + 1, j), e = G0(i + 1, j + 1), m = mul(add(add(a, b), add(c, e)), 0.25), look = tone(0, m[0], m[2]), u = sub(b, a), v = sub(c, a), gap = len(sub(sub(add(b, c), a), e));
+      if (gap < 0.03 && Math.abs(dot(unit(u), unit(v))) < 0.01) { const X = unit(u), V = unit(sub(v, mul(X, dot(v, X)))); let n = cross(V, X); if (n[1] < 0) n = mul(n, -1); part('b', look, add(m, mul(n, -TW / 2)), X, n, cross(X, n), len(u) + 0.02, TW, len(v) + 0.02, 8, 'strip'); continue; }
+      tri(...grow(a, c, b, 0.01), TW, look, 8, 'strip'); tri(...grow(b, c, e, 0.01), TW, look, 8, 'strip');
+    }
+    const mat = (k) => keys.indexOf(k), tar = mat('roadDecal') < 0 ? paint : mat('roadDecal'), old = mat('asphalt') < 0 ? tar : mat('asphalt'), yellow = extra({ c: [232, 178, 62], m: 'SmoothPlastic' }), L = 8;
+    for (let s = 0; s < w.len - L / 2; s += L) { const p = w.point(s), q = w.point(s + L), ya = w.h(p.x, p.z) ?? w.mid[0], yb = w.h(q.x, q.z) ?? ya, a = [p.x, ya + 0.045, p.z], b = [q.x, yb + 0.045, q.z], f = unit(sub(b, a)), side = unit(cross([0, 1, 0], f)), up = cross(f, side), M = mul(add(a, b), 0.5), l = len(sub(b, a)), turn = Math.hypot(p.tx - q.tx, p.tz - q.tz), good = s < 560;
+      part('b', good ? tar : old, add(M, mul(up, -0.15)), f, up, side, l + turn * 4.2 + 0.05, 0.3, 8.2, 8, 'way');
+      if (good) { part('b', yellow, add(M, mul(up, 0.004)), f, up, side, l + 0.08, 0.012, 0.2, 8, 'way'); for (const o of [-1, 1]) part('b', paint, add(add(M, mul(side, o * 3.75)), mul(up, 0.004)), f, up, side, l + turn * 3.8 + 0.05, 0.012, 0.14, 8, 'way'); } }
+  }
 
   // the soft ground
   const fine = new Uint8Array(cover.length), low = d.terrain.h.slice(); // (what people walk on, in the open, becomes the sheet itself)
@@ -408,7 +426,7 @@ export function writeScene(d, put) {
   { const at = (k) => (cover[k] || bald.has(k) ? 4 : soil[k]); let r = ''; for (let i = 0; i < cover.length;) { const v = at(i); let n = 1; while (i + n < cover.length && n < 1655 && at(i + n) === v) n++; r += CH[v * 18 + Math.floor(n / N)] + CH[n % N]; i += n; } put('soil', r); } // (two letters a run)
   put('scene', out.join('')); put('turns', turnList.join(''));
   const trees = treesToKeep(d), TY = ['rubber', 'orchard', 'bush', 'round', 'palm', 'banana', 'ashoka', 'alstonia', 'areca'];
-  put('trees', trees.map((v) => CH[TY.indexOf(v.type)] + big((v.x + 900) * 100, 3) + big((v.y + now(v.x, v.z) - was(v.x, v.z) + 100) * 100, 3) + big((v.z + 900) * 100, 3) + [v.th * 100, v.tr * 400, v.cr * 100, v.ch * 100, v.rot * 1000].map((q) => big(q, 2)).join('') + big(v.tint * 60, 1) + (v.wide ? '1' : '0')).join(''));
+  put('trees', trees.map((v) => CH[TY.indexOf(v.type)] + big((v.x + 900) * 100, 3) + big((v.y + now(v.x, v.z) - was(v.x, v.z) + 100) * 100, 3) + big((v.z + 2300) * 100, 3) + [v.th * 100, v.tr * 400, v.cr * 100, v.ch * 100, v.rot * 1000].map((q) => big(q, 2)).join('') + big(v.tint * 60, 1) + (v.wide ? '1' : '0')).join(''));
   // pictures: what is drawn on them, in whole pixels
   const col = (c) => (c == null ? null : c), num = (v) => Math.round(v * 10) / 10;
   const pics = [...texts.keys()].map((mi) => { const t = M[mi].tex; let ops = t.ops.map((o) => { if (o[0] === 'r') return ['r', ...o.slice(1, 5).map(num), col(o[5]), num(o[6]), o[7] ? Math.round(o[7] * 1000) / 1000 : 0]; if (o[0] === 'o') return ['o', ...o.slice(1, 5).map(num), col(o[5]), num(o[6]), num(o[7])]; if (o[0] === 't') return ['t', num(o[1]), num(o[2]), o[3], o[4].replace(/"[^"]*"|,.*$/g, '').trim(), o[5], o[6], col(o[7]), num(o[8]), num(o[9]), Math.round(o[10] * 1000) / 1000, num(o[11])]; return [o[0], o[1].map((p) => [p[0], ...p.slice(1).map(num)]), col(o[2]), num(o[3]), num(o[4] || 0)]; });

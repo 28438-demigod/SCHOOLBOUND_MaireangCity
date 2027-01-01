@@ -224,10 +224,10 @@ export class Batcher {
   }
 
   // a thin bar between two places given in the world (a wire from post to post)
-  beamWorld(m, a, b, thick) {
+  beamWorld(m, a, b, thick, high = thick) {
     const f = this.frame, d = this.drape; this.frame = { x: 0, y: 0, z: 0, rot: 0, world: true, gy: 0 }; this.drape = false;
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], off = (p) => p.map((v, i) => v - mid[i]);
-    this.geo(m, beamGeo(off(a), off(b), thick, thick), { lx: mid[0], ly: mid[1], lz: mid[2] });
+    this.geo(m, beamGeo(off(a), off(b), thick, high), { lx: mid[0], ly: mid[1], lz: mid[2] });
     this.frame = f; this.drape = d;
   }
 

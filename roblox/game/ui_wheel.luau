@@ -149,8 +149,8 @@ local random = R.random
     if not T(b) then
       return nil
     end
-    local x = cx - b.left - b.width / 2
-    local y = cy - b.top - b.height / 2
+    local x = R.num(cx) - b.left - b.width / 2
+    local y = R.num(cy) - b.top - b.height / 2
     local d = hypot(x, y) / b.width * 400
     return if d > R0 * 0.75 and d < 212 then self:toward(x, y) else nil
   end

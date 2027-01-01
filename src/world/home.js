@@ -1,30 +1,39 @@
-// The player's own house (user): small, one room and a porch, beside the teachers' houses. There is a
-// bed to sleep in until the morning, a wardrobe, a desk, a corner to cook; at night the lamp is on.
+// The player's own house (user): small, one room and a porch, on a plot of its own out among the fields, with a
+// fence all round and a road before it that nobody gets out to: ลุงอูด brings the player there and back (farm.js,
+// songthaew.js). In the house a bed, a wardrobe, a desk, a corner to cook; beside it a grill; behind it a pond to
+// fish in, open ground to plant trees on, and four pens.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
-import { MT, fridge, ceilingFan, signMat, pottedPlant, shoeRack } from './props.js';
+import { MT, fridge, ceilingFan, signMat, pottedPlant, shoeRack, fenceRun } from './props.js';
 import { gableRoofGeo, beamGeo, ribbonGeo, M } from './builder.js';
 import { drapeGeo } from './terrain.js';
 
-export const HOME = { x: 28, z: -83.5 };
-const PATH = [[67.6, -78.2], [58, -78.6], [47, -78], [37, -78.4], [31.5, -78.6], [29.4, -79.6]];
-export function homePads(TR) { TR.addPad({ x: HOME.x, z: HOME.z, hx: 5.4, hz: 5, rot: 0, h: null, f: 5 }); }
-export function homeClear(x, z, m) {
-  if (Math.abs(x - HOME.x) < 6.5 + m && z > HOME.z - 5.5 - m && z < HOME.z + 9 + m) return true;
-  return PATH.some((p, i) => { if (!i) return false; const [ax, az] = PATH[i - 1], dx = p[0] - ax, dz = p[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < 0.9 + m; });
+export const HOME = { x: 318, z: -232 };
+// the plot, from the house: the front with its gate is +z
+export const PLOT = { x0: -21, x1: 21, z0: -37, z1: 12 };
+const POND = { x: -12, z: -28, hx: 6.5, hz: 5 }, GATE = [3, 7.4], ROADZ = 17;
+export function homePads(TR) { TR.addPad({ x: HOME.x, z: HOME.z - 8, hx: 27, hz: 32, rot: 0, h: -7.95, f: 14 }); }
+export function homeClear(x, z, m) { const a = x - HOME.x, b = z - HOME.z; return a > PLOT.x0 - 2 - m && a < PLOT.x1 + 2 + m && b > PLOT.z0 - 2 - m && b < ROADZ + 4 + m; }
+// the trees round about: behind the fence on three sides, and across the road
+export function homeTrees(veg, R) {
+  const put = (k, x, z, s) => { if (!homeClear(HOME.x + x, HOME.z + z, 1)) veg.add(k, HOME.x + x, HOME.z + z, s); };
+  for (const d of [3.5, 10]) for (let t = -60; t <= 60; t += 6.5) { put('rubber', t + R.range(-1, 1), PLOT.z0 - d, R.range(0.9, 1.15)); put('rubber', t + R.range(-1, 1), ROADZ + 3.5 + d, R.range(0.9, 1.15)); }
+  for (const d of [4, 11]) for (let t = PLOT.z0; t < ROADZ - 3; t += 6.5) { put('rubber', PLOT.x0 - d, t + R.range(-1, 1), R.range(0.9, 1.15)); put('rubber', PLOT.x1 + d, t + R.range(-1, 1), R.range(0.9, 1.15)); }
 }
 
 const W = 7, Z0 = -3, Z1 = 2, F = 0.32, H = 2.7, T = 0.14; // the room, its floor and ceiling, the walls
 
-export function home(B, { mDirt }, smooth) {
+export function home(B, { mDirt, decal }) {
   const TR = G.terrain;
   B.setFrame(0, 0, 0, 0); B.chunkOverride = 'home';
-  B.geo(mDirt, drapeGeo(ribbonGeo(smooth(PATH, 6), 1.5, 4, 0), TR, 0.03, 1), { cast: false, noDrape: true });
+  B.geo(MT.asphalt, drapeGeo(ribbonGeo([[HOME.x - 75, HOME.z + ROADZ], [HOME.x - 36, HOME.z + ROADZ], [HOME.x, HOME.z + ROADZ], [HOME.x + 36, HOME.z + ROADZ], [HOME.x + 75, HOME.z + ROADZ]], 6, 6, 0), TR, 0.05, 3), { cast: false, noDrape: true });
+  const flat = (p) => p.map(([x, z]) => [HOME.x + x, HOME.z + z]);
+  decal(flat([[GATE[0], 14], [GATE[1], 14], [GATE[1], 3.9], [-16.5, 3.6], [-17, 9.4], [GATE[0], 9.4]]), mDirt, 0.03, 5, 3); // where the truck stands
   B.setFrame(HOME.x, 0, HOME.z, 0);
+  yard(B);
   const drop = B.fitGround(W / 2 + 0.3, 3.8), wall = MT.skyPlain, trim = MT.white;
   B.footing(MT.concreteDark, W / 2 + 0.3, 3.85, drop);
   G.world.buildings.push({ id: 'home', name: 'บ้านของเรา', x: HOME.x, z: HOME.z, rot: 0, hx: W / 2, hz: 3.3, floors: 1, color: '#5fb0d8', rooms: ['home'] });
-  G.world.map.labels.push({ x: HOME.x, z: HOME.z - 8, text: 'บ้านของเรา' });
   B.box(MT.concreteDark, 0, F / 2 - 0.02, 0.2, W + 0.5, F - 0.03, 7.3, { collide: true, tag: 'floor' });
   B.box(MT.floorTile, 0, F - 0.02, (Z0 + Z1) / 2, W, 0.04, Z1 - Z0, { cast: false }); B.box(MT.concrete, 0, F - 0.02, 2.95, W + 0.5, 0.04, 1.8, { cast: false });
   B.box(MT.concrete, 1.3, 0.08, 4.1, 1.7, 0.16, 0.5, { collide: true, tag: 'floor' });
@@ -93,5 +102,64 @@ export function home(B, { mDirt }, smooth) {
     bounds: { x: HOME.x, z: HOME.z + (Z0 + 3.65) / 2, hx: W / 2, hz: (3.65 - Z0) / 2, rot: 0, y0: mid[1], y1: mid[1] + 2.6 }
   });
   G.world.spots.home = { at: at(-1.75, -1.35), bed: [B.toWorld(bx, F + 0.56, 0)[0], mid[1] + 0.56, HOME.z + bz + 0.78], h: 0, wardrobe: at(-0.55, -1.75), door: at(1.3, 2.9), turn: Math.PI / 2 };
+  Object.assign(G.world.spots.home, yardSpots((x, z, y = 0) => B.toWorld(x, y, z)));
   B.chunkOverride = null; B.setFrame(0, 0, 0, 0);
+}
+
+// ---- outside. Everything on level ground, heights from there.
+const PLOTS = [], PENS = [];
+for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) PLOTS.push([5 + i * 5.2, -9.5 - j * 5]);
+for (let i = 0; i < 4; i++) PENS.push([1.6 + i * 5, -31.5]);
+const PEN = { hx: 2.35, hz: 3.6 }, GRILL = [6.6, 0.4];
+
+function yard(B) {
+  const P = PLOT, soil = M('homeSoil', { color: 0x6b4a30, rough: 1 });
+  // the fence: posts and wire at the sides and behind, low wall and bars with a shut gate at the front
+  fenceRun(B, P.x0, P.z1, P.x0, P.z0); fenceRun(B, P.x0, P.z0, P.x1, P.z0); fenceRun(B, P.x1, P.z0, P.x1, P.z1);
+  fenceRun(B, P.x0, P.z1, GATE[0], P.z1, 0, 'wall'); fenceRun(B, GATE[1], P.z1, P.x1, P.z1, 0, 'wall');
+  const gw = GATE[1] - GATE[0], gx = (GATE[0] + GATE[1]) / 2;
+  for (const y of [0.25, 1.0, 1.65]) B.box(MT.steel, gx, y, P.z1, gw - 0.5, 0.06, 0.05, { cast: false });
+  for (let i = 0; i <= 14; i++) B.box(MT.steel, gx - (gw - 0.5) / 2 + (gw - 0.5) * i / 14, 0.95, P.z1, 0.035, 1.42, 0.035, { cast: false });
+  B.collider(gx, 1, P.z1, gw, 2, 0.24, { walkable: false });
+  // the pond: a bank of earth and concrete round the water, a small wooden stage to fish from
+  const q = POND, water = M('pondWater', { color: 0x3b7f86, rough: 0.08, metal: 0.1, transparent: true, opacity: 0.9, envI: 1.3 });
+  B.box(soil, q.x, 0.03, q.z, q.hx * 2, 0.06, q.hz * 2, { cast: false }); B.box(water, q.x, 0.27, q.z, q.hx * 2, 0.02, q.hz * 2, { cast: false });
+  for (const s of [-1, 1]) { B.box(MT.concreteDark, q.x, 0.2, q.z + s * (q.hz + 0.2), q.hx * 2 + 0.8, 0.44, 0.4, { collide: 'wall' }); B.box(MT.concreteDark, q.x + s * (q.hx + 0.2), 0.2, q.z, 0.4, 0.44, q.hz * 2, { collide: 'wall' }); }
+  B.collider(q.x, 1, q.z, q.hx * 2, 2, q.hz * 2, { walkable: false, tag: 'net' });
+  for (const [x, z, r] of [[-4.6, -3.2, 0.5], [-3.6, -3.7, 0.34], [4.4, -2.6, 0.45], [5.2, 2.8, 0.36], [-5.3, 1.4, 0.4]]) { B.cylinder(MT.potGreen, q.x + x, 0.29, q.z + z, r, r, 0.015, 14, { cast: false }); }
+  B.cylinder(MT.pink, q.x - 4.55, 0.33, q.z - 3.1, 0.1, 0.04, 0.08, 8, { cast: false });
+  const sz = q.z + q.hz + 1.2; // (the stage, on the side of the house)
+  B.box(MT.wood, q.x, 0.18, sz, 3.2, 0.08, 1.6, { collide: true, tag: 'floor' }); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, q.x + a * 1.45, 0.1, sz + b * 0.65, 0.12, 0.22, 0.12, { cast: false });
+  B.cylinder(MT.red, q.x + 1.25, 0.37, sz + 0.4, 0.17, 0.14, 0.3, 14, { cast: false }); // (a bucket)
+  // where trees can be planted: nine beds
+  for (const [x, z] of PLOTS) { B.box(soil, x, 0.05, z, 2.5, 0.1, 2.5, { cast: false }); for (const s of [-1, 1]) { B.box(MT.woodDark, x, 0.08, z + s * 1.28, 2.66, 0.16, 0.08, { cast: false }); B.box(MT.woodDark, x + s * 1.28, 0.08, z, 0.08, 0.16, 2.5, { cast: false }); } }
+  // four pens: rails, a roof at the back, a trough, a nest of straw
+  const straw = M('homeStraw', { color: 0xd9b863, rough: 1 });
+  for (const [x, z] of PENS) {
+    const { hx, hz } = PEN;
+    B.box(soil, x, 0.02, z, hx * 2, 0.03, hz * 2, { cast: false });
+    for (const a of [-1, 1]) for (const b of [-1, 0, 1]) B.box(MT.woodDark, x + a * hx, 0.6, z + b * hz, 0.12, 1.2, 0.12, { cast: false });
+    for (const y of [0.25, 0.6, 1.0]) { for (const b of [-1, 1]) B.box(MT.wood, x, y, z + b * hz, hx * 2, 0.09, 0.05, { cast: false }); for (const a of [-1, 1]) B.box(MT.wood, x + a * hx, y, z, 0.05, 0.09, hz * 2, { cast: false }); }
+    for (const b of [-1, 1]) B.collider(x, 1, z + b * hz, hx * 2, 2, 0.12, { walkable: false }); for (const a of [-1, 1]) B.collider(x + a * hx, 1, z, 0.12, 2, hz * 2, { walkable: false });
+    for (const a of [-1, 1]) for (const [b, h] of [[-hz + 0.1, 1.75], [-hz + 2.3, 2.1]]) B.box(MT.woodDark, x + a * (hx - 0.1), h / 2, z + b, 0.09, h, 0.09, { cast: false });
+    B.geo(MT.roofTeal, beamGeo([x, 1.76, z - hz - 0.25], [x, 2.16, z - hz + 2.65], hx * 2 + 0.2, 0.05), {});
+    B.box(straw, x - 1.2, 0.12, z - hz + 0.9, 1.5, 0.2, 1.1, { cast: false }); B.box(MT.wood, x - 1.2, 0.14, z - hz + 1.48, 1.6, 0.26, 0.06, { cast: false });
+    B.box(MT.metal, x + 0.5, 0.12, z + hz - 0.55, 1.9, 0.2, 0.36, { cast: false });
+  }
+  PENS.forEach(([x, z], i) => B.plane(signMat('คอก ' + (i + 1), { bg: '#7a4a24', fg: '#ffe9b0', w: 256, h: 128, border: '#ffe9b0' }), x + 1.5, 0.95, z + PEN.hz + 0.06, 0.7, 0.35));
+  // the grill beside the house, under a small roof: half a drum on legs, charcoal, a grate; a stool and a sack
+  const [gx0, gz0] = GRILL, ember = M('homeEmber', { color: 0xff6a22, emissive: 0xff4a10, emissiveIntensity: 0.9, keep: true });
+  B.box(MT.concrete, gx0, 0.04, gz0, 3.4, 0.08, 3, { collide: true, tag: 'floor' });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, gx0 + a * 1.5, 1.2, gz0 + b * 1.3, 0.1, 2.4, 0.1, { collide: 'wall' });
+  B.geo(MT.roofRust, gableRoofGeo(3.8, 3.4, 0.7, 1.4), { lx: gx0, ly: 2.4, lz: gz0 });
+  B.box(MT.black, gx0, 0.72, gz0 - 0.5, 1.5, 0.3, 0.62, { collide: 'wall' }); B.box(ember, gx0, 0.875, gz0 - 0.5, 1.36, 0.02, 0.48, { cast: false });
+  for (let i = 0; i < 12; i++) B.box(MT.steel, gx0 - 0.66 + i * 0.12, 0.93, gz0 - 0.5, 0.02, 0.02, 0.6, { cast: false }); for (const s of [-1, 1]) B.box(MT.steel, gx0, 0.93, gz0 - 0.5 + s * 0.29, 1.44, 0.03, 0.03, { cast: false });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.metal, gx0 + a * 0.62, 0.3, gz0 - 0.5 + b * 0.22, 0.05, 0.6, 0.05, { cast: false });
+  B.cylinder(MT.blue, gx0 + 1.1, 0.3, gz0 + 0.7, 0.2, 0.24, 0.44, 12, { collide: true }); B.box(MT.black, gx0 - 1.1, 0.33, gz0 + 0.75, 0.5, 0.5, 0.34, { collide: 'wall' });
+}
+function yardSpots(at) {
+  return {
+    plot: PLOT, x: HOME.x, z: HOME.z, grill: at(GRILL[0], GRILL[1] + 0.35), fish: at(POND.x, POND.z + POND.hz + 1.1), float: at(POND.x, POND.z + 1, 0.3), pond: POND,
+    plots: PLOTS.map(([x, z]) => at(x, z)), pens: PENS.map(([x, z]) => ({ at: at(x + 0.6, z + PEN.hz + 0.7), mid: at(x, z), hx: PEN.hx - 0.35, hz: PEN.hz - 0.5, nest: at(x - 1.2, z - PEN.hz + 0.9) }))
+  };
 }

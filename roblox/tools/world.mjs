@@ -10,10 +10,10 @@ const big = (v, n) => { let s = ''; for (let i = 0; i < n; i++) { s = CH[v % N] 
 const small = (d) => { const z = d >= 0 ? d * 2 : -d * 2 - 1; return z < N - 1 ? CH[z] : CH[N - 1] + big(z, 4); };
 
 export function treesToKeep(d) { // the plantations far from every way are thinned out
-  const nodes = d.nodes, road = d.roadPts, R = [];
+  const nodes = d.nodes, road = d.roadPts, R = [], W = d.way.pts, on = (x, z) => x > 300 && z < -205 && W.some((p) => Math.abs(p[0] - x) < 70 && Math.abs(p[1] - z) < 70);
   const near = (x, z) => { for (const n of nodes) if (Math.abs(n[0] - x) < 42 && Math.abs(n[1] - z) < 42) return true; for (const p of road) if (Math.abs(p[0] - x) < 30 && Math.abs(p[1] - z) < 30) return true; return false; };
   let k = 0;
-  for (const v of d.veg) { const plant = v.type === 'rubber' || v.type === 'orchard'; if (!plant || near(v.x, v.z)) { R.push(v); continue; } if (v.x < -215 || v.x > 440 || v.z < -205 || v.z > 245) continue; if (k++ % 3 === 0) R.push({ ...v, wide: 1 }); }
+  for (const v of d.veg) { const plant = v.type === 'rubber' || v.type === 'orchard'; if (!plant || near(v.x, v.z)) { R.push(v); continue; } if (on(v.x, v.z)) { if (k++ % 3) R.push(v); continue; } if (v.x < -215 || v.x > 440 || v.z < -205 || v.z > 245) continue; if (k++ % 3 === 0) R.push({ ...v, wide: 1 }); }
   return R;
 }
 export function prepare(d) {
@@ -42,6 +42,7 @@ export function writeData(d, out) {
   d.cols.forEach((c, i) => { if (c.tag === 'tree' && !kept.has(c.x + ',' + c.z)) return; num.set(i, cols.length); let t = tags.indexOf(c.tag); if (t < 0) t = tags.push(c.tag) - 1; cols.push([c.x, c.z, c.hx, c.hz, c.rot, c.minY, c.maxY].map((v) => Math.round(v * 1e4) / 1e4).concat(t * 4 + (c.walkable ? 1 : 0) + (c.solid ? 2 : 0))); });
   const loose = Object.fromEntries(Object.entries(d.loose).map(([k, l]) => [k, l.map((o) => ({ ...o, col: num.get(o.col) }))]));
   put('things', JSON.stringify({ tags, loose, road: d.road, cover: [d.cover.w, d.cover.h], ground: [T.x0, T.z0, T.step, T.nx, T.nz], roots: d.world.roots, keys: d.world.keys }));
+  put('tanpho', JSON.stringify(d.way));
   put('objects', JSON.stringify(d.world.list)); put('colliders', JSON.stringify(cols));
   writeFileSync(`${out}/files.json`, JSON.stringify(files));
   return { files, keep, cols: cols.length, scene };

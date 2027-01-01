@@ -37,6 +37,7 @@ export class Talk {
       this.show([['ขัดสีผิว (เปลี่ยนสีผิว)', () => { this.drop(); G.activities.odd.skin(); }], ['เต้นต่อเลย', () => this.drop()]]);
       return;
     }
+    if (n.def.ferry) { if (G.farm.riding) return; this.drop(); this.n = n; n.heed = true; this.show([...G.farm.rides(n), ['แซวขำ ๆ', () => this.teaseSeller(n)], ['ยังไม่ไป', () => this.drop()]]); return; }
     if (SELLERS[n.id]) {
       const shop = G.activities.shopOf(n);
       if (n.scripted || G.activities.mage.act) return;

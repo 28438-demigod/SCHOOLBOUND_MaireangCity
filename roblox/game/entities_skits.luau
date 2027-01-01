@@ -318,7 +318,7 @@ local random = R.random
       G.vehicles:exit(p, true)
     end
     p.climb = nil
-    p:spawn(R.index(W_.apron, 0), G.terrain:h(R.unpack(W_.apron)) + 0.1, R.index(W_.apron, 1), math.pi)
+    p:spawn(R.index(W_.apron, 0), add(G.terrain:h(R.unpack(W_.apron)), 0.1), R.index(W_.apron, 1), math.pi)
     G.hud:notify("โรงเรียนวัดไม้เรียง<b>ยังไม่เปิดให้เข้า</b> ออกมารอหน้าประตูก่อนนะ", "", 4)
   end
   Skits.watch = function(self, dt)
@@ -451,7 +451,7 @@ local random = R.random
       local P = G.physics
       local x = q.position.x
       local z = q.position.z
-      q.position.y = P:groundAt(x, z, q.position.y, 0) + 0.035
+      q.position.y = add(P:groundAt(x, z, q.position.y, 0), 0.035)
       q.rotation.x = 0
       q.rotation.z = 0
       G.audio:thud(q.position, 0.3)

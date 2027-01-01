@@ -52,7 +52,7 @@ local random = R.random
       m.position.y = 0.06 + i * 0.002
       m.renderOrder = 5
     end)
-    g.position:set(x, if G.physics then G.physics:groundAt(x, z, y + 0.6) else y, z)
+    g.position:set(x, if G.physics then G.physics:groundAt(x, z, add(y, 0.6)) else y, z)
     if T(drape) then
       for _, m in iter(g.children) do
         local p = m.geometry.attributes.position

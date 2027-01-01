@@ -39,7 +39,7 @@ local random = R.random
     local function spot(_, side)
       local x, z = v:toWorld(R.num(side) * v.spec.stand[1], v.spec.stand[2])
       local y = G.physics:groundAt(x, z, v.pos.y + 0.6)
-      if math.abs(y - v.pos.y) > 0.7 or not ((G.physics:free(x, y + 0.35, z, 0.26, 1.3) or 0) ~= 0) then
+      if math.abs(y - v.pos.y) > 0.7 or not ((G.physics:free(x, add(y, 0.35), z, 0.26, 1.3) or 0) ~= 0) then
         return nil
       end
       local _t2 = v.spots

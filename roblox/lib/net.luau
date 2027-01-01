@@ -6,12 +6,13 @@ local E = M["lib/net"]
 local N = 18 -- numbers about where somebody is, four bytes each
 function E.pack(l) local b = buffer.create(N * 4) for i = 1, N do local v = l[i] buffer.writef32(b, (i - 1) * 4, if type(v) == "number" and v == v then v else 0) end return b end
 function E.unpack(b) local l = table.create(N) for i = 1, N do l[i] = buffer.readf32(b, (i - 1) * 4) end return l end
--- the school's people (src/game/folk.js): eleven whole numbers about each, nineteen bytes
-local ROW = 19
+-- the school's people (src/game/folk.js): eleven whole numbers about each, 21 bytes. Where they are is in fiftieths
+-- of a metre: three bytes each way, for it is 1.8 km to the market
+local ROW, MID = 21, 2 ^ 23
 function E.packFolk(l)
   local b, o = buffer.create(#l * ROW), 0
   for _, r in l do
-    buffer.writeu16(b, o, r[1]) for i = 2, 4 do buffer.writei16(b, o + i * 2 - 2, math.clamp(r[i], -32768, 32767)) end
+    buffer.writeu16(b, o, r[1]) for i = 2, 4 do local v = math.clamp(r[i], 1 - MID, MID - 1) + MID buffer.writeu16(b, o + i * 2 - 2, v % 65536) if i ~= 3 then buffer.writeu8(b, o + 18 + i // 2, v // 65536) end end
     for i = 5, 7 do buffer.writeu8(b, o + i + 3, r[i]) end buffer.writeu32(b, o + 11, r[8]) for i = 9, 11 do buffer.writeu8(b, o + i + 6, r[i]) end
     o += ROW
   end
@@ -20,7 +21,7 @@ end
 function E.unpackFolk(b)
   local l, o = {}, 0
   while o + ROW <= buffer.len(b) do
-    local r = { buffer.readu16(b, o) } for i = 2, 4 do r[i] = buffer.readi16(b, o + i * 2 - 2) end
+    local r = { buffer.readu16(b, o) } for i = 2, 4 do local v = buffer.readu16(b, o + i * 2 - 2) r[i] = if i == 3 then (if v > 32767 then v - 65536 else v) else v + buffer.readu8(b, o + 18 + i // 2) * 65536 - MID end
     for i = 5, 7 do r[i] = buffer.readu8(b, o + i + 3) end r[8] = buffer.readu32(b, o + 11) for i = 9, 11 do r[i] = buffer.readu8(b, o + i + 6) end
     table.insert(l, r) o += ROW
   end

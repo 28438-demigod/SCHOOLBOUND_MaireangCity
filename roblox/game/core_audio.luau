@@ -1151,7 +1151,7 @@ local random = R.random
   end
   Audio.round = function(self, d)
     local a = random() * math.pi * 2
-    return { x = self.ear.x + math.sin(a) * d, z = self.ear.z + math.cos(a) * d }
+    return { x = self.ear.x + math.sin(a) * R.num(d), z = self.ear.z + math.cos(a) * R.num(d) }
   end
   Audio.startMusic = function(self, seed, style)
     if seed == nil then

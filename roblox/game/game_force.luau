@@ -246,7 +246,7 @@ local random = R.random
       self.beam.position:set(self.pos.x, self.pos.y - 1, self.pos.z)
       self.beam.scale:set(2.6, L, 2.6)
       self.beam.quaternion:setFromUnitVectors(THREE.Vector3.new(0, -1, 0), THREE.Vector3.new(dx / L, dy / L, dz / L))
-      self.pool.position:set(self.spot.x, g + 0.07, self.spot.z)
+      self.pool.position:set(self.spot.x, add(g, 0.07), self.spot.z)
       self.pool.scale:setScalar(9)
       G.sky.search = { x = self.spot.x, y = g, z = self.spot.z }
     end
@@ -420,7 +420,7 @@ local random = R.random
       local dx = R.num(x) - p.x
       local dz = R.num(z) - p.z
       local d = hypot(dx, dz)
-      return d > 95 or (d > 26 and ((dx * math.sin(yaw) + dz * math.cos(yaw)) / d < 0.2 or not G.physics:lineOfSight(p.x, p.y + 1.6, p.z, x, G.terrain:h(x, z) + 1.4, z)))
+      return d > 95 or (d > 26 and ((dx * math.sin(yaw) + dz * math.cos(yaw)) / d < 0.2 or not G.physics:lineOfSight(p.x, p.y + 1.6, p.z, x, add(G.terrain:h(x, z), 1.4), z)))
     end
     local start = 0
     do
@@ -458,7 +458,7 @@ local random = R.random
       end
       R.dyn(_t15, "push", v)
     end
-    v.pos:set(x, G.physics:groundAt(x, z, G.terrain:h(x, z) + 0.5), z)
+    v.pos:set(x, G.physics:groundAt(x, z, add(G.terrain:h(x, z), 0.5)), z)
     v.heading = h
     calm(nil, v)
     v.parked = false
@@ -592,7 +592,7 @@ local random = R.random
       local at = R.find(order, function(_, _p17)
         local x, z = _p17[1], _p17[2]
         local g = P:groundAt(x, z, y + 0.6)
-        local _t18 = math.abs(g - y) < 0.7 and P:free(x, g + 0.35, z, 0.28, 1.3)
+        local _t18 = math.abs(g - y) < 0.7 and P:free(x, add(g, 0.35), z, 0.28, 1.3)
         local _t19 = if (_t18 or 0) ~= 0 then P:lineOfSight(v.pos.x, y + 1.2, v.pos.z, x, y + 1.2, z) else _t18
         return if (_t19 or 0) ~= 0 then not R.some(G.npcs.list, function(_, q) return q.present and hypot(q.pos.x - x, q.pos.z - z) < 0.5 end) else _t19
       end)
@@ -639,7 +639,7 @@ local random = R.random
   Force.ropeStep = function(self, n, dt)
     local g = G.physics:groundAt(n.pos.x, n.pos.z, n.pos.y + 0.3)
     n.pos.y -= math.min(6.5, 2 + (n.pos.y - g) * 2.2) * (dt or nan)
-    if n.pos.y <= g + 0.05 then
+    if n.pos.y <= add(g, 0.05) then
       n.pos.y = g
       n.model:set("rope", false)
       n.model.landDip = 1

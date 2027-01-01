@@ -37,7 +37,7 @@ local random = R.random
   Bout.has = function(self, n) return if T(self.on) then n == self.n else self.on end
   Bout.at = function(self, a, b)
     local r = self.ring
-    return { r.x + r.ax * a + r.bx * b, r.y, r.z + r.az * a + r.bz * b }
+    return { r.x + r.ax * R.num(a) + r.bx * R.num(b), r.y, r.z + r.az * R.num(a) + r.bz * R.num(b) }
   end
   Bout.refusal = function(self, n)
     local m = G.clock.minute

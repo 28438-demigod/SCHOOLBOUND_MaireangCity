@@ -67,8 +67,10 @@ function E.load(text) -- text(name): one of the files of roblox/world
     return (far[k] * (1 - tx) + far[k + 1] * tx) * (1 - tz) + (far[k + FX] * (1 - tx) + far[k + FX + 1] * tx) * tz
   end
   local mx, mz = nx - 1, nz - 1
+  local way = M["world/way"].Way.new(nil, nil, W.JSONDecode(whole("tanpho"))) -- (the road to the market: way.js)
   local function h(x, z)
     local fx, fz = (x - x0) / step, (z - z0) / step
+    if x > 300 and z < -205 then local y = way:h(x, z) if y then return y end end
     if fx < 0 or fz < 0 or fx >= mx or fz >= mz then return wide(x, z) end
     local ix, iz = floor(fx), floor(fz) local tx, tz, k = fx - ix, fz - iz, (iz * nx + ix) * 4
     local b, c = rf(H, k + 4), rf(H, k + nx * 4)
@@ -76,7 +78,7 @@ function E.load(text) -- text(name): one of the files of roblox/world
     local e = rf(H, k + nx * 4 + 4)
     return e + (1 - tx) * (c - e) + (1 - tz) * (b - e)
   end
-  G.terrain = { h = function(_, x, z) return h(x, z) end, height = h, grid = D.ground, bare = whole("earth"), roadProfile = D.road }
+  G.terrain = { way = way, h = function(_, x, z) return h(x, z) end, height = h, grid = D.ground, bare = whole("earth"), roadProfile = D.road }
   -- the roofs, seen from above
   local w, d = D.cover[1], D.cover[2]
   local top = buffer.create(w * d * 2)

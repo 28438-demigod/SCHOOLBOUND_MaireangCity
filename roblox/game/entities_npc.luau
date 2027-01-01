@@ -71,7 +71,7 @@ local random = R.random
   local function isStaff(_, n) return R.includes(STAFF, n.type) end
   E.isStaff = isStaff
   local function VITAL(_, type_, def)
-    return R.includes(({ "vendor", "shopkeeper", "seller", "barber" }), type_) or not not T(def.sells) or not not T(def.grocer) or R.includes(({ "t0", "t5", "t8", "boem", "guard", "dan", "eggoat", "it", "waen", "lung", "paa" }), def.id)
+    return R.includes(({ "vendor", "shopkeeper", "seller", "barber" }), type_) or not not T(def.sells) or not not T(def.grocer) or not not def.ferry or not not T(def.market) or R.includes(({ "t0", "t5", "t8", "boem", "guard", "dan", "eggoat", "it", "waen", "lung", "paa" }), def.id)
   end
   local function HUNTERS(_, n) return (R.includes(STAFF, n.type) or n.type == "guard") and n.type ~= "director" end
   local TRACKS = { { "math1", "physics" }, { "math2", "art" }, { "math3", "science" }, { "thai1", "thai2" }, { "social2", "thai3" }, { "eng4", "health" }, { "eng1", "lab" }, { "biolab", "eng2" }, { "eng3", "computer" }, { "dance", "music" }, { "home-ec", "career1" }, { "library", "career2" } }
@@ -897,6 +897,18 @@ local random = R.random
       end
       return spot(nil, "shop", R.index(rs.keeper, 0), R.index(rs.keeper, 1), R.index(rs.keeper, 2), rs.h + math.pi)
     end
+    if n.def.ferry then
+      local s = if T(G.farm) then G.farm.stop else sp.stops[1]
+      local q = s.stand
+      return spot(nil, "stay:" .. S(s.id), q[1], q[2], q[3], q[4])
+    end
+    if T(n.def.market) then
+      local q = if T(sp.market) then R.index(sp.market, n.def.market) else sp.market
+      if not (q and q ~= "") then
+        return hideGoal(nil, "home", "roadW")
+      end
+      return spot(nil, "stay:market", R.index(q, 0), R.index(q, 1), R.index(q, 2), R.index(q, 3))
+    end
     if n.def.holy then
       return R.nul({ key = "monk", type = "seat", seat = G.world.spots.monk, node = nil }, "node")
     end
@@ -1458,7 +1470,7 @@ local random = R.random
     if y - t > 2.2 and y - g > 0.8 then
       g = y
     end
-    n.pos.y = if math.abs(n.pos.y - g) > 1.2 then g else clamp(nil, damp(nil, n.pos.y, g, 16, dt), g - 0.1, g + 0.25)
+    n.pos.y = if math.abs(n.pos.y - g) > 1.2 then g else clamp(nil, damp(nil, n.pos.y, g, 16, dt), g - 0.1, add(g, 0.25))
     n.gx = x
     n.gz = z
   end
@@ -3105,7 +3117,7 @@ local random = R.random
     do
       local m = math.ceil(d / 0.6)
       for i = 1, m do
-        local g = P:groundAt(a.x + dx * i / m, a.z + dz * i / m, y + 0.5)
+        local g = P:groundAt(a.x + dx * i / m, a.z + dz * i / m, add(y, 0.5))
         if math.abs(g - y) > 0.35 then
           return false
         end

@@ -49,8 +49,8 @@ local random = R.random
     local old = v.route
     for _, q in iter(way.pts) do
       local c = { x = R.index(q, 0), z = R.index(q, 1) }
-      local y = P:groundAt(c.x, c.z, G.terrain:h(c.x, c.z) + 0.5)
-      P:resolveCircle(c, 0.85, y + 0.42, y + 2.2, 3)
+      local y = P:groundAt(c.x, c.z, add(G.terrain:h(c.x, c.z), 0.5))
+      P:resolveCircle(c, 0.85, add(y, 0.42), add(y, 2.2), 3)
       q[1] = c.x
       q[2] = c.z
     end

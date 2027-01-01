@@ -458,7 +458,7 @@ local random = R.random
       self.onGround = false
     end
     if T(G.terrain) and self.pos.y < G.terrain:h(self.pos.x, self.pos.z) - 20 then
-      self.pos.y = G.terrain:h(self.pos.x, self.pos.z) + 2
+      self.pos.y = add(G.terrain:h(self.pos.x, self.pos.z), 2)
       self.vel.y = 0
     end
     if not self.crouching and P:ceilingAt(self.pos.x, self.pos.z, self.pos.y + 0.5) < self.pos.y + PLAYER_HEIGHT - 0.05 then
@@ -982,7 +982,7 @@ local random = R.random
             ez -= fz * 0.2 * q
           end
           if on.tum or on.tip or on.ease then
-            ey = math.max(ey, G.physics:groundAt(ex, ez, (ey or nan) + 0.6) + 0.2)
+            ey = math.max(ey, add(G.physics:groundAt(ex, ez, (ey or nan) + 0.6), 0.2))
           end
         end
       else
@@ -1042,9 +1042,9 @@ local random = R.random
       local cx = ox + bx * d
       local cyy = ty + by * d
       local cz = oz + bz * d
-      local g = G.physics:groundAt(cx, cz, cyy + 0.2)
-      if cyy < g + 0.25 then
-        cyy = g + 0.25
+      local g = G.physics:groundAt(cx, cz, add(cyy, 0.2))
+      if cyy < add(g, 0.25) then
+        cyy = add(g, 0.25)
       end
       cam.position:set(cx + (random() - 0.5) * sh, cyy, cz)
       cam.rotation:set(pitch, yaw + math.pi, 0)

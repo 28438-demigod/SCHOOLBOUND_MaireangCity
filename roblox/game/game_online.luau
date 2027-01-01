@@ -83,6 +83,7 @@ local random = R.random
     G.scene:add(self.model.mesh)
   end
   Peer.get_speech = function(self) return if T(self.words) then self.words else TAG end
+  Peer.get_spared = function(self) return false end
   Peer.say = function(self, text, t)
     if t == nil then
       t = 4
@@ -228,21 +229,21 @@ local random = R.random
     self.net:send({ at.x, at.y, at.z, if T(v) then v.heading else p.heading, if T(v) then v.speed else hypot(p.vel.x, p.vel.z), bits, math.max(0, R.indexOf(HANDS, if T(m.arm) then m.arm else "")), p.health, if T(v) then R.indexOf(self.kinds, v.kind) + 1 else 0, if id > (self.own or nan) then 0 else id, if T(v) then THREE.Color.new(v.color):getHex() else 0, if T(v) then 0 else p.vel.x, if T(v) then 0 else p.vel.z, if T(m.aimUp) then m.aimUp else 0, if T(v) then v.steerAng else 0, if T(v) then v.pitch else 0, if T(v) then v.roll else 0, G.conduct.stars })
   end
   Online.at = function(self, p, n)
-    local first = not p.present or p.pos:distanceTo(p.to:set(n[1], n[2], n[3])) > 12
-    p.to:set(n[1], n[2], n[3])
-    p.toH = n[4]
-    p.speed = n[5]
-    p.bits = n[6]
-    local _t1 = HANDS[ix(n[7])]
+    local first = not p.present or p.pos:distanceTo(p.to:set(R.index(n, 0), R.index(n, 1), R.index(n, 2))) > 12
+    p.to:set(R.index(n, 0), R.index(n, 1), R.index(n, 2))
+    p.toH = R.index(n, 3)
+    p.speed = R.index(n, 4)
+    p.bits = R.index(n, 5)
+    local _t1 = HANDS[ix(R.index(n, 6))]
     p.hand = if T(_t1) then _t1 else nil
-    p.health = n[8]
+    p.health = R.index(n, 7)
     p.veh = R.slice(n, 8, 11)
-    p.vel:set(n[12], 0, n[13])
-    p.aimUp = n[14]
-    p.steer = n[15]
-    p.pitch = n[16]
-    p.roll = n[17]
-    p.stars = n[18]
+    p.vel:set(R.index(n, 11), 0, R.index(n, 12))
+    p.aimUp = R.index(n, 13)
+    p.steer = R.index(n, 14)
+    p.pitch = R.index(n, 15)
+    p.roll = R.index(n, 16)
+    p.stars = R.index(n, 17)
     if T(p.veh[1]) then
       p.vel:set(math.sin(p.toH) * p.speed, 0, math.cos(p.toH) * p.speed)
     end
@@ -286,7 +287,8 @@ local random = R.random
     if _t3 then
       p.words = nil
     end
-    if not p.present then
+    if not p.present or G.farm:here(p.to) then
+      self:alight(p)
       m.mesh.visible = false
       return
     end
@@ -296,7 +298,7 @@ local random = R.random
     p.pos.z += (p.to.z + p.vel.z * late - p.pos.z) * k
     p.pos.y += (p.to.y - p.pos.y) * k
     p.heading = dampAngle(nil, p.heading, p.toH, 12, dt)
-    R.forEach(MODES, function(_, q, i) return m:set(q, math.fmod(math.floor(p.bits / 2 ^ i), 2) == 1) end)
+    R.forEach(MODES, function(_, q, i) return m:set(q, math.fmod(math.floor(R.num(p.bits) / 2 ^ i), 2) == 1) end)
     p.state = if (m.target.fall or 0) ~= 0 then "fall" else if T(m.target.sit) then "sit" else "idle"
     m.arm = p.hand
     m.aimUp = p.aimUp
@@ -329,7 +331,7 @@ local random = R.random
   end
   Online.drive = function(self, p, dt)
     local k, id, colour = p.veh[1], p.veh[2], p.veh[3]
-    local kind = self.kinds[k - 1 + 1]
+    local kind = self.kinds[R.num(k) - 1 + 1]
     local key = S(kind) .. ":" .. S(id) .. ":" .. S(colour)
     local m = p.model
     if not (kind and kind ~= "") then
@@ -416,7 +418,7 @@ local random = R.random
       G.vehicles:add(v)
     end
   end
-  Online.get_targets = function(self) return R.filter(self.list, function(_, p) return p.present and (p.health or nan) > 0 end) end
+  Online.get_targets = function(self) return R.filter(self.list, function(_, p) return p.present and (p.health or nan) > 0 and not G.farm:here(p.to) end) end
   Online.strike = function(self, p, kind, k)
     if k == nil then
       k = 1
@@ -512,7 +514,7 @@ local random = R.random
     self.net:act("did", kind, if from then R.join_(false, side, true, from, true, to) else { side })
   end
   Online.seen = function(self, p, kind, n)
-    if not p.present or p.pos:distanceTo(G.camera.position) > 90 then
+    if not p.present or G.farm:here(p.to) or p.pos:distanceTo(G.camera.position) > 90 then
       return
     end
     if len(n) < 7 then
@@ -583,7 +585,7 @@ local random = R.random
   Online.blips = function(self, l)
     self.folk:blips(l)
     for _, p in iter(self.list) do
-      if p.present then
+      if p.present and not G.farm:here(p.to) then
         R.dyn(l, "push", { x = p.pos.x, y = p.pos.y, z = p.pos.z, color = "#4fa8ff", icon = if T(p.veh) and T(p.veh[1]) then "moto" else "face" })
       end
     end

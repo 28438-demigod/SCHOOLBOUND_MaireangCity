@@ -25,6 +25,7 @@ local random = R.random
   local paint = M["ui/icons"].paint
   local art = M["ui/icons"].art
   local MAP_SCALE = 2
+  local WAY_VIEW = R.ord({ x0 = -150, x1 = 1900, z0 = -1490, z1 = 190 }, "x0|x1|z0|z1")
   local SCHOOL_VIEW = R.ord({ x0 = -112, x1 = 112, z0 = -142, z1 = 100 }, "x0|x1|z0|z1")
   local proj = THREE.Vector3.new()
   local LISP = R.Set.new({ "ครูพิณ", "ครูแต๋น" })
@@ -447,6 +448,48 @@ local random = R.random
     self.mapTx = tx
     self.mapTz = tz
   end
+  HUD.drawWay = function(self, g, to, k, by)
+    if by == nil then
+      by = nil
+    end
+    local P = G.terrain.way.pts
+    local function near(_, x, z, d) return not by or (math.abs(R.num(x) - by.x) < d and math.abs(R.num(z) - by.z) < d) end
+    local function bar(_, x0, z0, x1, z1)
+      local _t7 = to(nil, x0, z0)
+      local a, b = _t7[1], _t7[2]
+      local _t8 = to(nil, x1, z1)
+      local c, d = _t8[1], _t8[2]
+      g:beginPath()
+      g:moveTo(a, b)
+      g:lineTo(c, d)
+      g:stroke()
+    end
+    if by and by.x < 250 then
+      return
+    end
+    g.lineJoin = "round"
+    g.lineCap = "round"
+    g.strokeStyle = "#5a5a60"
+    g.lineWidth = math.max(8 * k, 3)
+    do
+      -- step 3
+      for i = 0, (len(P) - 1) - 1, 3 do
+        local a = P[i + 1]
+        local b = P[math.min(len(P) - 1, i + 3) + 1]
+        if near(nil, R.index(a, 0), R.index(a, 1), 190) then
+          bar(nil, R.index(a, 0), R.index(a, 1), R.index(b, 0), R.index(b, 1))
+        end
+      end
+    end
+    g.lineCap = "butt"
+    for _, q in iter(G.world.map.blocks) do
+      if near(nil, q.x, q.z, 150) then
+        g.strokeStyle = q.color
+        g.lineWidth = q.d * k
+        bar(nil, q.x - q.hx * q.c, q.z + q.hx * q.s, q.x + q.hx * q.c, q.z - q.hx * q.s)
+      end
+    end
+  end
   HUD.drawRadar = function(self, dt)
     if not T(self.mapCanvas) then
       self:buildMapCanvas()
@@ -466,6 +509,7 @@ local random = R.random
     g:rotate(math.pi + yaw)
     g:scale(zoom, zoom)
     g:drawImage(self.mapCanvas, -self:mapTx(pos.x), -self:mapTz(pos.z))
+    self:drawWay(g, function(_, x, z) return { (x - pos.x) * MAP_SCALE, (z - pos.z) * MAP_SCALE } end, MAP_SCALE, pos)
     g:restore()
     local function toR(_, x, z)
       local dx = (x - pos.x) * MAP_SCALE * zoom
@@ -480,10 +524,35 @@ local random = R.random
     if target and (self.routeT or nan) <= 0 then
       self.routeT = 1
       local nav = G.world.nav
-      local a = nav:nearest(pos.x, pos.y, pos.z, 2.5)
-      local b = nav:nearest(target.x, target.y or 0, target.z, 3)
-      local path = nav:path(a, b)
-      self.route = if path then R.join_(true, R.dyn(path, "map", function(_, i) return { nav.nodes[ix(i)].x, nav.nodes[ix(i)].z } end), false, { target.x, target.z }) else nil
+      local W_ = G.terrain.way
+      local function far(_, q)
+        local k = R.dyn(W_, "at", q.x, q.z)
+        return if T(k) and (k.s or nan) > 30 then k.s else 0
+      end
+      local from = far(nil, pos)
+      local to = far(nil, target)
+      local A = if T(from) and not T(to) then { x = R.index(W_.pts[1], 0), y = 0, z = R.index(W_.pts[1], 1) } else pos
+      local Z = if T(to) and not T(from) then { x = R.index(W_.pts[1], 0), y = 0, z = R.index(W_.pts[1], 1) } else target
+      local way = {}
+      if T(from) or T(to) then
+        local d = if (from or nan) < (to or nan) then 1 else -1
+        do
+          local s = from
+          while (to - s) * d > 0 do
+            local q = W_:point(s)
+            table.insert(way, { q.x, q.z })
+            s += d * 16
+          end
+        end
+      end
+      if T(from) and T(to) then
+        self.route = R.join_(true, way, false, { target.x, target.z })
+      else
+        local a = nav:nearest(A.x, A.y, A.z, 2.5)
+        local b = nav:nearest(Z.x, Z.y or 0, Z.z, 3)
+        local path = nav:path(a, b)
+        self.route = if path then R.join_(true, if T(from) then way else {}, true, R.dyn(path, "map", function(_, i) return { nav.nodes[ix(i)].x, nav.nodes[ix(i)].z } end), true, if T(to) then way else {}, false, { target.x, target.z }) else nil
+      end
     end
     if not target then
       self.route = nil
@@ -495,8 +564,8 @@ local random = R.random
       g.lineCap = "round"
       g:beginPath()
       g:moveTo(R_, R_)
-      for _, _t7 in iter(self.route) do
-        local x, z = _t7[1], _t7[2]
+      for _, _t9 in iter(self.route) do
+        local x, z = _t9[1], _t9[2]
         local rx, ry = toR(nil, x, z)
         g:lineTo(rx, ry)
       end
@@ -678,25 +747,31 @@ local random = R.random
     local g = cv:getContext("2d")
     local mc = self.mapCanvas
     local near = not self.mapFar
-    local V = if near then SCHOOL_VIEW else BOUNDS
+    local all = not not self.mapWay
+    local V = if all then WAY_VIEW else if near then SCHOOL_VIEW else BOUNDS
     local sc = math.min(W_ / (V.x1 - V.x0), H / (V.z1 - V.z0)) / MAP_SCALE
     local function mid(_, a, b, c, full)
       local o = c / 2 - (a + b) / 2 * MAP_SCALE * sc
-      return if full * sc <= c then (c - full * sc) / 2 else clamp(nil, o, c - full * sc, 0)
+      return if all then o else if full * sc <= c then (c - full * sc) / 2 else clamp(nil, o, c - full * sc, 0)
     end
     local ox = mid(nil, V.x0 - BOUNDS.x0, V.x1 - BOUNDS.x0, W_, mc.width)
     local oy = mid(nil, V.z0 - BOUNDS.z0, V.z1 - BOUNDS.z0, H, mc.height)
-    g.fillStyle = "#1d2a1d"
+    g.fillStyle = if all then "#3d5f33" else "#1d2a1d"
     g:fillRect(0, 0, W_, H)
     g:drawImage(mc, ox, oy, mc.width * sc, mc.height * sc)
-    local function toS(_, x, z) return ox + self:mapTx(x) * sc, oy + self:mapTz(z) * sc end
+    local function toS(_, x, z) return { ox + self:mapTx(x) * sc, oy + self:mapTz(z) * sc } end
+    if all then
+      self:drawWay(g, toS, MAP_SCALE * sc)
+    end
     self.bigMapXf = { ox = ox, oy = oy, sc = sc }
     g.textAlign = "center"
     g.textBaseline = "middle"
-    local labels = R.arr(G.world.map.labels, true)
-    for _, b in iter(G.world.buildings) do
-      if T(b.name) and T(b.rooms) and (len(b.rooms) ~= 0 or R.includes(({ "canteen", "dome", "garage", "roadshop", "temple", "futsal", "sala" }), b.id)) then
-        table.insert(labels, { x = b.x, z = b.z, text = b.name })
+    local labels = if all then G.world.map.far else R.arr(G.world.map.labels, true)
+    if not all then
+      for _, b in iter(G.world.buildings) do
+        if T(b.name) and T(b.rooms) and (len(b.rooms) ~= 0 or R.includes(({ "canteen", "dome", "garage", "roadshop", "temple", "futsal", "sala" }), b.id)) then
+          R.dyn(labels, "push", { x = b.x, z = b.z, text = b.name })
+        end
       end
     end
     local seen = R.Set.new()
@@ -704,7 +779,8 @@ local random = R.random
     local h = fs * 1.25
     local taken = {}
     for _, b in R.filter(R.join_(true, self.blips, false, self.objTarget), function(_, q) return if T(q) then if T(q.icon) then q.icon else q == self.objTarget else q end) do
-      local x, y = toS(nil, b.x, b.z)
+      local _t10 = toS(nil, b.x, b.z)
+      local x, y = _t10[1], _t10[2]
       table.insert(taken, { x - 10, y - 10, x + 10, y + 10 })
     end
     local function over(_, a)
@@ -720,12 +796,13 @@ local random = R.random
     end
     g.font = "bold " .. S(fs) .. "px " .. S(FONT)
     local put = {}
-    for _, l in labels do
+    for _, l in iter(labels) do
       if T(seen:has(add(l.text, round(l.x / 30)))) then
         continue
       end
       seen:add(add(l.text, round(l.x / 30)))
-      local x, y = toS(nil, l.x, l.z)
+      local _t11 = toS(nil, l.x, l.z)
+      local x, y = _t11[1], _t11[2]
       if x < 0 or y < 0 or x > (W_ or nan) or y > (H or nan) then
         continue
       end
@@ -767,20 +844,24 @@ local random = R.random
       g:fillText(q.l.text, q.cx, q.cy)
     end
     for _, b in self.blips do
-      local x, y = toS(nil, b.x, b.z)
+      local _t12 = toS(nil, b.x, b.z)
+      local x, y = _t12[1], _t12[2]
       self:drawBlip(g, x, y, b)
     end
     if self.objTarget then
-      local x, y = toS(nil, self.objTarget.x, self.objTarget.z)
+      local _t13 = toS(nil, self.objTarget.x, self.objTarget.z)
+      local x, y = _t13[1], _t13[2]
       self:drawBlip(g, x, y, { color = "#ffd21f", icon = "●", big = true })
     end
     if self.waypoint then
-      local x, y = toS(nil, self.waypoint.x, self.waypoint.z)
+      local _t14 = toS(nil, self.waypoint.x, self.waypoint.z)
+      local x, y = _t14[1], _t14[2]
       self:drawBlip(g, x, y, { color = "#c86bff", icon = "▼", big = true })
     end
     local p = G.player
     local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
-    local px, py = toS(nil, pos.x, pos.z)
+    local _t15 = toS(nil, pos.x, pos.z)
+    local px, py = _t15[1], _t15[2]
     g:save()
     g:translate(px, py)
     g:rotate(math.pi - (if T(p.vehicle) then p.vehicle.heading else p.heading))
@@ -798,10 +879,10 @@ local random = R.random
     g:restore()
   end
   HUD.bigMapToWorld = function(self, sx, sy)
-    local _t8 = self.bigMapXf
-    local ox = _t8.ox
-    local oy = _t8.oy
-    local sc = _t8.sc
+    local _t16 = self.bigMapXf
+    local ox = _t16.ox
+    local oy = _t16.oy
+    local sc = _t16.sc
     return { x = (sx - (ox or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.x0, z = (sy - (oy or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.z0 }
   end
   E.HUD = HUD

@@ -63,7 +63,7 @@ local random = R.random
   end
   E.settle = settle
   local function rest(self, l, m, r, a, k)
-    local y = (l + r) / 2
+    local y = add(l, r) / 2
     return if m <= y then { y, (r - l) / (2 * a) } else { m, (clamp(nil, k, (r - m) / a, (m - l) / a)) }
   end
   support = function(self, v)
@@ -91,15 +91,15 @@ local random = R.random
       local fr = at(nil, A, -W_)
       local bl = at(nil, -A, W_)
       local br = at(nil, -A, -W_)
-      f = (fl + fr) / 2
-      b = (bl + br) / 2
-      side = rest(nil, (fr + br) / 2, m, (fl + bl) / 2, W_, tr)
+      f = add(fl, fr) / 2
+      b = add(bl, br) / 2
+      side = rest(nil, add(fr, br) / 2, m, add(fl, bl) / 2, W_, tr)
     else
       f = at(nil, A, 0)
       b = at(nil, -A, 0)
     end
-    f = math.max(f, b + (at(nil, N, 0, LIP * 2) - LIP - b) * 2 * A / ((N or nan) + A))
-    b = math.max(b, f + (at(nil, -N, 0, LIP * 2) - LIP - f) * 2 * A / ((N or nan) + A))
+    f = math.max(f, add(b, (at(nil, N, 0, LIP * 2) - LIP - b) * 2 * A / ((N or nan) + A)))
+    b = math.max(b, add(f, (at(nil, -N, 0, LIP * 2) - LIP - f) * 2 * A / ((N or nan) + A)))
     local long = rest(nil, b, m, f, A, tp)
     return math.max(long[1], side[1]), long[2], side[2]
   end

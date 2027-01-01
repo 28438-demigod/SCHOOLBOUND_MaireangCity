@@ -17,7 +17,10 @@ import { beamGeo } from './builder.js';
 import { temple, templeClear, templePads, templeTrees } from './temple.js';
 import { watPlan, watPads, watSchool, watTrees } from './watschool.js';
 import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
-import { home, homeClear, homePads } from './home.js';
+import { HOME, home, homeClear, homePads, homeTrees } from './home.js';
+import { stop } from './songthaew.js';
+import { tanpho, tanphoTrees } from './tanpho.js';
+import { CROSS } from './way.js';
 import { lookout, lookoutPads, lookoutClear, PATH as HILL } from './lookout.js';
 import { farmPlan, farmPads, farmClear, farmTrees, buildFarm } from './farm.js';
 import { groceryPads, groceryClear, grocery, groceryTrees } from './grocery.js';
@@ -26,7 +29,7 @@ import { Loose } from './loose.js';
 import { myLine } from '../game/clock.js';
 import { Vegetation } from './trees.js';
 import { hillMaterial } from './sky.js';
-import { Terrain, drapeGeo, terrainSplat } from './terrain.js';
+import { Terrain, drapeGeo, terrainSplat, wideLand } from './terrain.js';
 
 const LINE_Z = (i) => -25 + (11 - i) * 2.1; // where a class stands in line: classes 0 to 11 (npc.js CLASSES)
 export const BOUNDS = { x0: -150, x1: 376, z0: -160, z1: 175 };
@@ -174,7 +177,7 @@ export function buildCampus(scene) {
     interactables: [],
     fans: [],
     lamps: [],
-    map: { polys: [], lines: [], labels: [] },
+    map: { polys: [], lines: [], labels: [], far: [], blocks: [] }, // (far: names on the map that goes on to ทานพอ; blocks: the houses of its market)
     lineup: [],
     pickups: [],
     spots: {},
@@ -199,6 +202,7 @@ export function buildCampus(scene) {
   B.drape = true;
   const mGround = M('terrain', { map: T.grass(), color: 0xd6d6b4, tile: [6, 6], rough: 0.95, normalMap: normalOf(T.grass(), 2), normalScale: 0.6, variation: 0.32, envI: 0.6, keep: true });
   terrainSplat(mGround, T.laterite());
+  scene.add(wideLand(TR, mGround)); // (round the road to the market of ทานพอ: way.js)
   scene.add(TR.buildMesh(mGround, G.materialTier === 'low' ? 8 : 5, DRAINS.map((d) => { const e = d.along === 'z'; return { x0: d.x0 - (e ? 0.06 : 0.12), x1: d.x1 + (e ? 0.06 : 0.12), z0: d.z0 - (e ? 0.12 : 0.06), z1: d.z1 + (e ? 0.12 : 0.06) }; })));
 
   const decal = (pts, mat, y = 0.02, tile = 4, edge = 3) => {
@@ -264,6 +268,7 @@ export function buildCampus(scene) {
   const suv = shoulder.attributes.uv; for (let i = 0; i < suv.count; i++) suv.setX(i, suv.getX(i) * 2.5);
   B.geo(mShoulder, drapeGeo(shoulder, TR, 0.03, 3), { cast: false, chunk: 'road', noDrape: true });
   world.map.lines.push({ pts: ROAD, width: 8, color: '#5a5a60' });
+  TR.way.build(scene, mGround, [mRoad, mRoadPlain]);
 
   // ----------------------------------------------------- track + field --
   const tk = P.track;
@@ -640,7 +645,10 @@ export function buildCampus(scene) {
   { // boards to dance on, behind the closed toilets
     const x = -67.35, z = 1.0; B.setFrame(x, 0, z, 0.15); for (let i = 0; i < 4; i++) B.box(i % 2 ? MT.wood : MT.woodDark, 0, 0.03, -3.75 + i * 2.5, 1.5, 0.05, 2.46, { cast: false }); B.setFrame(0, 0, 0, 0);
   }
-  home(B, { mDirt }, catmull); // the player's own house (user)
+  home(B, { mDirt, decal }); // the player's own house (user), out among the fields: with the songthaew of ลุงอูด
+  stop(B, 'school', 'หน้าโรงเรียน', 'ไปโรงเรียน', 86, 92, 1.9); stop(B, 'home', 'บ้านของเรา', 'กลับบ้านเรา', HOME.x - 11, HOME.z + 6.6, Math.PI / 2);
+  tanpho(B); // on along the real road to the market of ทานพอ
+  world.map.far.push({ x: 0, z: 0, text: 'โรงเรียนไม้เรียงประชาสรรค์' }, { x: HOME.x, z: HOME.z, text: 'บ้านเรา' }, { x: 405, z: -20, text: 'วัดไม้เรียง' }, { x: CROSS[0], z: CROSS[1], text: 'ตลาดทานพอ' });
 
   // houses along the road
   const houseSpots = [[-40, 1, 0], [-10, 1, 1], [20, 1, 0], [112, 1, 1], [-75, 1, 0], [-110, 1, 1], [-140, 1, 0], [-95, -1, 1], [130, -1, 0], [150, -1, 1]];
@@ -701,7 +709,7 @@ export function buildCampus(scene) {
   waterCooler(B, -33.2, 0.25, -2, Math.PI / 2);
 
   // Road blocks at the edge of the beta map
-  for (const xb of [BOUNDS.x0 + 8, BOUNDS.x1 - 8]) {
+  for (const xb of [BOUNDS.x0 + 8]) { // (to the east it goes on to ทานพอ)
     const s = roadNearest(xb, roadZAt(xb));
     const rot = Math.atan2(-s.tz, s.tx);
     B.setFrame(s.x, 0, s.z, rot + Math.PI / 2);
@@ -752,7 +760,7 @@ export function buildCampus(scene) {
   }
   // west campus strip (between canteen and fence)
   for (let i = 0; i < 25; i++) veg.add('rubber', R.range(-81, -70), R.range(-90, 15));
-  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg); templeTrees(veg); roadsideTrees(veg, side); groceryTrees(veg);
+  watTrees(veg, wat); shopTrees(veg, eat); farmTrees(veg); templeTrees(veg); roadsideTrees(veg, side); groceryTrees(veg); homeTrees(veg, R); tanphoTrees(veg);
   // never let a tree grow through a building (crowns poking into classrooms)
   const insideBuilding = (it) => world.buildings.some((b) => {
     const dx = it.x - b.x, dz = it.z - b.z, c = Math.cos(b.rot || 0), s = Math.sin(b.rot || 0);
@@ -1212,7 +1220,7 @@ function buildHills(scene) {
   for (let i = 0; i < N; i++) {
     const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
     const p = (a, r, h) => [Math.cos(a) * r + 90, h, Math.sin(a) * r];
-    const A = p(a0, r0, 0), B2 = p(a1, r0, 0), C = p(a1, r1, hts[i + 1]), D = p(a0, r1, hts[i]);
+    const A = p(a0, r0, -45), B2 = p(a1, r0, -45), C = p(a1, r1, hts[i + 1]), D = p(a0, r1, hts[i]);
     pos.push(...A, ...C, ...B2, ...A, ...D, ...C);
     for (let k = 0; k < 6; k++) { const c = k === 1 || k === 4 || k === 5 ? cB : cA; col.push(c.r, c.g, c.b); }
   }
@@ -1222,6 +1230,6 @@ function buildHills(scene) {
   const mat = hillMaterial();
   const m = new THREE.Mesh(geo, mat);
   m.frustumCulled = false;
-  scene.add(m);
+  scene.add(m); G.hills = m; // (they keep their distance on the way to ทานพอ: main.js)
   (G.world.hillMats = G.world.hillMats || []).push(mat);
 }
