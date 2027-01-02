@@ -20,7 +20,8 @@ export function farmPlan(smooth) {
   const way = smooth(RAW, 6), at = (lx, lz) => [HALL.x + lx, HALL.z + lz];
   return {
     way, spur: SPUR, gap: GAP, hall: HALL, area: { x0: -50, x1: 74, z0: -146, z1: -99 }, at,
-    repair: { x: -14.4, z: -125.3, r: 2.5 }, // อิฐ's ring in the yard (user; game/repair.js)
+    repair: { x: -36.6, z: -117.4, r: 2.5 }, // beside the shelter, where ตูน and เก็ตปากน้ำ weld (user; game/repair.js)
+    tune: { x: -14.4, z: -125.3, r: 2.5 }, // อิฐ's ring in the yard (user; game/garage.js)
     // where they weld (cast.js: the same places)
     walk: [[67.8, -104.3], [59.5, -108.3], [50, -116], [38, -119.4], [25, -117.3], [12, -116.1], [0, -115.9], [-9, -118.4], [-16.4, -122.4]],
     inside: [at(6.7, 4.7), at(2.6, 4.2), at(-1.2, 4.4), at(-1.5, 2.2), at(-5.2, 5.7)],
@@ -56,7 +57,7 @@ export function buildFarm(B, W, { decal, mDirt, mPlaza, mDry }) {
   // ---- the way: worn concrete as far as the bend, then two tracks of earth
   const bend = W.way.findIndex((p) => p[0] < 58);
   run(mDirt, W.way, 4.9, 0.02, 5); run(mPlaza, W.way.slice(0, bend + 1), 3.3, 0.045, 4); run(mDirt, W.spur, 4.6, 0.034, 5);
-  decal([[-20, -131], [-14, -129], [-6, -121], [-4, -113], [-16, -113], [-24, -116], [-34, -116.4], [-36.5, -118], [-20, -118]], mDirt, 0.03, 5);
+  decal([[-20, -131], [-14, -129], [-6, -121], [-4, -113], [-16, -113], [-24, -115.6], [-33, -114], [-39.4, -114.6], [-40, -119.4], [-36.5, -121], [-20, -118]], mDirt, 0.03, 5);
   world.map.lines.push({ pts: W.way, width: 3.6, color: '#b9ab90' }, { pts: W.spur, width: 3.6, color: '#b59b74' });
   // the opening in the school's fence: two posts, the gate folded back
   const [g0, g1] = W.gap;
@@ -181,7 +182,7 @@ export function buildFarm(B, W, { decal, mDirt, mPlaza, mDry }) {
   B.collider(1.5, 0.34, -1.75, 0.6, 0.68, 0.6, { tag: 'furn' }); B.collider(2.3, 0.17, -1.95, 0.6, 0.34, 0.6, { tag: 'furn' });
   B.box(MT.red, 0.95, 0.1, 1.05, 0.22, 0.12, 0.62, { rot: 0.4, cast: true }); B.box(MT.steel, 1.12, 0.32, 0.72, 0.03, 0.03, 0.75, { rot: 0.4, cast: false }); // the jack
   B.geo(MT.black, new THREE.CircleGeometry(0.42, 14).rotateX(-Math.PI / 2), { lx: 3.6, ly: 0.045, lz: 1.2, cast: false });
-  board(-14.2, -129.3, 0, 'อิฐ การช่าง 6/3', 'ซ่อมรถทุกคัน 50 บาท ขี่เข้าวงได้เลย', 2.2);
+  board(-14.2, -129.3, 0, 'อิฐ การช่าง 6/3', 'แต่งรถ · สี แม็ก ท่อ โหลดต่ำ ติดลาย', 2.2);
 
   // ---- the beds ----------------------------------------------------------------------
   B.setFrame(BEDS.x, 0, BEDS.z, 0); B.chunkOverride = 'farm';

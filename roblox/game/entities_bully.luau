@@ -38,7 +38,7 @@ local random = R.random
   Bully.off = function(self, n) return (n == self.big or n == self.small) and self:get_freed() end
   Bully.there = function(self, n)
     local p = n.def.post
-    return n.present and n.state == "idle" and not ((n.out or 0) ~= 0) and n.goalKey == "stay:post" and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 0.6
+    return n.present and n.state == "idle" and not T(n.out) and n.goalKey == "stay:post" and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 0.6
   end
   Bully.get_on = function(self)
     local _t1 = not self:get_freed() and self:there(self.big)
@@ -119,7 +119,7 @@ local random = R.random
       self:watch(dt)
     end
   end
-  Bully.get_fighting = function(self) return self.big.began and self.big.present and not ((self.big.out or 0) ~= 0) and R.includes(({ "brawl", "fall" }), self.big.state) end
+  Bully.get_fighting = function(self) return self.big.began and self.big.present and not T(self.big.out) and R.includes(({ "brawl", "fall" }), self.big.state) end
   Bully.watch = function(self, dt)
     local big = self.big
     local mgr = self.mgr
@@ -206,7 +206,7 @@ local random = R.random
     end
     n.aidT = add(n.aidT, dt)
     n.aidCd -= dt
-    if (r.out or 0) ~= 0 or not r.present then
+    if T(r.out) or not r.present then
       if not ((n.aidEnd or 0) ~= 0) then
         n.aidEnd = 3.4
         if self.aid[1] == n then
@@ -292,7 +292,7 @@ local random = R.random
   end
   Bully.stamp = function(self, n)
     local r = self.big
-    if (r.out or 0) ~= 0 or r.state ~= "fall" then
+    if T(r.out) or r.state ~= "fall" then
       return
     end
     G.audio:blow("stomp", 1, r.pos)

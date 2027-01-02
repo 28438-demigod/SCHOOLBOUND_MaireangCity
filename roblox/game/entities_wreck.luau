@@ -120,11 +120,9 @@ local random = R.random
     local z = clamp(nil, dx * s + dz * c, -S_.nose, S_.nose)
     local side = math.abs(x / S_.half) > math.abs(z / S_.nose)
     v.struck = { x, z, up, k }
-    local old = v.body.geometry
-    v.body.geometry = dent(nil, old, x, up, z, if side then -math.sign(x) else 0, if side then 0 else -math.sign(z), (if T(S_.car) then 0.55 else 0.25) + k * (if T(S_.car) then 0.6 else 0.2), (if T(S_.car) then 0.05 else 0.02) + k * (if T(S_.car) then 0.3 else 0.07))
-    if v.dented then
-      old:dispose()
-    end
+    self:skin(v, function(_, old)
+      return dent(nil, old, x, up, z, if side then -math.sign(x) else 0, if side then 0 else -math.sign(z), (if T(S_.car) then 0.55 else 0.25) + k * (if T(S_.car) then 0.6 else 0.2), (if T(S_.car) then 0.05 else 0.02) + k * (if T(S_.car) then 0.3 else 0.07))
+    end)
     v.dented = true
   end
   Wrecks.wreck = function(self, v)
@@ -163,12 +161,17 @@ local random = R.random
     end
   end
   Wrecks.char = function(self, v)
-    local old = v.body.geometry
-    v.body.geometry = burn(nil, old)
-    if v.dented then
-      old:dispose()
-    end
+    self:skin(v, burn)
     v.dented = true
+  end
+  Wrecks.skin = function(self, v, f)
+    R.forEach(v.skins, function(_, m, i)
+      local old = m.geometry
+      m.geometry = f(nil, old)
+      if old ~= v.shapes[ix(i)] then
+        old:dispose()
+      end
+    end)
   end
   Wrecks.explode = function(self, v)
     local S_ = v.spec
@@ -195,7 +198,7 @@ local random = R.random
     local function fire(_, o, spread, n)
       do
         for i = 0, math.ceil(n) - 1 do
-          self:cloud(self.puffs, fx, y + 0.5, fz, R.merge({ fire = true }, o, if (o.out or 0) ~= 0 then { v = { (random() - 0.5) * R.num(o.out), (random() - 0.5) * R.num(o.out) } } else {}), spread)
+          self:cloud(self.puffs, fx, y + 0.5, fz, R.merge({ fire = true }, o, if T(o.out) then { v = { (random() - 0.5) * R.num(o.out), (random() - 0.5) * R.num(o.out) } } else {}), spread)
         end
       end
     end
@@ -279,7 +282,7 @@ local random = R.random
   end
   Wrecks.flame = function(self, v)
     for _, s in { -1, 1 } do
-      place(nil, v, s * 0.42, 0.26, -2.28, at)
+      place(nil, v, s * 0.42, 0.26, -v.spec.nose - 0.1, at)
       self:cloud(self.fumes, at.x, at.y, at.z, { fire = true, color = if s > 0 then "#ff9a3a" else "#7fb0ff", dur = 0.13, vy = 0, r0 = 0.5, r1 = 0.22, a = 1 }, 0.05)
     end
   end
@@ -292,8 +295,12 @@ local random = R.random
     v.broken = false
     v.fuse = nil
     if v.dented then
-      v.body.geometry:dispose()
-      v.body.geometry = v.shape
+      R.forEach(v.skins, function(_, m, i)
+        if m.geometry ~= v.shapes[ix(i)] then
+          m.geometry:dispose()
+        end
+        m.geometry = v.shapes[ix(i)]
+      end)
       v.dented = false
     end
   end
@@ -353,7 +360,7 @@ local random = R.random
       return
     end
     local n = G.npcs:get(v.keeper)
-    if not T(n) or not n.present or (n.out or 0) ~= 0 or not R.includes(({ "idle", "walk", "pause", "sit" }), n.state) or n.pos:distanceTo(v.pos) > 22 then
+    if not T(n) or not n.present or T(n.out) or not R.includes(({ "idle", "walk", "pause", "sit" }), n.state) or n.pos:distanceTo(v.pos) > 22 then
       return
     end
     self.told = G.time

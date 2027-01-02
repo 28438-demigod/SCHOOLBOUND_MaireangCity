@@ -9,7 +9,7 @@ import { clamp, damp, dampAngle, lerp, rng, angleDiff } from '../core/util.js';
 import { roadAt, roadLength, roadNearest, roadZAt, BOUNDS } from '../world/campus.js';
 import { Humanoid } from './humanoid.js';
 import { villagerLook } from './looks.js';
-import { buildModel, bx, letter, vmatF } from './models.js';
+import { buildModel, buildOwn, bx, letter, sink, vmatF } from './models.js';
 import { Wrecks } from './wreck.js';
 import { calm, follow, loosen, tumble, right, pose, place, tilt, settle } from './chassis.js';
 import { look, inside, apart } from './lane.js';
@@ -50,6 +50,14 @@ export const SPECS = {
   tiger: { name: 'กระบะไทเกอร์', max: CAR, accel: 5.2, brake: 11.5, rev: 4, wheelbase: 3.0, steer: 0.55, r: 0.88, len: 1.56, seatY: 0.72, eye: 0.62, camDist: 6.5, wheelR: 0.35, engine: 'car', voice: 'hammer', lean: false, car: true, tinted: true },
   palm: { name: 'กระบะสวนปาล์ม', max: CAR, accel: 3.9, brake: 9.5, rev: 3.5, wheelbase: 3.04, steer: 0.55, r: 0.89, len: 1.6, seatY: 0.72, eye: 0.62, camDist: 6.8, wheelR: 0.36, engine: 'car', voice: 'farm', lean: false, car: true, tinted: true },
   kapo: { name: 'รถกระป๊อ', max: CAR, accel: 3.6, brake: 9, rev: 3, wheelbase: 2.02, steer: 0.66, r: 0.7, len: 1.02, seatY: 0.62, eye: 0.72, camDist: 5.8, wheelR: 0.26, engine: 'car', voice: 'kapo', lean: false, car: true, tinted: true },
+  // what the player can buy on the telephone (user: names, speeds, seats and prices; game/garage.js). own: made of parts that อิฐ changes
+  wave125: { name: 'เวฟ 125i', own: true, max: 90 / 3.6, accel: 7.4, brake: 15, rev: 2.5, wheelbase: 1.25, steer: 0.6, r: 0.38, len: 0.65, seatY: 0.72, eye: 0.9, camDist: 3.6, wheelR: 0.3, engine: 'bike', voice: 'bike', lean: true },
+  yaris: { name: 'โตโยต้า ยาริส', own: true, max: CAR, accel: 6.6, brake: 14.5, rev: 4.5, wheelbase: 2.54, steer: 0.58, r: 0.85, len: 1.15, seatY: 0.44, eye: 0.72, camDist: 5.8, wheelR: 0.33, engine: 'car', voice: 'car', lean: false, car: true, tinted: true },
+  fourdoor: { name: 'กระบะสี่ประตู', own: true, max: CAR, accel: 6, brake: 12.5, rev: 4, wheelbase: 3.1, steer: 0.55, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },
+  harley: { name: 'ฮาร์เล่ย์', own: true, tuned: true, max: 140 / 3.6, accel: 9.4, brake: 16, rev: 2.5, wheelbase: 1.56, steer: 0.52, r: 0.42, len: 0.8, seatY: 0.72, eye: 0.9, camDist: 4, wheelR: 0.31, engine: 'bike', voice: 'harley', lean: true },
+  civicx: { name: 'ฮอนด้า ซีวิค', own: true, tuned: true, max: 120 / 3.6, accel: 8.2, brake: 16, rev: 4.5, wheelbase: 2.7, steer: 0.57, r: 0.88, len: 1.42, seatY: 0.4, eye: 0.7, camDist: 6.2, wheelR: 0.33, engine: 'car', voice: 'honda', lean: false, car: true, tinted: true },
+  fortuner: { name: 'ฟอร์จูนเนอร์', own: true, tuned: true, max: 110 / 3.6, accel: 6.6, brake: 13, rev: 4, wheelbase: 2.8, steer: 0.55, r: 0.95, len: 1.45, seatY: 0.78, eye: 0.66, camDist: 6.8, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true, tinted: true },
+  porsche: { name: 'Porsche 911', own: true, tuned: true, max: 200 / 3.6, accel: 13, brake: 24, rev: 5, wheelbase: 2.44, steer: 0.55, r: 0.9, len: 1.36, seatY: 0.34, eye: 0.68, camDist: 6, wheelR: 0.33, engine: 'car', voice: 'boxer', lean: false, car: true, tinted: true },
   // what the police and the army come in (game/force.js)
   police: { name: 'รถตำรวจ', max: CAR, accel: 7, brake: 14, rev: 5, wheelbase: 3.0, steer: 0.6, r: 0.95, len: 1.55, seatY: 0.75, eye: 0.62, camDist: 6.5, wheelR: 0.38, engine: 'car', voice: 'diesel', lean: false, car: true },
   jeep: { name: 'รถทหาร', max: CAR, accel: 6.5, brake: 13, rev: 5, wheelbase: 2.7, steer: 0.6, r: 0.98, len: 1.35, seatY: 0.85, eye: 0.62, camDist: 6.5, wheelR: 0.44, engine: 'car', voice: 'hammer', lean: false, car: true },
@@ -70,6 +78,12 @@ for (const [k, o] of Object.entries({
   vios: { seat: [-0.38, 0.05], view: [1.28, 0.86], stand: [1.36, 0.2], mountT: 1.1, door: { x: 0.865, y: 0.24, z: 0.93, h: 1.1, w: 1.02 } },
   corolla: { seat: [-0.36, 0.0], view: [1.2, 0.78], stand: [1.3, 0.1], mountT: 1.1, door: { x: 0.81, y: 0.24, z: 0.75, h: 1.04, w: 1.02 } },
   kapo: { seat: [-0.32, 0.82], view: [1.5, 1.42], stand: [1.2, 0.85], mountT: 1.0, door: { x: 0.705, y: 0.4, z: 1.24, h: 1.26, w: 0.7 } },
+  wave125: { seat: [0, -0.15], stand: [0.62, -0.05], mountT: 0.8 }, harley: { seat: [0, -0.28], stand: [0.68, -0.15], mountT: 0.9 },
+  yaris: { seat: [-0.38, 0.05], view: [1.3, 0.86], stand: [1.36, 0.2], mountT: 1.1, door: { x: 0.86, y: 0.24, z: 0.93, h: 1.12, w: 1.02 } },
+  fourdoor: { seat: [-0.4, 0.4], view: [1.6, 1.2], stand: [1.42, 0.45], mountT: 1.15, door: { x: 0.935, y: 0.46, z: 1.27, h: 1.22, w: 1.1 } },
+  civicx: { seat: [-0.39, 0.05], view: [1.24, 0.9], stand: [1.4, 0.2], mountT: 1.1, door: { x: 0.905, y: 0.24, z: 1.0, h: 1.06, w: 1.08 } },
+  fortuner: { seat: [-0.4, 0.3], view: [1.62, 1.04], stand: [1.42, 0.35], mountT: 1.15, door: { x: 0.935, y: 0.42, z: 1.12, h: 1.28, w: 1.06 } },
+  porsche: { seat: [-0.38, 0.05], view: [1.14, 0.74], stand: [1.38, 0.15], mountT: 1.1, door: { x: 0.935, y: 0.22, z: 0.86, h: 0.98, w: 1.16 } },
   police: { seat: [-0.4, 0.45], view: [1.72, 1.6], stand: [1.4, 0.35], mountT: 1.15, door: { x: 0.9, y: 0.5, z: 1.2, h: 1.12, w: 1.05 } },
   jeep: { seat: [-0.42, 0.2], view: [1.85, 0.8], stand: [1.45, 0.1], mountT: 1.15, door: { x: 0.93, y: 0.62, z: 0.95, h: 1.1, w: 0.98 } },
   army: { seat: [-0.45, 2.1], view: [2.6, 2.95], stand: [1.6, 2.0], mountT: 1.3, door: { x: 1.07, y: 0.95, z: 2.65, h: 1.35, w: 1.0 } },
@@ -78,18 +92,20 @@ for (const [k, o] of Object.entries({
   van: { seat: [-0.4, 1.35], view: [1.98, 2.25], stand: [1.42, 1.2], mountT: 1.15, door: { x: 0.94, y: 0.42, z: 1.85, h: 1.55, w: 1.05 } }
 })) Object.assign(SPECS[k], o);
 // kg, with somebody on it (collisions: Vehicles.hit)
-for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, onew: 1600, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, giorno: 160, police: 1900, jeep: 1900, army: 5200, crystal: 170, civic: 1290, camry: 1520, vios: 1100, corolla: 920, tiger: 1550, palm: 2300, kapo: 720 })) SPECS[k].mass = mass;
+for (const [k, mass] of Object.entries({ bicycle: 85, bike: 190, redbike: 190, pickup: 1700, onew: 1600, van: 2000, tuner: 1200, chengA: 180, chengB: 180, filano: 165, giorno: 160, police: 1900, jeep: 1900, army: 5200, crystal: 170, civic: 1290, camry: 1520, vios: 1100, corolla: 920, tiger: 1550, palm: 2300, kapo: 720, wave125: 185, yaris: 1080, fourdoor: 1850, harley: 390, civicx: 1300, fortuner: 2050, porsche: 1450 })) SPECS[k].mass = mass;
 // How it answers to the wheel (user: that depends on the vehicle): the sideways pull its tyres hold (m/s²; the more, the tighter
 // it still turns when it goes fast: Vehicles.lock), and how quickly the wheels follow
 for (const [k, [grip, quick]] of Object.entries({
   bicycle: [9, 10], bike: [15, 10], crystal: [14, 10], filano: [14, 10], giorno: [14.5, 11], redbike: [19, 13], chengA: [19.5, 13], chengB: [19.5, 13],
-  tuner: [24, 14], onew: [23, 13], civic: [16.5, 11], camry: [15.5, 10], vios: [14, 10], corolla: [11.5, 8], kapo: [8.5, 9], pickup: [13, 9], tiger: [12, 8.5], palm: [9.5, 7], van: [10, 8], police: [16, 11], jeep: [11.5, 9], army: [7.5, 6]
+  tuner: [24, 14], onew: [23, 13], civic: [16.5, 11], camry: [15.5, 10], vios: [14, 10], corolla: [11.5, 8], kapo: [8.5, 9], pickup: [13, 9], tiger: [12, 8.5], wave125: [15.5, 10], yaris: [14.5, 10.5], fourdoor: [13, 9], harley: [15, 9.5], civicx: [17.5, 11.5], fortuner: [12.5, 8.5], porsche: [26, 14], palm: [9.5, 7], van: [10, 8], police: [16, 11], jeep: [11.5, 9], army: [7.5, 6]
 })) Object.assign(SPECS[k], { grip, quick });
 // how it stands on the ground (chassis.js): half the track, half the wheelbase, half its width, half its length, its height, its centre of mass, the roof's ends
 for (const [k, [track, axle, half, nose, top, com, roof]] of Object.entries({
   bike: [0, 0.63, 0.33, 0.93, 1.05, 0.5], redbike: [0, 0.63, 0.32, 0.93, 1.1, 0.5], chengA: [0, 0.63, 0.31, 0.95, 1.1, 0.5], chengB: [0, 0.63, 0.31, 0.95, 1.1, 0.5], filano: [0, 0.63, 0.32, 0.92, 1.1, 0.48], giorno: [0, 0.63, 0.33, 0.92, 1.1, 0.48], bicycle: [0, 0.54, 0.28, 0.87, 1.0, 0.5],
   crystal: [0, 0.63, 0.32, 0.95, 1.08, 0.5], pickup: [0.83, 1.55, 0.95, 2.5, 1.79, 0.66, [-0.64, 0.72]], onew: [0.85, 1.55, 0.96, 2.52, 1.6, 0.5, [-0.28, 0.72]], tiger: [0.78, 1.5, 0.9, 2.46, 1.71, 0.64, [-0.28, 0.68]], palm: [0.79, 1.52, 0.91, 2.5, 1.75, 0.72, [-2.3, 0.72]],
   civic: [0.8, 1.35, 0.92, 2.31, 1.42, 0.5, [-0.98, 0.3]], camry: [0.83, 1.4, 0.93, 2.42, 1.46, 0.52, [-0.86, 0.3]], vios: [0.775, 1.28, 0.87, 2.2, 1.47, 0.52, [-0.82, 0.3]], corolla: [0.715, 1.2, 0.82, 2.12, 1.37, 0.5, [-0.86, 0.36]], kapo: [0.625, 1.01, 0.73, 1.75, 1.78, 0.6, [0.5, 1.05]],
+  wave125: [0, 0.63, 0.33, 0.93, 1.05, 0.5], harley: [0, 0.78, 0.36, 1.12, 1.1, 0.46], yaris: [0.77, 1.27, 0.87, 1.98, 1.49, 0.53, [-1.2, 0.32]], fourdoor: [0.83, 1.55, 0.95, 2.5, 1.8, 0.66, [-0.64, 0.72]],
+  civicx: [0.8, 1.35, 0.92, 2.31, 1.42, 0.5, [-0.98, 0.3]], fortuner: [0.83, 1.4, 0.95, 2.4, 1.87, 0.72, [-1.7, 0.6]], porsche: [0.83, 1.22, 0.95, 2.26, 1.3, 0.44, [-0.5, 0.22]],
   police: [0.82, 1.55, 0.95, 2.5, 1.77, 0.66, [-2.2, 1.4]], van: [0.84, 1.6, 0.98, 2.58, 2.15, 0.8, [-2.4, 1.7]],
   tuner: [0.79, 1.28, 0.95, 2.18, 1.35, 0.48, [-0.9, 0.5]], jeep: [0.84, 1.36, 0.95, 2.15, 2.0, 0.78, [-1.9, 0.5]], army: [0.92, 2.1, 1.1, 3.4, 2.9, 1.1, [-3.2, 2.7]]
 })) Object.assign(SPECS[k], { track, axle, half, nose, top, com, roof });
@@ -108,6 +124,10 @@ function mountAt(spec, H, u, side) {
   return { x: lerp(side * tx, sx, k), y: lerp(0, ry, ss(0.4, 0.88, u)) + 0.09 * Math.sin(Math.PI * ss(0.25, 0.85, u)), z: lerp(tz, sz, k), h: -side * 0.45 * (1 - ss(0, 0.42, u)), door: 0 };
 }
 
+// what อิฐ has in his tins, and the stickers (game/garage.js sells them; the order is kept in the players' saves)
+export const COATS = [['#eef0f1', 'ขาว'], ['#17181b', 'ดำ'], ['#c3c8ce', 'เงิน'], ['#6f757d', 'เทา'], ['#c8202a', 'แดง'], ['#1d3fa8', 'น้ำเงิน'], ['#4fa8e8', 'ฟ้า'], ['#f4c21b', 'เหลือง'], ['#f07a18', 'ส้ม'], ['#1f9a4c', 'เขียว'], ['#8a3cc8', 'ม่วง'], ['#f07ab4', 'ชมพู']];
+export const INKS = [['#f4f4f0', 'ขาว'], ['#17181b', 'ดำ'], ['#d8202a', 'แดง'], ['#f5c21b', 'เหลือง'], ['#2f6fe0', 'น้ำเงิน'], ['#2fbf5f', 'เขียว'], ['#f07a18', 'ส้ม'], ['#f05aa8', 'ชมพู']];
+
 // what a knock costs: `hard` metres a second against something that does not give, in per cent off a small car (45 km/h: about half of it)
 const crushed = (hard) => (hard > 2.5 ? Math.pow(hard - 2.5, 1.3) * 2.3 : 0);
 
@@ -117,8 +137,10 @@ export class Vehicle {
     this.spec = SPECS[kind]; this.name = opts.name || this.spec.name;
     this.fallen = 0; // lying on its side
     this.cond = 100; this.broken = this.dented = false; // (wreck.js)
-    const m = buildModel(kind, color, opts.trim);
+    const m = this.spec.own ? buildOwn(kind) : buildModel(kind, color, opts.trim);
     this.group = m.group; this.group.rotation.order = 'YXZ'; this.wheels = m.wheels; this.front = m.front; this.body = m.body; this.full = m.full; this.shape = m.body.geometry;
+    this.skins = m.skins || [m.body]; this.shapes = this.skins.map((q) => q.geometry); // (what a knock dents, and how it was before: wreck.js)
+    if (this.spec.own) { this.dressed = m.dress; this.tune(opts.tune); }
     this.pos = new THREE.Vector3(x, (opts.y || 0) + (G.terrain ? G.terrain.h(x, z) : 0), z);
     this.heading = heading;
     this.speed = 0;
@@ -139,6 +161,14 @@ export class Vehicle {
     this.kick = 0; // bike kickstand lean when parked
     this.wheelRot = 0;
     this.hornT = 0;
+  }
+  // one of the player's own (game/garage.js). t: { c colour, e engine, r rims, l lowered, d sticker, dc its colour, p pipe }, each a number, 0 as sold
+  tune(t) {
+    const S = SPECS[this.kind], q = this.has = { c: 0, e: 0, r: 0, l: 0, d: 0, dc: 0, p: 0, ...t }, low = sink(this.kind, q.l);
+    this.color = COATS[q.c][0]; this.dressed({ color: this.color, dcol: INKS[q.dc][0], r: q.r, l: q.l, d: q.d, p: q.p });
+    this.spec = { ...S, max: Math.min(64, S.max * (1 + 0.05 * q.e)), accel: S.accel * (1 + 0.13 * q.e), tuned: !!S.tuned || q.e > 0, grip: S.grip * (1 + 0.05 * q.l), seatY: S.seatY - low, com: S.com - low * 0.8, voice: !q.p ? S.voice : S.lean ? (this.kind === 'harley' ? 'hog' : 'tuned') : S.voice === 'diesel' ? 'boost' : q.p === 1 ? 'sport' : 'racer' };
+    if (q.d) { const i = this.skins.length - 1; this.shapes[i] = this.skins[i].geometry; }
+    if (this.door) { this.group.remove(this.door.g, this.door.hole); this.door = null; } // (made anew in its colour)
   }
   seatWorld() { const [x, z] = this.spec.seat, w = this.toWorld(x, z); return { x: w[0], y: this.pos.y + this.spec.seatY, z: w[1] }; }
   toWorld(x, z) { const c = Math.cos(this.heading), s = Math.sin(this.heading); return [this.pos.x + x * c + z * s, this.pos.z - x * s + z * c]; }
@@ -235,6 +265,7 @@ export class Vehicles {
     G.interact.provider((px, py, pz) => {
       const v = this.byHand(px, pz);
       if (!v) { const w = this.nearest(px, pz, 2.6, true); return w && [{ x: w.pos.x, y: w.pos.y, z: w.pos.z, r: 2.6, any: true, ...(G.missions && G.missions.repairs.self(w) || { label: 'รถพังแล้ว', run: () => this.wreckWords() }) }]; }
+      if (v.lock) { const [x, z] = this.side(v, px, pz); return [{ x, y: v.pos.y, z, r: 2.2, any: true, priority: -0.4, label: `รถของ ${v.lock} ล็อกอยู่`, run: () => G.audio.play('door', 0.3) }]; } // (another player's own: online.js)
       if (v.route || v.getOn || (!v.ai && this.ridden(v)) || (v.ai && Math.abs(v.speed) >= 2.2)) return null;
       // (one button for both (user); how near it is goes by its nearest side, not by its middle, so that somebody standing about does not get in the way)
       const [x, z] = this.side(v, px, pz);
@@ -365,6 +396,7 @@ export class Vehicles {
   ridden(v) { return !v.ai && !!v.riderModel && v.riderModel.mesh.visible; }
   tryEnter(player) {
     const v = this.byHand(player.pos.x, player.pos.z);
+    if (v && v.lock) { G.hud.notify(`รถของ <b>${v.lock}</b> ล็อกอยู่`, 'bad', 2); return; }
     if (v && (v.route || v.getOn || this.ridden(v))) { if (v.route && v.wait) G.hud.subtitle(v.rider.name, v.wait, 3); return; } // (still driving up, or somebody is getting off it)
     if (v && !v.ai) this.enter(player, v);
     else if (v && v.ai && Math.abs(v.speed) < 2.2) this.enter(player, v, true);
@@ -811,6 +843,7 @@ export class Vehicles {
     const q = G.terrain.way.keep(v.pos.x, v.pos.z, OPEN, 1, true);
     if (q) { const at = G.terrain.way.at(v.pos.x, v.pos.z); this.nudge(v, q.x - v.pos.x, q.z - v.pos.z); if (at && at.s > G.terrain.way.gate - 4) v.speed *= 0.6; } // (the shut road: it comes to a stand)
   }
+  beyond(x, z) { return !!G.terrain.way.keep(x, z, OPEN, 1, true); } // (where no vehicle can be)
   nudge(v, dx, dz) { v.pos.x += dx; v.pos.z += dz; if (v.tum) { v.tum.p.x += dx; v.tum.p.z += dz; } }
 
   // off its wheels, turning over: chassis.js does the moving
@@ -1046,7 +1079,7 @@ export class Vehicles {
     v.wheelRot += v.speed * (dt || 0) / S.wheelR;
     const still = !v.driver && !v.ai && !v.route && !v.getOn && Math.abs(v.speed) < 0.05 && !v.knock && !v.tum;
     const whole = still && !v.dented; // (dents are only in the body)
-    if (v.full.visible !== whole) {
+    if (v.full && v.full.visible !== whole) {
       v.full.visible = whole; v.body.visible = !whole;
       for (const w of v.wheels) w.visible = !whole;
       if (v.front) v.front.visible = !whole;

@@ -19,6 +19,7 @@ local random = R.random
   local pulse = M["game/rings"].pulse
   local Rings = M["game/rings"].Rings
   local Repairs = M["game/repair"].Repairs
+  local Garage = M["game/garage"].Garage
   local inRoom = M["game/conduct"].inRoom
   local myClass = M["game/clock"].myClass
   local saveGame = M["game/state"].saveGame
@@ -36,7 +37,7 @@ local random = R.random
       local p = G.player
       local at = if T(p.vehicle) then p.vehicle.pos else p.pos
       for _, n in iter(G.npcs.list) do
-        if not isStaff(nil, n) or not n.present or (n.out or 0) ~= 0 or n.state == "fall" or math.abs(n.pos.y - at.y) > 2 then
+        if not isStaff(nil, n) or not n.present or T(n.out) or n.state == "fall" or math.abs(n.pos.y - at.y) > 2 then
           continue
         end
         local dx = at.x - n.pos.x
@@ -848,7 +849,7 @@ local random = R.random
   keeper = function(self, id, r)
     local n = spotOf(nil, id)
     local q = { behind(nil, id, 0) }
-    return n.present and not ((n.out or 0) ~= 0) and not n.scripted and R.includes(({ "idle", "pause", "sit" }), n.state) and hypot(n.pos.x - R.num(q[1]), n.pos.z - R.num(q[3])) < r
+    return n.present and not T(n.out) and not n.scripted and R.includes(({ "idle", "pause", "sit" }), n.state) and hypot(n.pos.x - R.num(q[1]), n.pos.z - R.num(q[3])) < r
   end
   local function doorstep(self, b)
     local best = nil
@@ -930,6 +931,7 @@ local random = R.random
     self.trainRing = makeRing(nil, R.unpack(R.join_(false, self.scene, true, TRAIN.pos, false, 1.33)))
     self.rings = Rings.new(self.scene)
     self.repairs = Repairs.new(self.scene)
+    G.garage = Garage.new(self.scene)
     G.npcs:get("eggoat").onTalk = function(_)
       local _t9
       if self:canTrain() then
@@ -1030,6 +1032,7 @@ local random = R.random
     end
     self.rings:update(blips)
     self.repairs:update(dt, blips)
+    G.garage:update(dt, blips)
     if G.online then
       G.online:blips(blips)
     end
@@ -1374,7 +1377,7 @@ local random = R.random
     if not T(n) then
       return nil
     end
-    if (n.out or 0) ~= 0 then
+    if T(n.out) then
       G.npcs:revive(n)
     end
     y = G.physics:footing(x, y, z)

@@ -153,17 +153,15 @@ local random = R.random
       self:setStars(3)
     end
   end
-  Conduct.townOut = function(self)
-    return #R.filter(G.npcs.list, function(_, n)
+  Conduct.townOut = function(self) return #R.filter(G.npcs.list, function(_, n)
       local _t2 = isTown(nil, n) and n.out
-      return if (_t2 or 0) ~= 0 then self.down:has(n) else _t2
-    end)
-  end
+      return if T(_t2) then self.down:has(n) else _t2
+    end) end
   Conduct.staffOut = function(self)
     local all = R.filter(G.npcs.list, function(_, n) return isStaff(nil, n) or n.type == "guard" end)
-    local out = #R.filter(all, function(_, n) return if (n.out or 0) ~= 0 then n.outDay == G.clock.day else n.out end)
+    local out = #R.filter(all, function(_, n) return if T(n.out) then n.outDay == G.clock.day else n.out end)
     local need = math.ceil(#all * POLICE_AT)
-    local now = #R.filter(all, function(_, n) return if (n.out or 0) ~= 0 then self.down:has(n) else n.out end)
+    local now = #R.filter(all, function(_, n) return if T(n.out) then self.down:has(n) else n.out end)
     return R.nul({
       out = out,
       now = now,
@@ -186,18 +184,18 @@ local random = R.random
     local function out(_, id)
       local n = G.npcs:get(id)
       local _t3 = if T(n) then n.out else n
-      return if (_t3 or 0) ~= 0 then n.outDay == day else _t3
+      return if T(_t3) then n.outDay == day else _t3
     end
-    if self.stars == 3 and not ((out(nil, "sia") or 0) ~= 0) then
+    if self.stars == 3 and not T(out(nil, "sia")) then
       local s = self:staffOut()
       if (s.out or nan) >= (s.need or nan) then
         self:setStars(4)
       end
     end
-    if self.stars == 4 and (out(nil, "sonam") or 0) ~= 0 then
+    if self.stars == 4 and T(out(nil, "sonam")) then
       self:setStars(5)
     end
-    if self.stars == 5 and (out(nil, "sia") or 0) ~= 0 then
+    if self.stars == 5 and T(out(nil, "sia")) then
       self:clear(false)
       G.hud:banner("เสี่ยหนูหมดสภาพ!", "ทหารถอยหมดแล้ว ไม่มีใครเอาอยู่", { time = 4.5 })
     end

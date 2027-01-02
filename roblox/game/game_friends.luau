@@ -72,10 +72,10 @@ local random = R.random
   Friends.away = function(self, n) return not n.present or (if T(n.goal) then n.goal.type == "hide" else n.goal) end
   Friends.inLesson = function(self, n) return n.state == "sit" and G.clock:inClass() and R.startsWith((if T(n.goalKey) then n.goalKey else ""), "seat:") end
   Friends.status = function(self, n)
-    if (n.out or 0) ~= 0 then
+    if T(n.out) then
       return { "⚫", "พักรักษาตัวอยู่" }
     end
-    if self:riding(n) then
+    if T(self:riding(n)) then
       return { "🛵", "ขี่รถวนรอบโรงเรียน" }
     end
     if T(self:away(n)) then
@@ -84,7 +84,7 @@ local random = R.random
     return if self:inLesson(n) then { "🟠", "กำลังเรียน" } else { "🟢", "ออนไลน์" }
   end
   Friends.silent = function(self, n)
-    if (n.out or 0) ~= 0 or n.state == "fall" then
+    if T(n.out) or n.state == "fall" then
       return "ไม่มีใครรับสาย"
     end
     if R.includes(({ "brawl", "flee", "box" }), n.state) or G.time - n.hurtAt < 90 then
@@ -119,7 +119,7 @@ local random = R.random
   end
   Friends.where = function(self, n)
     local J = G.joyride
-    if self:riding(n) then
+    if T(self:riding(n)) then
       self.track = nil
       G.hud.waypoint = { x = J.v.pos.x, z = J.v.pos.z, y = J.v.pos.y }
       G.hud.routeT = 0
@@ -136,7 +136,7 @@ local random = R.random
   end
   Friends.cannot = function(self, n)
     local p = G.player
-    if self:riding(n) then
+    if T(self:riding(n)) then
       return "ขี่รถอยู่ รอให้จอดก่อนดิ"
     end
     if T(self:away(n)) then

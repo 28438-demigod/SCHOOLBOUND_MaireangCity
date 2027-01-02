@@ -26,8 +26,10 @@ local random = R.random
   local Humanoid = M["entities/humanoid"].Humanoid
   local villagerLook = M["entities/looks"].villagerLook
   local buildModel = M["entities/models"].buildModel
+  local buildOwn = M["entities/models"].buildOwn
   local bx = M["entities/models"].bx
   local letter = M["entities/models"].letter
+  local sink = M["entities/models"].sink
   local vmatF = M["entities/models"].vmatF
   local Wrecks = M["entities/wreck"].Wrecks
   local calm = M["entities/chassis"].calm
@@ -420,6 +422,153 @@ local random = R.random
     car = true,
     tinted = true
   },
+    wave125 = {
+    name = "เวฟ 125i",
+    own = true,
+    max = 90 / 3.6,
+    accel = 7.4,
+    brake = 15,
+    rev = 2.5,
+    wheelbase = 1.25,
+    steer = 0.6,
+    r = 0.38,
+    len = 0.65,
+    seatY = 0.72,
+    eye = 0.9,
+    camDist = 3.6,
+    wheelR = 0.3,
+    engine = "bike",
+    voice = "bike",
+    lean = true
+  },
+    yaris = {
+    name = "โตโยต้า ยาริส",
+    own = true,
+    max = CAR,
+    accel = 6.6,
+    brake = 14.5,
+    rev = 4.5,
+    wheelbase = 2.54,
+    steer = 0.58,
+    r = 0.85,
+    len = 1.15,
+    seatY = 0.44,
+    eye = 0.72,
+    camDist = 5.8,
+    wheelR = 0.33,
+    engine = "car",
+    voice = "car",
+    lean = false,
+    car = true,
+    tinted = true
+  },
+    fourdoor = {
+    name = "กระบะสี่ประตู",
+    own = true,
+    max = CAR,
+    accel = 6,
+    brake = 12.5,
+    rev = 4,
+    wheelbase = 3.1,
+    steer = 0.55,
+    r = 0.95,
+    len = 1.55,
+    seatY = 0.75,
+    eye = 0.62,
+    camDist = 6.5,
+    wheelR = 0.38,
+    engine = "car",
+    voice = "diesel",
+    lean = false,
+    car = true,
+    tinted = true
+  },
+    harley = {
+    name = "ฮาร์เล่ย์",
+    own = true,
+    tuned = true,
+    max = 140 / 3.6,
+    accel = 9.4,
+    brake = 16,
+    rev = 2.5,
+    wheelbase = 1.56,
+    steer = 0.52,
+    r = 0.42,
+    len = 0.8,
+    seatY = 0.72,
+    eye = 0.9,
+    camDist = 4,
+    wheelR = 0.31,
+    engine = "bike",
+    voice = "harley",
+    lean = true
+  },
+    civicx = {
+    name = "ฮอนด้า ซีวิค",
+    own = true,
+    tuned = true,
+    max = 120 / 3.6,
+    accel = 8.2,
+    brake = 16,
+    rev = 4.5,
+    wheelbase = 2.7,
+    steer = 0.57,
+    r = 0.88,
+    len = 1.42,
+    seatY = 0.4,
+    eye = 0.7,
+    camDist = 6.2,
+    wheelR = 0.33,
+    engine = "car",
+    voice = "honda",
+    lean = false,
+    car = true,
+    tinted = true
+  },
+    fortuner = {
+    name = "ฟอร์จูนเนอร์",
+    own = true,
+    tuned = true,
+    max = 110 / 3.6,
+    accel = 6.6,
+    brake = 13,
+    rev = 4,
+    wheelbase = 2.8,
+    steer = 0.55,
+    r = 0.95,
+    len = 1.45,
+    seatY = 0.78,
+    eye = 0.66,
+    camDist = 6.8,
+    wheelR = 0.38,
+    engine = "car",
+    voice = "diesel",
+    lean = false,
+    car = true,
+    tinted = true
+  },
+    porsche = {
+    name = "Porsche 911",
+    own = true,
+    tuned = true,
+    max = 200 / 3.6,
+    accel = 13,
+    brake = 24,
+    rev = 5,
+    wheelbase = 2.44,
+    steer = 0.55,
+    r = 0.9,
+    len = 1.36,
+    seatY = 0.34,
+    eye = 0.68,
+    camDist = 6,
+    wheelR = 0.33,
+    engine = "car",
+    voice = "boxer",
+    lean = false,
+    car = true,
+    tinted = true
+  },
     police = {
     name = "รถตำรวจ",
     max = CAR,
@@ -477,7 +626,7 @@ local random = R.random
     lean = false,
     car = true
   }
-  }, "bike|bicycle|pickup|van|redbike|tuner|chengA|chengB|onew|filano|giorno|crystal|civic|camry|vios|corolla|tiger|palm|kapo|police|jeep|army")
+  }, "bike|bicycle|pickup|van|redbike|tuner|chengA|chengB|onew|filano|giorno|crystal|civic|camry|vios|corolla|tiger|palm|kapo|wave125|yaris|fourdoor|harley|civicx|fortuner|porsche|police|jeep|army")
   E.SPECS = SPECS
   for _, _t1 in R.O_entries({
     bike = { seat = { 0, -0.15 }, stand = { 0.62, -0.05 }, mountT = 0.8 },
@@ -493,6 +642,13 @@ local random = R.random
     vios = { seat = { -0.38, 0.05 }, view = { 1.28, 0.86 }, stand = { 1.36, 0.2 }, mountT = 1.1, door = { x = 0.865, y = 0.24, z = 0.93, h = 1.1, w = 1.02 } },
     corolla = { seat = { -0.36, 0 }, view = { 1.2, 0.78 }, stand = { 1.3, 0.1 }, mountT = 1.1, door = { x = 0.81, y = 0.24, z = 0.75, h = 1.04, w = 1.02 } },
     kapo = { seat = { -0.32, 0.82 }, view = { 1.5, 1.42 }, stand = { 1.2, 0.85 }, mountT = 1, door = { x = 0.705, y = 0.4, z = 1.24, h = 1.26, w = 0.7 } },
+    wave125 = { seat = { 0, -0.15 }, stand = { 0.62, -0.05 }, mountT = 0.8 },
+    harley = { seat = { 0, -0.28 }, stand = { 0.68, -0.15 }, mountT = 0.9 },
+    yaris = { seat = { -0.38, 0.05 }, view = { 1.3, 0.86 }, stand = { 1.36, 0.2 }, mountT = 1.1, door = { x = 0.86, y = 0.24, z = 0.93, h = 1.12, w = 1.02 } },
+    fourdoor = { seat = { -0.4, 0.4 }, view = { 1.6, 1.2 }, stand = { 1.42, 0.45 }, mountT = 1.15, door = { x = 0.935, y = 0.46, z = 1.27, h = 1.22, w = 1.1 } },
+    civicx = { seat = { -0.39, 0.05 }, view = { 1.24, 0.9 }, stand = { 1.4, 0.2 }, mountT = 1.1, door = { x = 0.905, y = 0.24, z = 1, h = 1.06, w = 1.08 } },
+    fortuner = { seat = { -0.4, 0.3 }, view = { 1.62, 1.04 }, stand = { 1.42, 0.35 }, mountT = 1.15, door = { x = 0.935, y = 0.42, z = 1.12, h = 1.28, w = 1.06 } },
+    porsche = { seat = { -0.38, 0.05 }, view = { 1.14, 0.74 }, stand = { 1.38, 0.15 }, mountT = 1.1, door = { x = 0.935, y = 0.22, z = 0.86, h = 0.98, w = 1.16 } },
     police = { seat = { -0.4, 0.45 }, view = { 1.72, 1.6 }, stand = { 1.4, 0.35 }, mountT = 1.15, door = { x = 0.9, y = 0.5, z = 1.2, h = 1.12, w = 1.05 } },
     jeep = { seat = { -0.42, 0.2 }, view = { 1.85, 0.8 }, stand = { 1.45, 0.1 }, mountT = 1.15, door = { x = 0.93, y = 0.62, z = 0.95, h = 1.1, w = 0.98 } },
     army = { seat = { -0.45, 2.1 }, view = { 2.6, 2.95 }, stand = { 1.6, 2 }, mountT = 1.3, door = { x = 1.07, y = 0.95, z = 2.65, h = 1.35, w = 1 } },
@@ -528,7 +684,14 @@ local random = R.random
     corolla = 920,
     tiger = 1550,
     palm = 2300,
-    kapo = 720
+    kapo = 720,
+    wave125 = 185,
+    yaris = 1080,
+    fourdoor = 1850,
+    harley = 390,
+    civicx = 1300,
+    fortuner = 2050,
+    porsche = 1450
   }) do
     local k, mass = _t2[1], _t2[2]
     SPECS[ix(k)].mass = mass
@@ -551,6 +714,13 @@ local random = R.random
     kapo = { 8.5, 9 },
     pickup = { 13, 9 },
     tiger = { 12, 8.5 },
+    wave125 = { 15.5, 10 },
+    yaris = { 14.5, 10.5 },
+    fourdoor = { 13, 9 },
+    harley = { 15, 9.5 },
+    civicx = { 17.5, 11.5 },
+    fortuner = { 12.5, 8.5 },
+    porsche = { 26, 14 },
     palm = { 9.5, 7 },
     van = { 10, 8 },
     police = { 16, 11 },
@@ -580,6 +750,13 @@ local random = R.random
     vios = { 0.775, 1.28, 0.87, 2.2, 1.47, 0.52, { -0.82, 0.3 } },
     corolla = { 0.715, 1.2, 0.82, 2.12, 1.37, 0.5, { -0.86, 0.36 } },
     kapo = { 0.625, 1.01, 0.73, 1.75, 1.78, 0.6, { 0.5, 1.05 } },
+    wave125 = { 0, 0.63, 0.33, 0.93, 1.05, 0.5 },
+    harley = { 0, 0.78, 0.36, 1.12, 1.1, 0.46 },
+    yaris = { 0.77, 1.27, 0.87, 1.98, 1.49, 0.53, { -1.2, 0.32 } },
+    fourdoor = { 0.83, 1.55, 0.95, 2.5, 1.8, 0.66, { -0.64, 0.72 } },
+    civicx = { 0.8, 1.35, 0.92, 2.31, 1.42, 0.5, { -0.98, 0.3 } },
+    fortuner = { 0.83, 1.4, 0.95, 2.4, 1.87, 0.72, { -1.7, 0.6 } },
+    porsche = { 0.83, 1.22, 0.95, 2.26, 1.3, 0.44, { -0.5, 0.22 } },
     police = { 0.82, 1.55, 0.95, 2.5, 1.77, 0.66, { -2.2, 1.4 } },
     van = { 0.84, 1.6, 0.98, 2.58, 2.15, 0.8, { -2.4, 1.7 } },
     tuner = { 0.79, 1.28, 0.95, 2.18, 1.35, 0.48, { -0.9, 0.5 } },
@@ -619,6 +796,10 @@ local random = R.random
       door = 0
     }
   end
+  local COATS = { { "#eef0f1", "ขาว" }, { "#17181b", "ดำ" }, { "#c3c8ce", "เงิน" }, { "#6f757d", "เทา" }, { "#c8202a", "แดง" }, { "#1d3fa8", "น้ำเงิน" }, { "#4fa8e8", "ฟ้า" }, { "#f4c21b", "เหลือง" }, { "#f07a18", "ส้ม" }, { "#1f9a4c", "เขียว" }, { "#8a3cc8", "ม่วง" }, { "#f07ab4", "ชมพู" } }
+  E.COATS = COATS
+  local INKS = { { "#f4f4f0", "ขาว" }, { "#17181b", "ดำ" }, { "#d8202a", "แดง" }, { "#f5c21b", "เหลือง" }, { "#2f6fe0", "น้ำเงิน" }, { "#2fbf5f", "เขียว" }, { "#f07a18", "ส้ม" }, { "#f05aa8", "ชมพู" } }
+  E.INKS = INKS
   local function crushed(_, hard) return if hard > 2.5 then math.pow(hard - 2.5, 1.3) * 2.3 else 0 end
   local Vehicle = R.class("Vehicle")
   Vehicle.constructor = function(self, kind, color, x, z, heading, opts)
@@ -633,7 +814,7 @@ local random = R.random
     self.cond = 100
     self.dented = false
     self.broken = false
-    local m = buildModel(nil, kind, color, opts.trim)
+    local m = if T(self.spec.own) then buildOwn(nil, kind) else buildModel(nil, kind, color, opts.trim)
     self.group = m.group
     self.group.rotation.order = "YXZ"
     self.wheels = m.wheels
@@ -641,6 +822,12 @@ local random = R.random
     self.body = m.body
     self.full = m.full
     self.shape = m.body.geometry
+    self.skins = m.skins or { m.body }
+    self.shapes = R.dyn(self.skins, "map", function(_, q) return q.geometry end)
+    if T(self.spec.own) then
+      self.dressed = m.dress
+      self:tune(opts.tune)
+    end
     self.pos = THREE.Vector3.new(x, add(if (opts.y or 0) ~= 0 then opts.y else 0, if T(G.terrain) then G.terrain:h(x, z) else 0), z)
     self.heading = heading
     self.speed = 0
@@ -678,6 +865,32 @@ local random = R.random
     self.wheelRot = 0
     self.hornT = 0
   end
+  Vehicle.tune = function(self, t)
+    local S_ = SPECS[ix(self.kind)]
+    local _t8 = R.merge({ c = 0, e = 0, r = 0, l = 0, d = 0, dc = 0, p = 0 }, t)
+    self.has = _t8
+    local q = _t8
+    local low = sink(nil, self.kind, q.l)
+    self.color = COATS[ix(q.c)][1]
+    self:dressed({ color = self.color, dcol = INKS[ix(q.dc)][1], r = q.r, l = q.l, d = q.d, p = q.p })
+    self.spec = R.merge(S_, R.nul({
+      max = math.min(64, S_.max * (1 + 0.05 * q.e)),
+      accel = S_.accel * (1 + 0.13 * q.e),
+      tuned = not not S_.tuned or (q.e or nan) > 0,
+      grip = R.num(S_.grip) * (1 + 0.05 * q.l),
+      seatY = S_.seatY - low,
+      com = S_.com - low * 0.8,
+      voice = if not T(q.p) then S_.voice else if (S_.lean or 0) ~= 0 then if self.kind == "harley" then "hog" else "tuned" else if S_.voice == "diesel" then "boost" else if q.p == 1 then "sport" else "racer"
+    }, "voice"))
+    if (q.d or 0) ~= 0 then
+      local i = len(self.skins) - 1
+      self.shapes[i + 1] = self.skins[i + 1].geometry
+    end
+    if (self.door or 0) ~= 0 then
+      self.group:remove(self.door.g, self.door.hole)
+      self.door = nil
+    end
+  end
   Vehicle.seatWorld = function(self)
     local x, z = self.spec.seat[1], self.spec.seat[2]
     local w = { self:toWorld(x, z) }
@@ -706,12 +919,12 @@ local random = R.random
       self.door = { g = g_, hole = hole_ }
       self.group:add(g_, hole_)
     end
-    local _t8 = self.door
-    local g = _t8.g
-    local hole = _t8.hole
-    local _t9 = (k or nan) > 0.01
-    hole.visible = _t9
-    g.visible = _t9
+    local _t9 = self.door
+    local g = _t9.g
+    local hole = _t9.hole
+    local _t10 = (k or nan) > 0.01
+    hole.visible = _t10
+    g.visible = _t10
     g.position:set(R.num(side) * D.x, D.y, D.z)
     g.rotation.y = -side * (k or nan) * 1.15
     hole.position:set(R.num(side) * (D.x + 0.008), D.y + D.h / 2, D.z - D.w / 2)
@@ -808,9 +1021,9 @@ local random = R.random
       local n = G.npcs:get("toonb")
       local v = self.toonBike
       v.rider = n
-      local _t10 = Humanoid.new(n.def.look, true)
-      v.riderModel = _t10
-      v.crew = _t10
+      local _t11 = Humanoid.new(n.def.look, true)
+      v.riderModel = _t11
+      v.crew = _t11
       v.crew:set("ride", true)
       v.crew.mesh.visible = false
       v.crew.mesh.position:set(0, rideY(nil, v.spec, v.crew.H), -0.15)
@@ -826,9 +1039,9 @@ local random = R.random
       lost = { "เฮ้ย! เอารถกูคืนมา!", "มึงงง! เพิ่งแต่งเสร็จนะเว้ย!", "กลับมานี่เลยมึง!" }
     })
     R.O_assign(self.dreamBike, { keeper = "dream", words = "เพื่อน~.... นั่น...รถ...เรา...." })
-    local _t11 = self:add(Vehicle.new("onew", "#f8d010", 24.2, 112.6, 1.974))
-    self.onew = _t11
-    local on = _t11
+    local _t12 = self:add(Vehicle.new("onew", "#f8d010", 24.2, 112.6, 1.974))
+    self.onew = _t12
+    local on = _t12
     local em = G.npcs:get("emonew")
     letter(nil, on, "ออนิว", "#ffffff", { { 1.15, 0.946, 0.52, 0.5, math.pi / 2 }, { 1.15, -0.946, 0.52, 0.5, -math.pi / 2 }, { 0.95, 0, 1.3, -0.412, math.pi, 0.12 } })
     letter(nil, on, "ออนิว", "#15161a", { { 1.15, 0, 0.62, -2.512, math.pi }, { 0.84, 0, 0.862, 2.08, 0, -1.452 }, { 0.95, 0, 0.922, -1.98, math.pi, -1.25 } })
@@ -869,11 +1082,16 @@ local random = R.random
         local w = self:nearest(px, pz, 2.6, true)
         return if T(w) then { R.merge({ x = w.pos.x, y = w.pos.y, z = w.pos.z, r = 2.6, any = true }, (G.missions and G.missions.repairs:self(w)) or { label = "รถพังแล้ว", run = function(_) return self:wreckWords() end }) } else w
       end
+      if T(v.lock) then
+        local _t13 = self:side(v, px, pz)
+        local x_, z_ = _t13[1], _t13[2]
+        return { { x = x_, y = v.pos.y, z = z_, r = 2.2, any = true, priority = -0.4, label = "รถของ " .. S(v.lock) .. " ล็อกอยู่", run = function(_) return G.audio:play("door", 0.3) end } }
+      end
       if T(v.route) or v.getOn or (not v.ai and T(self:ridden(v))) or (v.ai and math.abs(v.speed) >= 2.2) then
         return nil
       end
-      local _t12 = self:side(v, px, pz)
-      local x, z = _t12[1], _t12[2]
+      local _t14 = self:side(v, px, pz)
+      local x, z = _t14[1], _t14[2]
       return { {
         x = x,
         y = v.pos.y,
@@ -905,9 +1123,9 @@ local random = R.random
     park(nil, "civic", grey, -37.4, -27.6, 0, tuned)
     park(nil, "vios", white, -30, -2.4, -math.pi / 2, { name = "โตโยต้า วีออส สีขาว" })
     park(nil, "vios", grey, -30, 0.9, -math.pi / 2, { name = "โตโยต้า อัลติส สีเทา" })
-    local _t13 = park(nil, "corolla", "#efe3c2", -33.2, 6.1, math.pi / 2 + 0.13, { name = "รถเก๋าของน้องกิต", trim = { id = "kit", dolls = true, low = "#8a5a34" } })
-    self.kitCar = _t13
-    local kit = _t13
+    local _t15 = park(nil, "corolla", "#efe3c2", -33.2, 6.1, math.pi / 2 + 0.13, { name = "รถเก๋าของน้องกิต", trim = { id = "kit", dolls = true, low = "#8a5a34" } })
+    self.kitCar = _t15
+    local kit = _t15
     letter(nil, kit, "น้องกิต", "#d6336c", { { 0.95, 0.812, 0.74, -0.25, math.pi / 2 }, { 0.95, -0.812, 0.74, -0.25, -math.pi / 2 }, { 0.7, 0, 0.8, -2.08, math.pi } })
     park(nil, "vios", "#7a1f24", 231.4, -4.6, 0.1, { name = "โตโยต้า วีออส สีแดงเลือดหมู" })
     park(nil, "pickup", "#17181b", 268.6, 2.4, 0, { name = "กระบะสีดำ", trim = black })
@@ -917,12 +1135,12 @@ local random = R.random
   end
   Vehicles.get_nakobAway = function(self) return self.outings[1].away end
   Vehicles.isOut = function(self, id)
-    local _t15 = not not self.outings and R.some(self.outings, function(_, o) return o.id == id and o.away end)
-    if not _t15 then
-      local _t14 = not not T(G.joyride) and G.joyride.at
-      _t15 = if T(_t14) then id == G.joyride.n.id else _t14
+    local _t17 = not not self.outings and R.some(self.outings, function(_, o) return o.id == id and o.away end)
+    if not _t17 then
+      local _t16 = not not T(G.joyride) and G.joyride.at
+      _t17 = if T(_t16) then id == G.joyride.n.id else _t16
     end
-    return _t15
+    return _t17
   end
   Vehicles.spawnNakob = function(self)
     local n = G.npcs:get("nakob")
@@ -973,7 +1191,7 @@ local random = R.random
     if T(want) and not T(o.away) and want.day == c.day and hypot(want.pos.x - R.index(want.home, 0), want.pos.z - R.index(want.home, 2)) > 1.5 then
       want = nil
     end
-    if T(want) and not T(o.away) and ((n.out or 0) ~= 0 or R.includes(({ "brawl", "flee", "box", "fall", "chase" }), n.state) or (n.def.type == "student" and not n.present and not force)) then
+    if T(want) and not T(o.away) and (T(n.out) or R.includes(({ "brawl", "flee", "box", "fall", "chase" }), n.state) or (n.def.type == "student" and not n.present and not force)) then
       want = nil
     end
     if want == o.away then
@@ -1095,8 +1313,8 @@ local random = R.random
       if T(v.driver) or v.tum or (v.broken or 0) ~= 0 or math.abs(v.pos.x - x) > 6 or math.abs(v.pos.z - z) > 6 then
         continue
       end
-      local _t16 = self:side(v, x, z)
-      local a, b = _t16[1], _t16[2]
+      local _t18 = self:side(v, x, z)
+      local a, b = _t18[1], _t18[2]
       local d = hypot(a - x, b - z)
       if d < bd then
         bd = d
@@ -1119,6 +1337,10 @@ local random = R.random
   Vehicles.ridden = function(self, v) return not v.ai and not not T(v.riderModel) and v.riderModel.mesh.visible end
   Vehicles.tryEnter = function(self, player)
     local v = self:byHand(player.pos.x, player.pos.z)
+    if T(v) and T(v.lock) then
+      G.hud:notify("รถของ <b>" .. S(v.lock) .. "</b> ล็อกอยู่", "bad", 2)
+      return
+    end
     if T(v) and (T(v.route) or v.getOn or T(self:ridden(v))) then
       if T(v.route) and T(v.wait) then
         G.hud:subtitle(v.rider.name, v.wait, 3)
@@ -1189,7 +1411,7 @@ local random = R.random
     G.hud:notify("ขึ้น" .. S(v.name) .. (if G.touch then "" else " — <kbd>F</kbd> ลงจากรถ"), "", 3)
     if T(v.keeper) then
       local t = G.npcs:get(v.keeper)
-      if T(t) and t.present and not ((t.out or 0) ~= 0) and R.includes(({ "idle", "walk", "pause", "sit" }), t.state) and t.pos:distanceTo(v.pos) < 22 then
+      if T(t) and t.present and not T(t.out) and R.includes(({ "idle", "walk", "pause", "sit" }), t.state) and t.pos:distanceTo(v.pos) < 22 then
         t:say(v.words, 3.5)
         G.hud:subtitle(t.name, t.speech.text, 3)
       end
@@ -1334,8 +1556,8 @@ local random = R.random
   Vehicles.beside = function(self, v, pref)
     local y = v.pos.y
     local near = R.filter(self.list, function(_, o)
-      local _t17 = o ~= v and o.spec.car
-      return if T(_t17) then hypot(o.pos.x - v.pos.x, o.pos.z - v.pos.z) < 6 else _t17
+      local _t19 = o ~= v and o.spec.car
+      return if T(_t19) then hypot(o.pos.x - v.pos.x, o.pos.z - v.pos.z) < 6 else _t19
     end)
     local function inCar(_, x, z)
       return R.some(near, function(_, o)
@@ -1346,8 +1568,8 @@ local random = R.random
         return math.abs(dx * c - dz * s) < o.spec.half + 0.32 and math.abs(dx * s + dz * c) < o.spec.nose + 0.32
       end)
     end
-    for _, _t18 in { { 0.15, 0 }, { 0.15, 0.55 }, { 0.15, -0.55 }, { 0.4, 0 } } do
-      local out, along = _t18[1], _t18[2]
+    for _, _t20 in { { 0.15, 0 }, { 0.15, 0.55 }, { 0.15, -0.55 }, { 0.4, 0 } } do
+      local out, along = _t20[1], _t20[2]
       for _, side in { pref, -pref } do
         local x, z = v:toWorld(R.num(side) * (v.spec.stand[1] + out), v.spec.stand[2] + along)
         local g = G.physics:groundAt(x, z, y + 0.6)
@@ -1395,14 +1617,14 @@ local random = R.random
       G.audio:engineStop(v.id)
     end
     local y = v.pos.y
-    local _t19 = self:beside(v, if T(side0) then side0 else if T(v.spec.car) then -1 else 1)
-    local side = _t19.side
-    local at = _t19.at
+    local _t21 = self:beside(v, if T(side0) then side0 else if T(v.spec.car) then -1 else 1)
+    local side = _t21.side
+    local at = _t21.at
     player.pos:set(R.index(at, 0), y + 0.05, R.index(at, 1))
     G.physics:resolveCircle(player.pos, 0.3, player.pos.y + 0.45, player.pos.y + 1.7)
-    local _t20 = v.heading
-    player.heading = _t20
-    player.yaw = _t20
+    local _t22 = v.heading
+    player.heading = _t22
+    player.yaw = _t22
     player.lookOffset = 0
     player.recentering = false
     player.model:set("ride", false)
@@ -1480,8 +1702,8 @@ local random = R.random
     end
     G.npcs:take(n)
     local car = v.spec.car
-    local _t21 = if T(car) then { v:toWorld(R.num(if T(side) then side else 1) * (v.spec.half + 0.3), -0.35) } else { v.pos.x, v.pos.z }
-    local x, z = _t21[1], _t21[2]
+    local _t23 = if T(car) then { v:toWorld(R.num(if T(side) then side else 1) * (v.spec.half + 0.3), -0.35) } else { v.pos.x, v.pos.z }
+    local x, z = _t23[1], _t23[2]
     local sp = v.speed
     local fx, fz = v:forward()
     local by = if T(v.route) then v.route.by else v.route
@@ -1578,7 +1800,7 @@ local random = R.random
     if n.present then
       n:hide()
     end
-    if (n.out or 0) ~= 0 or not (side and side ~= 0) then
+    if T(n.out) or not (side and side ~= 0) then
       n.out = false
       n.life = if (n.def.life or 0) ~= 0 then n.def.life else 10
     end
@@ -1621,8 +1843,8 @@ local random = R.random
       if math.abs(v.pos.x - pos.x) > 4 or math.abs(v.pos.z - pos.z) > 4 or math.abs(v.pos.y - y) > 1.5 then
         continue
       end
-      for _, _t22 in { self:circles(v) } do
-        local cx, cz = _t22[1], _t22[2]
+      for _, _t24 in { self:circles(v) } do
+        local cx, cz = _t24[1], _t24[2]
         local dx = pos.x - cx
         local dz = pos.z - cz
         local d = hypot(dx, dz)
@@ -1660,23 +1882,23 @@ local random = R.random
       if v.tum then
         self:tumbling(v, dt)
       else
-        local _t32 = v.tip and not T(v.goal)
-        if _t32 then
-          local _t31 = T(v.driver) or v.ai
-          if not _t31 then
-            local _t30
+        local _t34 = v.tip and not T(v.goal)
+        if _t34 then
+          local _t33 = T(v.driver) or v.ai
+          if not _t33 then
+            local _t32
             if G.online then
-              local _t28 = G.online.fleet:leads(v)
-              local _t29 = if T(_t28) then not ((v.broken or 0) ~= 0) else _t28
-              _t30 = if T(_t29) then G.online.fleet:lonely(v.pos.x, v.pos.z, 90) else _t29
+              local _t30 = G.online.fleet:leads(v)
+              local _t31 = if T(_t30) then not ((v.broken or 0) ~= 0) else _t30
+              _t32 = if T(_t31) then G.online.fleet:lonely(v.pos.x, v.pos.z, 90) else _t31
             else
-              _t30 = v.pos:distanceTo(player.pos) > 90
+              _t32 = v.pos:distanceTo(player.pos) > 90
             end
-            _t31 = T(_t30)
+            _t33 = T(_t32)
           end
-          _t32 = _t31
+          _t34 = _t33
         end
-        if _t32 then
+        if _t34 then
           v.tip.t += dt
           if v.driver == player then
             self:carry(v)
@@ -1708,7 +1930,7 @@ local random = R.random
           end
           if T(v.round) and not v.ghost and not v.rider.present then
             v.goneT = if v.pos:distanceTo(player.pos) > 90 then (if (v.goneT or 0) ~= 0 then v.goneT else 0) + (dt or nan) else 0
-            if (v.goneT or nan) > (if (v.rider.out or 0) ~= 0 then 240 else 25) then
+            if (v.goneT or nan) > (if T(v.rider.out) then 240 else 25) then
               self:backToTraffic(v)
             end
           end
@@ -1739,9 +1961,9 @@ local random = R.random
     self:passing(dt)
   end
   Vehicles.passing = function(self, dt)
-    local _t33 = (if (self.passT or 0) ~= 0 then self.passT else 0) - (dt or nan)
-    self.passT = _t33
-    if _t33 > 0 then
+    local _t35 = (if (self.passT or 0) ~= 0 then self.passT else 0) - (dt or nan)
+    self.passT = _t35
+    if _t35 > 0 then
       return
     end
     self.passT = 0.06
@@ -1756,16 +1978,16 @@ local random = R.random
       end
     end
     for _, v in iter(self.list) do
-      local _t34 = if v.ai and T(v.spec.engine) and not ((v.broken or 0) ~= 0) then A:from(v.pos, 5, 65) else { 0 }
-      local k, side = _t34[1], _t34[2]
+      local _t36 = if v.ai and T(v.spec.engine) and not ((v.broken or 0) ~= 0) then A:from(v.pos, 5, 65) else { 0 }
+      local k, side = _t36[1], _t36[2]
       if k > 0.004 then
         table.insert(near, { k, side, v })
       else
         hush(nil, v)
       end
     end
-    R.forEach(R.sort(near, function(_, a, b) return b[1] - a[1] end), function(_, _p35, i)
-      local k, side, v = _p35[1], _p35[2], _p35[3]
+    R.forEach(R.sort(near, function(_, a, b) return b[1] - a[1] end), function(_, _p37, i)
+      local k, side, v = _p37[1], _p37[2], _p37[3]
       if (i or nan) > 2 then
         hush(nil, v)
         return
@@ -1826,8 +2048,8 @@ local random = R.random
     if T(S_.engine) and not S_.tuned and (v.speed or nan) > (S_.max or nan) then
       v.speed = math.max(S_.max, v.speed - 5 * (dt or nan))
     end
-    local _t36 = if T(ctrl) then not ((v.hold or 0) ~= 0) else ctrl
-    local brake = if T(_t36) then inp:held("jump") else _t36
+    local _t38 = if T(ctrl) then not ((v.hold or 0) ~= 0) else ctrl
+    local brake = if T(_t38) then inp:held("jump") else _t38
     if (v.hold or 0) ~= 0 then
       v.speed = damp(nil, v.speed, 0, 7, dt)
     elseif T(brake) then
@@ -1901,9 +2123,9 @@ local random = R.random
     local was = if (v.slip or 0) ~= 0 then v.slip else 0
     local side = math.sign(was)
     local deep = math.abs(was)
-    local _t37 = if T(brake) then (v.speed or nan) > 4.5 else brake
-    local _t38 = if T(_t37) then (v.air or nan) < 0.1 else _t37
-    local on = if T(_t38) then not v.knock else _t38
+    local _t39 = if T(brake) then (v.speed or nan) > 4.5 else brake
+    local _t40 = if T(_t39) then (v.air or nan) < 0.1 else _t39
+    local on = if T(_t40) then not v.knock else _t40
     local power = (gas or nan) > 0.3 and (fast or nan) > 0.35
     if T(on) and (math.abs(steer) > 0.2 or deep > 0.1) then
       v.loose = math.min(1, (if (v.loose or 0) ~= 0 then v.loose else 0) + (dt or nan) * 6)
@@ -2117,6 +2339,7 @@ local random = R.random
       end
     end
   end
+  Vehicles.beyond = function(self, x, z) return not not G.terrain.way:keep(x, z, OPEN, 1, true) end
   Vehicles.nudge = function(self, v, dx, dz)
     v.pos.x += dx
     v.pos.z += dz
@@ -2218,10 +2441,10 @@ local random = R.random
       if o == v or math.abs(o.pos.x - v.pos.x) > 6 or math.abs(o.pos.z - v.pos.z) > 6 or math.abs(o.pos.y - v.pos.y) > math.max(S_.top, o.spec.top) then
         continue
       end
-      for _, _t39 in { self:circles(v) } do
-        local ax, az = _t39[1], _t39[2]
-        for _, _t40 in { self:circles(o) } do
-          local bx2, bz2 = _t40[1], _t40[2]
+      for _, _t41 in { self:circles(v) } do
+        local ax, az = _t41[1], _t41[2]
+        for _, _t42 in { self:circles(o) } do
+          local bx2, bz2 = _t42[1], _t42[2]
           local dx = ax - bx2
           local dz = az - bz2
           local d = hypot(dx, dz)
@@ -2243,8 +2466,8 @@ local random = R.random
               local rz = mz - oz2
               local hitV = -(rx * dx + rz * dz) / d
               if hitV > 3.5 and hypot(mx, mz) > 3 then
-                local _t41 = hypot(rx, rz)
-                local f = if (_t41 or 0) ~= 0 then _t41 else 1
+                local _t43 = hypot(rx, rz)
+                local f = if (_t43 or 0) ~= 0 then _t43 else 1
                 local n = self:unseat(o, rx / f, rz / f, math.min(9, f * 0.7), "ram")
                 if T(n) then
                   G.conduct:report("hit", o.pos, { victim = n })
@@ -2315,8 +2538,8 @@ local random = R.random
     local at = v.speed
     local P = G.player
     local from = seatOf(nil, v, P.model.H, rideY(nil, v.spec, P.model.H)):clone()
-    local _t42 = hypot(V[1], V[2])
-    local l = if (_t42 or 0) ~= 0 then _t42 else 1
+    local _t44 = hypot(V[1], V[2])
+    local l = if (_t44 or 0) ~= 0 then _t44 else 1
     local k = math.min(17, l * 0.72) / l
     v.speed = 0
     self:exit(P, true)
@@ -2398,8 +2621,8 @@ local random = R.random
     local fx, fz = q:forward()
     local S_ = q.spec
     local dv = hypot(dx, dz)
-    local _t43 = if T(q.driver) then not G.player.mount else q.driver
-    local steered = if T(_t43) then _t43 else q.route
+    local _t45 = if T(q.driver) then not G.player.mount else q.driver
+    local steered = if T(_t45) then _t45 else q.route
     if q.tum then
       R.dyn(q.tum, "push", dx, dv * 0.08, dz, px, q.tum.p.y + 0.1, pz)
       return
@@ -2419,13 +2642,13 @@ local random = R.random
       R.dyn(b, "push", dx, dv * 0.1, dz, px, b.p.y, pz)
       return
     end
-    local _t45 = q.knock
-    if not _t45 then
-      local _t44 = { x = 0, z = 0, w = 0 }
-      q.knock = _t44
-      _t45 = _t44
+    local _t47 = q.knock
+    if not _t47 then
+      local _t46 = { x = 0, z = 0, w = 0 }
+      q.knock = _t46
+      _t47 = _t46
     end
-    local K = _t45
+    local K = _t47
     local rx = px - q.pos.x
     local rz = pz - q.pos.z
     K.w = clamp(nil, K.w + (rz * dx - rx * dz) / (S_.len * S_.len + 0.8) * (if T(steered) then clamp(nil, 0.25 + dv * 0.09, 0.3, 0.9) else 0.9), -3.6, 3.6)
@@ -2478,9 +2701,9 @@ local random = R.random
       return false
     end
     local M_ = v.riderModel
-    local _t46 = g.t + dt
-    g.t = _t46
-    local k = math.min(1, _t46 / 1.1)
+    local _t48 = g.t + dt
+    g.t = _t48
+    local k = math.min(1, _t48 / 1.1)
     local u = if T(g.off) then 1 - k else k
     local q = mountAt(nil, v.spec, M_.H, u, g.side)
     if T(g.at) then
@@ -2682,7 +2905,7 @@ local random = R.random
     v.wheelRot += v.speed * (if (dt or 0) ~= 0 then dt else 0) / S_.wheelR
     local still = not T(v.driver) and not v.ai and not T(v.route) and not v.getOn and math.abs(v.speed) < 0.05 and not v.knock and not v.tum
     local whole = still and not v.dented
-    if v.full.visible ~= whole then
+    if T(v.full) and v.full.visible ~= whole then
       v.full.visible = whole
       v.body.visible = not whole
       for _, w in iter(v.wheels) do

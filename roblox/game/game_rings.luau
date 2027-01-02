@@ -319,7 +319,7 @@ local random = R.random
   end
   Rings.inkOpen = function(self)
     local n = G.npcs:get("mek")
-    return not not T(n) and n.present and not ((n.out or 0) ~= 0) and not n.scripted and R.includes(({ "idle", "pause" }), n.state) and n.goalKey == "stay:tattoo"
+    return not not T(n) and n.present and not T(n.out) and not n.scripted and R.includes(({ "idle", "pause" }), n.state) and n.goalKey == "stay:tattoo"
   end
   Rings.tattoo = function(self)
     local designs

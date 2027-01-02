@@ -142,8 +142,54 @@ local random = R.random
     startRate = 0.86,
     pops = 0.55,
     valve = 0.3
+  },
+    harley = {
+    two = true,
+    loops = { "bike_idle", "bike_lo", "bike_mid" },
+    idle = 9,
+    top = 44,
+    gears = { 0.2, 0.4, 0.66, 1.15 },
+    vol = 0.66,
+    start = "bike_start",
+    startRate = 0.7,
+    eq = { { "lowshelf", 180, 0.7, 7 }, { "lowpass", 2600, 0.6 } }
+  },
+    hog = {
+    two = true,
+    loops = { "bike_idle", "bike_lo", "bike_mid" },
+    idle = 9,
+    top = 46,
+    gears = { 0.2, 0.4, 0.66, 1.15 },
+    vol = 0.85,
+    start = "bike_start",
+    startRate = 0.7,
+    eq = { { "lowshelf", 200, 0.7, 9 }, { "peaking", 700, 0.9, 4 } }
+  },
+    boxer = {
+    loops = { "civic_idle", "civic_lo", "civic_mid", "civic_hi" },
+    idle = 22,
+    top = 158,
+    gears = { 0.16, 0.29, 0.45, 0.64, 0.84, 1.2 },
+    vol = 1.1,
+    air = { 1800, 8500 },
+    start = "car_start",
+    startRate = 0.92,
+    eq = { { "lowshelf", 200, 0.7, 4 }, { "peaking", 900, 0.9, 4 } }
+  },
+    sport = {
+    loops = { "civic_idle", "civic_lo", "civic_mid", "civic_hi" },
+    idle = 23,
+    top = 160,
+    gears = { 0.18, 0.33, 0.52, 0.75, 1.25 },
+    vol = 1.1,
+    air = { 1900, 8500 },
+    start = "car_start",
+    startRate = 0.95,
+    pops = 0.25,
+    valve = 0.12,
+    eq = { { "lowshelf", 180, 0.7, 5 } }
   }
-  }, "bike|tuned|crystal|filano|giorno|honda|car|old|diesel|hammer|farm|van|lorry|kapo|boost|racer")
+  }, "bike|tuned|crystal|filano|giorno|honda|car|old|diesel|hammer|farm|van|lorry|kapo|boost|racer|harley|hog|boxer|sport")
   for _, V in R.O_values(VOICES) do
     V.loops = R.filter(V.loops, function(_, n) return BANK[ix(n)] end)
   end

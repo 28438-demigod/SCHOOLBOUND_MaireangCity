@@ -38,11 +38,11 @@ function cabin(P, c, o, gb, gt, yA, yD) {
 function front(P, c, z, pts, dir = 1, both = true) { for (const s of both ? [-1, 1] : [1]) quad(P, c, ...pts.map(([x, y, q = 0]) => [s * x, y, z + dir * 0.006 - dir * q]), 0, 0, dir, 0.02); }
 //= function car
 function car(P, add, c, o) {
-  const { L, w, nose, hood, belt, boot, A, R0, R1, D, ax, r } = o, old = o.e > 7, up = o.up || c, mid = (R0 + R1) / 2, e = old ? 0.6 : 1, [ta, tb, tc] = old ? [0.96, 0.98, 0.995] : o.taper2 || [0.85, 0.94, 0.985];
-  const B = [flank(-L, old ? 0.34 : 0.36, boot - (old ? 0.03 : 0.07), w * ta, e), flank(-L + 0.12, 0.25, boot - 0.008, w * tb, e), flank(-L + 0.44, 0.2, boot, w * tc, e), flank(D, 0.19, boot + 0.004, w, e), flank(A, 0.19, hood, w, e), flank(ax, 0.19, (hood + nose) / 2 + 0.03, w, e), flank(L - 0.42, 0.2, nose + (old ? 0 : 0.01), w * tc, e), flank(L - 0.12, 0.24, nose - (old ? 0.01 : 0.05), w * tb, e), flank(L, 0.3, nose - (old ? 0.04 : 0.17), w * ta, e)];
+  const { L, w, nose, hood, belt, boot, A, R0, R1, D, ax, r } = o, q = o.lift || 0, old = o.e > 7, up = o.up || c, mid = (R0 + R1) / 2, e = old ? 0.6 : 1, [ta, tb, tc] = old ? [0.96, 0.98, 0.995] : o.taper2 || [0.85, 0.94, 0.985];
+  const B = [flank(-L, (old ? 0.34 : 0.36) + q, boot - (old ? 0.03 : 0.07), w * ta, e), flank(-L + 0.12, 0.25 + q, boot - 0.008, w * tb, e), flank(-L + 0.44, 0.2 + q, boot, w * tc, e), flank(D, 0.19 + q, boot + 0.004, w, e), flank(A, 0.19 + q, hood, w, e), flank(ax, 0.19 + q, (hood + nose) / 2 + 0.03, w, e), flank(L - 0.42, 0.2 + q, nose + (old ? 0 : 0.01), w * tc, e), flank(L - 0.12, 0.24 + q, nose - (old ? 0.01 : 0.05), w * tb, e), flank(L, 0.3 + q, nose - (old ? 0.04 : 0.17), w * ta, e)];
   o.B = B; o.paint = c;
   if (o.low) { skin(P, o.low, B, 'z', 3, 1, 2); skin(P, c, B, 'z', 3, 3, 5); } else skin(P, c, B);
-  bx(P, '#22252a', 2 * w - 0.24, 0.3, 2 * L - 0.4, 0, 0.36, 0); // (what is behind it when it is dented)
+  bx(P, '#22252a', 2 * w - 0.24, 0.3, 2 * L - 0.4, 0, 0.36 + q, 0); // (what is behind it when it is dented)
   cabin(P, up, o, w - 0.085, w * 0.715, hood, boot);
   // a raised bonnet with a fold down each side, and the gap round it
   { const z0 = A + 0.12, z1 = L - 0.44, h0 = hood + ((hood + nose) / 2 + 0.03 - hood) * (z0 - A) / (ax - A), h1 = nose + (old ? 0 : 0.01), hm = (hood + nose) / 2 + 0.03, x0 = w * 0.62, x1 = w * 0.54; if (z1 > ax) { quad(P, c, [-x0, h0 + 0.012, z0], [x0, h0 + 0.012, z0], [x0 * 0.97, hm + 0.014, ax], [-x0 * 0.97, hm + 0.014, ax], 0, 1, 0); quad(P, c, [-x0 * 0.97, hm + 0.014, ax], [x0 * 0.97, hm + 0.014, ax], [x1, h1 + 0.01, z1], [-x1, h1 + 0.01, z1], 0, 1, 0); } }
@@ -51,13 +51,13 @@ function car(P, add, c, o) {
     bx(P, up, 0.1, 0.03, 0.05, s * (w - 0.03), hood + 0.03, A - 0.3); lump(P, up, 0.19, 0.125, 0.1, s * (w + 0.075), hood + 0.085, A - 0.29); bx(P, '#8fa0ae', 0.145, 0.085, 0.01, s * (w + 0.075), hood + 0.085, A - 0.345);
     for (const z of [A - 0.16, mid - 0.02, D + 0.42]) if (z > -ax + r * 0.9) { bx(P, K, 0.014, boot - 0.55, 0.011, s * (w - 0.007), boot / 2 + 0.06, z); }
     for (const z of [mid + 0.16, D + 0.58]) bx(P, o.trim || K, 0.03, 0.028, 0.16, s * (w + 0.002), belt - 0.2, z);
-    bx(P, K, 0.05, 0.075, 2 * ax - 2 * r - 0.14, s * (w - 0.035), 0.2, 0);
+    bx(P, K, 0.05, 0.075, 2 * ax - 2 * r - 0.14, s * (w - 0.035), 0.2 + q, 0);
     for (const z of [ax, -ax]) { cyl(P, K, r + 0.035, 0.05, s * (w - 0.024), r + 0.04, z, 'x', 28); arch(P, o.low || c, s * (w - 0.014), r + 0.035, z, r + 0.03, 0.06, 0.034); add(alloy(r, 0.2, ...(o.rim || ['#c3c8cf'])), s * (w - 0.085), r, z); }
   }
 }
 //= function face
 function face(P, o, { grille = 0.16, chrome = K, tall = false } = {}) {
-  const { L, w, nose, boot, B } = o, xe = w * 0.85, f = L, b = -L;
+  const { L, w, nose, boot, B } = o, xe = w * 0.85, f = L, b = -L, u = o.lift || 0;
   // headlamps drawn back along the sides, a bright line over a dark one, and a round eye in each
   for (const [u0, u1, c, k] of [[2.9, 3.95, K, 0.004], [3.1, 3.8, LAMP, 0.009]]) patch(P, c, B, u0, u1, L - 0.38, L - 0.002, k);
   front(P, K, f, [[w * 0.42, nose - 0.3], [xe - 0.036, nose - 0.3], [xe - 0.05, nose - 0.205], [w * 0.36, nose - 0.23]]); front(P, LAMP, f + 0.006, [[w * 0.47, nose - 0.288], [xe - 0.045, nose - 0.288], [xe - 0.052, nose - 0.222], [w * 0.4, nose - 0.242]]);
@@ -65,21 +65,21 @@ function face(P, o, { grille = 0.16, chrome = K, tall = false } = {}) {
   // the grille between them, the wide mouth below, fog lamps in their corners
   front(P, chrome, f, [[0, nose - 0.215], [w * 0.38, nose - 0.222], [w * 0.31, nose - 0.25 - grille], [0, nose - 0.25 - grille]]); front(P, K, f + 0.007, [[0, nose - 0.235], [w * 0.355, nose - 0.24], [w * 0.295, nose - 0.235 - grille], [0, nose - 0.235 - grille]]);
   for (let i = 1; i < 4; i++) bx(P, chrome === K ? '#3a3e45' : chrome, w * (0.7 - i * 0.03), 0.012, 0.012, 0, nose - 0.235 - grille * i / 4, L + 0.018);
-  front(P, K, f, [[0, 0.44], [w * 0.5, 0.44], [w * 0.58, 0.325], [0, 0.325]]); front(P, K, f, [[w * 0.64, 0.47], [w * 0.8, 0.47], [w * 0.77, 0.345], [w * 0.66, 0.345]]); for (const s of [-1, 1]) cyl(P, '#fff3cf', 0.034, 0.02, s * w * 0.72, 0.41, L + 0.01, 'z', 12);
-  bx(P, K, w * 1.5, 0.035, 0.1, 0, 0.29, L - 0.03); bx(P, PLATE, 0.42, 0.11, 0.012, 0, 0.47, L + 0.018);
+  front(P, K, f, [[0, 0.44 + u], [w * 0.5, 0.44 + u], [w * 0.58, 0.325 + u], [0, 0.325 + u]]); front(P, K, f, [[w * 0.64, 0.47 + u], [w * 0.8, 0.47 + u], [w * 0.77, 0.345 + u], [w * 0.66, 0.345 + u]]); for (const s of [-1, 1]) cyl(P, '#fff3cf', 0.034, 0.02, s * w * 0.72, 0.41 + u, L + 0.01, 'z', 12);
+  bx(P, K, w * 1.5, 0.035, 0.1, 0, 0.29 + u, L - 0.03); bx(P, PLATE, 0.42, 0.11, 0.012, 0, 0.47 + u, L + 0.018);
   // behind: lamps round the corners, the number plate in its hollow, a dark lower lip
   const t0 = tall ? 2.35 : 2.75; patch(P, '#7c0d12', B, t0, 3.95, -L + 0.002, -L + 0.3, 0.004); patch(P, RED, B, t0 + 0.12, 3.75, -L + 0.002, -L + 0.27, 0.009);
   const y1 = boot - 0.13, y0 = y1 - (tall ? 0.27 : 0.15), x0 = tall ? w * 0.64 : w * 0.42;
   front(P, '#7c0d12', b, [[x0, y0], [xe - 0.02, y0], [xe - 0.045, y1], [x0 - 0.03, y1]], -1); front(P, RED, b - 0.006, [[x0 + 0.03, y0 + 0.018], [xe - 0.03, y0 + 0.018], [xe - 0.05, y1 - 0.016], [x0 + 0.006, y1 - 0.016]], -1); front(P, '#fff1ea', b - 0.012, [[x0 + 0.04, y0 + 0.035], [x0 + 0.13, y0 + 0.035], [x0 + 0.13, y0 + 0.07], [x0 + 0.032, y0 + 0.07]], -1);
-  const py = tall ? 0.63 : boot - 0.25; if (!tall) { bx(P, '#2a2c30', 0.54, 0.15, 0.012, 0, py, -L - 0.004); } bx(P, PLATE, 0.42, 0.11, 0.012, 0, py, -L - 0.012); bx(P, chrome, 0.58, 0.022, 0.03, 0, py + 0.085, -L - 0.004);
-  bx(P, o.paint, w * 1.5, 0.024, 0.1, 0, boot + 0.008, -L + 0.1, 0.1); front(P, K, b, [[0, 0.43], [w * 0.62, 0.43], [w * 0.7, 0.345], [0, 0.345]], -1); for (const s of [-1, 1]) bx(P, RED, 0.16, 0.035, 0.014, s * w * 0.68, 0.475, -L - 0.006);
-  bx(P, K, w * 1.52, 0.1, 0.1, 0, 0.3, -L + 0.06); bar(P, SIL, 0.03, [-w * 0.55, 0.26, -L + 0.25], [-w * 0.55, 0.26, -L - 0.01], 0.03, 12); cyl(P, '#0c0c0e', 0.022, 0.02, -w * 0.55, 0.26, -L - 0.012, 'z', 10);
+  const py = tall ? 0.63 + u : boot - 0.25; if (!tall) { bx(P, '#2a2c30', 0.54, 0.15, 0.012, 0, py, -L - 0.004); } bx(P, PLATE, 0.42, 0.11, 0.012, 0, py, -L - 0.012); bx(P, chrome, 0.58, 0.022, 0.03, 0, py + 0.085, -L - 0.004);
+  bx(P, o.paint, w * 1.5, 0.024, 0.1, 0, boot + 0.008, -L + 0.1, 0.1); front(P, K, b, [[0, 0.43 + u], [w * 0.62, 0.43 + u], [w * 0.7, 0.345 + u], [0, 0.345 + u]], -1); for (const s of [-1, 1]) bx(P, RED, 0.16, 0.035, 0.014, s * w * 0.68, 0.475 + u, -L - 0.006);
+  bx(P, K, w * 1.52, 0.1, 0.1, 0, 0.3 + u, -L + 0.06); if (o.bare) return; bar(P, SIL, 0.03, [-w * 0.55, 0.26, -L + 0.25], [-w * 0.55, 0.26, -L - 0.01], 0.03, 12); cyl(P, '#0c0c0e', 0.022, 0.02, -w * 0.55, 0.26, -L - 0.012, 'z', 10);
 }
 //= function truck
 function truck(P, add, c, o) {
   const { L, w, nose, hood, belt, roof, A, R0, cab, ax, r } = o, bed = cab - 0.05, len = L + bed, zb = (bed - L) / 2, sill = 0.42, round = o.e === 4, hm = (hood + nose) / 2 + 0.03, tr = o.trim || '#8d949d', R1 = cab + 0.1, k = round ? 1.25 : 0.85;
   const B = [flank(cab, sill, belt, w, k), flank(A, sill, hood, w, k), flank(ax, sill + 0.02, hm, w, k), flank(L - 0.34, sill + 0.03, nose + 0.005, w * 0.985, k), flank(L - 0.1, sill + 0.05, nose - 0.03, w * (round ? 0.93 : 0.955), k), flank(L, sill + 0.1, nose - 0.11, w * (round ? 0.84 : 0.885), k)];
-  skin(P, c, B); bx(P, '#22252a', 2 * w - 0.24, 0.34, L - cab - 0.2, 0, 0.62, (L + cab) / 2 - 0.05);
+  o.B = B; skin(P, c, B); bx(P, '#22252a', 2 * w - 0.24, 0.34, L - cab - 0.2, 0, 0.62, (L + cab) / 2 - 0.05);
   cabin(P, c, { A, D: cab - 0.06, R0, R1, roof, posts: o.posts, post: c, cw: 0.1 }, w - 0.085, w * 0.745, hood, belt);
   { const z0 = A + 0.14, z1 = L - 0.36, h0 = hood + (hm - hood) * (z0 - A) / (ax - A), x0 = w * 0.6, x1 = w * 0.56; if (z0 < ax) quad(P, c, [-x0, h0 + 0.02, z0], [x0, h0 + 0.02, z0], [x0, hm + 0.024, ax], [-x0, hm + 0.024, ax], 0, 1, 0); quad(P, c, [-x0, hm + 0.024, Math.max(ax, z0)], [x0, hm + 0.024, Math.max(ax, z0)], [x1, nose + 0.018, z1], [-x1, nose + 0.018, z1], 0, 1, 0); }
   // the bed: a floor with ribs, walls with a folded rim, a tailgate with a hollow pressed in it
@@ -148,10 +148,52 @@ function underbone(P, F, add, c, o) {
   }
   guard(F, c, 0.325, 0.026, 0.06, 0.3, 0.68, 0.7, 2.2); // front mudguard
   bar(P, '#8a9099', 0.018, [-0.05, 0.31, 0.29], [-0.11, 0.2, 0.12]); bar(P, '#8a9099', 0.018, [-0.11, 0.2, 0.12], [-0.13, 0.24, -0.18]);
-  if (o.loud) { bar(P, o.loud, 0.024, [-0.13, 0.24, -0.18], [-0.15, 0.33, -0.42], 0.03, 14); bar(P, SIL, 0.062, [-0.15, 0.33, -0.42], [-0.172, 0.5, -0.86], 0.062, 16); bar(P, o.loud, 0.066, [-0.1505, 0.334, -0.43], [-0.153, 0.353, -0.48], 0.066, 16); bar(P, o.loud, 0.066, [-0.1695, 0.48, -0.81], [-0.172, 0.5, -0.862], 0.066, 16); bar(P, '#0c0c0e', 0.045, [-0.172, 0.5, -0.85], [-0.1725, 0.504, -0.872], 0.045, 14); }
+  if (o.bare) { /* (pipes: models.js) */ } else if (o.loud) { bar(P, o.loud, 0.024, [-0.13, 0.24, -0.18], [-0.15, 0.33, -0.42], 0.03, 14); bar(P, SIL, 0.062, [-0.15, 0.33, -0.42], [-0.172, 0.5, -0.86], 0.062, 16); bar(P, o.loud, 0.066, [-0.1505, 0.334, -0.43], [-0.153, 0.353, -0.48], 0.066, 16); bar(P, o.loud, 0.066, [-0.1695, 0.48, -0.81], [-0.172, 0.5, -0.862], 0.066, 16); bar(P, '#0c0c0e', 0.045, [-0.172, 0.5, -0.85], [-0.1725, 0.504, -0.872], 0.045, 14); }
   else if (o.slim) { bar(P, SIL, 0.022, [-0.13, 0.24, -0.18], [-0.145, 0.3, -0.42], 0.052, 14); bar(P, SIL, 0.052, [-0.145, 0.3, -0.42], [-0.155, 0.37, -0.68], 0.034, 14); bar(P, K, 0.03, [-0.155, 0.37, -0.68], [-0.16, 0.41, -0.86], 0.03, 12); }
   else { bar(P, K, 0.03, [-0.13, 0.24, -0.18], [-0.145, 0.29, -0.4], 0.05, 14); bar(P, K, 0.052, [-0.145, 0.29, -0.4], [-0.158, 0.375, -0.8], 0.052, 14); bar(P, SIL, 0.056, [-0.15, 0.315, -0.5], [-0.156, 0.355, -0.7], 0.056, 14); bar(P, '#0c0c0e', 0.03, [-0.158, 0.374, -0.795], [-0.1585, 0.378, -0.812], 0.03, 12); }
   for (const z of [0.68, -0.58]) { cyl(P, '#9aa1aa', 0.075, 0.09, 0, 0.3, z, 'x', 16); add(o.wire ? wire(0.3, o.rim || SIL) : alloy(0.3, 0.075, o.rim || SIL, 0.82, 5, 0.034, '#1f2126'), 0, 0.3, z); }
+}
+//= function sheet
+function sheet(list, color, a, b, c, d, nx, ny, nz) {
+  quad(list, color, a, b, c, d, nx, ny, nz, 0.012);
+}
+//= function skinAt
+function skinAt(o, z, y) {
+  const B = o.B; let i = 0; while (i < B.length - 2 && z > B[i + 1][0]) i++;
+  const a = B[i], b = B[i + 1], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0]))), p = a[1].map((q, k) => [q[0] + (b[1][k][0] - q[0]) * t, q[1] + (b[1][k][1] - q[1]) * t]);
+  let k = 0; while (k < p.length - 2 && y > p[k + 1][1]) k++;
+  return p[k][0] + (p[k + 1][0] - p[k][0]) * Math.min(1, Math.max(0, (y - p[k][1]) / (p[k + 1][1] - p[k][1]))) + 0.005;
+}
+//= function bends
+function bends(o) {
+  return o.B.map((q) => q[0]);
+}
+//= function lids
+function lids(o) {
+  const { L, A, ax, hood, nose, R0, roof } = o, hm = (hood + nose) / 2 + 0.03, z0 = A + 0.14, t = (z0 - A) / (ax - A), R1 = o.R1 ?? o.cab + 0.1, up = o.cab ? 0.032 : 0.022;
+  const l = [[[z0, hood + (hm - hood) * t + up], [ax, hm + up], [L - 0.46, nose + 0.01 + up - 0.002]], [[R0 - 0.2, roof + 0.02], [R1 + 0.16, roof + 0.018]]];
+  if (o.boot && o.D - 0.1 > -L + 0.5) l.push([[o.D - 0.1, o.boot + 0.012], [-L + 0.46, o.boot + 0.009]]);
+  return l;
+}
+//= function ride
+function ride(kind) {
+  return { wave125: [[[0.122, 0.585, -0.1], [0.137, 0.645, -0.38], [0.112, 0.725, -0.66]], 0.03], harley: [[[0.1, 0.86, 0.38], [0.15, 0.858, 0.24], [0.15, 0.85, 0.06], [0.11, 0.835, -0.06]], 0.036] }[kind];
+}
+//= function tank
+function tank(P, c) {
+  skin(P, c, [[-0.17, [[0.03, 0.79], [0.045, 0.815], [0.03, 0.845]]], [-0.06, [[0.07, 0.775], [0.105, 0.835], [0.045, 0.9]]], [0.06, [[0.09, 0.765], [0.145, 0.85], [0.06, 0.945]]], [0.24, [[0.095, 0.765], [0.145, 0.858], [0.062, 0.962]]], [0.38, [[0.065, 0.785], [0.097, 0.86], [0.045, 0.935]]], [0.46, [[0.03, 0.82], [0.045, 0.85], [0.03, 0.89]]]], 'z', 3, 0, 3);
+}
+//= function saddle
+function saddle(P, c) {
+  skin(P, K, [[-0.9, [[0.04, 0.75], [0.05, 0.765], [0.035, 0.785]]], [-0.84, [[0.085, 0.74], [0.1, 0.77], [0.07, 0.805]]], [-0.62, [[0.105, 0.74], [0.12, 0.78], [0.085, 0.825]]], [-0.52, [[0.115, 0.74], [0.135, 0.79], [0.09, 0.84]]], [-0.45, [[0.14, 0.715], [0.165, 0.765], [0.12, 0.82]]], [-0.34, [[0.145, 0.69], [0.17, 0.735], [0.125, 0.785]]], [-0.16, [[0.11, 0.705], [0.13, 0.745], [0.095, 0.785]]], [-0.06, [[0.055, 0.745], [0.07, 0.765], [0.05, 0.79]]]], 'z', 3, 0, 3);
+  for (const m of [-1, 1]) {
+    for (const [x0, x1, y0, y1, z0, z1] of [[0.18, 0.318, 0.38, 0.62, -1.0, -0.54]]) { // a box with its edges cut off, and its lid
+      const X = m * x1, x = m * (x1 - 0.03), i = m * x0; quad(P, c, [X, y0 + 0.03, z0 + 0.03], [X, y1 - 0.03, z0 + 0.03], [X, y1 - 0.03, z1 - 0.03], [X, y0 + 0.03, z1 - 0.03], m, 0, 0); quad(P, c, [x, y1, z0 + 0.03], [i, y1, z0 + 0.03], [i, y1, z1 - 0.03], [x, y1, z1 - 0.03], 0, 1, 0); quad(P, c, [x, y0, z0 + 0.03], [i, y0, z0 + 0.03], [i, y0, z1 - 0.03], [x, y0, z1 - 0.03], 0, -1, 0);
+      quad(P, c, [X, y1 - 0.03, z0 + 0.03], [x, y1, z0 + 0.03], [x, y1, z1 - 0.03], [X, y1 - 0.03, z1 - 0.03], m, 1, 0); quad(P, c, [X, y0 + 0.03, z0 + 0.03], [x, y0, z0 + 0.03], [x, y0, z1 - 0.03], [X, y0 + 0.03, z1 - 0.03], m, -1, 0);
+      for (const [q, w, d] of [[z0, z0 + 0.03, -1], [z1, z1 - 0.03, 1]]) { quad(P, c, [x, y0 + 0.02, q], [i, y0 + 0.02, q], [i, y1 - 0.02, q], [x, y1 - 0.02, q], 0, 0, d); quad(P, c, [X, y0 + 0.03, w], [x, y0 + 0.02, q], [x, y1 - 0.02, q], [X, y1 - 0.03, w], m, 0, d); quad(P, c, [x, y1, w], [i, y1, w], [i, y1 - 0.02, q], [x, y1 - 0.02, q], 0, 1, d); }
+    }
+    bx(P, K, 0.014, 0.02, 0.43, m * 0.317, 0.545, -0.77); bx(P, SIL, 0.016, 0.06, 0.04, m * 0.318, 0.53, -0.77); bx(P, c, 0.05, 0.15, 0.24, m * 0.11, 0.55, -0.24);
+  }
 }
 //= kind redbike
     // น้ากบ's: white and yellow on red, gold wheels and springs, a fat silver pipe with gold rings, a small screen
@@ -199,7 +241,7 @@ function underbone(P, F, add, c, o) {
 //= kind civic
     // long and low, its roof runs down to the tail in one line; a bright wing across the grille from lamp to lamp, tail lamps like brackets
     const o = { L: 2.31, w: 0.9, nose: 0.83, hood: 0.94, belt: 0.95, boot: 1.02, roof: 1.42, A: 1.22, R0: 0.3, R1: -0.86, D: -1.86, ax: 1.35, r: 0.32, cw: 0.17, rim: trim.rim ? [trim.rim, 0.76, 5, 0.075, '#050506'] : ['#b9bec6', 0.75, 5, 0.06, '#1a1c20'] }, dark = !!trim.rim, wing = dark ? '#191b1f' : '#d7dbe1', { L, w } = o;
-    car(P, add, color, o); const B = o.B, xe = w * 0.85;
+    O = o; if (kind === 'civicx') { o.r = 0.33; o.bare = true; } car(P, add, color, o); const B = o.B, xe = w * 0.85;
     patch(P, K, B, 2.75, 3.95, L - 0.4, L - 0.002, 0.004); patch(P, LAMP, B, 2.95, 3.5, L - 0.36, L - 0.002, 0.009); patch(P, wing, B, 3.55, 3.85, L - 0.4, L - 0.002, 0.01);
     front(P, K, L, [[0, 0.5], [w * 0.62, 0.5], [xe - 0.03, 0.56], [xe - 0.05, 0.632], [0, 0.632]].slice(0, 2).concat([[xe - 0.05, 0.632], [0, 0.632]])); front(P, LAMP, L + 0.007, [[w * 0.5, 0.57], [xe - 0.045, 0.575], [xe - 0.055, 0.61], [w * 0.46, 0.605]]); front(P, wing, L + 0.009, [[0, 0.605], [xe - 0.05, 0.612], [xe - 0.06, 0.642], [0, 0.642]]);
     for (const y of [0.53, 0.565]) bx(P, '#2b2e34', w * 0.86, 0.01, 0.012, 0, y, L + 0.012); for (const s of [-1, 1]) cyl(P, '#8ea5bb', 0.022, 0.02, s * w * 0.6, 0.588, L + 0.012, 'z', 12);
@@ -207,7 +249,7 @@ function underbone(P, F, add, c, o) {
     bx(P, PLATE, 0.42, 0.11, 0.012, 0, 0.45, L + 0.016); bx(P, K, w * 1.56, 0.03, 0.16, 0, 0.27, L - 0.03); for (const s of [-1, 1]) quad(P, K, [s * w * 0.78, 0.255, L + 0.05], [s * w * 0.78, 0.285, L + 0.05], [s * w * 0.99, 0.285, L - 0.3], [s * w * 0.99, 0.255, L - 0.3], 0, 1, 0, 0.03);
     // behind: lamps like brackets, along the top, down the side and in again, and round the corner
     patch(P, '#5a0c10', B, 2.45, 3.9, -L + 0.002, -L + 0.26, 0.004); patch(P, RED, B, 3.45, 3.85, -L + 0.002, -L + 0.24, 0.009); patch(P, RED, B, 2.5, 2.75, -L + 0.002, -L + 0.16, 0.009);
-    front(P, '#5a0c10', -L, [[w * 0.36, 0.72], [xe - 0.01, 0.72], [xe - 0.045, 0.895], [w * 0.3, 0.895]], -1); for (const s of [-1, 1]) { bx(P, RED, 0.4, 0.036, 0.016, s * w * 0.585, 0.872, -L - 0.012); bx(P, RED, 0.042, 0.15, 0.016, s * (xe - 0.055), 0.81, -L - 0.012); bx(P, RED, 0.2, 0.032, 0.016, s * w * 0.7, 0.742, -L - 0.012); cyl(P, SIL, 0.04, 0.14, s * w * 0.55, 0.28, -L + 0.045, 'z', 14); cyl(P, '#0c0c0e', 0.031, 0.142, s * w * 0.55, 0.28, -L + 0.042, 'z', 14); bx(P, RED, 0.15, 0.035, 0.014, s * w * 0.68, 0.47, -L - 0.006); }
+    front(P, '#5a0c10', -L, [[w * 0.36, 0.72], [xe - 0.01, 0.72], [xe - 0.045, 0.895], [w * 0.3, 0.895]], -1); for (const s of [-1, 1]) { bx(P, RED, 0.4, 0.036, 0.016, s * w * 0.585, 0.872, -L - 0.012); bx(P, RED, 0.042, 0.15, 0.016, s * (xe - 0.055), 0.81, -L - 0.012); bx(P, RED, 0.2, 0.032, 0.016, s * w * 0.7, 0.742, -L - 0.012); if (!o.bare) { cyl(P, SIL, 0.04, 0.14, s * w * 0.55, 0.28, -L + 0.045, 'z', 14); cyl(P, '#0c0c0e', 0.031, 0.142, s * w * 0.55, 0.28, -L + 0.042, 'z', 14); } bx(P, RED, 0.15, 0.035, 0.014, s * w * 0.68, 0.47, -L - 0.006); }
     front(P, K, -L, [[0, 0.44], [w * 0.64, 0.44], [w * 0.72, 0.345], [0, 0.345]], -1); bx(P, K, w * 1.52, 0.1, 0.1, 0, 0.3, -L + 0.07); for (let i = -2; i < 3; i++) bx(P, '#2b2e34', 0.014, 0.1, 0.03, i * 0.16, 0.32, -L - 0.004);
     bx(P, '#2a2c30', 0.52, 0.14, 0.012, 0, 0.62, -L - 0.004); bx(P, PLATE, 0.42, 0.11, 0.012, 0, 0.62, -L - 0.012); bx(P, wing, 0.56, 0.022, 0.03, 0, 0.705, -L - 0.004);
     if (dark) { bx(P, K, 1.3, 0.026, 0.22, 0, 1.15, -2.16, -0.05); for (const s of [-1, 1]) { bx(P, K, 0.03, 0.12, 0.13, s * 0.46, 1.09, -2.12, -0.2); bx(P, K, 0.02, 0.1, 0.24, s * 0.655, 1.14, -2.16); } } else bx(P, color, 1.36, 0.026, 0.14, 0, 1.035, -2.2, 0.16);

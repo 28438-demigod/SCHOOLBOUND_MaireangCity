@@ -32,6 +32,7 @@ export function newState(look = {}) {
     igMore: 0,         // places for friends bought in the app, over the ten everybody has
     igFav: [],         // of those, the ones kept at the top of the list
     weapons: online ? ['stick', 'sling'] : [], arm: 'fist', ammo: online ? 10 : 0, shells: 0, slugs: 0, // bought from พีคุง and ไข่ด้วง (weapons.js)
+    cars: {},          // the player's own vehicles and how อิฐ has changed them (garage.js)
     canMend: false,    // has learned from อิฐ how vehicles are repaired (repair.js)
     darkPsy: false,    // has taken น้องแว่น's course (talk.js)
     boutDay: -1,       // the day the last boxing prize was paid (bout.js)

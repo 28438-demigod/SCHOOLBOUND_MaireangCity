@@ -98,6 +98,10 @@ local function soft(map) if not map then return nil end if map.kind == "glow" th
 local function puff(pic, to) local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = UDim2.fromScale(1, 1) i.Image = pic i.Parent = to return i end
 local function tint(rec, m) -- colour or clearness changed since it was last drawn
   local c, a = m.color, if m.transparent then m.opacity else 1
+  if m.tint then -- (the players' own vehicles: what is painted or stuck on is white, and takes the colour of its material)
+    if not rec.tone then rec.tone = {} for i, p in rec.parts do rec.tone[i] = p.Color end elseif rec.r == c.r and rec.g == c.g and rec.b == c.b then return end
+    rec.r, rec.g, rec.b = c.r, c.g, c.b for i, p in rec.parts do local t = rec.tone[i] p.Color = Color3.new(t.R * c.r, t.G * c.g, t.B * c.b) end return
+  end
   if rec.img then if rec.a ~= a or rec.r ~= c.r or rec.g ~= c.g then rec.a, rec.r, rec.g = a, c.r, c.g rec.img.ImageColor3 = rgb(c) rec.img.ImageTransparency = 1 - clamp(a, 0, 1) end return end
   if rec.r ~= c.r or rec.g ~= c.g or rec.b ~= c.b then rec.r, rec.g, rec.b = c.r, c.g, c.b if not rec.fixed then local k = rgb(c) for _, p in rec.parts do p.Color = k end end end
   if rec.a ~= a then rec.a = a for _, p in rec.parts do p.Transparency = 1 - clamp(a, 0, 1) end end
@@ -128,7 +132,7 @@ local function whole(o, m, home)
 end
 local function meshRec(o, home)
   local g, m = o.geometry, material(o) local rec = { geo = g, parts = {}, loc = {}, sx = o._sx, sy = o._sy, sz = o._sz, home = home, a = 1 }
-  local ps, ls = whole(o, m, home) if ps then rec.parts, rec.loc, rec.fixed, rec.whole = ps, ls, true, true rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b return rec end
+  local ps, ls = whole(o, m, home) if ps then rec.parts, rec.loc, rec.fixed, rec.whole = ps, ls, true, true if m.tint then tint(rec, m) return rec end rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b return rec end
   local prims = g.prims or {} local list = o.material if list and not list.color and #prims == 1 then -- (a box with a look for each side)
     prims = { prims[1] } local q = prims[1] local sides = { { 0.5, 0, 0 }, { -0.5, 0, 0 }, { 0, 0.5, 0 }, { 0, -0.5, 0 }, { 0, 0, 0.5 }, { 0, 0, -0.5 } }
     for i, d in sides do local l = list[i] if l and l ~= m then local t = 0.004 local p = THREE.prim("box", if d[1] ~= 0 then t else q.sx, if d[2] ~= 0 then t else q.sy, if d[3] ~= 0 then t else q.sz, q.c * CF.new(d[1] * q.sx, d[2] * q.sy, d[3] * q.sz)) p.look = l table.insert(prims, p) end end

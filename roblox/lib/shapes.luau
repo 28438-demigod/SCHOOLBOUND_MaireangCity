@@ -5,6 +5,8 @@ local E = M["lib/shapes"]
 local THREE = M["lib/three"]
 local prim, CF, V3, pi = THREE.prim, W.CFrame, W.Vector3, math.pi
 local C = THREE.Color
+-- (what has the colour of the players' own vehicles' paint is told apart: models.js, buildOwn)
+local function add(list, out, color) local g = THREE.geo(out) g.paint = color == "#fffffe" table.insert(list, g) end
 -- rings [along, across, half the width, half the height]; axis "z": along the vehicle, "y": upwards
 function E.loft(_, list, color, rings, axis)
   axis = axis or "z" local out, c = {}, C.new(color)
@@ -23,7 +25,7 @@ function E.loft(_, list, color, rings, axis)
     end
   end
   for _, k in { 1, #rings } do local r = rings[k] at(r[1], r[2], math.min(r[3], r[4]) * 0.9, r[3], r[4], "ball") end
-  table.insert(list, THREE.geo(out))
+  add(list, out, color)
 end
 -- The body of a car: rings [along, underside, top, half the width, how much its sides lean in]. A box for each stretch,
 -- wedges above and below it where it rises or falls, and one along each side where the sides lean in.
@@ -52,7 +54,7 @@ function E.hull(_, list, color, rings)
       if p[2] < q[2] then wedge(out, c, w, q[2], z0, p[2] - q[2], z1) else wedge(out, c, w, p[2], z1, q[2] - p[2], z0) end
     end
   end
-  table.insert(list, THREE.geo(out))
+  add(list, out, color)
 end
 -- ---- a skin of flat plates with sharp edges (the vehicles: tools/vehicles.js). No balls and drums: every plate has its true corners
 local slack -- (how far from its true corners a plate may end)
@@ -106,7 +108,7 @@ function E.skin(_, list, color, rings, axis, ends, from, to, th)
     local l, p = rings[i][1], rings[i][2] local way = (if j == 1 then -1 else 1) * (if rings[#rings][1] > rings[1][1] then 1 else -1)
     for k = math.max(1, from or 1), math.min(#p - 1, to or #p) do quad(out, spot(axis, -1, p[k][1], p[k][2], l), spot(axis, 1, p[k][1], p[k][2], l), spot(axis, 1, p[k + 1][1], p[k + 1][2], l), spot(axis, -1, p[k + 1][1], p[k + 1][2], l), spot(axis, 0, 0, 0, way), th, c) end
   end end
-  table.insert(list, THREE.geo(out))
+  add(list, out, color)
 end
 -- a patch on that skin: from place l0 to l1, from u0 to u1 up its outline (2.5: halfway up the second strip), `off` proud of it; side 0: both
 function E.patch(_, list, color, rings, u0, u1, l0, l1, off, side, axis)
@@ -133,12 +135,12 @@ function E.patch(_, list, color, rings, u0, u1, l0, l1, off, side, axis)
       end
     end
   end
-  table.insert(list, THREE.geo(out))
+  add(list, out, color)
 end
 -- one flat plate with any four corners [x, y, z]; its outer side looks along (nx, ny, nz)
 function E.quad(_, list, color, a, b, c, d, nx, ny, nz, th)
   local out = {} local function v(p) return V3.new(p[1], p[2], p[3]) end
-  quad(out, v(a), v(b), v(c), v(d), V3.new(nx, ny, nz), th or 0.016, C.new(color)) table.insert(list, THREE.geo(out))
+  quad(out, v(a), v(b), v(c), v(d), V3.new(nx, ny, nz), th or 0.016, C.new(color)) add(list, out, color)
 end
 -- a mudguard: flat on top, its sides sloping down over the tyre. from, turn: as in models.js
 function E.guard(_, list, color, r, h, w, y, z, from, turn)
@@ -153,7 +155,7 @@ function E.guard(_, list, color, r, h, w, y, z, from, turn)
       table.insert(out, prim("box", (b - a).Magnitude, 0.012, l, CF.fromMatrix((a + b) / 2, d, along:Cross(d) * s, d:Cross(along:Cross(d) * s)), c))
     end
   end
-  table.insert(list, THREE.geo(out))
+  add(list, out, color)
 end
 -- A dent: the shapes within `r` of (x, y, z) go `d` along (dx, dz), askew and scratched. New shapes; the old ones stay as they were
 function E.dent(_, geo, x, y, z, dx, dz, r, d)

@@ -138,7 +138,7 @@ local random = R.random
     local S_ = v.spec
     local M_ = p.model
     local inside = p.hauled == q
-    if not n.present or (n.out or 0) ~= 0 or n.state ~= q.state or (inside and (p.vehicle ~= v or p.mount or v.tum or v.tip or (p.health or nan) <= 0 or not p.control or (math.abs(v.speed) > 2 and (q.t or nan) < SEC * HOLD))) then
+    if not n.present or T(n.out) or n.state ~= q.state or (inside and (p.vehicle ~= v or p.mount or v.tum or v.tip or (p.health or nan) <= 0 or not p.control or (math.abs(v.speed) > 2 and (q.t or nan) < SEC * HOLD))) then
       self:drop(q)
       return
     end

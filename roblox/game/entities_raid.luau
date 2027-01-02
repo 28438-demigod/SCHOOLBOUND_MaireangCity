@@ -29,7 +29,7 @@ local random = R.random
   Raid.init = function(self) self.gang = R.filter(self.mgr.list, function(_, n) return n.def.day == "backwc" end) end
   Raid.get_over = function(self) return G.state.raidDay == G.clock.day end
   Raid.off = function(self, n) return self.over and not (T(self.on) and (self.t or nan) < 0) and n.def.day == "backwc" end
-  Raid.there = function(self, n) return n.present and not ((n.out or 0) ~= 0) and not n.scripted and R.includes(({ "sit", "idle" }), n.state) and R.re("backwc", ""):test(n.goalKey) end
+  Raid.there = function(self, n) return n.present and not T(n.out) and not n.scripted and R.includes(({ "sit", "idle" }), n.state) and R.re("backwc", ""):test(n.goalKey) end
   Raid.get_can = function(self)
     return not T(self.on) and not self.over and not ((G.conduct.stars or 0) ~= 0) and not ((G.conduct.busy or 0) ~= 0) and not G.missions.active and not T(G.bout.on) and #R.filter(self.gang, function(_, n) return self:there(n) end) > 1
   end
@@ -91,7 +91,7 @@ local random = R.random
       n.stamped = 0
       n.runAt = 0.5 + i * 0.16 + random() * 0.4
     end)
-    self.squad = R.filter(R.map(({ "d0", "d1", "thong" }), function(_, id) return M_:get(id) end), function(_, n) return if T(n) then not ((n.out or 0) ~= 0) else n end)
+    self.squad = R.filter(R.map(({ "d0", "d1", "thong" }), function(_, id) return M_:get(id) end), function(_, n) return if T(n) then not T(n.out) else n end)
     R.forEach(self.squad, function(_, n, i)
       self:take(n)
       n.hits = 0
@@ -125,7 +125,7 @@ local random = R.random
     n.path = nil
     n.way = nil
     n.hits = 0
-    if not ((n.out or 0) ~= 0) then
+    if not T(n.out) then
       n.began = false
     end
     if n.state == "errand" then
@@ -133,7 +133,7 @@ local random = R.random
     end
   end
   Raid["end"] = function(self, word)
-    if word and self.squad[1] and self.squad[1].state == "errand" then
+    if T(word) and self.squad[1] and self.squad[1].state == "errand" then
       local s = if R.some(self.prey, function(_, n) return n.out end) then "ขอบใจมากที่มาบอกครู ที่เหลือครูจัดการเอง" else "หนีไปได้หมดเลย... แต่ขอบใจมากนะที่มาบอก"
       local d0 = self.squad[1]
       d0:say(s, 3.4)
@@ -158,14 +158,14 @@ local random = R.random
       self["end"](self)
     end
   end
-  Raid.get_left = function(self) return R.filter(self.prey, function(_, n) return n.quarry and not ((n.out or 0) ~= 0) and n.present end) end
+  Raid.get_left = function(self) return R.filter(self.prey, function(_, n) return n.quarry and not T(n.out) and n.present end) end
   Raid.update = function(self, dt)
     if not T(self.on) or (self.t or nan) < 0 then
       return
     end
     self.t += dt
     for _, n in self.prey do
-      if n.quarry and not ((n.out or 0) ~= 0) and (n.state == "idle" or n.state == "pause") then
+      if n.quarry and not T(n.out) and (n.state == "idle" or n.state == "pause") then
         n.state = "errand"
       end
     end
@@ -222,7 +222,7 @@ local random = R.random
     local function face(_, x, z) n.heading = dampAngle(nil, n.heading, math.atan2(x - n.pos.x, z - n.pos.z), 11, dt) end
     n.cd -= dt
     local r = n.mark
-    if not T(r) or (r.out or 0) ~= 0 or not r.quarry or not r.present then
+    if not T(r) or T(r.out) or not r.quarry or not r.present then
       local l = self.left
       local open = R.filter(l, function(_, q) return not R.some(self.squad, function(_, o) return o ~= n and o.mark == q end) end)
       local _t2 = R.sort((if #open ~= 0 then open else l), function(_, a, b) return a.pos:distanceToSquared(n.pos) - b.pos:distanceToSquared(n.pos) end)[1]
@@ -299,7 +299,7 @@ local random = R.random
     return R_:go(n, r.pos, 5.5, dt, { hold = 1 })
   end
   Raid.stamp = function(self, n, r)
-    if (r.out or 0) ~= 0 or r.state ~= "fall" then
+    if T(r.out) or r.state ~= "fall" then
       return
     end
     G.audio:blow("stomp", 1, r.pos)

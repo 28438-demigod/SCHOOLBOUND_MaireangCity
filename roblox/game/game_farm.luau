@@ -144,7 +144,7 @@ local random = R.random
   Farm.go = function(self, to)
     self.stop = to
     local n = self:get_uncle()
-    if T(n) and not ((n.out or 0) ~= 0) then
+    if T(n) and not T(n.out) then
       G.npcs:goNow(n)
     end
   end
@@ -430,7 +430,7 @@ local random = R.random
     local grown = if (b.crops or 0) ~= 0 then b.crops else n == 9
     local s = if (grown and grown ~= 0) then 1 else 0.16 + n * 0.17
     local g = THREE.Group.new()
-    local H = 2.3 * k.tall * s
+    local H = 2.3 * R.num(k.tall) * s
     local leaf = litMat(nil, { color = k.leaf }, { roughness = 0.85 })
     local bark = litMat(nil, { color = 7031859 })
     local yield_ = THREE.Group.new()

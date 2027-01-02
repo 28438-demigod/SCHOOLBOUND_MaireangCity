@@ -26,8 +26,13 @@ local random = R.random
   local TIPPED = 1
   local LEFT = 2
   local RIGHT = 3
-  local ROOM = R.ord({ jeep = 3, army = 3 }, "jeep|army")
-  local BACK = R.ord({ jeep = { { 0.42, 0.2 }, { 0.42, -0.7 }, { -0.42, -0.7 } }, army = { { 0.45, 2.1 }, { 0.6, -0.4 }, { -0.6, -0.4 } } }, "jeep|army")
+  local ROOM = R.ord({ jeep = 3, army = 3, fourdoor = 3, fortuner = 6 }, "jeep|army|fourdoor|fortuner")
+  local BACK = R.ord({
+    jeep = { { 0.42, 0.2 }, { 0.42, -0.7 }, { -0.42, -0.7 } },
+    army = { { 0.45, 2.1 }, { 0.6, -0.4 }, { -0.6, -0.4 } },
+    fourdoor = { { 0.4, 0.4 }, { 0.4, -0.42 }, { -0.4, -0.42 } },
+    fortuner = { { 0.4, 0.3 }, { 0.45, -0.55 }, { -0.45, -0.55 }, { 0, -0.55 }, { 0.36, -1.3 }, { -0.36, -1.3 } }
+  }, "jeep|army|fourdoor|fortuner")
   local function room(_, v)
     local _t2
     if T(v.spec.car) then

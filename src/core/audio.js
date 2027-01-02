@@ -45,7 +45,12 @@ const VOICES = {
   // ครูบอล's (user: a tuned pipe): it lopes at a standstill, roars, howls right up, cracks and spits when the throttle shuts
   // เอ็มออนิว's: a diesel with a big turbo and nothing left in its silencer
   boost: { loops: ['turbo_idle', 'turbo_lo', 'turbo_run'], idle: 24, top: 118, gears: [0.13, 0.25, 0.4, 0.58, 0.8, 1.12], vol: 1.2, air: [2200, 9500], start: 'diesel_start', startRate: 1.08, valve: 0.3, eq: [['lowshelf', 150, 0.7, 4], ['peaking', 420, 0.8, 3]] },
-  racer: { loops: ['pipe_idle', 'pipe_lo', 'pipe_mid', 'pipe_hi'], idle: 21, top: 168, gears: [0.19, 0.35, 0.55, 0.78, 1.14], vol: 1.15, air: [1900, 9000], start: 'car_start', startRate: 0.86, pops: 0.55, valve: 0.3 }
+  racer: { loops: ['pipe_idle', 'pipe_lo', 'pipe_mid', 'pipe_hi'], idle: 21, top: 168, gears: [0.19, 0.35, 0.55, 0.78, 1.14], vol: 1.15, air: [1900, 9000], start: 'car_start', startRate: 0.86, pops: 0.55, valve: 0.3 },
+  // what the player can buy (user): a big V of two cylinders, potato-potato, and with an open pipe; a flat six that howls; a sports silencer
+  harley: { two: true, loops: ['bike_idle', 'bike_lo', 'bike_mid'], idle: 9, top: 44, gears: [0.2, 0.4, 0.66, 1.15], vol: 0.66, start: 'bike_start', startRate: 0.7, eq: [['lowshelf', 180, 0.7, 7], ['lowpass', 2600, 0.6]] },
+  hog: { two: true, loops: ['bike_idle', 'bike_lo', 'bike_mid'], idle: 9, top: 46, gears: [0.2, 0.4, 0.66, 1.15], vol: 0.85, start: 'bike_start', startRate: 0.7, eq: [['lowshelf', 200, 0.7, 9], ['peaking', 700, 0.9, 4]] },
+  boxer: { loops: ['civic_idle', 'civic_lo', 'civic_mid', 'civic_hi'], idle: 22, top: 158, gears: [0.16, 0.29, 0.45, 0.64, 0.84, 1.2], vol: 1.1, air: [1800, 8500], start: 'car_start', startRate: 0.92, eq: [['lowshelf', 200, 0.7, 4], ['peaking', 900, 0.9, 4]] },
+  sport: { loops: ['civic_idle', 'civic_lo', 'civic_mid', 'civic_hi'], idle: 23, top: 160, gears: [0.18, 0.33, 0.52, 0.75, 1.25], vol: 1.1, air: [1900, 8500], start: 'car_start', startRate: 0.95, pops: 0.25, valve: 0.12, eq: [['lowshelf', 180, 0.7, 5]] }
 };
 for (const V of Object.values(VOICES)) V.loops = V.loops.filter((n) => BANK[n]);
 

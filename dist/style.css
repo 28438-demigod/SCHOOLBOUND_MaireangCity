@@ -472,7 +472,7 @@ body.touch.phoning .speedo { left: calc(150px + var(--safe-l)); bottom: calc(152
 .btn.dim { opacity: .5; }
 .trypad { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 .trypad span { position: absolute; right: calc(16px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); font-size: 13px; opacity: .75; text-shadow: 0 1px 3px #000; }
-#hud.trying .radar-wrap, #hud.trying .topright, #hud.trying .objective, #hud.trying .crosshair, #hud.trying .notify-stack, #hud.trying .banner, #hud.trying .bubbles, #hud.trying .timer { display: none; }
+#hud.trying .radar-wrap, #hud.trying .topright, #hud.trying .objective, #hud.trying .crosshair, #hud.trying .notify-stack, #hud.trying .banner, #hud.trying .bubbles, #hud.trying .timer, #hud.trying .speedo { display: none; }
 #hud.trying .subtitle { left: 65%; bottom: calc(14px + var(--safe-b)); max-width: 50vw; }
 /* the shops of the Roblox version: a picture before each name (user), and room for many of them on a phone */
 .menu.wares { max-height: 95vh; }

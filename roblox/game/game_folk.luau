@@ -154,7 +154,7 @@ local random = R.random
     n.goalKey = ""
     n.segFrom = nil
     n.talkT = 0
-    if (n.out or 0) ~= 0 then
+    if T(n.out) then
       if n.present then
         n.state = "fall"
         n.fallT = math.huge
@@ -239,9 +239,9 @@ local random = R.random
     return not ((self:taken(n) or 0) ~= 0) and l[k + 1] == self.me
   end
   Folk.quiet = function(self, n)
-    local _t2 = G.time - (n.takenT or -99) > 4 and not n.scripted and not n.heed and not ((n.talkT or nan) > 0) and not T(n.grip) and not n.wrath and n ~= G.npcs.follower and not R.includes(G.npcs.pursuers, n) and not (T(G.talk) and G.talk.n == n) and not R.includes(AT_WORK, n.state) and (n.state ~= "fall" or (if (n.out or 0) ~= 0 then (n.outT or nan) > 3 else n.out))
-    local _t3 = if (_t2 or 0) ~= 0 then not (T(G.delivery.at) and n == G.delivery.n) else _t2
-    return if (_t3 or 0) ~= 0 then not R.some((G.npcs.bully.aid or {}), function(_, q) return q == n or q.n == n end) else _t3
+    local _t2 = G.time - (n.takenT or -99) > 4 and not n.scripted and not n.heed and not ((n.talkT or nan) > 0) and not T(n.grip) and not n.wrath and n ~= G.npcs.follower and not R.includes(G.npcs.pursuers, n) and not (T(G.talk) and G.talk.n == n) and not R.includes(AT_WORK, n.state) and (n.state ~= "fall" or (if T(n.out) then (n.outT or nan) > 3 else n.out))
+    local _t3 = if T(_t2) then not (T(G.delivery.at) and n == G.delivery.n) else _t2
+    return if T(_t3) then not R.some((G.npcs.bully.aid or {}), function(_, q) return q == n or q.n == n end) else _t3
   end
   Folk.row = function(self, i, n)
     local m = n.model
@@ -257,7 +257,7 @@ local random = R.random
     if n.present then
       f += 2 ^ HERE
     end
-    if (n.out or 0) ~= 0 then
+    if T(n.out) then
       f += 2 ^ OUT
     end
     if n.scripted or n.heed or (n.talkT or nan) > 0 then
@@ -423,7 +423,7 @@ local random = R.random
     local st = if T(_t5) then _t5 else "idle"
     n.busy = bit(nil, f, BUSY)
     local out = bit(nil, f, OUT)
-    if out and not ((n.out or 0) ~= 0) then
+    if out and not T(n.out) then
       n.outDay = G.clock.day
       n.outT = 0
     end
@@ -523,7 +523,7 @@ local random = R.random
     end
     self.calmT = 0.5
     R.forEach(G.npcs.list, function(_, n, i)
-      if not (n.alone or n.owner == self.me) or not ((self:quiet(n) or 0) ~= 0) then
+      if not (n.alone or n.owner == self.me) or not T(self:quiet(n)) then
         return
       end
       if n.alone then

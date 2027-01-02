@@ -14,6 +14,7 @@ import { DESIGNS, ZONES } from '../entities/tattoos.js';
 import { toss } from '../entities/roll.js';
 import { Folk } from './folk.js';
 import { Fleet, Along } from './fleet.js';
+import { encode, decode } from './garage.js';
 
 const EVERY = 0.1; // seconds between two words of where the player is
 const HANDS = ['', 'stick', 'sling', 'popgun', 'breaker', 'lunch', 'phonelight', 'wrench', ...EATS];
@@ -41,7 +42,7 @@ class Peer {
     this.id = id; this.name = name; this.look = tidy(look); this.peer = true;
     this.def = { id: 'player' + id, look: wears(this.look) }; this.model = new Humanoid(this.def.look);
     this.pos = new THREE.Vector3(); this.to = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.heading = this.toH = 0;
-    this.present = false; this.heard = -99; this.state = 'idle'; this.health = 100; this.stars = 0; this.ramT = -99; this.words = null; this.v = null; this.beside = null; this.ride = '';
+    this.present = false; this.heard = -99; this.state = 'idle'; this.health = 100; this.stars = 0; this.ramT = -99; this.words = null; this.v = null; this.beside = null; this.ride = ''; this.own = this.ownAt = this.soon = null; this.ownT = 0;
     this.model.mesh.visible = false; G.scene.add(this.model.mesh);
   }
   get speech() { return this.words || TAG; }
@@ -75,6 +76,7 @@ export class Online {
     const p = this.peers.get(id); if (!p) return;
     if (kind === 'leave') this.leave(id);
     else if (kind === 'look') p.wear(a);
+    else if (kind === 'own') { const on = !!a && !!p.v && !!p.veh && p.veh[1] < 0; p.soon = on ? a : null; if (!on) this.parked(p, a); } // (once they are seen to have got out)
     else if (kind === 'at') this.at(p, a);
     else if (kind === 'did') this.seen(p, a, b);
     else if (kind === 'say') { p.say(plain(a, 120), 5); G.hud.notify(`💬 <b>${p.name}:</b> ${p.words.text}`, '', 5); }
@@ -82,7 +84,7 @@ export class Online {
   }
   leave(id, quiet = false) {
     const p = this.peers.get(id); if (!p) return;
-    this.alight(p); G.scene.remove(p.model.mesh); p.model.dispose(); p.present = false; this.peers.delete(id); this.list = [...this.peers.values()];
+    p.soon = null; this.parked(p, null); this.alight(p); G.scene.remove(p.model.mesh); p.model.dispose(); p.present = false; this.peers.delete(id); this.list = [...this.peers.values()];
     if (!quiet) G.hud.notify(`⚪ <b>${p.name}</b> ออกไปแล้ว`, '', 3);
   }
   given() { G.arms.given(); }
@@ -93,7 +95,7 @@ export class Online {
     const p = G.player, m = p.model, v = p.vehicle && !p.mount ? p.vehicle : null, at = v ? v.pos : p.pos, id = v ? +v.id.slice(3) : 0;
     let bits = 0; MODES.forEach((k, i) => { if (m.target[k] > 0.5) bits += 2 ** i; });
     this.net.send([at.x, at.y, at.z, v ? v.heading : p.heading, v ? v.speed : Math.hypot(p.vel.x, p.vel.z), bits, Math.max(0, HANDS.indexOf(m.arm || '')), p.health,
-      v ? this.kinds.indexOf(v.kind) + 1 : 0, id > this.own ? 0 : id, v ? new THREE.Color(v.color).getHex() : 0, v ? 0 : p.vel.x, v ? 0 : p.vel.z, m.aimUp || 0, v ? v.steerAng : 0, v ? v.pitch : 0, v ? v.roll : 0, G.conduct.stars]);
+      v ? this.kinds.indexOf(v.kind) + 1 : 0, id > this.own ? (v.has ? -1 - encode(v.has) : 0) : id, v ? new THREE.Color(v.color).getHex() : 0, v ? 0 : p.vel.x, v ? 0 : p.vel.z, m.aimUp || 0, v ? v.steerAng : 0, v ? v.pitch : 0, v ? v.roll : 0, G.conduct.stars]);
   }
   at(p, n) {
     const first = !p.present || p.pos.distanceTo(p.to.set(n[0], n[1], n[2])) > 12; p.to.set(n[0], n[1], n[2]);
@@ -104,7 +106,8 @@ export class Online {
   }
   update(dt) {
     this.safe -= dt; this.sendT -= dt;
-    if (this.sendT <= 0) { this.sendT = EVERY; this.tell(); this.folk.tell(); this.fleet.tell(); const l = JSON.stringify(this.mine()); if (this.worn !== undefined && this.worn !== l) this.net.act('look', this.mine()); this.worn = l; }
+    if (this.sendT <= 0) { this.sendT = EVERY; this.tell(); this.folk.tell(); this.fleet.tell(); this.leaves(); const l = JSON.stringify(this.mine()); if (this.worn !== undefined && this.worn !== l) this.net.act('look', this.mine()); this.worn = l; }
+    for (const p of this.list) this.stays(p);
     for (const p of this.list) if (!p.beside) this.move(p, dt);
     for (const p of this.list) if (p.beside) this.move(p, dt); // (once the drivers have moved)
     this.folk.update(dt); this.fleet.update(dt); this.along.update();
@@ -125,15 +128,35 @@ export class Online {
     if (m.mesh.visible) { m.setFar(far > 170); m.update(dt, p.speed); }
     m.mesh.position.copy(p.pos); m.mesh.rotation.set(0, p.heading, 0);
   }
-  own1(kind, id) { const L = G.vehicles; return id ? L.list.find((v) => v.id === 'veh' + id && v.kind === kind && !v.driver && !v.route && !v.getOn && !v.broken && (v.ghost || (v.parked && !v.ai)) && !(L.outings || []).some((o) => o.away === v)) || null : null; }
+  own1(kind, id) { const L = G.vehicles; return id > 0 ? L.list.find((v) => v.id === 'veh' + id && v.kind === kind && !v.driver && !v.route && !v.getOn && !v.broken && (v.ghost || (v.parked && !v.ai)) && !(L.outings || []).some((o) => o.away === v)) || null : null; }
+  // id below 0: one of their own, changed by อิฐ (garage.js)
+  like(kind, id, colour, x, z, h) { return new Vehicle(kind, colour, x, z, h, id < 0 && SPECS[kind].own ? { tune: decode(Math.min(2 ** 24, -1 - id)), owner: 'them' } : {}); }
+  // Their own vehicle where they have left it, for the others to see; locked. This player's: said again whenever it has moved
+  leaves() {
+    const v = G.garage.out, P = G.player, on = v && P.vehicle !== v && !v.broken && !v.tum ? [this.kinds.indexOf(v.kind) + 1, encode(v.has), v.pos.x, v.pos.y, v.pos.z, v.heading] : null, w = this.left;
+    if (this.leftT > G.time || (!on && !w) || (on && w && on[0] === w[0] && on[1] === w[1] && Math.abs(on[2] - w[2]) + Math.abs(on[3] - w[3]) + Math.abs(on[4] - w[4]) < 0.1 && Math.abs(on[5] - w[5]) < 0.05)) return;
+    this.leftT = G.time + 0.5; this.left = on; this.net.act('own', on);
+  }
+  parked(p, l) {
+    const L = G.vehicles; if (p.own) { L.wrecks.mend(p.own); L.remove(p.own); p.own = null; }
+    const kind = l && this.kinds[l[0] - 1]; if (!kind || !SPECS[kind].own) return;
+    const v = p.own = new Vehicle(kind, '#ffffff', l[2], l[4], l[5], { tune: decode(l[1]), owner: 'them', y: l[3] }); v.lock = p.name; L.add(v); v.pos.set(l[2], l[3], l[4]); p.ownAt = l;
+  }
+  // (nothing happens to it that its owner does not see)
+  stays(p) {
+    const v = p.own, l = p.ownAt; if (!v) return; v.cond = 100;
+    if (v.broken || v.dented) { v.fuse = null; G.vehicles.wrecks.mend(v); }
+    if (Math.abs(v.pos.x - l[2]) + Math.abs(v.pos.z - l[4]) > 0.06 || v.tum || v.tip || v.fallen) { p.ownT++; if (p.ownT > 45) this.parked(p, l); } else p.ownT = 0;
+  }
   // on a vehicle: the one that stands here too if it is one of the school's, or one like it
   drive(p, dt) {
     const [k, id, colour] = p.veh, kind = this.kinds[k - 1], key = `${kind}:${id}:${colour}`, m = p.model; if (!kind) return;
-    if (p.ride === key && !p.lent && p.own1T < G.time && id) { p.own1T = G.time + 0.5; if (this.own1(kind, id)) this.alight(p); } // (it was still being taken from its rider)
+    if (p.ride === key && !p.lent && p.own1T < G.time && id > 0) { p.own1T = G.time + 0.5; if (this.own1(kind, id)) this.alight(p); } // (it was still being taken from its rider)
     if (p.ride !== key) {
       this.alight(p); p.ride = key;
       const L = G.vehicles, same = this.own1(kind, id); p.own1T = G.time + 0.3;
-      const v = p.v = same || new Vehicle(kind, '#' + Math.round(colour).toString(16).padStart(6, '0'), p.pos.x, p.pos.z, p.heading); p.lent = !!same;
+      if (id < 0) this.parked(p, null);
+      const v = p.v = same || this.like(kind, id, '#' + Math.round(colour).toString(16).padStart(6, '0'), p.pos.x, p.pos.z, p.heading); p.lent = !!same;
       if (same) L.remove(v); G.scene.add(v.group); v.driver = p; v.parked = false; v.ai = null; v.goal = null; v.word = null;
       v.keeps = v.riderModel || null; v.riderModel = m; v.group.add(m.mesh); m.mount = null; m.clearModes(); m.blend.ride = m.target.ride = 1;
       if (v.spec.engine) G.audio.engineStart(v.id, v.spec.voice);
@@ -149,6 +172,7 @@ export class Online {
     p.v = null; v.driver = null; v.riderModel = v.keeps; if (v.riderModel && v.riderModel !== p.model) v.riderModel.mesh.visible = false; v.speed = 0; v.steerAng = 0; G.audio.engineStop(v.id);
     v.group.remove(p.model.mesh); G.scene.add(p.model.mesh); p.model.set('ride', false); p.model.blend.ride = 0; G.scene.remove(v.group);
     if (p.lent) { v.parked = true; G.vehicles.add(v); if (v.word) this.fleet.toward(v, v.word); } // (it stays where they left it)
+    if (p.soon) { const l = p.soon; p.soon = null; this.parked(p, l); }
   }
 
   // ---- blows and shots

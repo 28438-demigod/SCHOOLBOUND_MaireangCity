@@ -210,7 +210,7 @@ local random = R.random
       local up = math.max(centre_.y + 17, roof(nil, self.pos.x, self.pos.z) + 9, roof(nil, x, z) + 9)
       self:goTo(x, up, z, 15, dt, 1.4)
     elseif self.state == "leave" then
-      if self:goTo(self.out[1] + centre_.x, centre_.y + 70, self.out[3] + centre_.z, 30, dt) < 20 or (self.t or nan) > 14 then
+      if self:goTo(add(R.index(self.out, 0), centre_.x), centre_.y + 70, add(R.index(self.out, 2), centre_.z), 30, dt) < 20 or (self.t or nan) > 14 then
         self:gone()
         return
       end
@@ -269,7 +269,7 @@ local random = R.random
     local law = star < 4
     if G.online then
       for _, n in iter(G.npcs.list) do
-        if T(n.def.star) and (n.out or 0) ~= 0 and not n.present and G.online.folk:fair(n) then
+        if T(n.def.star) and T(n.out) and not n.present and G.online.folk:fair(n) then
           G.npcs:take(n)
           G.npcs:revive(n)
         end
@@ -281,7 +281,7 @@ local random = R.random
     self.sirenT = 0
     self.sees = false
     local list = R.filter(G.npcs.list, function(_, n)
-      return n.def.star == (if law then 4 else star) and not ((n.out or 0) ~= 0) and not (G.online and not G.online.folk:fair(n)) and not (law and (n.type ~= "police" or (n.def.ride or nan) >= star or n.present))
+      return n.def.star == (if law then 4 else star) and not T(n.out) and not (G.online and not G.online.folk:fair(n)) and not (law and (n.type ~= "police" or (n.def.ride or nan) >= star or n.present))
     end)
     self:dropCars(false)
     local kinds = if star < 5 then { "police", "police", "police" } else { "jeep", "jeep", "army" }
@@ -575,7 +575,7 @@ local random = R.random
       if T(v.route) and (self.t or nan) < 40 then
         return false
       end
-      if not ((v.out or 0) ~= 0) then
+      if not T(v.out) then
         v.out = G.time
       end
       if G.time - R.num(v.out) < 0.25 + c.k * 0.35 then

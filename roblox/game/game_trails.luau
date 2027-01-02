@@ -141,7 +141,7 @@ local random = R.random
     t.len += d
   end
   Trails["end"] = function(self, t)
-    if t then
+    if T(t) then
       t.done = true
     end
   end

@@ -89,6 +89,7 @@ function DO.join(p, name, look)
   here[p] = h everybody(p, "join", p.UserId, h.name, h.look, true)
   for q, o in here do if o.ride then act:FireClient(p, "ride", q.UserId, o.ride.id, o.ride.n) end end
   for id, l in cars do act:FireClient(p, "car", 0, id, l) end
+  for q, o in here do if o.own then act:FireClient(p, "own", q.UserId, o.own) end end
   if host and here[host] then act:FireClient(p, "host", host.UserId) end choose()
   local by = {} for i, q in lead do by[q] = by[q] or {} table.insert(by[q], i) end for q, l in by do act:FireClient(p, "lead", q.UserId, l) end
 end
@@ -128,13 +129,23 @@ function DO.car(p, id, l)
   local was = cars[id] if l[12] < 0 and was then for i = 1, 12 do k[i] = was[i] end end cars[id] = k
   everybody(if l[16] > 0 or l[12] < 0 then p else nil, "car", p.UserId, id, l)
 end
+-- A player's own vehicle where it has been left (src/game/online.js): which, how it looks, where; nil: it is being driven, or gone
+function DO.own(p, l)
+  local h = here[p] if not h then return end
+  if l ~= nil then
+    if type(l) ~= "table" or #l ~= 6 or often(h, "own", 0.3) then return end
+    for i = 1, 6 do local v = l[i] if type(v) ~= "number" or v ~= v or math.abs(v) > (if i == 2 then 2e7 else 1e5) then return end end
+    if l[1] % 1 ~= 0 or l[1] < 1 or l[2] % 1 ~= 0 or l[2] < 0 then return end
+  end
+  h.own = l everybody(p, "own", p.UserId, l)
+end
 -- A seat beside somebody who drives
 function DO.ride(p, id, most)
   local h = here[p] if not h or h.dead or h.car or h.ride or not number(most) or often(h, "ride", 0.3) then return end
   local v, o = nil, nil for q, w in here do if q.UserId == id then v, o = q, w end end
   local seat = nil if v and v ~= p and o.car and not o.dead and h.pos and o.pos and (h.pos - o.pos).Magnitude < 9 and math.abs(o.speed or 0) < 6 then
     local full = {} for _, w in here do if w.ride and w.ride.id == id then full[w.ride.n] = true end end
-    for n = 1, math.clamp(math.floor(most), 0, 3) do if not full[n] then seat = n break end end
+    for n = 1, math.clamp(math.floor(most), 0, 6) do if not full[n] then seat = n break end end
   end
   if not seat then act:FireClient(p, "ride", p.UserId, 0, 0) return end
   h.ride = { id = id, n = seat } everybody(nil, "ride", p.UserId, id, seat)
@@ -158,7 +169,7 @@ move.OnServerEvent:Connect(function(p, b)
   local x, y, z = buffer.readf32(b, 0), buffer.readf32(b, 4), buffer.readf32(b, 8) if not (number(x) and number(y) and number(z)) then return end
   -- how fast it is said to go (the most of the last moment), and how fast it has really gone
   local now, at = os.clock(), Vector3.new(x, y, z) local dt = math.max(now - h.heard, 0.05)
-  h.speed = buffer.readf32(b, 16) h.head = buffer.readf32(b, 12) h.car = buffer.readf32(b, 32) > 0 h.top = math.max(math.min(math.abs(h.speed), 60), h.top - 20 * dt)
+  h.speed = buffer.readf32(b, 16) h.head = buffer.readf32(b, 12) h.car = buffer.readf32(b, 32) > 0 h.top = math.max(math.min(math.abs(h.speed), 66), h.top - 20 * dt)
   h.went = math.max(if h.pos then math.min((at - h.pos).Magnitude / dt, 80) else 0, (h.went or 0) - 20 * dt) h.heard = now
   if not often(h, "choose", 1) then choose() end
   h.pos = at for q in here do if q ~= p then move:FireClient(q, p.UserId, b) end end

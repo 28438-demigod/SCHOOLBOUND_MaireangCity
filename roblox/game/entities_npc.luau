@@ -1054,7 +1054,7 @@ local random = R.random
   NPCs.boomPlays = function(self, dt)
     local n = self:get("khaitit")
     local far = 55
-    if not T(n) or not n.present or (n.out or 0) ~= 0 or n.state == "fall" then
+    if not T(n) or not n.present or T(n.out) or n.state == "fall" then
       return
     end
     local d = n.pos:distanceTo(G.player.pos)
@@ -1365,7 +1365,7 @@ local random = R.random
       if n.ghost then
         continue
       end
-      if (n.out or 0) ~= 0 then
+      if T(n.out) then
         if n.outDay == G.clock.day then
           n:hide()
           continue
@@ -1516,13 +1516,13 @@ local random = R.random
       self.decideT = 0.5
       for _, n in iter(self.list) do
         if n.ghost then
-          if not ((n.out or 0) ~= 0) then
+          if not T(n.out) then
             n.goal = self:decide(n)
             n.goalKey = if T(n.goal) then n.goal.key else ""
           end
           continue
         end
-        if (n.out or 0) ~= 0 then
+        if T(n.out) then
           if n.outDay == clock.day then
             continue
           end
@@ -1644,7 +1644,7 @@ local random = R.random
           n.knockV:multiplyScalar(math.max(0, 1 - (dt or nan) * 4))
         end
         G.physics:resolveCircle(n.pos, 0.28, n.pos.y + 0.45, n.pos.y + 1.7)
-        if (n.out or 0) ~= 0 then
+        if T(n.out) then
           n.outT += dt
           if (n.outT or nan) > 60 or ((n.outT or nan) > 20 and n.pos:distanceTo(player.pos) > 25) then
             n:hide()
@@ -1912,12 +1912,12 @@ local random = R.random
     local want = {}
     local function up(_, id)
       local n = self.byId:get(id)
-      return if T(n) then not ((n.out or 0) ~= 0) else n
+      return if T(n) then not T(n.out) else n
     end
     local folk = if G.online then G.online.folk else nil
     if (wave and wave ~= 0) then
       for _, n in iter(self.list) do
-        if (n.def.star == wave or (wave == 6 and (n.def.star == 5 or n.type == "police"))) and not ((n.out or 0) ~= 0) and not (T(folk) and not folk:fair(n)) then
+        if (n.def.star == wave or (wave == 6 and (n.def.star == 5 or n.type == "police"))) and not T(n.out) and not (T(folk) and not folk:fair(n)) then
           R.dyn(want, "push", n.id)
         end
       end
@@ -1927,7 +1927,7 @@ local random = R.random
       R.dyn(_t50, "push", if T(_t49) then _t49 else "d0", "thong", "d0", "guard", "t5")
       local size = 5
       local on = R.filter(R.arr(R.Set.new(want), true), up)
-      local function can(_, n) return n.present and not ((n.out or 0) ~= 0) and not n.scripted and not R.includes(on, n.id) and R.includes(STAFF, n.type) and HUNTERS(nil, n) end
+      local function can(_, n) return n.present and not T(n.out) and not n.scripted and not R.includes(on, n.id) and R.includes(STAFF, n.type) and HUNTERS(nil, n) end
       if #on < size then
         local more = R.sort(R.filter(self.list, can), function(_, a, b)
           local _t51 = R.num(b.state == "chase") - R.num(a.state == "chase")
@@ -1943,7 +1943,7 @@ local random = R.random
     end
     if (G.conduct or 0) ~= 0 and G.conduct.law and stars > 0 and not (wave and wave ~= 0) then
       for _, n in iter(self.list) do
-        if n.type == "police" and (n.def.ride or nan) < stars and not ((n.out or 0) ~= 0) then
+        if n.type == "police" and (n.def.ride or nan) < stars and not T(n.out) then
           R.dyn(want, "push", n.id)
         end
       end
@@ -1958,7 +1958,7 @@ local random = R.random
       if not R.includes(want, n.id) then
         if n.state == "chase" then
           n.state = "idle"
-          if (stars and stars ~= 0) and stars < 4 and G.time - n.lastSay > 2 and not ((n.out or 0) ~= 0) then
+          if (stars and stars ~= 0) and stars < 4 and G.time - n.lastSay > 2 and not T(n.out) then
             n:sayRandom("lost")
           end
         end
@@ -1982,7 +1982,7 @@ local random = R.random
     self.pursuers = {}
     for _, id in iter(want) do
       local n = self.byId:get(id)
-      if not T(n) or (n.out or 0) ~= 0 or R.includes(self.pursuers, n) then
+      if not T(n) or T(n.out) or R.includes(self.pursuers, n) then
         continue
       end
       if n.ghost then
@@ -2096,7 +2096,7 @@ local random = R.random
     local function knows(_, n) return G.time - (n.sawT or -99) < (if stars == 1 then 8 else 30) end
     local function off(_, n) return hypot(n.pos.x - L.x, n.pos.z - L.z) + math.abs(n.pos.y - L.y) * 3 end
     local l = R.filter(self.list, function(_, n)
-      return n.present and not ((n.out or 0) ~= 0) and not n.scripted and not n:get_spared() and HUNTERS(nil, n) and not (n.ghost and (G.online.folk:taken(n) or 0) ~= 0) and (knows(nil, n) or (stars > 1 and (n.state == "chase" or off(nil, n) < 110)))
+      return n.present and not T(n.out) and not n.scripted and not n:get_spared() and HUNTERS(nil, n) and not (n.ghost and (G.online.folk:taken(n) or 0) ~= 0) and (knows(nil, n) or (stars > 1 and (n.state == "chase" or off(nil, n) < 110)))
     end)
     R.sort(l, function(_, a, b)
       local _t57 = R.num(b.state == "chase") - R.num(a.state == "chase")
@@ -2372,7 +2372,7 @@ local random = R.random
     local p = G.player.pos
     local shouts = 2
     for _, q in iter(self.list) do
-      if not q.present or q.ghost or q.scripted or T(q.def.star) or (q.out or 0) ~= 0 or not R.includes(({ "walk", "idle", "pause" }), q.state) or (q.talkT or nan) > 0 or math.abs(q.pos.y - p.y) > 3 then
+      if not q.present or q.ghost or q.scripted or T(q.def.star) or T(q.out) or not R.includes(({ "walk", "idle", "pause" }), q.state) or (q.talkT or nan) > 0 or math.abs(q.pos.y - p.y) > 3 then
         continue
       end
       if q.pos:distanceTo(p) > 20 and q.pos:distanceTo(n.pos) > 14 then
@@ -2576,7 +2576,7 @@ local random = R.random
   NPCs.evades = function(self, n, kind, fx, fz)
     local how = n.def.evade
     local m = n.model
-    if not (how and how ~= "") or n.scripted or (n.out or 0) ~= 0 or n.state == "sit" or T(n.seat) or random() >= EVADE then
+    if not (how and how ~= "") or n.scripted or T(n.out) or n.state == "sit" or T(n.seat) or random() >= EVADE then
       return false
     end
     n:releaseSeat()
@@ -2616,7 +2616,7 @@ local random = R.random
     return true
   end
   NPCs.resent = function(self, n)
-    if not T(n) or n.scripted or (n.out or 0) ~= 0 or R.includes(STAFF, n.type) or T(n.def.star) or n.downChase then
+    if not T(n) or n.scripted or T(n.out) or R.includes(STAFF, n.type) or T(n.def.star) or n.downChase then
       return
     end
     n.wrath = true
@@ -2762,7 +2762,7 @@ local random = R.random
       return
     end
     self:take(n)
-    if n.scripted or (n.out or 0) ~= 0 or not n.present or R.includes(({ "fall", "chase", "brawl" }), n.state) then
+    if n.scripted or T(n.out) or not n.present or R.includes(({ "fall", "chase", "brawl" }), n.state) then
       return
     end
     n.began = true
@@ -2869,7 +2869,7 @@ local random = R.random
     local best = nil
     local bd = 1.15
     for _, n in iter(self.list) do
-      if not n.present or (n.out or 0) ~= 0 or math.abs(n.pos.y - P.y) > 1 then
+      if not n.present or T(n.out) or math.abs(n.pos.y - P.y) > 1 then
         continue
       end
       local dx = n.pos.x - P.x
@@ -2922,7 +2922,7 @@ local random = R.random
     end
     local words = 2
     for _, n in iter(victim.pals) do
-      if not n.present or (n.ghost and (G.online.folk:taken(n) or 0) ~= 0) or n.scripted or (n.out or 0) ~= 0 or n.def.meek or R.includes(({ "chase", "box", "drain", "toBike" }), n.state) then
+      if not n.present or (n.ghost and (G.online.folk:taken(n) or 0) ~= 0) or n.scripted or T(n.out) or n.def.meek or R.includes(({ "chase", "box", "drain", "toBike" }), n.state) then
         continue
       end
       if n.state == "fall" then
@@ -3544,7 +3544,7 @@ local random = R.random
   NPCs.blast = function(self, at, reach, mine)
     local cries = 3
     for _, n in iter(self.list) do
-      if not n.present or (n.out or 0) ~= 0 or math.abs(n.pos.y - at.y) > 3 then
+      if not n.present or T(n.out) or math.abs(n.pos.y - at.y) > 3 then
         continue
       end
       local dx = n.pos.x - at.x
@@ -3735,13 +3735,13 @@ local random = R.random
       n.heading = math.atan2(G.player.pos.x - n.pos.x, G.player.pos.z - n.pos.z)
     end
   end
-  NPCs.looksOut = function(self, n) return n.state ~= "fall" and not ((n.out or 0) ~= 0) and R.includes(({ "teacher", "discipline", "guard" }), n.type) end
+  NPCs.looksOut = function(self, n) return n.state ~= "fall" and not T(n.out) and R.includes(({ "teacher", "discipline", "guard" }), n.type) end
   NPCs.townsfolk = function(self, x, y, z, but, far)
     if far == nil then
       far = 30
     end
     return R.sort(R.filter(self.list, function(_, n)
-      if n == but or (n.out or 0) ~= 0 or not R.includes(({ "villager", "shopkeeper", "vendor", "warden" }), n.type) then
+      if n == but or T(n.out) or not R.includes(({ "villager", "shopkeeper", "vendor", "warden" }), n.type) then
         return false
       end
       local v = if T(n.def.rides) and not n.present then n.def.rides else nil

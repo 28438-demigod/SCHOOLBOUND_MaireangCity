@@ -1,19 +1,19 @@
-// อิฐ การช่าง repairs vehicles at แปลงเกษตร, beside those who weld (user): ride one into the ring in the
-// yard (world/farm.js) and there is a button, "ซ่อมรถ 50 บาท". อิฐ comes over with a spanner, and in a few
-// seconds it is as good as new.
+// Vehicles are repaired at แปลงเกษตร, beside the shelter where they weld, on the side of ตูน and เก็ตปากน้ำ (user): ride one
+// into the ring (world/farm.js) and there is a button, "ซ่อมรถ 50 บาท". เก็ตปากน้ำ comes over with a spanner, and in a few
+// seconds it is as good as new. (อิฐ การช่าง changes the players' own vehicles: garage.js)
 import { G } from '../core/game.js';
 import { clamp, dampAngle } from '../core/util.js';
 import { makeRing, pulse } from './rings.js';
 import { saveGame } from './state.js';
 
-export const PRICE = 50, OWN = 75; // baht: อิฐ, and the parts when the player does it (learned from อิฐ: talk.js)
+export const PRICE = 50, OWN = 75; // baht: in the ring, and the parts when the player does it (learned from อิฐ: talk.js)
 const WORK = 3.6; // seconds of spanners and hammers
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export class Repairs {
   constructor(scene) {
     const q = this.at = G.world.spots.farm.repair;
-    this.n = G.npcs.get('it'); this.n.errand = this;
+    this.n = G.npcs.get('getpak'); this.n.errand = this;
     this.ring = makeRing(scene, q.x, G.terrain.h(q.x, q.z), q.z, q.r, true);
     this.job = null; this.told = null; this.cur = null;
     G.interact.riding = () => this.offer();
@@ -33,7 +33,7 @@ export class Repairs {
       if (this.told !== v) { this.told = v; this.say(pick(['คันนี้ยังดีอยู่เลย ไม่ต้องซ่อม เก็บเงินไว้กินหนมเถอะ', 'ฟังเสียงก็รู้ เครื่องยังดี ไปขี่ให้พังก่อนค่อยมา'])); }
       return null;
     }
-    if (this.told !== v) { this.told = v; this.say(pick(['โห ไปโดนไหรมา จอดเลย ห้าสิบบาทเหมือนใหม่', 'จอดตรงวงเลย เดี๋ยวอิฐจัดให้ ห้าสิบบาท'])); }
+    if (this.told !== v) { this.told = v; this.say(pick(['โห ไปโดนไหรมา จอดเลย ห้าสิบบาทเหมือนใหม่', 'จอดตรงวงเลย เดี๋ยวจัดให้ ห้าสิบบาท'])); }
     if (!this.cur || this.cur.v !== v) this.cur = { v, label: `ซ่อมรถ ${PRICE} บาท`, icon: 'spanner', run: () => this.start(v) };
     return this.cur;
   }
@@ -73,11 +73,11 @@ export class Repairs {
     const st = G.state, n = this.n;
     if (st.money < PRICE) { G.audio.fail(); this.say('เงินไม่พอนิ ห้าสิบบาทเอง ไปหามาก่อนนะ'); return; }
     st.money -= PRICE; G.audio.cash();
-    n.releaseSeat(); n.setPose(null); n.path = null; n.scripted = true; n.state = 'errand'; n.goalKey = 'repair';
+    n.releaseSeat(); n.setPose(null); n.path = null; n.model.set('weld', false); n.model.arm = 'wrench'; n.scripted = true; n.state = 'errand'; n.goalKey = 'repair';
     this.job = { v, t: 0, on: 0, next: 0, home: false }; v.hold = true;
     this.say(pick(['ดับเครื่องแป๊บนึง', 'รอแป๊บ เดี๋ยวจัดให้', 'น็อตหลวมทั้งคันเลยนิ']));
   }
-  // where to stand: at its side or its end, wherever อิฐ is nearest to
+  // where to stand: at its side or its end, wherever they are nearest to
   spot(v, n = this.n) {
     const S = v.spec, c = Math.cos(v.heading), s = Math.sin(v.heading), dx = n.pos.x - v.pos.x, dz = n.pos.z - v.pos.z, a = dx * c - dz * s, b = dx * s + dz * c, m = 0.42;
     let x = clamp(a, -S.half, S.half), z = clamp(b, -S.nose, S.nose);
@@ -85,14 +85,14 @@ export class Repairs {
     const w = v.toWorld(x, z), e = v.toWorld(clamp(x, -S.half * 0.6, S.half * 0.6), clamp(z, -S.nose * 0.6, S.nose * 0.6));
     return { x: w[0], z: w[1], face: Math.atan2(e[0] - w[0], e[1] - w[1]) };
   }
-  // อิฐ on foot (npc.js calls this): returns the pace
+  // on foot (npc.js calls this): returns the pace
   step(n, dt) {
     const j = this.job, p = n.def.post;
     if (n.stunT > 0) { n.stunT -= dt; return 0; }
     if (!j) { n.state = 'idle'; return 0; }
     if (j.home) {
       const d = Math.hypot(p[0] - n.pos.x, p[1] - n.pos.z);
-      if (d < 0.15 || j.t > 12) { this.job = null; n.scripted = false; n.state = 'idle'; n.goalKey = ''; n.model.arm = n.def.look.arm || null; return 0; }
+      if (d < 0.15 || j.t > 12) { this.job = null; n.scripted = false; n.state = 'idle'; n.goalKey = ''; n.model.arm = null; return 0; }
       G.npcs.stepToward(n, p[0], n.pos.y, p[1], 1.6, dt); return 1.6;
     }
     const q = j.q || (j.q = this.spot(j.v)), d = Math.hypot(q.x - n.pos.x, q.z - n.pos.z);
@@ -127,11 +127,11 @@ export class Repairs {
     n.setPose(null); this.say(pick(['เสร็จแล้ว! เบามือหน่อยนะ', 'เรียบร้อย น็อตเหลือตัวนึง ช่างมัน', 'เหมือนใหม่แล้ว เอาไปซิ่งได้']));
     this.job.home = true; this.job.t = 0; saveGame(G.state);
   }
-  undo() { G.state.money += PRICE; G.hud.notify('ซ่อมไม่เสร็จ อิฐ<b>คืนเงิน</b>ให้แล้ว', 'bad', 3); this.stop(); }
+  undo() { G.state.money += PRICE; G.hud.notify('ซ่อมไม่เสร็จ ได้<b>เงินคืน</b>แล้ว', 'bad', 3); this.stop(); }
   stop() {
     const n = this.n, j = this.job;
     if (!j) return;
     j.v.hold = false; this.job = null; n.scripted = false; n.goalKey = '';
-    if (n.state === 'errand') { n.state = 'idle'; n.setPose(null); }
+    if (n.state === 'errand') { n.state = 'idle'; n.setPose(null); n.model.arm = null; }
   }
 }

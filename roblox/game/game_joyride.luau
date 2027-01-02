@@ -68,7 +68,7 @@ local random = R.random
     local n = self.n
     local v = self.v
     local id = G.clock:phase().id
-    local _t3 = n.present and not ((n.out or 0) ~= 0) and n.state == "idle" and n.goalKey == "stay:post" and not n.scripted and id ~= "assembly" and (G.conduct.stars or nan) < 4 and G.talk.n ~= n and self.free
+    local _t3 = n.present and not T(n.out) and n.state == "idle" and n.goalKey == "stay:post" and not n.scripted and id ~= "assembly" and (G.conduct.stars or nan) < 4 and G.talk.n ~= n and self.free
     local _t4 = if T(_t3) then not v.tip else _t3
     local _t5 = if T(_t4) then not v.tum else _t4
     local _t6 = if T(_t5) then not v.getOn else _t5
@@ -215,7 +215,7 @@ local random = R.random
       v.day = G.clock.day
       G.vehicles:sync(v, 0)
     end
-    if (n.out or 0) ~= 0 then
+    if T(n.out) then
       return
     end
     self:stay()

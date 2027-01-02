@@ -109,7 +109,7 @@ local random = R.random
     n.model:wear(R.merge(if n.def.look.female or n.def.crew == "artroom" then n.def.look else stripped(nil, n.def.look, BLUE), R.nul({ cap = nil, strap = nil, packStraps = nil, glove = BLUE }, "cap|strap|packStraps")))
     n.model.arm = nil
     n.model.bare = true
-    if T(d1) and not ((d1.out or 0) ~= 0) and not R.includes(({ "chase", "fall" }), d1.state) and d1 ~= G.npcs.follower then
+    if T(d1) and not T(d1.out) and not R.includes(({ "chase", "fall" }), d1.state) and d1 ~= G.npcs.follower then
       local _t3 = R.dyn(self, "at", 0.2, 1.7)
       local x, y, z = _t3[1], _t3[2], _t3[3]
       self:take(d1, x, y, z, math.atan2(r.x - R.num(x), r.z - R.num(z)))
@@ -166,7 +166,7 @@ local random = R.random
       return if T(q) then q.id == "boxing" else q
     end
     local free = R.filter(N.list, function(_, n)
-      return R.includes(PUPILS, n.type) and n.present and not ((n.out or 0) ~= 0) and not n.scripted and n ~= self.n and not R.includes(({ "fall", "brawl", "flee", "chase" }), n.state) and boxes(nil, n)
+      return R.includes(PUPILS, n.type) and n.present and not T(n.out) and not n.scripted and n ~= self.n and not R.includes(({ "fall", "brawl", "flee", "chase" }), n.state) and boxes(nil, n)
     end)
     R.sort(free, function(_, a, b)
       local _t4 = R.num(inside(nil, b)) - R.num(inside(nil, a))

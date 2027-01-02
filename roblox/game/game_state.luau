@@ -65,6 +65,7 @@ local random = R.random
       ammo = if online then 10 else 0,
       shells = 0,
       slugs = 0,
+      cars = {},
       canMend = false,
       darkPsy = false,
       boutDay = -1,

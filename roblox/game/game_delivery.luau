@@ -86,7 +86,7 @@ local random = R.random
   Delivery.closed = function(self)
     local c = G.clock
     local n = self.n
-    if (n.out or 0) ~= 0 or n.state == "fall" then
+    if T(n.out) or n.state == "fall" then
       return { "ไม่มีใครรับสาย" }
     end
     if ((c.minute or nan) < OPEN or (c.minute or nan) > CLOSE) and not T(self.at) then
@@ -404,7 +404,7 @@ local random = R.random
       v.day = G.clock.day
       G.vehicles:sync(v, 0)
     end
-    if (n.out or 0) ~= 0 then
+    if T(n.out) then
       return
     end
     n.goal = G.npcs:decide(n)
@@ -436,7 +436,7 @@ local random = R.random
     self.t += dt
     BIKES:prepare()
     if self.at == "cook" then
-      if (n.out or 0) ~= 0 then
+      if T(n.out) then
         self:struck()
         return
       end
@@ -520,7 +520,7 @@ local random = R.random
         n.state = "errand"
         n.way = nil
       end
-      if (n.out or 0) ~= 0 then
+      if T(n.out) then
         self:struck()
         return
       end

@@ -211,7 +211,7 @@ local random = R.random
     local W_ = WEAPONS.breaker
     local all = {}
     for _, n in iter(G.npcs:get_around()) do
-      if not n.present or (n.out or 0) ~= 0 or n.state == "fall" or n:get_spared() or n.def.spell or n == G.npcs.follower then
+      if not n.present or T(n.out) or n.state == "fall" or n:get_spared() or n.def.spell or n == G.npcs.follower then
         continue
       end
       local x, y, z = self:chest(n)

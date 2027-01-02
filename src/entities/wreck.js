@@ -56,9 +56,7 @@ export class Wrecks {
     const S = v.spec, c = Math.cos(v.heading), s = Math.sin(v.heading), dx = px - v.pos.x, dz = pz - v.pos.z;
     const x = clamp(dx * c - dz * s, -S.half, S.half), z = clamp(dx * s + dz * c, -S.nose, S.nose), side = Math.abs(x / S.half) > Math.abs(z / S.nose); // (from the side, or from an end)
     v.struck = [x, z, up, k]; // (for the other players: fleet.js)
-    const old = v.body.geometry;
-    v.body.geometry = dent(old, x, up, z, side ? -Math.sign(x) : 0, side ? 0 : -Math.sign(z), (S.car ? 0.55 : 0.25) + k * (S.car ? 0.6 : 0.2), (S.car ? 0.05 : 0.02) + k * (S.car ? 0.3 : 0.07));
-    if (v.dented) old.dispose();
+    this.skin(v, (old) => dent(old, x, up, z, side ? -Math.sign(x) : 0, side ? 0 : -Math.sign(z), (S.car ? 0.55 : 0.25) + k * (S.car ? 0.6 : 0.2), (S.car ? 0.05 : 0.02) + k * (S.car ? 0.3 : 0.07)));
     v.dented = true;
   }
 
@@ -76,7 +74,8 @@ export class Wrecks {
       if (v.rider && v.riderModel.mesh.visible && !S.car) this.all.unseat(v, Math.sin(v.heading), Math.cos(v.heading), 3, 'ram'); else { v.ai = null; v.parked = true; v.hitT = 0; }
     }
   }
-  char(v) { const old = v.body.geometry; v.body.geometry = burn(old); if (v.dented) old.dispose(); v.dented = true; }
+  char(v) { this.skin(v, burn); v.dented = true; }
+  skin(v, f) { v.skins.forEach((m, i) => { const old = m.geometry; m.geometry = f(old); if (old !== v.shapes[i]) old.dispose(); }); }
   // Up it goes: a ball of fire, bits of it all over the place, and everybody and everything near is thrown back.
   explode(v) {
     const S = v.spec, P = G.player, [x0, y0, z0] = this.engine(v), size = S.car ? 1 : 0.72, reach = 7.5 * size, inside = v.driver === P, blame = inside || G.time - (v.mineT ?? -99) < 25;
@@ -111,13 +110,13 @@ export class Wrecks {
     G.emit('exploded', v);
   }
   // petrol that burns behind ครูบอล's two pipes (audio.js: pops)
-  flame(v) { for (const s of [-1, 1]) { place(v, s * 0.42, 0.26, -2.28, at); this.cloud(this.fumes, at.x, at.y, at.z, { fire: true, color: s > 0 ? '#ff9a3a' : '#7fb0ff', dur: 0.13, vy: 0, r0: 0.5, r1: 0.22, a: 1 }, 0.05); } }
+  flame(v) { for (const s of [-1, 1]) { place(v, s * 0.42, 0.26, -v.spec.nose - 0.1, at); this.cloud(this.fumes, at.x, at.y, at.z, { fire: true, color: s > 0 ? '#ff9a3a' : '#7fb0ff', dur: 0.13, vy: 0, r0: 0.5, r1: 0.22, a: 1 }, 0.05); } }
   // as good as new
   mend(v) {
     if (!this.hurt.has(v)) return;
     this.hurt.delete(v);
     v.cond = 100; v.broken = false; v.fuse = null;
-    if (v.dented) { v.body.geometry.dispose(); v.body.geometry = v.shape; v.dented = false; }
+    if (v.dented) { v.skins.forEach((m, i) => { if (m.geometry !== v.shapes[i]) m.geometry.dispose(); m.geometry = v.shapes[i]; }); v.dented = false; }
   }
 
   // ---- the player's fists, feet and stave against a vehicle. True when it reached one

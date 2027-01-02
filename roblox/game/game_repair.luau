@@ -25,7 +25,7 @@ local random = R.random
     local _t1 = G.world.spots.farm.repair
     self.at = _t1
     local q = _t1
-    self.n = G.npcs:get("it")
+    self.n = G.npcs:get("getpak")
     self.n.errand = self
     self.ring = makeRing(nil, scene, q.x, G.terrain:h(q.x, q.z), q.z, q.r, true)
     self.job = nil
@@ -41,7 +41,7 @@ local random = R.random
   Repairs.get_open = function(self)
     local n = self.n
     local p = n.def.post
-    return not not self.job or (n.present and not ((n.out or 0) ~= 0) and R.includes(({ "idle", "walk", "pause" }), n.state) and n.goalKey == "stay:post" and not n.scripted and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 7)
+    return not not self.job or (n.present and not T(n.out) and R.includes(({ "idle", "walk", "pause" }), n.state) and n.goalKey == "stay:post" and not n.scripted and hypot(n.pos.x - R.index(p, 0), n.pos.z - R.index(p, 1)) < 7)
   end
   Repairs.inside = function(self, v) return hypot(v.pos.x - self.at.x, v.pos.z - self.at.z) < self.at.r + 0.3 and math.abs(v.pos.y - self.ring.position.y) < 1.5 end
   Repairs.offer = function(self)
@@ -65,7 +65,7 @@ local random = R.random
     end
     if self.told ~= v then
       self.told = v
-      self:say(pick(nil, { "โห ไปโดนไหรมา จอดเลย ห้าสิบบาทเหมือนใหม่", "จอดตรงวงเลย เดี๋ยวอิฐจัดให้ ห้าสิบบาท" }))
+      self:say(pick(nil, { "โห ไปโดนไหรมา จอดเลย ห้าสิบบาทเหมือนใหม่", "จอดตรงวงเลย เดี๋ยวจัดให้ ห้าสิบบาท" }))
     end
     if not self.cur or self.cur.v ~= v then
       self.cur = { v = v, label = "ซ่อมรถ " .. S(PRICE) .. " บาท", icon = "spanner", run = function(_) return self:start(v) end }
@@ -173,6 +173,8 @@ local random = R.random
     n:releaseSeat()
     n:setPose(nil)
     n.path = nil
+    n.model:set("weld", false)
+    n.model.arm = "wrench"
     n.scripted = true
     n.state = "errand"
     n.goalKey = "repair"
@@ -221,7 +223,7 @@ local random = R.random
         n.scripted = false
         n.state = "idle"
         n.goalKey = ""
-        n.model.arm = if T(n.def.look.arm) then n.def.look.arm else nil
+        n.model.arm = nil
         return 0
       end
       G.npcs:stepToward(n, R.index(p, 0), n.pos.y, R.index(p, 1), 1.6, dt)
@@ -272,7 +274,7 @@ local random = R.random
       return
     end
     local v = j.v
-    if n.state ~= "errand" or not n.present or (n.out or 0) ~= 0 or hypot(v.pos.x - self.at.x, v.pos.z - self.at.z) > self.at.r + 3 then
+    if n.state ~= "errand" or not n.present or T(n.out) or hypot(v.pos.x - self.at.x, v.pos.z - self.at.z) > self.at.r + 3 then
       self:undo()
       return
     end
@@ -314,7 +316,7 @@ local random = R.random
   end
   Repairs.undo = function(self)
     G.state.money += PRICE
-    G.hud:notify("ซ่อมไม่เสร็จ อิฐ<b>คืนเงิน</b>ให้แล้ว", "bad", 3)
+    G.hud:notify("ซ่อมไม่เสร็จ ได้<b>เงินคืน</b>แล้ว", "bad", 3)
     self:stop()
   end
   Repairs.stop = function(self)
@@ -330,6 +332,7 @@ local random = R.random
     if n.state == "errand" then
       n.state = "idle"
       n:setPose(nil)
+      n.model.arm = nil
     end
   end
   R.getters(Repairs, { "open" })

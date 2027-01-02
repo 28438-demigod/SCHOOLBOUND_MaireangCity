@@ -10,9 +10,9 @@ import { leap } from '../entities/roll.js';
 const EVERY = 0.15, DENTS = 0.3, HOLD = 1.5; // seconds: between two words about one that moves; about one that only took a knock; without a word, and it is taken to be at rest
 const UP = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3();
 const INSIDE = -1, WHEELS = 0, TIPPED = 1, LEFT = 2, RIGHT = 3; // how it lies (INSIDE: somebody drives it: nothing about where it is)
-// who finds room beside the driver (user: none on a motorbike, one in a car or a small pickup, three in what the army drives)
-const ROOM = { jeep: 3, army: 3 };
-const BACK = { jeep: [[0.42, 0.2], [0.42, -0.7], [-0.42, -0.7]], army: [[0.45, 2.1], [0.6, -0.4], [-0.6, -0.4]] };
+// who finds room beside the driver (user: none on a motorbike, one in a car or a small pickup, three in what the army drives and in กระบะสี่ประตู, six in ฟอร์จูนเนอร์)
+const ROOM = { jeep: 3, army: 3, fourdoor: 3, fortuner: 6 };
+const BACK = { jeep: [[0.42, 0.2], [0.42, -0.7], [-0.42, -0.7]], army: [[0.45, 2.1], [0.6, -0.4], [-0.6, -0.4]], fourdoor: [[0.4, 0.4], [0.4, -0.42], [-0.4, -0.42]], fortuner: [[0.4, 0.3], [0.45, -0.55], [-0.45, -0.55], [0, -0.55], [0.36, -1.3], [-0.36, -1.3]] };
 export const room = (v) => (v.spec.car ? ROOM[v.kind] || 1 : 0);
 
 export class Fleet {

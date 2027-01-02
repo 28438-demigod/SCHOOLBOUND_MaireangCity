@@ -21,7 +21,7 @@ local random = R.random
   local quad = M["lib/shapes"].quad
   local dent = M["lib/shapes"].dent
   local burn = M["lib/shapes"].burn
-  local shapes, glowTex
+  local shapes, painted, tank, saddle, glowTex
   local vmatC = nil
   local function vmatF(_)
     local _t2 = vmatC
@@ -33,6 +33,8 @@ local random = R.random
     return _t2
   end
   E.vmatF = vmatF
+  local PAINT = "#fffffe"
+  E.PAINT = PAINT
   local function colored(self, g, color)
     if not T(g.index) then
       g:setIndex(R.A_from({ length = g.attributes.position.count }, function(_, _, i) return i end))
@@ -50,6 +52,7 @@ local random = R.random
       end
     end
     g:setAttribute("color", THREE.BufferAttribute.new(col, 3))
+    g.paint = color == PAINT
     return g
   end
   E.colored = colored
@@ -133,13 +136,13 @@ local random = R.random
   end
   local function wire(self, r, color)
     local P = {}
-    local function ring(_, rad, tube, c, seg)
+    local function ring_(_, rad, tube, c, seg)
       local g = THREE.TorusGeometry.new(rad, tube, seg, 30)
       g:rotateY(math.pi / 2)
       table.insert(P, (colored(nil, g, c)))
     end
-    ring(nil, r - 0.021, 0.021, "#141416", 7)
-    ring(nil, r - 0.047, 0.011, color, 5)
+    ring_(nil, r - 0.021, 0.021, "#141416", 7)
+    ring_(nil, r - 0.047, 0.011, color, 5)
     cyl(nil, P, color, 0.034, 0.1, 0, 0, 0, "x", 10)
     do
       for i = 0, 13 do
@@ -338,13 +341,14 @@ local random = R.random
     local D = o.D
     local ax = o.ax
     local r = o.r
+    local q = if (o.lift or 0) ~= 0 then o.lift else 0
     local old = (o.e or nan) > 7
     local up = if T(o.up) then o.up else c
     local mid = add(R0, R1) / 2
     local e = if old then 0.6 else 1
     local _t7 = if old then { 0.96, 0.98, 0.995 } else o.taper2 or { 0.85, 0.94, 0.985 }
     local ta, tb, tc = _t7[1], _t7[2], _t7[3]
-    local B = { { flank(nil, -L, if old then 0.34 else 0.36, boot - (if old then 0.03 else 0.07), w * ta, e) }, { flank(nil, -L + 0.12, 0.25, boot - 0.008, w * tb, e) }, { flank(nil, -L + 0.44, 0.2, boot, w * tc, e) }, { flank(nil, D, 0.19, boot + 0.004, w, e) }, { flank(nil, A, 0.19, hood, w, e) }, { flank(nil, ax, 0.19, add(hood, nose) / 2 + 0.03, w, e) }, { flank(nil, (L or nan) - 0.42, 0.2, (nose or nan) + (if old then 0 else 0.01), w * tc, e) }, { flank(nil, (L or nan) - 0.12, 0.24, (nose or nan) - (if old then 0.01 else 0.05), w * tb, e) }, ({ flank(nil, L, 0.3, (nose or nan) - (if old then 0.04 else 0.17), w * ta, e) }) }
+    local B = { { flank(nil, -L, (if old then 0.34 else 0.36) + q, boot - (if old then 0.03 else 0.07), w * ta, e) }, { flank(nil, -L + 0.12, 0.25 + q, boot - 0.008, w * tb, e) }, { flank(nil, -L + 0.44, 0.2 + q, boot, w * tc, e) }, { flank(nil, D, 0.19 + q, boot + 0.004, w, e) }, { flank(nil, A, 0.19 + q, hood, w, e) }, { flank(nil, ax, 0.19 + q, add(hood, nose) / 2 + 0.03, w, e) }, { flank(nil, (L or nan) - 0.42, 0.2 + q, (nose or nan) + (if old then 0 else 0.01), w * tc, e) }, { flank(nil, (L or nan) - 0.12, 0.24 + q, (nose or nan) - (if old then 0.01 else 0.05), w * tb, e) }, ({ flank(nil, L, 0.3 + q, (nose or nan) - (if old then 0.04 else 0.17), w * ta, e) }) }
     o.B = B
     o.paint = c
     if T(o.low) then
@@ -353,7 +357,7 @@ local random = R.random
     else
       skin(nil, P, c, B)
     end
-    bx(nil, P, "#22252a", 2 * w - 0.24, 0.3, 2 * (L or nan) - 0.4, 0, 0.36, 0)
+    bx(nil, P, "#22252a", 2 * w - 0.24, 0.3, 2 * (L or nan) - 0.4, 0, 0.36 + q, 0)
     cabin(nil, P, up, o, w - 0.085, w * 0.715, hood, boot)
     do
       local z0 = A + 0.12
@@ -381,7 +385,7 @@ local random = R.random
       for _, z in { mid + 0.16, D + 0.58 } do
         bx(nil, P, if T(o.trim) then o.trim else K, 0.03, 0.028, 0.16, s * (w + 0.002), belt - 0.2, z)
       end
-      bx(nil, P, K, 0.05, 0.075, 2 * ax - 2 * r - 0.14, s * (w - 0.035), 0.2, 0)
+      bx(nil, P, K, 0.05, 0.075, 2 * ax - 2 * r - 0.14, s * (w - 0.035), 0.2 + q, 0)
       for _, z in { ax, -ax } do
         cyl(nil, P, K, r + 0.035, 0.05, s * (w - 0.024), r + 0.04, z, "x", 28)
         arch(nil, P, if T(o.low) then o.low else c, s * (w - 0.014), r + 0.035, z, r + 0.03, 0.06, 0.034)
@@ -414,6 +418,7 @@ local random = R.random
     local xe = w * 0.85
     local f = L
     local b = -L
+    local u = if (o.lift or 0) ~= 0 then o.lift else 0
     for _, _t10 in { { 2.9, 3.95, K, 0.004 }, { 3.1, 3.8, LAMP, 0.009 } } do
       local u0, u1, c, k = _t10[1], _t10[2], _t10[3], _t10[4]
       patch(nil, P, c, B, u0, u1, (L or nan) - 0.38, (L or nan) - 0.002, k)
@@ -430,13 +435,13 @@ local random = R.random
         bx(nil, P, if chrome == K then "#3a3e45" else chrome, w * (0.7 - i * 0.03), 0.012, 0.012, 0, (nose or nan) - 0.235 - grille * i / 4, (L or nan) + 0.018)
       end
     end
-    front(nil, P, K, f, { { 0, 0.44 }, { w * 0.5, 0.44 }, { w * 0.58, 0.325 }, { 0, 0.325 } })
-    front(nil, P, K, f, { { w * 0.64, 0.47 }, { w * 0.8, 0.47 }, { w * 0.77, 0.345 }, { w * 0.66, 0.345 } })
+    front(nil, P, K, f, { { 0, 0.44 + u }, { w * 0.5, 0.44 + u }, { w * 0.58, 0.325 + u }, { 0, 0.325 + u } })
+    front(nil, P, K, f, { { w * 0.64, 0.47 + u }, { w * 0.8, 0.47 + u }, { w * 0.77, 0.345 + u }, { w * 0.66, 0.345 + u } })
     for _, s in { -1, 1 } do
-      cyl(nil, P, "#fff3cf", 0.034, 0.02, s * w * 0.72, 0.41, (L or nan) + 0.01, "z", 12)
+      cyl(nil, P, "#fff3cf", 0.034, 0.02, s * w * 0.72, 0.41 + u, (L or nan) + 0.01, "z", 12)
     end
-    bx(nil, P, K, w * 1.5, 0.035, 0.1, 0, 0.29, (L or nan) - 0.03)
-    bx(nil, P, PLATE, 0.42, 0.11, 0.012, 0, 0.47, (L or nan) + 0.018)
+    bx(nil, P, K, w * 1.5, 0.035, 0.1, 0, 0.29 + u, (L or nan) - 0.03)
+    bx(nil, P, PLATE, 0.42, 0.11, 0.012, 0, 0.47 + u, (L or nan) + 0.018)
     local t0 = if T(tall) then 2.35 else 2.75
     patch(nil, P, "#7c0d12", B, t0, 3.95, -L + 0.002, -L + 0.3, 0.004)
     patch(nil, P, RED, B, t0 + 0.12, 3.75, -L + 0.002, -L + 0.27, 0.009)
@@ -446,18 +451,21 @@ local random = R.random
     front(nil, P, "#7c0d12", b, { { x0, y0 }, { xe - 0.02, y0 }, { xe - 0.045, y1 }, { x0 - 0.03, y1 } }, -1)
     front(nil, P, RED, b - 0.006, { { x0 + 0.03, y0 + 0.018 }, { xe - 0.03, y0 + 0.018 }, { xe - 0.05, y1 - 0.016 }, { x0 + 0.006, y1 - 0.016 } }, -1)
     front(nil, P, "#fff1ea", b - 0.012, { { x0 + 0.04, y0 + 0.035 }, { x0 + 0.13, y0 + 0.035 }, { x0 + 0.13, y0 + 0.07 }, { x0 + 0.032, y0 + 0.07 } }, -1)
-    local py = if T(tall) then 0.63 else boot - 0.25
+    local py = if T(tall) then 0.63 + u else boot - 0.25
     if not T(tall) then
       bx(nil, P, "#2a2c30", 0.54, 0.15, 0.012, 0, py, -L - 0.004)
     end
     bx(nil, P, PLATE, 0.42, 0.11, 0.012, 0, py, -L - 0.012)
     bx(nil, P, chrome, 0.58, 0.022, 0.03, 0, py + 0.085, -L - 0.004)
     bx(nil, P, o.paint, w * 1.5, 0.024, 0.1, 0, boot + 0.008, -L + 0.1, 0.1)
-    front(nil, P, K, b, { { 0, 0.43 }, { w * 0.62, 0.43 }, { w * 0.7, 0.345 }, { 0, 0.345 } }, -1)
+    front(nil, P, K, b, { { 0, 0.43 + u }, { w * 0.62, 0.43 + u }, { w * 0.7, 0.345 + u }, { 0, 0.345 + u } }, -1)
     for _, s in { -1, 1 } do
-      bx(nil, P, RED, 0.16, 0.035, 0.014, s * w * 0.68, 0.475, -L - 0.006)
+      bx(nil, P, RED, 0.16, 0.035, 0.014, s * w * 0.68, 0.475 + u, -L - 0.006)
     end
-    bx(nil, P, K, w * 1.52, 0.1, 0.1, 0, 0.3, -L + 0.06)
+    bx(nil, P, K, w * 1.52, 0.1, 0.1, 0, 0.3 + u, -L + 0.06)
+    if T(o.bare) then
+      return
+    end
     bar(nil, P, SIL, 0.03, { -w * 0.55, 0.26, -L + 0.25 }, { -w * 0.55, 0.26, -L - 0.01 }, 0.03, 12)
     cyl(nil, P, "#0c0c0e", 0.022, 0.02, -w * 0.55, 0.26, -L - 0.012, "z", 10)
   end
@@ -483,6 +491,7 @@ local random = R.random
     local R1 = add(cab, 0.1)
     local k = if round_ then 1.25 else 0.85
     local B = { { flank(nil, cab, sill, belt, w, k) }, { flank(nil, A, sill, hood, w, k) }, { flank(nil, ax, sill + 0.02, hm, w, k) }, { flank(nil, (L or nan) - 0.34, sill + 0.03, (nose or nan) + 0.005, w * 0.985, k) }, { flank(nil, (L or nan) - 0.1, sill + 0.05, (nose or nan) - 0.03, w * (if round_ then 0.93 else 0.955), k) }, ({ flank(nil, L, sill + 0.1, (nose or nan) - 0.11, w * (if round_ then 0.84 else 0.885), k) }) }
+    o.B = B
     skin(nil, P, c, B)
     bx(nil, P, "#22252a", 2 * w - 0.24, 0.34, (L or nan) - R.num(cab) - 0.2, 0, 0.62, add(L, cab) / 2 - 0.05)
     cabin(nil, P, c, { A = A, D = R.num(cab) - 0.06, R0 = R0, R1 = R1, roof = roof, posts = o.posts, post = c, cw = 0.1 }, w - 0.085, w * 0.745, hood, belt)
@@ -711,7 +720,8 @@ local random = R.random
     guard(nil, F, c, 0.325, 0.026, 0.06, 0.3, 0.68, 0.7, 2.2)
     bar(nil, P, "#8a9099", 0.018, { -0.05, 0.31, 0.29 }, { -0.11, 0.2, 0.12 })
     bar(nil, P, "#8a9099", 0.018, { -0.11, 0.2, 0.12 }, { -0.13, 0.24, -0.18 })
-    if T(o.loud) then
+    if T(o.bare) then
+    elseif T(o.loud) then
       bar(nil, P, o.loud, 0.024, { -0.13, 0.24, -0.18 }, { -0.15, 0.33, -0.42 }, 0.03, 14)
       bar(nil, P, SIL, 0.062, { -0.15, 0.33, -0.42 }, { -0.172, 0.5, -0.86 }, 0.062, 16)
       bar(nil, P, o.loud, 0.066, { -0.1505, 0.334, -0.43 }, { -0.153, 0.353, -0.48 }, 0.066, 16)
@@ -809,6 +819,7 @@ local random = R.random
   shapes = function(self, kind, color, trim)
     local P = {}
     local F = {}
+    local O = nil
     local wheels = {}
     local function add_(_, geo, x, y, z) return R.push(wheels, { geo, x, y, z }) end
     local function addWheel(_, x, y, z, r, w)
@@ -822,7 +833,7 @@ local random = R.random
     elseif kind == "crystal" then
       underbone(nil, P, F, add_, color, { slim = true, wire = true, rim = "#dfe3e8", k = "#ffd21f", k2 = "#16301f", spring = "#ffd21f" })
       raise = 0.035
-    elseif kind == "civic" then
+    elseif kind == "civic" or kind == "civicx" then
       local o = {
         L = 2.31,
         w = 0.9,
@@ -844,6 +855,11 @@ local random = R.random
       local wing = if dark then "#191b1f" else "#d7dbe1"
       local L = o.L
       local w = o.w
+      O = o
+      if kind == "civicx" then
+        o.r = 0.33
+        o.bare = true
+      end
       car(nil, P, add_, color, o)
       local B = o.B
       local xe = w * 0.85
@@ -877,8 +893,10 @@ local random = R.random
         bx(nil, P, RED, 0.4, 0.036, 0.016, s * w * 0.585, 0.872, -L - 0.012)
         bx(nil, P, RED, 0.042, 0.15, 0.016, s * (xe - 0.055), 0.81, -L - 0.012)
         bx(nil, P, RED, 0.2, 0.032, 0.016, s * w * 0.7, 0.742, -L - 0.012)
-        cyl(nil, P, SIL, 0.04, 0.14, s * w * 0.55, 0.28, -L + 0.045, "z", 14)
-        cyl(nil, P, "#0c0c0e", 0.031, 0.142, s * w * 0.55, 0.28, -L + 0.042, "z", 14)
+        if not T(o.bare) then
+          cyl(nil, P, SIL, 0.04, 0.14, s * w * 0.55, 0.28, -L + 0.045, "z", 14)
+          cyl(nil, P, "#0c0c0e", 0.031, 0.142, s * w * 0.55, 0.28, -L + 0.042, "z", 14)
+        end
         bx(nil, P, RED, 0.15, 0.035, 0.014, s * w * 0.68, 0.47, -L - 0.006)
       end
       front(nil, P, K, -L, { { 0, 0.44 }, { w * 0.64, 0.44 }, { w * 0.72, 0.345 }, { 0, 0.345 } }, -1)
@@ -1103,6 +1121,176 @@ local random = R.random
         trim = if T(trim.rim) then "#26282c" else "#c3c8cf",
         mirror = if T(trim.rim) then K else nil
       }, "mirror"))
+    elseif kind == "wave125" then
+      underbone(nil, P, F, add_, color, { k = "#e9edf2", k2 = "#22252b", bare = true })
+    elseif kind == "yaris" then
+      local _t17 = { L = 1.98, w = 0.855, nose = 0.87, hood = 1, belt = 1, boot = 1.04, roof = 1.49, A = 1.1, R0 = 0.34, R1 = -1.28, D = -1.74, ax = 1.27, r = 0.33, bare = true }
+      O = _t17
+      local o = _t17
+      car(nil, P, add_, color, o)
+      face(nil, P, o, { grille = 0.2, tall = true })
+      bx(nil, P, color, 1.16, 0.03, 0.2, 0, 1.485, -1.42, 0.06)
+      bx(nil, P, K, 1, 0.02, 0.05, 0, 1.468, -1.5)
+    elseif kind == "fourdoor" then
+      local _t18 = { L = 2.5, w = 0.93, nose = 1.05, hood = 1.15, belt = 1.17, roof = 1.79, A = 1.4, R0 = 0.72, cab = -0.78, ax = 1.55, r = 0.38, posts = { 0.12 }, trim = "#c3c8cf" }
+      O = _t18
+      local o = _t18
+      truck(nil, P, add_, color, o)
+      for _, s in { -1, 1 } do
+        bar(nil, P, "#24262a", 0.032, { s * 0.66, 1.16, -1.45 }, { s * 0.58, 1.66, -0.95 })
+      end
+      bar(nil, P, "#24262a", 0.032, { -0.58, 1.66, -0.95 }, { 0.58, 1.66, -0.95 })
+    elseif kind == "fortuner" then
+      local _t19 = {
+        L = 2.4,
+        w = 0.93,
+        nose = 1.06,
+        hood = 1.18,
+        belt = 1.19,
+        boot = 1.2,
+        roof = 1.82,
+        A = 1.26,
+        R0 = 0.62,
+        R1 = -1.78,
+        D = -2.16,
+        ax = 1.4,
+        r = 0.38,
+        lift = 0.17,
+        posts = { -0.16, -1.08 },
+        trim = "#c3c8cf",
+        lean = 0.12,
+        bare = true
+      }
+      O = _t19
+      local o = _t19
+      car(nil, P, add_, color, o)
+      face(nil, P, o, { grille = 0.24, chrome = "#d4d8de", tall = true })
+      for _, s in { -1, 1 } do
+        bar(nil, P, "#c3c8cf", 0.018, { s * 0.62, 1.87, 0.3 }, { s * 0.62, 1.87, -1.6 })
+        for _, z in { 0.3, -0.65, -1.6 } do
+          bar(nil, P, "#c3c8cf", 0.014, { s * 0.62, 1.79, z }, { s * 0.62, 1.87, z })
+        end
+        bx(nil, P, "#24262a", 0.16, 0.05, 1.7, s * 0.9, 0.36, 0)
+      end
+      bx(nil, P, color, 1.2, 0.035, 0.24, 0, 1.83, -1.86, 0.08)
+      bx(nil, P, "#c3c8cf", 0.9, 0.05, 0.03, 0, 1.06, -2.41)
+      bx(nil, P, "#2a2c30", 1.5, 0.12, 0.1, 0, 0.5, 2.36)
+    elseif kind == "porsche" then
+      local _t20 = {
+        L = 2.26,
+        w = 0.93,
+        nose = 0.76,
+        hood = 0.87,
+        belt = 0.89,
+        boot = 0.93,
+        roof = 1.3,
+        A = 1.02,
+        R0 = 0.22,
+        R1 = -0.5,
+        D = -1.72,
+        ax = 1.22,
+        r = 0.33,
+        taper = { 0.74, 0.88, 0.97 },
+        taper2 = { 0.78, 0.91, 0.98 },
+        lean = 0.2,
+        e = 4,
+        posts = { -0.52 },
+        cw = 0.34,
+        bare = true
+      }
+      O = _t20
+      local o = _t20
+      local L = o.L
+      local w = o.w
+      car(nil, P, add_, color, o)
+      for _, s in { -1, 1 } do
+        cyl(nil, P, color, 0.118, 0.3, s * w * 0.68, 0.655, (L or nan) - 0.2, "z", 26)
+        cyl(nil, P, K, 0.104, 0.304, s * w * 0.68, 0.655, (L or nan) - 0.2, "z", 24)
+        cyl(nil, P, LAMP, 0.094, 0.308, s * w * 0.68, 0.655, (L or nan) - 0.2, "z", 24)
+        cyl(nil, P, "#8ea5bb", 0.04, 0.314, s * w * 0.68, 0.655, (L or nan) - 0.2, "z", 16)
+        bx(nil, P, K, 0.34, 0.12, 0.08, s * 0.5, 0.35, (L or nan) - 0.04)
+        bx(nil, P, AMBER, 0.22, 0.02, 0.05, s * 0.52, 0.435, (L or nan) - 0.02)
+        bx(nil, P, K, 0.05, 0.16, 0.3, s * (w - 0.006), 0.66, -1.62)
+        do
+          for i = 0, 1 do
+            cyl(nil, P, "#0f1013", 0.03, 0.02, s * (0.3 + i * 0.09), 0.3, -L - 0.01, "z", 12)
+          end
+        end
+      end
+      bx(nil, P, K, 0.5, 0.1, 0.06, 0, 0.33, (L or nan) - 0.02)
+      bx(nil, P, PLATE, 0.42, 0.11, 0.015, 0, 0.47, (L or nan) + 0.012)
+      bx(nil, P, K, 1.3, 0.03, 0.1, 0, 0.24, (L or nan) - 0.05)
+      bx(nil, P, "#5a0c10", 1.44, 0.075, 0.08, 0, 0.72, -L + 0.02)
+      bx(nil, P, RED, 1.4, 0.03, 0.09, 0, 0.73, -L + 0.018)
+      bx(nil, P, PLATE, 0.42, 0.11, 0.012, 0, 0.52, -L - 0.006)
+      bx(nil, P, K, 1.35, 0.14, 0.08, 0, 0.31, -L + 0.05)
+      do
+        for i = 0, 5 do
+          bx(nil, P, K, 0.86, 0.014, 0.03, 0, 0.952 + (if i < 2 then 0.006 else 0), -1.78 - i * 0.055)
+        end
+      end
+      bx(nil, P, color, 1.36, 0.035, 0.24, 0, 1, -2.1, -0.08)
+      for _, s in { -1, 1 } do
+        bx(nil, P, K, 0.04, 0.08, 0.14, s * 0.5, 0.96, -2.08)
+      end
+    elseif kind == "harley" then
+      local gry = "#8a9099"
+      local dk = "#2a2d33"
+      add_(nil, alloy(nil, 0.31, 0.13, SIL), 0, 0.31, 0.84)
+      add_(nil, alloy(nil, 0.31, 0.13, SIL), 0, 0.31, -0.72)
+      tank(nil, P, color)
+      saddle(nil, P, color)
+      guard(nil, P, color, 0.335, 0.035, 0.095, 0.31, -0.72, 0.95, 2)
+      guard(nil, F, color, 0.325, 0.03, 0.082, 0.31, 0.84, 0.7, 2)
+      for _, m in { -1, 1 } do
+        line(nil, P, K, 0.018, { { m * 0.04, 0.86, 0.48 }, { m * 0.1, 0.32, 0.38 }, { m * 0.1, 0.24, -0.2 }, { m * 0.1, 0.33, -0.72 } })
+        bar(nil, P, K, 0.018, { m * 0.07, 0.66, -0.3 }, { m * 0.1, 0.32, -0.72 })
+        bar(nil, P, SIL, 0.024, { m * 0.115, 0.6, -0.42 }, { m * 0.115, 0.32, -0.66 }, 0.024, 10)
+      end
+      bar(nil, P, K, 0.02, { 0, 0.88, 0.46 }, { 0, 0.72, -0.3 })
+      cyl(nil, P, gry, 0.14, 0.2, 0, 0.37, 0.06, "x", 22)
+      cyl(nil, P, SIL, 0.1, 0.25, 0, 0.37, 0.06, "x", 20)
+      bx(nil, P, dk, 0.2, 0.2, 0.26, 0, 0.35, -0.16)
+      cyl(nil, P, SIL, 0.075, 0.24, 0, 0.36, -0.2, "x", 18)
+      for _, _t21 in { { 0.1, 0.27 }, { 0.02, -0.15 } } do
+        local z0, z1 = _t21[1], _t21[2]
+        bar(nil, P, gry, 0.066, { 0, 0.45, z0 }, { 0, 0.72, z1 }, 0.066, 14)
+        do
+          for i = 0, 5 do
+            local t = 0.2 + i * 0.13
+            bar(nil, P, if i % 2 ~= 0 then SIL else K, 0.088, { 0, 0.45 + 0.27 * t, z0 + (z1 - z0) * t }, { 0, 0.45 + 0.27 * (t + 0.05), z0 + (z1 - z0) * (t + 0.05) }, 0.088, 14)
+          end
+        end
+        bar(nil, P, SIL, 0.07, { 0, 0.71, z1 * 1 }, { 0, 0.76, z1 + (z1 - z0) * 0.2 }, 0.06, 14)
+      end
+      cyl(nil, P, SIL, 0.085, 0.07, -0.13, 0.6, 0.06, "x", 20)
+      cyl(nil, P, K, 0.05, 0.075, -0.13, 0.6, 0.06, "x", 16)
+      bx(nil, P, K, 0.05, 0.13, 0.5, 0.13, 0.35, -0.2)
+      bx(nil, P, SIL, 0.056, 0.05, 0.36, 0.13, 0.35, -0.2)
+      for _, m in { -1, 1 } do
+        bar(nil, F, SIL, 0.026, { m * 0.098, 0.31, 0.84 }, { m * 0.098, 0.62, 0.7 })
+        bar(nil, F, gry, 0.034, { m * 0.098, 0.3, 0.845 }, { m * 0.098, 0.45, 0.777 }, 0.034, 12)
+        bar(nil, P, SIL, 0.024, { m * 0.098, 0.6, 0.71 }, { m * 0.098, 1, 0.53 })
+        bar(nil, P, K, 0.034, { m * 0.098, 0.72, 0.656 }, { m * 0.098, 0.95, 0.552 }, 0.034, 12)
+        line(nil, P, SIL, 0.014, { { 0, 0.99, 0.5 }, { m * 0.1, 1.03, 0.46 }, { m * 0.18, 1.1, 0.44 }, { m * 0.27, 1.07, 0.34 }, { m * 0.31, 1.03, 0.29 } })
+        bar(nil, P, K, 0.022, { m * 0.26, 1.07, 0.35 }, { m * 0.33, 1.02, 0.26 }, 0.022, 10)
+        bar(nil, P, SIL, 0.007, { m * 0.24, 1.08, 0.4 }, { m * 0.33, 1.03, 0.31 })
+        bar(nil, P, SIL, 0.007, { m * 0.19, 1.1, 0.42 }, { m * 0.24, 1.2, 0.4 })
+        cyl(nil, P, SIL, 0.05, 0.02, m * 0.25, 1.23, 0.39, "z", 16)
+        cyl(nil, P, "#aebfce", 0.042, 0.022, m * 0.25, 1.23, 0.388, "z", 16)
+        cyl(nil, P, AMBER, 0.032, 0.05, m * 0.17, 0.86, 0.6, "z", 12)
+        cyl(nil, P, AMBER, 0.03, 0.05, m * 0.13, 0.66, -1.04, "z", 12)
+        bx(nil, P, K, 0.13, 0.025, 0.26, m * 0.2, 0.25, 0.14)
+        cyl(nil, P, "#aab0b8", 0.1, 0.012, m * 0.075, 0.31, 0.84, "x", 18)
+      end
+      cyl(nil, P, SIL, 0.1, 0.14, 0, 0.86, 0.63, "z", 24)
+      cyl(nil, P, LAMP, 0.088, 0.146, 0, 0.86, 0.634, "z", 22)
+      bx(nil, P, K, 0.16, 0.05, 0.08, 0, 0.99, 0.56)
+      cyl(nil, P, "#e8ecf0", 0.045, 0.02, 0, 0.965, 0.12, "x", 4)
+      bx(nil, P, K, 0.17, 0.12, 0.012, 0, 0.58, -1.07)
+      bx(nil, P, PLATE, 0.15, 0.1, 0.008, 0, 0.58, -1.079)
+      cyl(nil, P, "#d81c1c", 0.04, 0.05, 0, 0.69, -1.05, "z", 14)
+      line(nil, P, SIL, 0.009, { { 0.12, 0.26, 0.02 }, { 0.2, 0.04, 0.06 } })
     elseif kind == "tiger" then
       truck(nil, P, add_, color, {
         L = 2.46,
@@ -1173,8 +1361,8 @@ local random = R.random
         bx(nil, P, "#f4f4f0", 0.012, 0.018, 1.74, s * 0.938, 0.727, 0.4)
         bx(nil, P, blue, 0.012, 0.09, 1.66, s * 0.938, 0.67, 0.36)
         bx(nil, P, K, 0.012, 0.26, 1.6, s * 0.937, 0.5, 0.33)
-        for _, _t17 in { { red, 1.3, 0.77, 0.07 }, { blue, 1.22, 0.67, 0.09 } } do
-          local c, z, y, h = _t17[1], _t17[2], _t17[3], _t17[4]
+        for _, _t22 in { { red, 1.3, 0.77, 0.07 }, { blue, 1.22, 0.67, 0.09 } } do
+          local c, z, y, h = _t22[1], _t22[2], _t22[3], _t22[4]
           local g = THREE.CylinderGeometry.new(h / 2 * 1.41, h / 2 * 1.41, 0.012, 4)
           g:rotateY(math.pi / 4)
           g:rotateZ(math.pi / 2)
@@ -1484,8 +1672,8 @@ local random = R.random
       local gr = if gi then "#4a4338" else "#34373d"
       local sil = "#dfe3e8"
       local tan = if gi then "#3b2c22" else "#7d5138"
-      local T_ = R.map((if gi then { { 0.05, 0.1, 0.14, 0.33, 0.46, 0.6, 0.67 }, { -0.1, 0.15, 0.192, 0.33, 0.47, 0.63, 0.71 }, { -0.42, 0.14, 0.212, 0.4, 0.53, 0.68, 0.75 }, { -0.68, 0.1, 0.165, 0.5, 0.6, 0.71, 0.775 }, { -0.9, 0.04, 0.075, 0.62, 0.67, 0.735, 0.765 } } else { { 0.05, 0.09, 0.125, 0.33, 0.48, 0.61, 0.67 }, { -0.1, 0.13, 0.178, 0.34, 0.5, 0.64, 0.71 }, { -0.42, 0.12, 0.204, 0.43, 0.555, 0.69, 0.75 }, { -0.7, 0.085, 0.15, 0.54, 0.64, 0.73, 0.78 }, { -0.94, 0.03, 0.06, 0.665, 0.7, 0.755, 0.78 } }), function(_, _p18)
-        local z, a, b, y0, y1, y2, y3 = _p18[1], _p18[2], _p18[3], _p18[4], _p18[5], _p18[6], _p18[7]
+      local T_ = R.map((if gi then { { 0.05, 0.1, 0.14, 0.33, 0.46, 0.6, 0.67 }, { -0.1, 0.15, 0.192, 0.33, 0.47, 0.63, 0.71 }, { -0.42, 0.14, 0.212, 0.4, 0.53, 0.68, 0.75 }, { -0.68, 0.1, 0.165, 0.5, 0.6, 0.71, 0.775 }, { -0.9, 0.04, 0.075, 0.62, 0.67, 0.735, 0.765 } } else { { 0.05, 0.09, 0.125, 0.33, 0.48, 0.61, 0.67 }, { -0.1, 0.13, 0.178, 0.34, 0.5, 0.64, 0.71 }, { -0.42, 0.12, 0.204, 0.43, 0.555, 0.69, 0.75 }, { -0.7, 0.085, 0.15, 0.54, 0.64, 0.73, 0.78 }, { -0.94, 0.03, 0.06, 0.665, 0.7, 0.755, 0.78 } }), function(_, _p23)
+        local z, a, b, y0, y1, y2, y3 = _p23[1], _p23[2], _p23[3], _p23[4], _p23[5], _p23[6], _p23[7]
         return { z, { { a, y0 }, { b, y1 }, { b - 0.008, y2 }, { a * 0.8, y3 } } }
       end)
       skin(nil, P, color, T_, "z", 3, 1, 4)
@@ -1501,13 +1689,13 @@ local random = R.random
           patch(nil, P, k, T_, 1.25 + i * 0.14, 1.31 + i * 0.14, -0.34, -0.16, 0.006)
         end
       end
-      local S_ = R.map(({ { 0.24, 0.15, 0.315, 0.36, 0.395 }, { 0.36, 0.195, 0.36, 0.415, 0.465 }, { 0.5, 0.222, 0.395, 0.46, 0.522 }, { 0.66, 0.215, 0.4, 0.465, 0.53 }, { 0.8, 0.175, 0.385, 0.45, 0.503 }, { 0.93, 0.1, 0.365, 0.41, 0.45 } }), function(_, _p19)
-        local y, x, a, b, d = _p19[1], _p19[2], _p19[3], _p19[4], _p19[5]
+      local S_ = R.map(({ { 0.24, 0.15, 0.315, 0.36, 0.395 }, { 0.36, 0.195, 0.36, 0.415, 0.465 }, { 0.5, 0.222, 0.395, 0.46, 0.522 }, { 0.66, 0.215, 0.4, 0.465, 0.53 }, { 0.8, 0.175, 0.385, 0.45, 0.503 }, { 0.93, 0.1, 0.365, 0.41, 0.45 } }), function(_, _p24)
+        local y, x, a, b, d = _p24[1], _p24[2], _p24[3], _p24[4], _p24[5]
         return { y, { { x, a }, { x - 0.018, b }, { 0.06, d } } }
       end)
       skin(nil, P, color, S_, "y", 1, 1, 3)
-      skin(nil, P, gr, R.dyn(S_, "map", function(_, _p20)
-        local y, q = _p20[1], _p20[2]
+      skin(nil, P, gr, R.dyn(S_, "map", function(_, _p25)
+        local y, q = _p25[1], _p25[2]
         return { y, { { q[1][1] - 0.004, q[1][2] - 0.002 }, { q[1][1], q[1][2] }, { q[3][1], q[3][2] } } }
       end), "y", 0, 0, 0)
       bx(nil, P, k, 0.2, 0.16, 0.03, 0, 0.72, 0.385, 0.06)
@@ -1683,8 +1871,8 @@ local random = R.random
       end
     elseif kind == "bicycle" then
       local k = "#1b1c20"
-      for _, _t21 in { { { 0, 0.33, -0.1 }, { 0, 0.82, -0.27 }, 0.016 }, { { 0, 0.33, -0.1 }, { 0, 0.72, 0.36 }, 0.018 }, { { 0, 0.62, -0.2 }, { 0, 0.82, 0.33 }, 0.016 }, { { 0, 0.64, 0.385 }, { 0, 0.98, 0.3 }, 0.018 } } do
-        local a, b, r = _t21[1], _t21[2], _t21[3]
+      for _, _t26 in { { { 0, 0.33, -0.1 }, { 0, 0.82, -0.27 }, 0.016 }, { { 0, 0.33, -0.1 }, { 0, 0.72, 0.36 }, 0.018 }, { { 0, 0.62, -0.2 }, { 0, 0.82, 0.33 }, 0.016 }, { { 0, 0.64, 0.385 }, { 0, 0.98, 0.3 }, 0.018 } } do
+        local a, b, r = _t26[1], _t26[2], _t26[3]
         bar(nil, P, color, r, a, b)
       end
       for _, m in { -1, 1 } do
@@ -1746,8 +1934,19 @@ local random = R.random
       bar(nil, P, blk, 0.008, { 0.7, 1.7, -0.4 }, { 0.72, 2.55, -0.5 })
       bx(nil, P, red, 1.1, 0.014, 0.3, 0, 1.092, 1.75, 0.1)
     end
-    local W_ = R.map(wheels, function(_, _p22)
-      local geo, x, y, z = _p22[1], _p22[2], _p22[3], _p22[4]
+    if color == PAINT then
+      local at_ = wheels[1]
+      local function some(_, l, on)
+        local q = R.filter(l, function(_, g) return painted(nil, g) == on end)
+        return if #q ~= 0 then mergeGeometries(nil, q) else nil
+      end
+      for _, q in F do
+        q:translate(0, -at_[3], -at_[4])
+      end
+      return { O = O or { bike = kind }, wheels = wheels, body = some(nil, P, false), paint = some(nil, P, true), front = some(nil, F, false), shield = some(nil, F, true) }
+    end
+    local W_ = R.map(wheels, function(_, _p27)
+      local geo, x, y, z = _p27[1], _p27[2], _p27[3], _p27[4]
       return geo:clone():translate(x, y, z)
     end)
     local all = R.map(R.join_(true, P, true, F, true, W_), function(_, q) return q:clone() end)
@@ -1765,6 +1964,384 @@ local random = R.random
     end
     return R.nul({ wheels = wheels, front = if #F ~= 0 then mergeGeometries(nil, F) else nil, body = mergeGeometries(nil, P), full = mergeGeometries(nil, all) }, "front")
   end
+  painted = function(_, g) return not not T(g.paint) end
+  local function sheet(self, list, color, a, b, c, d, nx, ny, nz) quad(nil, list, color, a, b, c, d, nx, ny, nz, 0.012) end
+  local function ring(_, o, z)
+    local H = o.H
+    local i = 0
+    while i < len(H) - 2 and (z or nan) > (H[i + 2][1] or nan) do
+      i += 1
+    end
+    local a = H[i + 1]
+    local b = H[i + 2]
+    local t = math.min(1, math.max(0, (z - a[1]) / (b[1] - a[1])))
+    return R.dyn(a, "map", function(_, q, k) return q + (b[ix(k)] - q) * t end)
+  end
+  local function skinAt(self, o, z, y)
+    local B = o.B
+    local i = 0
+    while i < len(B) - 2 and (z or nan) > (B[i + 2][1] or nan) do
+      i += 1
+    end
+    local a = B[i + 1]
+    local b = B[i + 2]
+    local t = math.min(1, math.max(0, (z - R.num(a[1])) / (R.num(b[1]) - R.num(a[1]))))
+    local p = R.dyn(a[2], "map", function(_, q, k_) return { q[1] + (R.index(R.index(b[2], k_), 0) - q[1]) * t, q[2] + (R.index(R.index(b[2], k_), 1) - q[2]) * t } end)
+    local k = 0
+    while k < len(p) - 2 and y > (p[k + 2][2] or nan) do
+      k += 1
+    end
+    return p[k + 1][1] + (p[k + 2][1] - p[k + 1][1]) * math.min(1, math.max(0, (y - p[k + 1][2]) / (p[k + 2][2] - p[k + 1][2]))) + 0.005
+  end
+  local function bends(self, o) return R.dyn(o.B, "map", function(_, q) return q[1] end) end
+  local function lids(self, o)
+    local L = o.L
+    local A = o.A
+    local ax = o.ax
+    local hood = o.hood
+    local nose = o.nose
+    local R0 = o.R0
+    local roof = o.roof
+    local hm = add(hood, nose) / 2 + 0.03
+    local z0 = A + 0.14
+    local t = (z0 - A) / ((ax or nan) - A)
+    local R1 = o.R1 or add(o.cab, 0.1)
+    local up = if T(o.cab) then 0.032 else 0.022
+    local l = { { { z0, add(add(hood, (hm - hood) * t), up) }, { ax, hm + up }, { (L or nan) - 0.46, (nose or nan) + 0.01 + up - 0.002 } }, { { R0 - 0.2, roof + 0.02 }, { add(R1, 0.16), roof + 0.018 } } }
+    if (o.boot or 0) ~= 0 and o.D - 0.1 > -L + 0.5 then
+      table.insert(l, { { o.D - 0.1, o.boot + 0.012 }, { -L + 0.46, o.boot + 0.009 } })
+    end
+    return l
+  end
+  local function ride(self, kind)
+    return ({
+      wave125 = { { { 0.122, 0.585, -0.1 }, { 0.137, 0.645, -0.38 }, { 0.112, 0.725, -0.66 } }, 0.03 },
+      harley = { { { 0.1, 0.86, 0.38 }, { 0.15, 0.858, 0.24 }, { 0.15, 0.85, 0.06 }, { 0.11, 0.835, -0.06 } }, 0.036 }
+    })[ix(kind)]
+  end
+  tank = function(self, P, c)
+    skin(nil, P, c, { { -0.17, { { 0.03, 0.79 }, { 0.045, 0.815 }, { 0.03, 0.845 } } }, { -0.06, { { 0.07, 0.775 }, { 0.105, 0.835 }, { 0.045, 0.9 } } }, { 0.06, { { 0.09, 0.765 }, { 0.145, 0.85 }, { 0.06, 0.945 } } }, { 0.24, { { 0.095, 0.765 }, { 0.145, 0.858 }, { 0.062, 0.962 } } }, { 0.38, { { 0.065, 0.785 }, { 0.097, 0.86 }, { 0.045, 0.935 } } }, { 0.46, { { 0.03, 0.82 }, { 0.045, 0.85 }, { 0.03, 0.89 } } } }, "z", 3, 0, 3)
+  end
+  saddle = function(self, P, c)
+    skin(nil, P, K, { { -0.9, { { 0.04, 0.75 }, { 0.05, 0.765 }, { 0.035, 0.785 } } }, { -0.84, { { 0.085, 0.74 }, { 0.1, 0.77 }, { 0.07, 0.805 } } }, { -0.62, { { 0.105, 0.74 }, { 0.12, 0.78 }, { 0.085, 0.825 } } }, { -0.52, { { 0.115, 0.74 }, { 0.135, 0.79 }, { 0.09, 0.84 } } }, { -0.45, { { 0.14, 0.715 }, { 0.165, 0.765 }, { 0.12, 0.82 } } }, { -0.34, { { 0.145, 0.69 }, { 0.17, 0.735 }, { 0.125, 0.785 } } }, { -0.16, { { 0.11, 0.705 }, { 0.13, 0.745 }, { 0.095, 0.785 } } }, { -0.06, { { 0.055, 0.745 }, { 0.07, 0.765 }, { 0.05, 0.79 } } } }, "z", 3, 0, 3)
+    for _, m in { -1, 1 } do
+      for _, _t28 in { { 0.18, 0.318, 0.38, 0.62, -1, -0.54 } } do
+        local x0, x1, y0, y1, z0, z1 = _t28[1], _t28[2], _t28[3], _t28[4], _t28[5], _t28[6]
+        local X = m * x1
+        local x = m * (x1 - 0.03)
+        local i = m * x0
+        quad(nil, P, c, { X, y0 + 0.03, z0 + 0.03 }, { X, y1 - 0.03, z0 + 0.03 }, { X, y1 - 0.03, z1 - 0.03 }, { X, y0 + 0.03, z1 - 0.03 }, m, 0, 0)
+        quad(nil, P, c, { x, y1, z0 + 0.03 }, { i, y1, z0 + 0.03 }, { i, y1, z1 - 0.03 }, { x, y1, z1 - 0.03 }, 0, 1, 0)
+        quad(nil, P, c, { x, y0, z0 + 0.03 }, { i, y0, z0 + 0.03 }, { i, y0, z1 - 0.03 }, { x, y0, z1 - 0.03 }, 0, -1, 0)
+        quad(nil, P, c, { X, y1 - 0.03, z0 + 0.03 }, { x, y1, z0 + 0.03 }, { x, y1, z1 - 0.03 }, { X, y1 - 0.03, z1 - 0.03 }, m, 1, 0)
+        quad(nil, P, c, { X, y0 + 0.03, z0 + 0.03 }, { x, y0, z0 + 0.03 }, { x, y0, z1 - 0.03 }, { X, y0 + 0.03, z1 - 0.03 }, m, -1, 0)
+        for _, _t29 in { { z0, z0 + 0.03, -1 }, { z1, z1 - 0.03, 1 } } do
+          local q, w, d = _t29[1], _t29[2], _t29[3]
+          quad(nil, P, c, { x, y0 + 0.02, q }, { i, y0 + 0.02, q }, { i, y1 - 0.02, q }, { x, y1 - 0.02, q }, 0, 0, d)
+          quad(nil, P, c, { X, y0 + 0.03, w }, { x, y0 + 0.02, q }, { x, y1 - 0.02, q }, { X, y1 - 0.03, w }, m, 0, d)
+          quad(nil, P, c, { x, y1, w }, { i, y1, w }, { i, y1 - 0.02, q }, { x, y1 - 0.02, q }, 0, 1, d)
+        end
+      end
+      bx(nil, P, K, 0.014, 0.02, 0.43, m * 0.317, 0.545, -0.77)
+      bx(nil, P, SIL, 0.016, 0.06, 0.04, m * 0.318, 0.53, -0.77)
+      bx(nil, P, c, 0.05, 0.15, 0.24, m * 0.11, 0.55, -0.24)
+    end
+  end
+  local RIMS = 6
+  E.RIMS = RIMS
+  local DECALS = 6
+  E.DECALS = DECALS
+  local PIPES = 4
+  E.PIPES = PIPES
+  local TYRES = R.ord({
+    wave125 = { 0.3, 0.075, { "#c9ced6", 0.82, 5, 0.034, "#1f2126" } },
+    harley = { 0.31, 0.13, { "#dfe3e8", 0.74, 9, 0.022, "#1b1d21" } },
+    yaris = { 0.33, 0.2, { "#bfc4cc", 0.7, 6, 0.045 } },
+    civicx = { 0.33, 0.2, { "#bfc4cc", 0.7, 6, 0.045 } },
+    porsche = { 0.33, 0.2, { "#bfc4cc", 0.7, 6, 0.045 } },
+    fourdoor = { 0.38, 0.25, { "#c3c8cf", 0.66, 6, 0.06 } },
+    fortuner = { 0.38, 0.25, { "#c3c8cf", 0.66, 6, 0.06 } }
+  }, "wave125|harley|yaris|civicx|porsche|fourdoor|fortuner")
+  local CAST = { false, { "#202227", 0.78, 5, 0.07, "#050506" }, { "#d9a93a", 0.84, 12, 0.024, "#101114" }, { "#e3e7ec", 0.82, 10, 0.03, "#15171b" }, { "#f4f4f2", 0.78, 6, 0.05, "#2a2d33" }, { "#c8202a", 0.8, 8, 0.036, "#0b0c0e" } }
+  local function rims(self, kind, i)
+    local _t30 = TYRES[ix(kind)]
+    local r, w, std = _t30[1], _t30[2], _t30[3]
+    return alloy(nil, r, w, R.unpack(CAST[i + 1] or std))
+  end
+  local function decals(self, kind, o, style)
+    local D = {}
+    local W_ = PAINT
+    local bike = ride(nil, kind)
+    local put
+    if T(bike) then
+      local L, h = bike[1], bike[2]
+      local function at(_, t, u)
+        local f = math.min(len(L) - 1.001, math.max(0, t * (len(L) - 1)))
+        local i = math.floor(f)
+        local k = f - i
+        return L[i + 1][1] + (L[i + 2][1] - L[i + 1][1]) * k + 0.006 - 0.008 * u * u, L[i + 1][2] + (L[i + 2][2] - L[i + 1][2]) * k + u * h, L[i + 1][3] + (L[i + 2][3] - L[i + 1][3]) * k
+      end
+      put = function(_, s, l)
+        do
+          for i = 1, len(l) - 1 do
+            local a, b = l[i], l[i + 1]
+            local n = math.max(1, round((b[1] - a[1]) * 6))
+            local function q(_, k, j)
+              local p = { at(nil, a[1] + (b[1] - a[1]) * k / n, a[j + 1] + (b[j + 1] - a[j + 1]) * k / n) }
+              return s * p[1], p[2], p[3]
+            end
+            do
+              for k = 0, math.ceil(n) - 1 do
+                sheet(nil, D, W_, { q(nil, k, 1) }, { q(nil, k + 1, 1) }, { q(nil, k + 1, 2) }, { q(nil, k, 2) }, s, 0, 0)
+              end
+            end
+          end
+        end
+      end
+    else
+      local lo = (if T(o.sill) then o.sill else 0.38) + (if (o.lift or 0) ~= 0 then o.lift else 0) * 0.8 + (if T(o.cab) then 0.14 else 0)
+      local hi = if T(o.cab) or (o.lift or 0) ~= 0 then 0.9 else 0.72
+      local a = o.ax - o.r - 0.09
+      local function y(_, u) return (lo + hi) / 2 + u * (hi - lo) / 2 end
+      local cut = bends(nil, o)
+      put = function(_, s, l)
+        do
+          for i = 1, len(l) - 1 do
+            local p = l[i]
+            local q = l[i + 1]
+            local z0 = a - 2 * a * p[1]
+            local z1 = a - 2 * a * q[1]
+            local zs = R.join_(false, z0, true, R.sort(R.filter(cut, function(_, z) return (z or nan) < z0 - 0.02 and (z or nan) > z1 + 0.02 end), function(_, m, n) return n - m end), false, z1)
+            local function c(_, z, j)
+              local t = (z0 - z) / (z0 - z1)
+              local Y = y(nil, p[j + 1] + (q[j + 1] - p[j + 1]) * t)
+              return s * (skinAt(nil, o, z, Y) + 0.008), Y, z
+            end
+            do
+              for k = 1, #zs - 1 do
+                sheet(nil, D, W_, { c(nil, zs[k], 1) }, { c(nil, zs[k + 1], 1) }, { c(nil, zs[k + 1], 2) }, { c(nil, zs[k], 2) }, s, 0, 0)
+              end
+            end
+          end
+        end
+      end
+    end
+    for _, s in { -1, 1 } do
+      if style == 1 then
+        if T(bike) then
+          put(nil, s, { { 0, 0.3, 0.75 }, { 1, 0.3, 0.75 } })
+          put(nil, s, { { 0, -0.5, -0.05 }, { 1, -0.5, -0.05 } })
+        else
+          for _, l in lids(nil, o) do
+            do
+              for i = 1, #l - 1 do
+                local _t31 = l[i]
+                local z0, y0 = _t31[1], _t31[2]
+                local _t32 = l[i + 1]
+                local z1, y1 = _t32[1], _t32[2]
+                sheet(nil, D, W_, { s * 0.05, y0, z0 }, { s * 0.27, y0, z0 }, { s * 0.27, y1, z1 }, { s * 0.05, y1, z1 }, 0, 1, 0)
+              end
+            end
+          end
+        end
+      elseif style == 2 then
+        put(nil, s, { { 0, 0.1, 0.16 }, { 0.16, -0.35, 0.3 }, { 0.8, -0.35, 0.3 }, { 1, 0.16, 0.34 } })
+        put(nil, s, { { 0.04, -0.62, -0.56 }, { 0.2, -0.72, -0.5 }, { 1, -0.66, -0.5 } })
+      elseif style == 3 then
+        local n = if T(bike) then 8 else 14
+        do
+          for i = 0, math.ceil(n) - 1 do
+            do
+              for j = 0, 1 do
+                if (i + j) % 2 ~= 0 then
+                  put(nil, s, { { i / n, -0.45 + j * 0.42, -0.03 + j * 0.42 }, { (i + 1) / n, -0.45 + j * 0.42, -0.03 + j * 0.42 } })
+                end
+              end
+            end
+          end
+        end
+      elseif style == 4 then
+        for _, _t33 in { { 0.42, 0.66, 0.26, 0.2 }, { 0.74, 0.22, 0.24, 0.34 }, { 0.54, -0.22, 0.22, -0.02 }, { 0.86, -0.6, 0.24, -0.34 } } do
+          local t, u, h, k = _t33[1], _t33[2], _t33[3], _t33[4]
+          put(nil, s, { { 0, u - h, u + h }, { t * 0.35, u - h * 0.9, u + h * 0.62 }, { t * 0.72, u - h * 0.28 + k * 0.1, u + h * 0.5 + k * 0.1 }, { t, u + k * 0.4, u + k * 0.4 + 0.02 } })
+        end
+      else
+        do
+          for i = 0, 3 do
+            local t = 0.08 + i * 0.13
+            local w = 0.085 - i * 0.016
+            do
+              for j = 0, 3 do
+                local u = -0.8 + j * 0.4
+                put(nil, s, { { t + j * 0.045, u, u + 0.4 }, { t + j * 0.045 + w, u, u + 0.4 } })
+              end
+            end
+          end
+        end
+      end
+    end
+    return if #D ~= 0 then mergeGeometries(nil, D) else nil
+  end
+  local function pipes(self, kind, o, style)
+    local P = {}
+    local blk = "#0c0c0e"
+    local TI = { "#2f56d8", "#d9a03a", "#7a45c0" }
+    local function tip(_, c, r, x, y, z, l)
+      bar(nil, P, c, r, { x, y, z + l }, { x, y + 0.01, z }, r * 1.06, 16)
+      bar(nil, P, blk, r * 0.84, { x, y + 0.01, z + 0.012 }, { x, y + 0.01, z - 0.004 }, r * 0.84, 14)
+    end
+    local function burnt(_, r, a, b)
+      do
+        for i = 0, 5 do
+          local function at(_, t) return R.map(a, function(_, q, n) return q + (b[ix(n)] - q) * t end) end
+          bar(nil, P, TI[i % 3 + 1], r, at(nil, i / 6), at(nil, (i + 1) / 6), r, 14)
+        end
+      end
+    end
+    if kind == "wave125" then
+      if style == 1 then
+        bar(nil, P, SIL, 0.024, { -0.13, 0.24, -0.18 }, { -0.15, 0.33, -0.42 }, 0.03, 14)
+        bar(nil, P, SIL, 0.06, { -0.15, 0.33, -0.42 }, { -0.17, 0.48, -0.84 }, 0.06, 16)
+        for _, _t34 in { { 0.02, 0.12 }, { 0.88, 1.01 } } do
+          local a, b = _t34[1], _t34[2]
+          bar(nil, P, "#e0b84a", 0.064, { -0.15 - 0.02 * a, 0.33 + 0.15 * a, -0.42 - 0.42 * a }, { -0.15 - 0.02 * b, 0.33 + 0.15 * b, -0.42 - 0.42 * b }, 0.064, 16)
+        end
+        bar(nil, P, blk, 0.045, { -0.17, 0.48, -0.84 }, { -0.1705, 0.484, -0.852 }, 0.045, 14)
+      elseif style == 2 then
+        burnt(nil, 0.026, { -0.13, 0.24, -0.18 }, { -0.15, 0.32, -0.44 })
+        bar(nil, P, "#9aa1aa", 0.05, { -0.15, 0.32, -0.44 }, { -0.172, 0.46, -0.86 }, 0.062, 16)
+        burnt(nil, 0.063, { -0.171, 0.452, -0.84 }, { -0.175, 0.475, -0.91 })
+        bar(nil, P, blk, 0.05, { -0.175, 0.475, -0.9 }, { -0.1755, 0.479, -0.918 }, 0.05, 14)
+      elseif style == 3 then
+        bar(nil, P, K, 0.026, { -0.13, 0.24, -0.18 }, { -0.15, 0.27, -0.3 }, 0.04, 14)
+        bar(nil, P, K, 0.055, { -0.15, 0.27, -0.3 }, { -0.165, 0.33, -0.56 }, 0.055, 16)
+        bar(nil, P, "#c8202a", 0.058, { -0.163, 0.32, -0.52 }, { -0.165, 0.33, -0.555 }, 0.058, 16)
+        bar(nil, P, blk, 0.04, { -0.165, 0.33, -0.555 }, { -0.1655, 0.333, -0.57 }, 0.04, 12)
+      else
+        bar(nil, P, K, 0.03, { -0.13, 0.24, -0.18 }, { -0.145, 0.29, -0.4 }, 0.05, 14)
+        bar(nil, P, K, 0.052, { -0.145, 0.29, -0.4 }, { -0.158, 0.375, -0.8 }, 0.055, 14)
+        bar(nil, P, SIL, 0.056, { -0.151, 0.318, -0.5 }, { -0.156, 0.355, -0.7 }, 0.059, 14)
+        bar(nil, P, "#0c0c0e", 0.03, { -0.158, 0.374, -0.795 }, { -0.1585, 0.378, -0.812 }, 0.03, 12)
+      end
+    elseif kind == "harley" then
+      for _, _t35 in { { 0, 0.24 }, { 1, -0.12 } } do
+        local i, z = _t35[1], _t35[2]
+        local c = if style == 3 then K else if style == 2 then "#9aa1aa" else SIL
+        local y = 0.25 + i * 0.1
+        local x = -0.19 - i * 0.012
+        local end_ = if style == 3 then -0.52 + i * 0.1 else if style == 1 then -1.16 else -1.02
+        local up = if style == 1 then 0.07 else if style == 3 then 0 else 0.02
+        line(nil, P, c, 0.027, { { -0.08, 0.68, z }, { -0.17, 0.62, z + 0.07 }, { x, y + 0.06, z + 0.02 }, { x, y, z - 0.12 } })
+        bar(nil, P, c, 0.027, { x, y, z - 0.12 }, { x, y, -0.38 }, 0.03, 14)
+        if style == 2 then
+          burnt(nil, 0.031, { x, y, z - 0.14 }, { x, y, -0.3 })
+        end
+        bar(nil, P, c, if style == 3 then 0.032 else 0.045, { x, y, -0.36 }, { x, y + up, end_ }, if style == 1 then 0.062 else if style == 3 then 0.034 else 0.047, 16)
+        if style == 2 then
+          burnt(nil, 0.05, { x, y + up, end_ + 0.14 }, { x, y + up, end_ })
+        end
+        bar(nil, P, blk, if style == 3 then 0.026 else 0.036, { x, y + up, end_ + 0.01 }, { x, y + up, end_ - 0.006 }, if style == 3 then 0.026 else 0.036, 14)
+      end
+    else
+      local w = o.w
+      local L = o.L
+      local y = 0.25 + (if T(o.cab) then 0.1 else (if (o.lift or 0) ~= 0 then o.lift else 0) * 0.5)
+      local z = -L - (if T(o.cab) then 0.14 else 0.02)
+      local x = w * 0.62
+      if style == 1 then
+        for _, s in { -1, 1 } do
+          tip(nil, SIL, 0.046, s * x, y, z - 0.03, 0.34)
+          tip(nil, SIL, 0.046, s * (x - 0.11), y, z - 0.03, 0.34)
+        end
+      elseif style == 2 then
+        bar(nil, P, "#9aa1aa", 0.07, { -x, y, z + 0.5 }, { -x, y + 0.03, z + 0.06 }, 0.078, 18)
+        burnt(nil, 0.08, { -x, y + 0.03, z + 0.08 }, { -x, y + 0.045, z - 0.08 })
+        bar(nil, P, blk, 0.066, { -x, y + 0.045, z - 0.07 }, { -x, y + 0.046, z - 0.086 }, 0.066, 16)
+      elseif style == 3 then
+        for _, s in { -1, 1 } do
+          tip(nil, "#2a2d33", 0.055, s * 0.075, y + 0.03, z - 0.05, 0.3)
+          bar(nil, P, "#c8202a", 0.0585, { s * 0.075, y + 0.03, z + 0.05 }, { s * 0.075, y + 0.03, z + 0.02 }, 0.0585, 16)
+        end
+      else
+        tip(nil, SIL, 0.03, -x, y - 0.01, z, 0.24)
+        bar(nil, P, "#5d626a", 0.02, { -x, y - 0.01, z + 0.9 }, { -x, y - 0.01, z + 0.24 })
+        bx(nil, P, "#5d626a", 0.16, 0.1, 0.4, -x + 0.02, y - 0.01, z + 0.62)
+        bx(nil, P, "#5d626a", 0.03, 0.05, 0.03, -x, y + 0.04, z + 0.2)
+      end
+    end
+    return mergeGeometries(nil, P)
+  end
+  local SINK = { 0, 0.035, 0.065 }
+  local function sink(_, kind, low)
+    return SINK[ix(if T(low) then low else 0)] * (if kind == "fourdoor" or kind == "fortuner" then 1.5 else if (TYRES[ix(kind)][2] or nan) < 0.15 then 0.8 else 1)
+  end
+  E.sink = sink
+  local SHAPES = R.Map.new()
+  local function shared(_, key, make)
+    if not T(SHAPES:has(key)) then
+      SHAPES:set(key, make(nil))
+    end
+    return SHAPES:get(key)
+  end
+  local function buildOwn(self, kind)
+    local s = shared(nil, kind, function(_) return shapes(nil, kind, PAINT, {}) end)
+    local g = THREE.Group.new()
+    local coat = litMat(nil, { vertexColors = true }, { roughness = 0.34, metalness = 0.25 })
+    local ink = litMat(nil, { vertexColors = true }, { roughness = 0.45, metalness = 0.2 })
+    ink.tint = true
+    coat.tint = true
+    local function mesh(_, geo, mat)
+      if mat == nil then
+        mat = vmatF(nil)
+      end
+      local m = THREE.Mesh.new(geo, mat)
+      m.castShadow = true
+      g:add(m)
+      return m
+    end
+    local wheels = R.dyn(s.wheels, "map", function(_, _p36)
+      local x = _p36[2]
+      local y = _p36[3]
+      local z = _p36[4]
+      local m = mesh(nil, shared(nil, "rim " .. S(TYRES[ix(kind)][1]) .. " " .. S(TYRES[ix(kind)][2]) .. " 0", function(_) return rims(nil, kind, 0) end))
+      m.position:set(x, y, z)
+      m.rotation.order = "YXZ"
+      return m
+    end)
+    local front_ = nil
+    if T(s.front) then
+      front_ = THREE.Group.new()
+      g:add(front_)
+      for _, m in { mesh(nil, s.front), (mesh(nil, s.shield, coat)) } do
+        front_:add(m)
+      end
+      front_.position:copy(wheels[1].position)
+      front_.rotation.order = "YXZ"
+    end
+    local body = mesh(nil, s.body)
+    local paint = mesh(nil, s.paint, coat)
+    local decal = mesh(nil, s.paint, ink)
+    local pipe = mesh(nil, shared(nil, "pipe " .. S(kind) .. " 0", function(_) return pipes(nil, kind, s.O, 0) end))
+    decal.visible = false
+    decal.castShadow = false
+    local function dress(_, t)
+      coat.color:set(t.color)
+      ink.color:set(t.dcol)
+      for _, w in iter(wheels) do
+        w.geometry = shared(nil, "rim " .. S(TYRES[ix(kind)][1]) .. " " .. S(TYRES[ix(kind)][2]) .. " " .. S(t.r), function(_) return rims(nil, kind, t.r) end)
+      end
+      pipe.geometry = shared(nil, "pipe " .. S(kind) .. " " .. S(t.p), function(_) return pipes(nil, kind, s.O, t.p) end)
+      decal.visible = (t.d or nan) > 0
+      if (t.d or nan) > 0 then
+        decal.geometry = shared(nil, "decal " .. S(kind) .. " " .. S(t.d), function(_) return decals(nil, kind, s.O, t.d) end)
+      end
+      for _, m in { body, paint, decal, pipe } do
+        m.position.y = -sink(nil, kind, t.l)
+      end
+    end
+    return R.nul({ group = g, wheels = wheels, front = front_, body = body, full = nil, skins = { body, paint, decal }, dress = dress }, "full")
+  end
+  E.buildOwn = buildOwn
   E.dent = dent
   E.burn = burn
   local signs = {}
@@ -1785,18 +2362,18 @@ local random = R.random
     local t = THREE.CanvasTexture.new(c)
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 4
-    local _t23 = litMat(nil, { map = t, transparent = true, alphaTest = 0.35 })
-    signs[key] = _t23
-    return _t23
+    local _t37 = litMat(nil, { map = t, transparent = true, alphaTest = 0.35 })
+    signs[key] = _t37
+    return _t37
   end
   local function letter(self, v, text, color, spots)
-    local l = R.map(spots, function(_, _p24)
-      local w = _p24[1]
-      local x = _p24[2]
-      local y = _p24[3]
-      local z = _p24[4]
-      local ry = _p24[5]
-      local rx = _p24[6]
+    local l = R.map(spots, function(_, _p38)
+      local w = _p38[1]
+      local x = _p38[2]
+      local y = _p38[3]
+      local z = _p38[4]
+      local ry = _p38[5]
+      local rx = _p38[6]
       if rx == nil then
         rx = 0
       end
@@ -1851,9 +2428,9 @@ local random = R.random
         x:fillRect(0, 0, 128, 128)
       end
     end
-    local _t25 = THREE.CanvasTexture.new(c)
-    smokeT = _t25
-    return _t25
+    local _t39 = THREE.CanvasTexture.new(c)
+    smokeT = _t39
+    return _t39
   end
   E.smokeTex = smokeTex
   glowTex = function(self)
@@ -1870,9 +2447,9 @@ local random = R.random
     g:addColorStop(1, "rgba(255,255,255,0)")
     x.fillStyle = g
     x:fillRect(0, 0, 64, 64)
-    local _t26 = THREE.CanvasTexture.new(c)
-    glowT = _t26
-    return _t26
+    local _t40 = THREE.CanvasTexture.new(c)
+    glowT = _t40
+    return _t40
   end
   E.glowTex = glowTex
 end

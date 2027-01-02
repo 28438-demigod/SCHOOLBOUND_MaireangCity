@@ -325,7 +325,7 @@ local random = R.random
     local n = self.mgr:get("mee")
     local W_ = G.world.spots.wat
     local p = G.player
-    if not T(n) or not n.present or (n.out or 0) ~= 0 or not R.includes(FREE, n.state) or n.goalKey ~= "watgate" or (n.talkT or nan) > 0 or G.cutCam then
+    if not T(n) or not n.present or T(n.out) or not R.includes(FREE, n.state) or n.goalKey ~= "watgate" or (n.talkT or nan) > 0 or G.cutCam then
       return
     end
     local d = n.pos:distanceTo(p.pos)
@@ -367,7 +367,7 @@ local random = R.random
     return R.nul({ key = "totank", type = "spot", x = x, y = p.y, z = z, h = h + (if s > 0 then math.pi else 0), pose = nil }, "pose")
   end
   Skits.reset = function(self)
-    self.up = not ((self.a or 0) ~= 0 and R.some(({ self.a, self.b }), function(_, n) return if (n.out or 0) ~= 0 then n.outDay == G.clock.day else n.out end))
+    self.up = not ((self.a or 0) ~= 0 and R.some(({ self.a, self.b }), function(_, n) return if T(n.out) then n.outDay == G.clock.day else n.out end))
     self.k = 1
     if not T(self.up) and not T(self.box.visible) then
       local w = G.world.nav.nodes[ix(G.world.nav:id(R.index(self.a.def.route, 0)))]
@@ -463,7 +463,7 @@ local random = R.random
       end
       if R.includes(FREE, n.state) then
         n.goalKey = ""
-        if n.present and not ((n.out or 0) ~= 0) then
+        if n.present and not T(n.out) then
           n:say(pick(nil, PUT), 2.2)
         end
       end
@@ -481,15 +481,15 @@ local random = R.random
         q.visible = false
         return
       end
-      if a.present and not b.present and not ((b.out or 0) ~= 0) then
+      if a.present and not b.present and not T(b.out) then
         R.dyn(self, "join", b)
       end
       if not a.present and b.present and b.state == "carry" then
         b:hide()
         return
       end
-      if a.scripted or b.scripted or (a.out or 0) ~= 0 or (b.out or 0) ~= 0 or not R.includes(FREE, a.state) or b.state ~= "carry" then
-        if b.present and b.state ~= "carry" and b.goalKey == "carry" and R.includes(FREE, b.state) and not ((b.out or 0) ~= 0) then
+      if a.scripted or b.scripted or T(a.out) or T(b.out) or not R.includes(FREE, a.state) or b.state ~= "carry" then
+        if b.present and b.state ~= "carry" and b.goalKey == "carry" and R.includes(FREE, b.state) and not T(b.out) then
           R.dyn(self, "join", b)
         else
           self:put()
@@ -514,13 +514,13 @@ local random = R.random
       q.rotation.z = sway
     else
       if not a.present and not b.present then
-        if not ((a.out or 0) ~= 0) and not ((b.out or 0) ~= 0) then
+        if not T(a.out) and not T(b.out) then
           self.up = true
         end
         return
       end
       local function at(_, n)
-        local _t12 = n.present and not ((n.out or 0) ~= 0) and not n.scripted and n.state == "idle" and n.goalKey == "totank" and n.goal
+        local _t12 = n.present and not T(n.out) and not n.scripted and n.state == "idle" and n.goalKey == "totank" and n.goal
         return if T(_t12) then hypot(n.pos.x - n.goal.x, n.pos.z - n.goal.z) < 0.3 else _t12
       end
       self.still = if T(at(nil, a)) and T(at(nil, b)) then (if (self.still or 0) ~= 0 then self.still else 0) + R.num(dt) else 0
@@ -749,7 +749,7 @@ local random = R.random
     for _, _t18 in self.airs do
       local n = _t18.n
       local g = _t18.g
-      local d = if n.present and n.state ~= "fall" and not ((n.out or 0) ~= 0) then n.pos:distanceTo(p.pos) else 99
+      local d = if n.present and n.state ~= "fall" and not T(n.out) then n.pos:distanceTo(p.pos) else 99
       local on = d < 13
       g.visible = on
       if not on then
