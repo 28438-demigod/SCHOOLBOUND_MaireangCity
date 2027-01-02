@@ -1784,13 +1784,14 @@ local random = R.random
         self:settle(n, n.pos.y, dt)
       end
       local d2 = (n.pos.x - cam.x) ^ 2 + (n.pos.z - cam.z) ^ 2
-      local vis = d2 < 170 * 170
-      local _t38 = d2 > 45 * 45 and n.mesh.visible
+      local see = G.see
+      local vis = d2 < see.far * see.far
+      local _t38 = d2 > see.step * see.step and n.mesh.visible
       local _t40 = if T(_t38) then not n.fresh else _t38
       if T(_t40) then
         local _t39 = self.tick
         nth += 1
-        _t40 = math.fmod(_t39 + nth, 3) > 0
+        _t40 = math.fmod(_t39 + nth, see.one) > 0
       end
       local off = _t40
       if not vis and T(n.mesh.visible) then
@@ -1817,7 +1818,7 @@ local random = R.random
         if (n.def.trains or 0) ~= 0 and (n.goalKey == "laps") ~= (n.wears == "run") and (d2 > 900 or self:behind(n)) then
           self:dress(n)
         end
-        if d2 < 90 * 90 or math.abs(n.model.target.sit - n.model.blend.sit) > 0.05 then
+        if d2 < see.limbs * see.limbs or math.abs(n.model.target.sit - n.model.blend.sit) > 0.05 then
           n.lag += dt
           if not T(off) then
             n.model:update(n.lag, speed)

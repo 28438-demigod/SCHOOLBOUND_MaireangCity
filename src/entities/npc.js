@@ -949,7 +949,7 @@ export class NPCs {
       if (!n.ghost && !n.leap && n.state !== 'sit' && n.state !== 'walk' && n.state !== 'rope' && n.state !== 'drain' && !(n.state === 'fall' && n.fly != null) && (Math.abs(n.pos.x - (n.gx ?? 1e9)) > 0.005 || Math.abs(n.pos.z - n.gz) > 0.005)) this.settle(n, n.pos.y, dt);
       // visuals
       const d2 = (n.pos.x - cam.x) ** 2 + (n.pos.z - cam.z) ** 2;
-      const vis = d2 < 170 * 170, off = d2 > 45 * 45 && n.mesh.visible && !n.fresh && (this.tick + ++nth) % 3 > 0; // (far off they move at every third picture)
+      const see = G.see, vis = d2 < see.far * see.far, off = d2 > see.step * see.step && n.mesh.visible && !n.fresh && (this.tick + ++nth) % see.one > 0; // (far off they do not move at every picture)
       if (!vis && n.mesh.visible) { n.model.setFar(true); n.model.slim(); }
       n.mesh.visible = vis; n.mesh.userData.still = off;
       if (vis) {
@@ -960,7 +960,7 @@ export class NPCs {
         if (n.def.nervous) this.skits.nervous(n, dt);
         if (n.def.moonwalk && G.activities && G.activities.odd) speed = G.activities.odd.dance(n, dt) || speed;
         if (n.def.trains && (n.goalKey === 'laps') !== (n.wears === 'run') && (d2 > 900 || this.behind(n))) this.dress(n); // changes for running, and back, where the player does not see it
-        if (d2 < 90 * 90 || Math.abs(n.model.target.sit - n.model.blend.sit) > 0.05) { n.lag += dt; if (!off) { n.model.update(n.lag, speed); n.lag = 0; n.fresh = false; } } else n.fresh = false; // (far away: only until they have sat down or stood up)
+        if (d2 < see.limbs * see.limbs || Math.abs(n.model.target.sit - n.model.blend.sit) > 0.05) { n.lag += dt; if (!off) { n.model.update(n.lag, speed); n.lag = 0; n.fresh = false; } } else n.fresh = false; // (far away: only until they have sat down or stood up)
         n.mesh.position.copy(n.pos);
         n.mesh.rotation.y = n.heading;
         if (n.def.slides) { // lie along the slope while sliding

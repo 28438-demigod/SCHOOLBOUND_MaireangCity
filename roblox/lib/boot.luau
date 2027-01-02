@@ -14,7 +14,7 @@ function E.boot(D, step)
   G.settings = M["game/state"].loadSettings(nil)
   local screen = M["ui/screens"].showLoading(nil, uiRoot)
   local loading = { set = function(_, k, text) screen:set(k, text) if P.loading then P.loading(k, text) end end, done = function() screen:done() end } step()
-  G.tiers = { "auto", "lowest", "low", "medium", "high" }
+  G.tiers = { "auto", "lowest", "low", "medium", "high" } G.sights = { "near", "normal", "far", "most" }
   G.materialTier = "medium" G.quality = "medium"
   G.renderer = { setSize = function() end, getPixelRatio = function() return 0.5 end, setPixelRatio = function() end, shadowMap = { enabled = true }, domElement = doc:createElement("canvas") }
   G.best = { ratio = 0.5, shadows = true } -- (render.luau finds the right level of detail by itself)
@@ -62,7 +62,7 @@ function E.boot(D, step)
     G.input.sensitivity = s.sensitivity G.input.invertY = s.invertY camera.fov = s.fov
     G.audio:setVolumes({ master = s.volume, music = s.music, sfx = s.sfx })
     G.clock.scale = s.timeScale G.clock.always = R.T(s.alwaysDay) or R.T(G.clock.net) G.sky.net = G.clock.net G.sky:setAlwaysDay(G.clock.always)
-    if G.render.setQuality then G.render:setQuality(s.quality) end
+    if G.render.setQuality then G.render:setQuality(s.quality) end if G.render.setSight then G.render:setSight(s.sight) end
   end
   G.applySettings()
   G.enterFullscreen = function() end

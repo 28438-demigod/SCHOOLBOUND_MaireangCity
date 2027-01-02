@@ -11,5 +11,5 @@ import { writePlace } from './place.mjs';
 const root = new URL('../..', import.meta.url).pathname, t0 = Date.now();
 const { files } = transpile({ src: root + 'src', out: root + 'roblox/game' }); console.log('scripts', files.length);
 writeStyle(); writeWords(); writeLogo();
-if (!process.argv.includes('--code')) { const { exportWorld } = await import('./export.mjs'), { writeData } = await import('./world.mjs'); writeData(await exportWorld(), root + 'roblox/world'); console.log('the school is made'); }
+if (!process.argv.includes('--code')) { const { exportWorld } = await import('./export.mjs'), { writeData } = await import('./world.mjs'); writeData(await exportWorld(), root + 'roblox/world'); console.log('the school is made'); const { writeModels } = await import('./models.mjs'); console.log('shapes', writeModels()); }
 console.log('place', writePlace(), 'ms', Date.now() - t0);

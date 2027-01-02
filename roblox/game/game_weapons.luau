@@ -435,7 +435,7 @@ local random = R.random
         self.trails["end"](self.trails, r.trail)
         continue
       end
-      if not ((r.near or 0) ~= 0) and self:along(r, u.x, u.y, u.z, len_, p.pos.x, p.pos.y, p.pos.y + 2.2, p.pos.z, 1.5) >= 0 then
+      if not T(r.near) and self:along(r, u.x, u.y, u.z, len_, p.pos.x, p.pos.y, p.pos.y + 2.2, p.pos.z, 1.5) >= 0 then
         r.near = true
         if random() < 0.5 then
           G.audio:whizz()

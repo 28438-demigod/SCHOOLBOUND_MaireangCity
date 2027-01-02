@@ -380,9 +380,11 @@ local random = R.random
     local apply
     local s = G.settings
     local net = not not (T(G.clock) and T(G.clock.net))
-    local html = "\n      <div class=\"slider-row\">ความไวเมาส์/การหมุน <input type=\"range\" min=\"0.3\" max=\"2.5\" step=\"0.05\" id=\"st-sens\" value=\"" .. S(s.sensitivity) .. "\"></div>\n      <div class=\"slider-row\">ระยะมองเห็น (FOV) <input type=\"range\" min=\"60\" max=\"95\" step=\"1\" id=\"st-fov\" value=\"" .. S(s.fov) .. "\"></div>\n      <div class=\"slider-row\">เสียงรวม <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-vol\" value=\"" .. S(s.volume) .. "\"></div>\n      <div class=\"slider-row\">เพลง <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-mus\" value=\"" .. S(s.music) .. "\"></div>\n      " .. (if net then "<div class=\"field\"><label>🌐 ออนไลน์ทุกคนใช้เวลาและอากาศเดียวกัน ปรับความเร็วเวลาหรือกลางวันตลอดไม่ได้</label></div>" else "<div class=\"slider-row\">ความเร็วเวลา <input type=\"range\" min=\"0.25\" max=\"2\" step=\"0.25\" id=\"st-time\" value=\"" .. S(s.timeScale) .. "\"> <span id=\"st-time-l\"></span></div>") .. "\n      <div class=\"field\"><label>คุณภาพกราฟิก</label><div class=\"choices\" id=\"st-q\">\n        " .. S(R.dyn(R.dyn((if T(G.tiers) then G.tiers else { "auto", "low", "medium", "high" }), "map", function(_, q)
+    local html = "\n      <div class=\"slider-row\">ความไวเมาส์/การหมุน <input type=\"range\" min=\"0.3\" max=\"2.5\" step=\"0.05\" id=\"st-sens\" value=\"" .. S(s.sensitivity) .. "\"></div>\n      <div class=\"slider-row\">มุมกล้องกว้าง (FOV) <input type=\"range\" min=\"60\" max=\"95\" step=\"1\" id=\"st-fov\" value=\"" .. S(s.fov) .. "\"></div>\n      <div class=\"slider-row\">เสียงรวม <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-vol\" value=\"" .. S(s.volume) .. "\"></div>\n      <div class=\"slider-row\">เพลง <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-mus\" value=\"" .. S(s.music) .. "\"></div>\n      " .. (if net then "<div class=\"field\"><label>🌐 ออนไลน์ทุกคนใช้เวลาและอากาศเดียวกัน ปรับความเร็วเวลาหรือกลางวันตลอดไม่ได้</label></div>" else "<div class=\"slider-row\">ความเร็วเวลา <input type=\"range\" min=\"0.25\" max=\"2\" step=\"0.25\" id=\"st-time\" value=\"" .. S(s.timeScale) .. "\"> <span id=\"st-time-l\"></span></div>") .. "\n      <div class=\"field\"><label>คุณภาพกราฟิก</label><div class=\"choices\" id=\"st-q\">\n        " .. S(R.dyn(R.dyn((if T(G.tiers) then G.tiers else { "auto", "low", "medium", "high" }), "map", function(_, q)
       return "<button class=\"choice" .. (if s.quality == q then " on" else "") .. "\" data-q=\"" .. S(q) .. "\">" .. S(({ auto = "อัตโนมัติ", lowest = "ต่ำมาก (ลื่นสุด)", low = "ต่ำ (ลื่น)", medium = "กลาง", high = "สูง" })[ix(q)]) .. "</button>"
-    end), "join", "")) .. "\n      </div></div>\n      <div class=\"row\">" .. (if net then "" else "<label><input type=\"checkbox\" id=\"st-day\" " .. (if T(s.alwaysDay) then "checked" else "") .. "> กลางวันตลอด (Always Day)</label>") .. "\n      <label><input type=\"checkbox\" id=\"st-inv\" " .. (if T(s.invertY) then "checked" else "") .. "> กลับแกน Y</label>\n      <label><input type=\"checkbox\" id=\"st-bob\" " .. (if T(s.headBob) then "checked" else "") .. "> กล้องโยกตอนเดิน</label>\n      </div>"
+    end), "join", "")) .. "\n      </div></div>\n      " .. (if T(G.sights) then "<div class=\"field\"><label>ระยะมองเห็น (ตึก ต้นไม้ รถ คน เท่ากันทุกระดับกราฟิก)</label><div class=\"choices\" id=\"st-far\">" .. S(R.dyn(R.dyn(G.sights, "map", function(_, q)
+      return "<button class=\"choice" .. (if (if T(s.sight) then s.sight else "normal") == q then " on" else "") .. "\" data-q=\"" .. S(q) .. "\">" .. S(({ near = "ใกล้ (ลื่นสุด)", normal = "ปกติ", far = "ไกล", most = "ไกลสุด" })[ix(q)]) .. "</button>"
+    end), "join", "")) .. "</div></div>" else "") .. "\n      <div class=\"row\">" .. (if net then "" else "<label><input type=\"checkbox\" id=\"st-day\" " .. (if T(s.alwaysDay) then "checked" else "") .. "> กลางวันตลอด (Always Day)</label>") .. "\n      <label><input type=\"checkbox\" id=\"st-inv\" " .. (if T(s.invertY) then "checked" else "") .. "> กลับแกน Y</label>\n      <label><input type=\"checkbox\" id=\"st-bob\" " .. (if T(s.headBob) then "checked" else "") .. "> กล้องโยกตอนเดิน</label>\n      </div>"
     local p = self:panel(html, {
       title = "ตั้งค่า",
       name = "settings",
@@ -405,12 +407,14 @@ local random = R.random
       _36_(nil, "st-time").oninput = upd
       upd(nil)
     end
-    R.forEach(p:querySelectorAll("#st-q .choice"), function(_, b)
-      b.onclick = function(_)
-        R.forEach(p:querySelectorAll("#st-q .choice"), function(_, x) return x.classList:remove("on") end)
-        b.classList:add("on")
-      end
-    end)
+    for _, g in { "#st-q", "#st-far" } do
+      R.forEach(p:querySelectorAll(g .. " .choice"), function(_, b)
+        b.onclick = function(_)
+          R.forEach(p:querySelectorAll(g .. " .choice"), function(_, x) return x.classList:remove("on") end)
+          b.classList:add("on")
+        end
+      end)
+    end
     apply = function(_)
       s.sensitivity = R.num(_36_(nil, "st-sens").value)
       s.fov = R.num(_36_(nil, "st-fov").value)
@@ -431,6 +435,10 @@ local random = R.random
       local q = p:querySelector("#st-q .choice.on")
       if T(q) then
         s.quality = q.dataset.q
+      end
+      local w = p:querySelector("#st-far .choice.on")
+      if T(w) then
+        s.sight = w.dataset.q
       end
       G:applySettings()
     end
@@ -609,7 +617,7 @@ local random = R.random
     local sel = 0
     local cur = nil
     local items = {}
-    local APPS = { { id = "missions", ico = "tasks", name = "ภารกิจ", bg = "#ffd21f" }, { id = "bag", ico = "bag", name = "กระเป๋า", bg = "#b0622b" }, { id = "map", ico = "map", name = "แผนที่", bg = "#3cba54" }, { id = "timetable", ico = "calendar", name = "ตารางเรียน", bg = "#4aa3ff" }, { id = "stats", ico = "chart", name = "สถิติ", bg = "#e85d75" }, { id = "ig", ico = "camera", name = "ไอจี", bg = "linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)" }, { id = "dial", ico = "call", name = "โทร", bg = "#2fae62" }, { id = "music", ico = "music", name = "วิทยุ", bg = "#9b59b6" }, { id = "collect", ico = "leaf", name = "ใบยางทองคำ", bg = "#e8b630" }, { id = "torch", ico = "torch", name = "ไฟฉาย", bg = "#f5b400" }, { id = "save", ico = "save", name = "เซฟเกม", bg = "#34495e" }, { id = "settings", ico = "gear", name = "ตั้งค่า", bg = "#7f8c8d" } }
+    local APPS = { { id = "missions", ico = "tasks", name = "ภารกิจ", bg = "#ffd21f" }, { id = "bag", ico = "bag", name = "กระเป๋า", bg = "#b0622b" }, { id = "map", ico = "map", name = "แผนที่", bg = "#3cba54" }, { id = "timetable", ico = "calendar", name = "ตารางเรียน", bg = "#4aa3ff" }, { id = "ig", ico = "camera", name = "ไอจี", bg = "linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)" }, { id = "stats", ico = "chart", name = "สถิติ", bg = "#e85d75" }, { id = "dial", ico = "call", name = "โทร", bg = "#2fae62" }, { id = "music", ico = "music", name = "วิทยุ", bg = "#9b59b6" }, { id = "collect", ico = "leaf", name = "ใบยางทองคำ", bg = "#e8b630" }, { id = "torch", ico = "torch", name = "ไฟฉาย", bg = "#f5b400" }, { id = "save", ico = "save", name = "เซฟเกม", bg = "#34495e" }, { id = "settings", ico = "gear", name = "ตั้งค่า", bg = "#7f8c8d" } }
     local function home(_)
       if cur == "music" then
         self:leaveRadio()

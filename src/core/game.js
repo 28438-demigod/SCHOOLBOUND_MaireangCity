@@ -23,6 +23,7 @@ export const G = {
   running: false,
   touch: false,
   quality: 'medium',
+  see: { far: 170, step: 45, one: 3, limbs: 90 }, // people: seen from so many metres, moved only every third picture beyond `step`, their limbs as far as that (the Roblox version sets it)
   events: new Map(),
   on(name, fn) {
     if (!this.events.has(name)) this.events.set(name, new Set());

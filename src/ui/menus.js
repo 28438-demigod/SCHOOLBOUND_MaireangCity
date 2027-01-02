@@ -191,13 +191,14 @@ export class UI {
     const s = G.settings, net = !!(G.clock && G.clock.net); // (several players: the world is the same for all of them, nobody sets it: user)
     const html = `
       <div class="slider-row">ความไวเมาส์/การหมุน <input type="range" min="0.3" max="2.5" step="0.05" id="st-sens" value="${s.sensitivity}"></div>
-      <div class="slider-row">ระยะมองเห็น (FOV) <input type="range" min="60" max="95" step="1" id="st-fov" value="${s.fov}"></div>
+      <div class="slider-row">มุมกล้องกว้าง (FOV) <input type="range" min="60" max="95" step="1" id="st-fov" value="${s.fov}"></div>
       <div class="slider-row">เสียงรวม <input type="range" min="0" max="1" step="0.05" id="st-vol" value="${s.volume}"></div>
       <div class="slider-row">เพลง <input type="range" min="0" max="1" step="0.05" id="st-mus" value="${s.music}"></div>
       ${net ? '<div class="field"><label>🌐 ออนไลน์ทุกคนใช้เวลาและอากาศเดียวกัน ปรับความเร็วเวลาหรือกลางวันตลอดไม่ได้</label></div>' : `<div class="slider-row">ความเร็วเวลา <input type="range" min="0.25" max="2" step="0.25" id="st-time" value="${s.timeScale}"> <span id="st-time-l"></span></div>`}
       <div class="field"><label>คุณภาพกราฟิก</label><div class="choices" id="st-q">
         ${(G.tiers || ['auto', 'low', 'medium', 'high']).map((q) => `<button class="choice${s.quality === q ? ' on' : ''}" data-q="${q}">${{ auto: 'อัตโนมัติ', lowest: 'ต่ำมาก (ลื่นสุด)', low: 'ต่ำ (ลื่น)', medium: 'กลาง', high: 'สูง' }[q]}</button>`).join('')}
       </div></div>
+      ${G.sights ? `<div class="field"><label>ระยะมองเห็น (ตึก ต้นไม้ รถ คน เท่ากันทุกระดับกราฟิก)</label><div class="choices" id="st-far">${G.sights.map((q) => `<button class="choice${(s.sight || 'normal') === q ? ' on' : ''}" data-q="${q}">${{ near: 'ใกล้ (ลื่นสุด)', normal: 'ปกติ', far: 'ไกล', most: 'ไกลสุด' }[q]}</button>`).join('')}</div></div>` : ''}
       <div class="row">${net ? '' : `<label><input type="checkbox" id="st-day" ${s.alwaysDay ? 'checked' : ''}> กลางวันตลอด (Always Day)</label>`}
       <label><input type="checkbox" id="st-inv" ${s.invertY ? 'checked' : ''}> กลับแกน Y</label>
       <label><input type="checkbox" id="st-bob" ${s.headBob ? 'checked' : ''}> กล้องโยกตอนเดิน</label>
@@ -207,7 +208,7 @@ export class UI {
     const tl = $('st-time-l');
     const upd = () => { tl.textContent = `1 นาทีในเกม = ${(1 / parseFloat($('st-time').value)).toFixed(1)} วินาที`; };
     if (!net) { $('st-time').oninput = upd; upd(); }
-    p.querySelectorAll('#st-q .choice').forEach((b) => { b.onclick = () => { p.querySelectorAll('#st-q .choice').forEach((x) => x.classList.remove('on')); b.classList.add('on'); }; });
+    for (const g of ['#st-q', '#st-far']) p.querySelectorAll(g + ' .choice').forEach((b) => { b.onclick = () => { p.querySelectorAll(g + ' .choice').forEach((x) => x.classList.remove('on')); b.classList.add('on'); }; });
     const apply = () => {
       s.sensitivity = parseFloat($('st-sens').value); s.fov = parseFloat($('st-fov').value);
       s.volume = parseFloat($('st-vol').value); s.music = parseFloat($('st-mus').value);
@@ -219,6 +220,7 @@ export class UI {
       s.invertY = $('st-inv').checked; s.headBob = $('st-bob').checked;
       if ($('st-fs')) s.fullscreen = $('st-fs').checked;
       const q = p.querySelector('#st-q .choice.on'); if (q) s.quality = q.dataset.q;
+      const w = p.querySelector('#st-far .choice.on'); if (w) s.sight = w.dataset.q;
       G.applySettings();
     };
   }
@@ -336,8 +338,8 @@ export class UI {
       { id: 'bag', ico: 'bag', name: 'กระเป๋า', bg: '#b0622b' },
       { id: 'map', ico: 'map', name: 'แผนที่', bg: '#3cba54' },
       { id: 'timetable', ico: 'calendar', name: 'ตารางเรียน', bg: '#4aa3ff' },
-      { id: 'stats', ico: 'chart', name: 'สถิติ', bg: '#e85d75' },
       { id: 'ig', ico: 'camera', name: 'ไอจี', bg: 'linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)' },
+      { id: 'stats', ico: 'chart', name: 'สถิติ', bg: '#e85d75' },
       { id: 'dial', ico: 'call', name: 'โทร', bg: '#2fae62' },
       { id: 'music', ico: 'music', name: 'วิทยุ', bg: '#9b59b6' },
       { id: 'collect', ico: 'leaf', name: 'ใบยางทองคำ', bg: '#e8b630' },

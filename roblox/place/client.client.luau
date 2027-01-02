@@ -65,6 +65,17 @@ local P = {
   owner = function() return me:GetAttribute("SchoolboundOwner") == true end,
   info = function() return { touch = UIS.TouchEnabled, mouse = UIS.MouseEnabled, keys = UIS.KeyboardEnabled, safe = margins } end,
   reload = function() pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, me) end) end, -- (back to the first page: come in again)
+  -- the shapes of the map (tools/models.mjs), and fetching some of them: f(part, whether it came)
+  models = function() local f = home:FindFirstChild("Models") return if f and #f:GetChildren() > 0 then f else nil end,
+  fetch = function(parts, f)
+    local of = {} for _, p in parts do local id = string.match(p.MeshId, "%d+") or "" of[id] = of[id] or {} table.insert(of[id], p) end
+    local done = {} local function told_(id, ok) for _, p in of[id] or {} do if not done[p] then done[p] = true pcall(f, p, ok) end end end
+    local left = 0 for i = 1, #parts, 30 do left += 1 local some = table.move(parts, i, math.min(#parts, i + 29), 1, {})
+      task.spawn(function()
+        pcall(function() game:GetService("ContentProvider"):PreloadAsync(some, function(id, how) told_(string.match(tostring(id), "%d+") or "", how == Enum.AssetFetchStatus.Success) end) end)
+        for _, p in some do if not done[p] then done[p] = true local ok, how = pcall(function() return game:GetService("ContentProvider"):GetAssetFetchStatus(p.MeshId) end) pcall(f, p, ok and how == Enum.AssetFetchStatus.Success) end end -- (nothing was said of it)
+      end) end
+  end,
   lock = function(on) UIS.MouseBehavior = if on then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default UIS.MouseIconEnabled = not on end
 }
 -- the other players

@@ -31,6 +31,7 @@ local random = R.random
     running = false,
     touch = false,
     quality = "medium",
+    see = { far = 170, step = 45, one = 3, limbs = 90 },
     events = R.Map.new(),
     on = function(self, name, fn)
     if not T(self.events:has(name)) then
@@ -48,6 +49,6 @@ local random = R.random
       end
     end
   end
-  }, "scene|camera|renderer|physics|input|audio|world|sky|player|npcs|vehicles|clock|conduct|missions|state|hud|ui"), "scene|camera|renderer|physics|input|audio|world|sky|player|npcs|vehicles|clock|conduct|missions|state|hud|ui|time|paused|running|touch|quality|events|on|emit")
+  }, "scene|camera|renderer|physics|input|audio|world|sky|player|npcs|vehicles|clock|conduct|missions|state|hud|ui"), "scene|camera|renderer|physics|input|audio|world|sky|player|npcs|vehicles|clock|conduct|missions|state|hud|ui|time|paused|running|touch|quality|see|events|on|emit")
   E.G = G
 end

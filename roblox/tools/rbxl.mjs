@@ -15,6 +15,7 @@ const TYPES = {
   string: [1, (v) => Buffer.concat(v.map(str))], Content: [1, (v) => Buffer.concat(v.map(str))], ProtectedString: [1, (v) => Buffer.concat(v.map(str))],
   bool: [2, (v) => Buffer.from(v.map((x) => (x === 'true' ? 1 : 0)))],
   float: [4, (v) => inter(v.map((x) => { const b = Buffer.alloc(4); b.writeFloatBE(+x); const n = b.readUInt32BE(); return be32((n << 1) | (n >>> 31)); }), 4)],
+  Vector3: [0x0e, (v) => { const q = v.map((x) => x.split(',')); return Buffer.concat([0, 1, 2].map((i) => TYPES.float[1](q.map((x) => x[i])))); }], // (x of all, y of all, z of all; in the XML: x,y,z)
   token: [0x12, (v) => inter(v.map((x) => be32(+x)), 4)],
   int64: [0x1b, (v) => inter(v.map((x) => { const n = BigInt(x), b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt.asUintN(64, (n << 1n) ^ (n >> 63n))); return b; }), 8)],
 };
@@ -22,10 +23,10 @@ const plain = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>|&(lt|gt|quot|amp);/g,
 
 export function toBinary(xml) {
   const all = [], stack = [];
-  const re = /<Item class="(\w+)"[^>]*>|(<\/Item>)|<(string|Content|ProtectedString|bool|float|token|int64) name="(\w+)">((?:<!\[CDATA\[[\s\S]*?\]\]>|<\/?url>|<null><\/null>|[^<])*)<\/\3>/g;
+  const re = /<Item class="(\w+)"[^>]*>|(<\/Item>)|<(string|Content|ProtectedString|bool|float|token|int64|Vector3) name="(\w+)">((?:<!\[CDATA\[[\s\S]*?\]\]>|<\/?url>|<\/?[XYZ]>|<null><\/null>|[^<])*)<\/\3>/g;
   for (let m; (m = re.exec(xml));) {
     if (m[1]) { const o = { id: all.length, cls: m[1], props: {}, parent: stack.length ? stack[stack.length - 1].id : -1 }; all.push(o); stack.push(o); } else if (m[2]) stack.pop();
-    else stack[stack.length - 1].props[m[4]] = [m[3], plain(m[5]).replace(/^<url>([\s\S]*)<\/url>$|^<null><\/null>$/, '$1')];
+    else stack[stack.length - 1].props[m[4]] = [m[3], plain(m[3] === 'Vector3' ? m[5].replace(/<\/[XY]>/g, ',').replace(/<[^>]*>/g, '') : m[5]).replace(/^<url>([\s\S]*)<\/url>$|^<null><\/null>$/, '$1')];
   }
   if (stack.length) throw new Error('items do not close');
   const classes = [...new Set(all.map((o) => o.cls))].sort(), out = [], head = Buffer.alloc(32);

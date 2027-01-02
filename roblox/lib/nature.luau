@@ -43,8 +43,27 @@ local TREE = {
 }
 local RUBBER, ORCHARD, BUSH, ROUND, PALM, BANANA, ASHOKA, TIERS, ARECA = 1, 2, 3, 4, 5, 6, 7, 8, 9
 
+-- A tree out of its two shapes (tools/plants.mjs made them in the usual size of their kind): leaves and wood, as high, broad and
+-- bent as this one. `v`: which of the shapes, "n0" and "n1" for close by, "f0" for far away. Without them: false.
+local about = nil
+local function shaped(t, v)
+  if not Scene.tree then return false end
+  if not about then about = {} for _, q in Scene.treeList.trees do about[q[2]] = q end end
+  local name = "t" .. t.T .. v local A, B = Scene.tree(name .. "l"), Scene.tree(name .. "w") if not A or (about[name .. "w"] and not B) then return false end
+  local d, k, g = TREE[t.T], t.tint, CF.new(t.x * S, t.y * S, t.z * S) * CF.Angles(0, t.rot, 0) local wide = if t.wide then 1.35 else 1
+  for i, p in { A, B } do local q = about[name .. (if i == 1 then "l" else "w")] local m, s, u = q[3], q[4], q[5] p = p:Clone()
+    local w, h = t.cr / u[3] * wide, if i == 1 then t.ch / u[4] else (if u[1] > 0 then (t.th + t.ch * 0.4) / (u[1] + u[4] * 0.4) else 1)
+    local y = if i == 1 then t.th + (m[2] - u[1]) * h else m[2] * h
+    p.Size = V3.new(s[1] * w * S, s[2] * h * S, s[3] * w * S) p.CFrame = g * CF.new(m[1] * w * S, y * S, m[3] * w * S)
+    local c, b = if i == 1 then d.c else d.t, if i == 1 then 1.22 else 1.12 p.Color = Color3.new(calm(c[1] * k * b, c[2] * k * b, c[3] * k * b)) p.Material = if i == 1 then LEAF.Material else Mat.Wood if i == 1 then pcall(function() p.MaterialVariant = LEAF.MaterialVariant end) end
+    p.Transparency = 0 p.Reflectance = 0 p.CastShadow = true p.Parent = home
+  end
+  return true
+end
+
 -- the tree from far away
 local function plain(t)
+  if shaped(t, "f0") then return end
   local d = TREE[t.T] local k, x, y, z, th, cr, ch, rot = t.tint, t.x, t.y, t.z, t.th, t.cr, t.ch, t.rot
   local r, g, b, br, bg, bb = d.c[1] * k, d.c[2] * k, d.c[3] * k, d.t[1] * k, d.t[2] * k, d.t[3] * k
   if t.wide then cr *= 1.5 end
@@ -69,6 +88,13 @@ end
 
 -- the tree close by
 local function full(t)
+  if shaped(t, if t.tint * 60 % 2 < 1 then "n0" else "n1") then
+    if t.T == RUBBER then -- (tapped: the cut in the bark, and the cup under it)
+      local a, tr, k, d = t.rot + 1, t.tr, t.tint, TREE[1].t local c = CF.new(t.x + sin(a) * tr * 1.05, t.y + 1.25, t.z + cos(a) * tr * 1.05) * CF.Angles(0, a, 0)
+      put(SMOOTH, d[1] * k * 0.55, d[2] * k * 0.5, d[3] * k * 0.45, tr * 1.6, 0.05, 0.05, c * CF.Angles(0, 0, 0.5)) put(SMOOTH, 0.96, 0.95, 0.9, 0.014, 0.26, 0.05, c * CF.new(-tr * 0.6, -0.24, 0)) put(WOOD, 0.2, 0.19, 0.19, 0.09, 0.13, 0.13, c * CF.new(-tr * 0.6, -0.42, 0.07) * UP)
+    end
+    return
+  end
   local d, rnd = TREE[t.T], dice(t.x * 131 + t.z * 977 + 5) local k, x, y, z, th, tr, cr, ch, rot, T = t.tint, t.x, t.y, t.z, t.th, t.tr, t.cr, t.ch, t.rot, t.T
   local r, g, b, br, bg, bb = d.c[1] * k, d.c[2] * k, d.c[3] * k, d.t[1] * k, d.t[2] * k, d.t[3] * k
   local top = y + th
@@ -122,7 +148,7 @@ local function full(t)
 end
 
 -- From how many metres trees show their boughs, and how far the grass reaches, at the four levels of detail
-local BOUGHS, REACH, level = { 76, 52, 36, 0, 0 }, { 19, 13, 9, 0, 0 }, 0
+local BOUGHS, SHAPED, REACH, level, sight = { 76, 52, 36, 0, 0 }, { 120, 95, 75, 55, 40 }, { 19, 13, 9, 0, 0 }, 0, 1 -- (SHAPED: where the trees are two shapes each)
 local wood, made, close = {}, 0, {} -- the trees near the ways; how many of them are there in full; those one could look through
 function E.trees(text, AT, near, step)
   ready()
@@ -164,11 +190,11 @@ local function show(t, on, all)
 end
 local turn = 0
 local function grow(x, z, all)
-  local lim, best, bd = BOUGHS[level + 1], nil, nil
+  local most = if Scene.models then 400 else 130 local lim, best, bd = if Scene.models then SHAPED[level + 1] * min(1.3, sight) else BOUGHS[level + 1], nil, nil
   for _ = 1, if all then #wood else min(#wood, 36) do
     turn = turn % #wood + 1 local t = wood[turn] local d = (t.x - x) ^ 2 + (t.z - z) ^ 2
     if d < 144 then close[t] = true elseif close[t] then close[t] = nil if t.faded then clear(t, false) end end
-    if t.on then if d > (lim + 8) ^ 2 then show(t, false, all or made > 130) if made > 130 then t.full:Destroy() t.full = nil made -= 1 end end
+    if t.on then if d > (lim + 8) ^ 2 then show(t, false, all or made > most) if made > most then t.full:Destroy() t.full = nil made -= 1 end end
     elseif d < lim * lim then if all or t.full then show(t, true, all) elseif not bd or d < bd then best, bd = t, d end end
   end
   if #between_ > 0 then blend() end
@@ -195,6 +221,8 @@ function E.horizon(x, z)
 end
 function E.hills(folder)
   ready() home = Instance.new("Folder") home.Name = "Hills" home.Parent = folder ring = home local rnd = dice(11)
+  if Scene.tree and Scene.treeList.hills[1] then local good = true for _, q in Scene.treeList.hills do if not Scene.tree(q[2]) then good = false end end
+    if good then for _, q in Scene.treeList.hills do local p, m, z, c = Scene.tree(q[2]), q[3], q[4], q[5] p.Size = V3.new(z[1] * S, z[2] * S, z[3] * S) p.CFrame = CF.new(m[1] * S, m[2] * S, m[3] * S) p.Color = Color3.fromRGB(c[1], c[2], c[3]) p.Material = HILL.Material p.CastShadow = false p.Parent = home end return end end
   -- two rows, the further one paler; the Khao Luang range stands in the west
   for _, q in { { 730, 880, 60, 26, 44, 70, 0.42, 0.63, 0.4 }, { 880, 1080, 54, 60, 70, 230, 0.52, 0.68, 0.67 } } do
     local n, hs = q[3], {} for i = 0, n - 1 do local a = i / n * 2 * pi hs[i] = q[4] + rnd() * q[5] + max(0, -cos(a)) * q[6] * (0.6 + 0.4 * sin(a * 7)) + sin(a * 5) * 16 end
@@ -270,7 +298,7 @@ function E.start(folder)
   E.home = folder bed = Instance.new("Folder") bed.Name = "Plants" bed.Parent = folder
   for _, t in wood do if t.T ~= BUSH then for a = -1, 1 do for b = -1, 1 do local x, z = t.x + a * t.cr * 0.9, t.z + b * t.cr * 0.9 shade[floor(x / 6) .. "," .. floor(z / 6)] = true end end end end
 end
-function E.level(q) level = q
+function E.level(q, far) level = q sight = far or 1
   if REACH[q + 1] == 0 and bed then for _, c in order do for _, p in c.l do p[2]:Destroy() end end for _, l in free do for _, p in l do p:Destroy() end end free, live, order, total = { w = {}, b = {} }, {}, {}, { w = 0, b = 0 } end
 end
 function E.count() return made, total.w + total.b end

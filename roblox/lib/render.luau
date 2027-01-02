@@ -17,13 +17,16 @@ local function move(p, cf) n += 1 parts[n] = p places[n] = cf end
 local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = nil end if n > 0 then X.bulk(parts, places) end E.moved = n n = 0 end
 
 -- ------------------------------------------------- how much is shown --
--- Four levels: 0 everything, 3 for the slowest phones. From how many metres people, dogs and vehicles are drawn only every
--- second, fourth and eighth picture (then: how seldom behind one's back), and from where on not at all (vehicles: 1.7 times that).
--- (the fifth level, 4: blocks and nothing else, for phones that cannot do with the others)
-local LEVELS = { [0] = { 40, 90, 1e4, 8, 168 }, { 15, 32, 70, 12, 168 }, { 11, 24, 50, 16, 145 }, { 8, 16, 34, 24, 115 }, { 6, 12, 24, 32, 90 } }
-local near2, mid2, far2, back, gone2 = 0, 0, 0, 8, 1e9
+-- Five levels: 0 everything, 3 for slow phones, 4 blocks and nothing else, for those that cannot do with the others. From how many
+-- metres people, dogs and vehicles are drawn only every second, third and fourth picture, and how seldom behind one's back.
+-- From where on they are not there at all is the same at every level (user): a setting of its own, `View:setSight`.
+local LEVELS = { [0] = { 45, 110, 200, 8 }, { 26, 60, 130, 10 }, { 20, 46, 100, 12 }, { 14, 32, 75, 16 }, { 10, 24, 60, 20 } }
+local PEOPLE, CARS, sight = 280, 700, 1 -- (metres)
+local near2, mid2, far2, back, gone2, cars2 = 0, 0, 0, 8, 1e9, 1e9
 local frame, ex, ez = 0, 0, 0 -- (which picture this is, and from where it is seen)
-local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], l[5] ^ 2 end range(0)
+local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2, cars2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], (PEOPLE * sight) ^ 2, min(1000, CARS * sight) ^ 2 G.see = { far = PEOPLE * sight + 4, step = 110, one = 2, limbs = 150 } end range(0)
+-- what is smaller than that (in metres) is left out of a thing drawn now: of those far away one sees no more than the large pieces
+local fine = 0
 
 -- ------------------------------------------------------------- pieces --
 local moulds = {}
@@ -96,8 +99,32 @@ local function tint(rec, m) -- colour or clearness changed since it was last dra
   if rec.a ~= a then rec.a = a for _, p in rec.parts do p.Transparency = 1 - clamp(a, 0, 1) end end
 end
 local function material(o) local m = o.material if m == nil then return THREE.plain end return if m.color then m else m[1] end
+-- The shapes of vehicles (roblox/vehicles.json, tools/models.mjs): a whole motorbike in a few pieces, not in 460. Which of them this is,
+-- is told by how many blocks it has, their colours and where they are; one that is dented or burnt is none of them, and is made of blocks.
+local marks = setmetatable({}, { __mode = "k" })
+local function mark(g)
+  local m = marks[g] if m and m[4] == g.prims then return m end
+  local h, sum = 7, 0 for _, q in g.prims do local p, c = q.c.Position, q.col if c then h = (h * 31 + floor(c.r * 255 + 0.5) * 65536 + floor(c.g * 255 + 0.5) * 256 + floor(c.b * 255 + 0.5)) % 1000003 end sum += p.X * p.X * 3 + p.Y * p.Y * 2 + p.Z * p.Z + q.sx + q.sy * 2 + q.sz * 3 end
+  m = { #g.prims, h, sum, g.prims } marks[g] = m return m
+end
+E.mark = mark
+local function whole(o, m, home)
+  local g = o.geometry if not Scene.tree or not Scene.treeList.vehicles or not g.prims or #g.prims < 4 or m.map or m.basic or m.transparent or (m.emissive and m.emissive.r + m.emissive.g + m.emissive.b > 0) or abs(o._sx - 1) + abs(o._sy - 1) + abs(o._sz - 1) > 0.01 then return nil end
+  local k = mark(g) for _, v in Scene.treeList.vehicles do
+    if v[1] == k[1] and v[2] == k[2] and abs(v[3] - k[3]) < 0.01 then
+      for _, q in v[4] do if not Scene.tree(q[2]) then return nil end end
+      local ps, ls = {}, {} for i, q in v[4] do
+        local p = Scene.tree(q[2]):Clone() p.Size = V3.new(q[4][1] * S, q[4][2] * S, q[4][3] * S) p.Color = Color3.fromRGB(q[5][1], q[5][2], q[5][3]) p.Material = Mat[q[6]] p.Reflectance = q[7] p.Transparency = q[8] p.CastShadow = q[10] == 1
+        if q[9] == 1 then wear(p, "paint") end p.CFrame = NONE p.Parent = home ps[i], ls[i] = p, CF.new(q[3][1] * S, q[3][2] * S, q[3][3] * S)
+      end
+      return ps, ls
+    end
+  end
+  return nil
+end
 local function meshRec(o, home)
   local g, m = o.geometry, material(o) local rec = { geo = g, parts = {}, loc = {}, sx = o._sx, sy = o._sy, sz = o._sz, home = home, a = 1 }
+  local ps, ls = whole(o, m, home) if ps then rec.parts, rec.loc, rec.fixed, rec.whole = ps, ls, true, true rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b return rec end
   local prims = g.prims or {} local list = o.material if list and not list.color and #prims == 1 then -- (a box with a look for each side)
     prims = { prims[1] } local q = prims[1] local sides = { { 0.5, 0, 0 }, { -0.5, 0, 0 }, { 0, 0.5, 0 }, { 0, -0.5, 0 }, { 0, 0, 0.5 }, { 0, 0, -0.5 } }
     for i, d in sides do local l = list[i] if l and l ~= m then local t = 0.004 local p = THREE.prim("box", if d[1] ~= 0 then t else q.sx, if d[2] ~= 0 then t else q.sy, if d[3] ~= 0 then t else q.sz, q.c * CF.new(d[1] * q.sx, d[2] * q.sy, d[3] * q.sz)) p.look = l table.insert(prims, p) end end
@@ -113,6 +140,7 @@ local function meshRec(o, home)
   rec.r, rec.g, rec.b = m.color.r, m.color.g, m.color.b if not rec.clear then rec.a = 1 tint(rec, m) end
   return rec
 end
+E.rec, E.worn = meshRec, worn
 local function drop(rec) for _, p in rec.parts do worn[p] = nil end if rec.folder then rec.folder:Destroy() end for _, p in rec.parts do p:Destroy() end rec.parts = {} end
 -- a person: every bone carries its shapes. The game shrinks a bone to nothing to hide what is on it (the head, seen
 -- through one's own eyes) and lets it grow again: the parts have to follow (`size`: the scale they have now; 0: hidden)
@@ -161,7 +189,7 @@ local function bodyRec(o)
   return rec
 end
 local function resize(l, s)
-  if s < GONE then if l.size ~= 0 then l.size = 0 for _, p in l.parts do move(p, NONE) end end return end
+  l.cf = nil if s < GONE then if l.size ~= 0 then l.size = 0 for _, p in l.parts do move(p, NONE) end end return end
   l.size = s for i, q in l.prims do local _, size, at = fit(q, s, s, s) l.parts[i].Size = size l.at[i] = at end
 end
 
@@ -173,9 +201,13 @@ local function hide(o) -- it and all on it
   end
   for _, c in o.children do hide(c) end
 end
+-- the pieces of it that are large enough; the others go away
+local function large(ps) local l = {} for i, p in ps do local z = p.Size if max(z.X, z.Y, z.Z) >= fine * S then table.insert(l, i) else move(p, NONE) end end return l end
 local function put(rec, c)
-  if rec.cf == c then return end rec.cf = c
+  if rec.cf == c and rec.fine == fine then return end rec.cf = c
   local w = c + c.Position * LONG local ps, ls = rec.parts, rec.loc
+  if #ps > 3 then if rec.fine ~= fine then rec.fine = fine rec.big = if fine > 0 then large(ps) else nil end
+    if rec.big then for _, i in rec.big do n += 1 parts[n] = ps[i] places[n] = w * ls[i] end return end else rec.fine = fine end
   for i = 1, #ps do n += 1 parts[n] = ps[i] places[n] = w * ls[i] end
 end
 
@@ -255,8 +287,11 @@ local function body(o)
     local b = l.bone local s, k = b._sx, l.size
     if abs(s - k) > 0.02 * k then resize(l, s) end
     if l.size > 0 then
-      local c, ps, at = b._cf, l.parts, l.at c += c.Position * LONG
-      for i = 1, #ps do n += 1 parts[n] = ps[i] places[n] = c * at[i] end
+      local c, ps, at = b._cf, l.parts, l.at
+      if l.cf == c and l.fine == fine then continue end l.cf = c c += c.Position * LONG
+      if l.fine ~= fine then l.fine = fine l.big = if fine > 0 then large(ps) else nil end
+      if l.big then for _, i in l.big do n += 1 parts[n] = ps[i] places[n] = c * at[i] end
+      else for i = 1, #ps do n += 1 parts[n] = ps[i] places[n] = c * at[i] end end
     end
   end
 end
@@ -272,7 +307,7 @@ draw = function(o)
     else
       local rec = o._rec
       if rec and (rec.geo ~= o.geometry or abs(rec.sx - o._sx) > 0.01 * abs(rec.sx) or abs(rec.sy - o._sy) > 0.01 * abs(rec.sy) or abs(rec.sz - o._sz) > 0.01 * abs(rec.sz)) then
-        if rec.geo == o.geometry and #rec.parts <= 40 then for i, p in rec.parts do local q = (o.geometry.prims or {})[i] if q then local _, size, at = fit(q, o._sx, o._sy, o._sz) p.Size = size rec.loc[i] = at end end rec.sx, rec.sy, rec.sz, rec.cf = o._sx, o._sy, o._sz, nil else drop(rec) rec = nil end
+        if rec.geo == o.geometry and #rec.parts <= 40 and not rec.whole then for i, p in rec.parts do local q = (o.geometry.prims or {})[i] if q then local _, size, at = fit(q, o._sx, o._sy, o._sz) p.Size = size rec.loc[i] = at end end rec.sx, rec.sy, rec.sz, rec.cf = o._sx, o._sy, o._sz, nil else drop(rec) rec = nil end
       end
       if not rec then rec = meshRec(o, E.home) o._rec = rec end
       if not rec.clear then tint(rec, material(o)) end
@@ -411,6 +446,8 @@ function View:setLevel(k)
 end
 -- the setting: one level, or (auto) the game finds the right one while it is played
 function View:setQuality(q) local s = G.settings and G.settings.quality self.auto = s == nil or s == "auto" if not self.auto then self:setLevel(if s == "lowest" then 4 elseif s == "low" then 3 elseif s == "medium" then 1 else 0) elseif not self.found then self.found = true self:setLevel(if G.touch then 1 else 0) else self:setLevel(self.level) end end
+local SIGHT = { near = 0.6, normal = 1, far = 1.4, most = 1.9 }
+function View:setSight(k) sight = SIGHT[k or "normal"] or 1 range(self.level) Scene.seen = sight Scene.sight(sight) end
 local A = { t = 0, n = 0, slow = 0, quick = 0, rest = 6, bad = {}, times = {} } -- `bad`: until when not to try that level again; longer each time it was too much
 local function adapt(view)
   local now = W.P.now() local d = now - (A.at or now) A.at = now if d <= 0 or d > 700 then return end -- (something was being made)
@@ -443,12 +480,12 @@ function View:render(dt)
       -- who is far off or behind one's back moves less often (a car is quicker than a person: it counts as half as far)
       local p = t.position local dx, dz = p.x - eye.X, p.z - eye.Z local d = dx * dx + dz * dz
       local every, live, q = 1, t.isSkinned or #t.children > 0, if t.isSkinned then d else d / 4
-      if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 * 2.5 then every = 16 elseif q > far2 then every = 8 elseif q > mid2 then every = 4 elseif q > near2 then every = 2 end end
+      if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 then every = 4 elseif q > mid2 then every = 3 elseif q > near2 then every = 2 end end
       t._every = every
-      local lim = if t.isSkinned then gone2 else min(350 * 350, gone2 * 4.8)
+      local lim = if t.isSkinned then gone2 else cars2
       if live and d > lim then if t._on or t._under then hide(t) t._under = nil end
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then
-        local new = not t._under draw(t)
+        local new = not t._under fine = if not live then 0 elseif t.isSkinned then (if d > 22500 then 0.3 elseif d > 4900 then 0.2 else 0) elseif d > 62500 then 0.5 elseif d > 10000 then 0.26 else 0 draw(t) fine = 0
         if live then local k = if d < lim * 0.5 then 1 else math.ceil(clamp((1 - math.sqrt(d / lim)) / 0.27, 0.01, 1) * 7) / 7 if k ~= (t._veil or 1) or new and k < 1 then veil(t, k) end end
       end
       if ground and live and t._under and (d < 30 or dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z > 0) then under(t, d) end

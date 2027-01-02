@@ -4,12 +4,12 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const root = new URL('../..', import.meta.url).pathname, dir = root + 'roblox/';
 const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cdata = (s) => `<![CDATA[${s.split(']]>').join(']]]]><![CDATA[>')}]]>`;
-const prop = (k, v) => { const [t, x] = v; return t === 'Content' ? `<Content name="${k}">${x ? `<url>${xml(x)}</url>` : '<null></null>'}</Content>` : t === 'source' ? `<ProtectedString name="Source">${cdata(x)}</ProtectedString>` : t === 'color' ? `<Color3 name="${k}"><R>${x[0]}</R><G>${x[1]}</G><B>${x[2]}</B></Color3>` : `<${t} name="${k}">${xml(String(x))}</${t}>`; };
+const prop = (k, v) => { const [t, x] = v; return t === 'Content' ? `<Content name="${k}">${x ? `<url>${xml(x)}</url>` : '<null></null>'}</Content>` : t === 'source' ? `<ProtectedString name="Source">${cdata(x)}</ProtectedString>` : t === 'Vector3' ? `<Vector3 name="${k}"><X>${x[0]}</X><Y>${x[1]}</Y><Z>${x[2]}</Z></Vector3>` : t === 'color' ? `<Color3 name="${k}"><R>${x[0]}</R><G>${x[1]}</G><B>${x[2]}</B></Color3>` : `<${t} name="${k}">${xml(String(x))}</${t}>`; };
 let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
 const SOUNDS = '110682868297770'; // roblox/sounds/Schoolbound_sounds.ogg as it is on Roblox
 const BREAKER_PRODUCT = '3758077180'; // the developer product for ปืนหักคอ (50 Robux), made by the map's owner; 0: not for sale
-export const VERSION = '59'; // (shown on the first page: which file is it that one is playing?)
+export const VERSION = '60'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 // The game's own surfaces (drawn by surfaces.py, put on Roblox by upload.sh): one for each of Roblox's materials. They are only
@@ -21,6 +21,12 @@ function surfaces() {
   return [...SURFACES.map(([n, base, size, organic]) => item('MaterialVariant', 'Schoolbound ' + n, { BaseMaterial: ['token', base], ColorMap: url(n), NormalMap: url(n + '_n'), RoughnessMap: url(n + '_r'), MetalnessMap: ['Content', ''], StudsPerTile: ['float', size], MaterialPattern: ['token', organic] })), ...[['Dirt', 'dirt'], ['Shade', 'shade'], ['Blob', 'blob']].map(([k, f]) => item('StringValue', k, { Value: ['string', url(f)[1]] })),
     // (the same once more in words: a game's own script may not read the pictures of a MaterialVariant)
     item('StringValue', 'Surfaces', { Value: ['string', SURFACES.map(([n, base, , , own]) => ['Schoolbound ' + n, base, url(n)[1], url(n + '_n')[1], own ? n : ''].join('|')).join(';')] })];
+}
+// The shapes of the map (models.mjs) that are on Roblox (models_up.mjs, models.json): lib/scene.luau takes them from here.
+function models() {
+  const D = JSON.parse(readdirSync(dir + 'world').filter((f) => /^models\d*\.luau$/.test(f)).sort((a, b) => (+a.match(/\d+/) || 0) - (+b.match(/\d+/) || 0)).map((f) => readFileSync(`${dir}world/${f}`, 'utf8').replace(/^return \[=\[|\]=\]\n$/g, '')).join('')), ids = existsSync(dir + 'models.json') ? JSON.parse(readFileSync(dir + 'models.json', 'utf8')) : {}, S = 1 / 0.28;
+  const one = (hash, name, size) => (ids[hash] ? [item('MeshPart', String(name), { MeshId: ['Content', 'rbxassetid://' + ids[hash]], InitialSize: ['Vector3', size.map((v) => v * S)], size: ['Vector3', size.map((v) => v * S)], Anchored: ['bool', true], CanCollide: ['bool', false], CanTouch: ['bool', false], CanQuery: ['bool', false], RenderFidelity: ['token', 1], CollisionFidelity: ['token', 2] })] : []);
+  return item('Folder', 'Models', {}, [...D.map.flatMap((q, i) => (q[0] ? one(q[0], i + 1, q[12]) : [])), ...[...D.trees, ...D.hills, ...D.rides].flatMap((q) => one(q[0], q[1], q[3]))]);
 }
 function loadingPage(src) { // with the logo in it: as rectangles, there at once, and the number of its picture, which is finer
   const t = readFileSync(dir + 'game/logo.luau', 'utf8'), [head, whole, ink] = t.slice(t.indexOf('return "') + 8).split('|'), ids = JSON.parse(readFileSync(dir + 'textures/ids.json', 'utf8'));
@@ -44,7 +50,7 @@ export function writePlace() {
     + item('Players', 'Players', { CharacterAutoLoads: ['bool', false] })
     + item('Lighting', 'Lighting', { Technology: ['token', 3], LightingStyle: ['token', 1], PrioritizeLightingQuality: ['bool', true], GlobalShadows: ['bool', true], Brightness: ['float', 2.4], ClockTime: ['float', 9] })
     + item('MaterialService', 'MaterialService', { Use2022MaterialsXml: ['bool', true] }, surfaces()) // (the finer grass, concrete, wood … of Roblox)
-    + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, item('IntValue', 'SoundFile', { Value: ['int64', SOUNDS] }), item('IntValue', 'BreakerProduct', { Value: ['int64', BREAKER_PRODUCT] })])])
+    + item('ReplicatedStorage', 'ReplicatedStorage', {}, [item('Folder', 'Schoolbound', {}, [...mods, models(), item('IntValue', 'SoundFile', { Value: ['int64', SOUNDS] }), item('IntValue', 'BreakerProduct', { Value: ['int64', BREAKER_PRODUCT] })])])
     + item('ReplicatedFirst', 'ReplicatedFirst', {}, [item('LocalScript', 'Loading', { Source: ['source', loadingPage(read('loading.client.luau'))] })]) // (runs before the rest of the place has come)
     + item('ServerScriptService', 'ServerScriptService', {}, [item('Script', 'Server', { Source: ['source', read('server.server.luau')] })])
     + item('TextChatService', 'TextChatService', { ChatVersion: ['token', 1], CreateDefaultTextChannels: ['bool', true], CreateDefaultCommands: ['bool', true] })
