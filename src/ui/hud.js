@@ -10,7 +10,7 @@ import { WEAPONS } from '../entities/arms.js';
 import { ICONS, pic, paint, art } from './icons.js';
 
 const MAP_SCALE = 2; // px per metre for the pre-rendered map
-const WAY_VIEW = { x0: -150, x1: 960, z0: -960, z1: 190 }; // (all the way to ทานพอ)
+const WAY_VIEW = { x0: -150, x1: 1420, z0: -1400, z1: 190 }; // (all the way to the player's house)
 const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -142, z1: 100 };
 const proj = new THREE.Vector3();
 
@@ -286,6 +286,7 @@ export class HUD {
       return [R + dx * c - dz * s, R + dx * s + dz * c];
     };
     this.routeT -= dt;
+    if (this.waypoint && Math.hypot(this.waypoint.x - pos.x, this.waypoint.z - pos.z) < 5 && Math.abs((this.waypoint.y || pos.y) - pos.y) < 4) { this.waypoint = null; this.routeT = 0; } // (there: the pin has done its work)
     const target = this.waypoint || this.objTarget;
     if (target && this.routeT <= 0) {
       this.routeT = 1;
@@ -294,7 +295,8 @@ export class HUD {
       let way = []; if (from || to) { const d = from < to ? 1 : -1; for (let s = from; (to - s) * d > 0; s += d * 16) { const q = W.point(s); way.push([q.x, q.z]); } } // (along the road to ทานพอ)
       if (from && to) this.route = [...way, [target.x, target.z]];
       else {
-        const a = nav.nearest(A.x, A.y, A.z, 2.5), b = nav.nearest(Z.x, Z.y ?? 0, Z.z, 3), path = nav.path(a, b);
+        const close = (q, dy) => { const i = nav.nearest(q.x, q.y ?? 0, q.z, dy); return i < 0 ? nav.nearest(q.x, q.y ?? 0, q.z, 60) : i; }, a = close(A, 2.5), b = close(Z, 3); let path = nav.path(a, b);
+        if (!path && b >= 0) { const met = new Set([b]), l = [b]; for (let i = 0; i < l.length; i++) for (const j of nav.adj[l[i]]) if (!met.has(j)) { met.add(j); l.push(j); } const c = nav.nearest(A.x, A.y, A.z, 60, (n) => met.has(n.id)); path = nav.path(c, b); } // (from a way that leads nowhere else: the nearest one that does)
         this.route = path ? [...(from ? way : []), ...path.map((i) => [nav.nodes[i].x, nav.nodes[i].z]), ...(to ? way : []), [target.x, target.z]] : null;
       }
     }

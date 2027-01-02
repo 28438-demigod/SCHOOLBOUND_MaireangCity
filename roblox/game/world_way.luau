@@ -9,9 +9,12 @@ local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
   local THREE = M["lib/three"]
-  local RAW = { { 405, -159 }, { 416, -219 }, { 429, -290 }, { 418, -360 }, { 412, -425 }, { 448, -478 }, { 515, -492 }, { 585, -470 }, { 655, -452 }, { 725, -470 }, { 775, -520 }, { 805, -585 }, { 815, -650 }, { 822, -720 }, { 832, -790 }, { 842, -870 }, { 850, -940 } }
+  local RAW = { { 405, -159 }, { 416, -219 }, { 429, -290 }, { 418, -360 }, { 412, -425 }, { 448, -478 }, { 515, -492 }, { 585, -470 }, { 655, -452 }, { 725, -470 }, { 775, -520 }, { 805, -585 }, { 815, -650 }, { 822, -720 }, { 832, -790 }, { 842, -870 }, { 850, -940 }, { 858, -1005 }, { 880, -1075 }, { 922, -1140 }, { 980, -1195 }, { 1040, -1236 }, { 1105, -1266 }, { 1165, -1285 }, { 1215, -1290 }, { 1265, -1290 }, { 1315, -1290 }, { 1365, -1290 } }
   local CROSS = { 836, -822 }
   E.CROSS = CROSS
+  local HOME = R.ord({ x = 1265, z = -1307 }, "x|z")
+  E.HOME = HOME
+  local BROOK = 152
   local GOOD = 320
   E.GOOD = GOOD
   local STEP = 8
@@ -99,6 +102,8 @@ local random = R.random
       end
     end
     self.cross = R.dyn(self, "at", CROSS[1], CROSS[2]).s
+    self.home = R.dyn(self, "at", HOME.x, HOME.z).s
+    self.brook = round((self.cross + BROOK) / 16) * 16
     if T(d) then
       self.mid = d.mid
       self.hs = d.hs
@@ -127,7 +132,10 @@ local random = R.random
     y = R.dyn(y, "map", function(_, v, i) return mix(nil, first, v, sstep(nil, 0, 110, i * STEP)) end)
     local at = self.cross / STEP
     local l = y[round(at) + 1]
-    self.mid = R.dyn(y, "map", function(_, v, i) return mix(nil, v, l, sstep(nil, -170, -75, (i - at) * STEP)) end)
+    local e = y[round(R.num(self.home) / STEP) + 1]
+    self.mid = R.dyn(y, "map", function(_, v, i)
+      return mix(nil, mix(nil, v, l, sstep(nil, -170, -75, (i - at) * STEP) * (1 - sstep(nil, 105, 210, (i - at) * STEP))), e, sstep(nil, 150, 62, math.abs(i * STEP - R.num(self.home))))
+    end)
     local N = #OFF
     local _t3 = table.create(len(P) * N, 0)
     self.hs = _t3
@@ -140,15 +148,23 @@ local random = R.random
         local Z = add(z, q[1] * o)
         local a = math.abs(o)
         local s = i * STEP
-        local v = mix(nil, self.mid[ix(i)], mix(nil, height(nil, X, Z), nat(nil, X, Z), sstep(nil, 0, 60, s)), sstep(nil, 4, 34, a) * (1 - self:town(s)))
+        local v = mix(nil, self.mid[ix(i)], mix(nil, height(nil, X, Z), nat(nil, X, Z), sstep(nil, 0, 60, s)), sstep(nil, 4, 34, a) * (1 - self:level(s)))
         if a == HALF then
           v -= 2.5 * sstep(nil, 10, 60, s)
+        end
+        if s == self.brook and a > 6 then
+          v = math.min(v, self.mid[ix(i)] - 0.2) - 1.6
         end
         H[i * N + j + 1] = v
       end)
     end)
   end
-  Way.town = function(self, s) return sstep(nil, -120, -70, R.num(s) - self.cross) end
+  Way.town = function(self, s) return sstep(nil, -120, -70, R.num(s) - self.cross) * (1 - sstep(nil, 100, 150, R.num(s) - self.cross)) end
+  Way.level = function(self, s) return math.max(self:town(s), sstep(nil, 110, 55, math.abs(R.num(s) - R.num(self.home)))) end
+  Way.trodden = function(self, x, z)
+    local q = R.dyn(self, "at", x, z)
+    return not not T(q) and (math.abs(q.o) < 5 or self:town(q.s) > 0.5 or (math.abs(x - HOME.x) < 9 and z - HOME.z > -6 and z - HOME.z < 12))
+  end
   Way.at = function(self, x, z)
     local l = self.cells:get(math.floor(R.num(x) / B) * 1000 + math.floor(R.num(z) / B))
     if not T(l) then
@@ -213,7 +229,7 @@ local random = R.random
     local L = hypot(tx, tz)
     return { x = mix(nil, R.index(a, 0), R.index(b, 0), t) - tz / L * o, z = add(mix(nil, R.index(a, 1), R.index(b, 1), t), tx / L * o), tx = tx / L, tz = tz / L }
   end
-  Way.side = function(self, s) return mix(nil, 43, 57, self:town(s)) end
+  Way.side = function(self, s) return mix(nil, 43, 57, self:level(s)) end
   Way.sink = function(self, x, z)
     local q = if (x or nan) < 300 or (z or nan) > -205 then nil else R.dyn(self, "at", x, z)
     return if T(q) then 3.5 * sstep(nil, 5, 60, q.s) * (1 - sstep(nil, 50, 62, math.abs(q.o))) else 0

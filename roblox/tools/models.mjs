@@ -39,11 +39,13 @@ export class Shape {
 function pieces() {
   const L = JSON.parse(whole('looks')), signs = JSON.parse(whole('signs')), rain = JSON.parse(whole('wet')), text = whole('scene'), T = whole('turns'), turns = [];
   for (let i = 0; i < T.length; i += 12) { let [x, y, z, w] = [0, 3, 6, 9].map((o) => rd(T, i + o, 3) / 389000 - 1); const l = Math.hypot(x, y, z, w); x /= l; y /= l; z /= l; w /= l; turns.push([[1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)], [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)], [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]]); }
-  const list = []; for (let n = 0; n < L.n; n++) { const i = n * 30; list.push({ n, text: text.slice(i, i + 30), k: text[i], layer: +text[i + 1], li: rd(text, i + 2, 2), c: [rd(text, i + 4, 4) / 22000 - 900, rd(text, i + 8, 3) / 3500 - 50, rd(text, i + 11, 4) / 22000 - 2300], s: [15, 19, 23].map((o) => rd(text, i + o, 4) / 40000), m: turns[rd(text, i + 27, 3)] }); list[n].look = L.looks[list[n].li]; }
+  const list = []; for (let n = 0; n < L.n; n++) { const i = n * 30; list.push({ n, text: text.slice(i, i + 30), k: text[i], layer: text.charCodeAt(i + 1) - 48, li: rd(text, i + 2, 2), c: [rd(text, i + 4, 4) / 22000 - 900, rd(text, i + 8, 3) / 3500 - 50, rd(text, i + 11, 4) / 22000 - 2300], s: [15, 19, 23].map((o) => rd(text, i + o, 4) / 40000), m: turns[rd(text, i + 27, 3)] }); list[n].look = L.looks[list[n].li]; }
   return { L, signs, rain, list };
 }
 // From how far each layer is seen is told in lib/scene.luau; the squares are as there (`SIZE`).
-export const SIZE = { 0: 128, 1: 48, 2: 32, 3: 64, 7: 128, 8: 128 }, STAYS = { 2: 0, 1: 1, 3: 2, 7: 3, 8: 4, 0: 5, 5: 6, 6: 6 };
+// What is thin is a layer of its own, by how thin: it goes before it is narrower than a dot of the screen (it would flicker).
+export const SIZE = { 0: 128, 1: 48, 2: 32, 3: 64, 7: 128, 8: 128, 9: 24, 10: 32, 11: 48, 12: 64 }, STAYS = { 9: 0, 10: 1, 2: 2, 11: 3, 1: 4, 12: 5, 3: 6, 7: 7, 8: 8, 0: 9, 5: 10, 6: 10 };
+const thin = (l, s) => { if (l !== 1 && l !== 3 && l !== 7) return l; const w = s[0] + s[1] + s[2] - Math.max(...s) - Math.min(...s); return w < 0.034 ? 10 : w < 0.075 ? 11 : w < 0.15 && l !== 1 ? 12 : l; };
 
 const corner = (q, i) => add(q.c, add(mul(q.m[0], (i & 1 ? 0.5 : -0.5) * q.s[0]), add(mul(q.m[1], (i & 2 ? 0.5 : -0.5) * q.s[1]), mul(q.m[2], (i & 4 ? 0.5 : -0.5) * q.s[2]))));
 const BOX = [[0, 1, [1, 3, 7, 5]], [0, -1, [0, 4, 6, 2]], [1, 1, [2, 6, 7, 3]], [1, -1, [0, 1, 5, 4]], [2, 1, [4, 5, 7, 6]], [2, -1, [0, 2, 3, 1]]];
@@ -55,7 +57,7 @@ export function make() {
   const grid = new Map(), G = 4; const cells = (lo, hi, f) => { for (let i = Math.floor(lo[0] / G); i <= Math.floor(hi[0] / G); i++) for (let j = Math.floor(lo[2] / G); j <= Math.floor(hi[2] / G); j++) f(i + ',' + j); };
   for (const q of list) {
     q.cast = false; let l = q.layer; const m = Math.max(...q.s), low = Math.min(...q.s);
-    if (l === 0 && !q.look.flat) { if (m > 1.6) q.cast = true; if (m < 3.5) l = 3; else if (q.s[0] + q.s[1] + q.s[2] - m - low < 0.25) l = 7; } if (l === 0 && m < 45) l = 8; q.l = l;
+    if (l === 0 && !q.look.flat) { if (m > 1.6) q.cast = true; if (m < 3.5) l = 3; else if (q.s[0] + q.s[1] + q.s[2] - m - low < 0.25) l = 7; } if (l === 0 && m < 45) l = 8; l = thin(l, q.s); q.l = l;
     if (q.k === 'b' && !q.look.t && (l < 5 || l > 6) && low > 0.02) { const r = [0, 1, 2].map((a) => q.m.reduce((s, x, i) => s + Math.abs(x[a]) * q.s[i], 0) / 2); if (r[0] * r[1] + r[1] * r[2] + r[0] * r[2] > 0.02) cells(sub(q.c, r), add(q.c, r), (k) => { let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(q); }); }
   }
   let hidden = 0, faces = 0;
@@ -107,9 +109,13 @@ export function writeModels() {
   const rides = [], vehicles = (existsSync(dir + 'vehicles.json') ? JSON.parse(readFileSync(dir + 'vehicles.json', 'utf8')) : []).map(([n, h, sum, parts], i) => {
     const by = new Map(); for (const [k, s, a, c, mat, refl, clear, paint, cast] of parts) { const key = [mat, refl, clear, paint].join('|'); let g = by.get(key); if (!g) by.set(key, g = { sh: new Shape(), mat, refl, clear, paint, cast: 0 }); g.cast |= cast; draw(g.sh, { k, s, c: a.slice(0, 3), m: [[a[3], a[6], a[9]], [a[4], a[7], a[10]], [a[5], a[8], a[11]]], look: { c, t: 1 } }, () => false); }
     return [n, h, sum, [...by.values()].filter((g) => g.sh.f.length).map((g, j) => { const base = g.sh.base, q = [save(g.sh, base), `v${i}_${j}`, r3(g.sh.middle), r3(g.sh.size), base, g.mat, g.refl, g.clear, g.paint, g.cast]; rides.push(q.slice(0, 4)); return q; })]; });
+  // the wires between two poles (wires.json: as they hang when nobody has run into a pole): one shape, where there were 32 bars
+  const wires = (existsSync(dir + 'wires.json') ? JSON.parse(readFileSync(dir + 'wires.json', 'utf8')) : []).map((l, i) => {
+    const sh = new Shape(); for (let k = 0; k < l.length; k += 6) { const a = l.slice(k, k + 3), b = l.slice(k + 3, k + 6), x = unit(sub(b, a)), z = unit(cross(x, [0, 1, 0])), y = cross(z, x); draw(sh, { k: 'c', s: [Math.hypot(...sub(b, a)) + 0.01, 0.034, 0.034], c: mul(add(a, b), 0.5), m: [x, y, z], look: { c: [78, 82, 88], t: 1 } }, () => false); }
+    const base = sh.base, q = [save(sh, base), `w${i}`, r3(sh.middle), r3(sh.size), base, [...l.slice(0, 3), ...l.slice(-3)]]; rides.push(q.slice(0, 4)); return q; });
   put('scene', texts.join('')); put('signs', JSON.stringify({ ...signs, at: signs.at.map((a) => [a[0], now.get(a[1]), ...a.slice(2)]).sort((a, b) => a[1] - b[1]) }));
   const wet = []; for (let i = 0; i < rain.length; i += 2) wet.push([now.get(rain[i]), rain[i + 1]]); put('wet', JSON.stringify(wet.sort((a, b) => a[0] - b[0]).flat()));
-  put('models', JSON.stringify({ stay: stay.length, map: rows, trees, hills, rides, vehicles })); return { stay: stay.length, shapes: rows.length, trees: trees.length, hills: hills.length, rides: rides.length, files: readdirSync(OUT).length };
+  put('models', JSON.stringify({ stay: stay.length, map: rows, trees, hills, rides, vehicles, wires })); return { stay: stay.length, shapes: rows.length, trees: trees.length, hills: hills.length, rides: rides.length, files: readdirSync(OUT).length };
 }
 
 if (process.argv[1].endsWith('models.mjs')) { const t0 = Date.now(), r = make(), trees = treeModels(Shape), hills = hillModels(Shape), q = {}; for (const s of r.shapes) { const a = q[s.l] = q[s.l] || { shapes: 0, pieces: 0, tris: 0, points: 0, nothing: 0 }; a.shapes++; a.pieces += s.list.length; if (s.shape) { a.tris += s.shape.f.length; a.points += s.shape.v.length; } else a.nothing++; } console.table(q); { const z = r.shapes.filter((x) => x.shape), b = z.map((x) => x.shape.file()), { gzipSync } = await import('node:zlib'); console.log('MB', b.reduce((a, x) => a + x.length, 0) / 1e6, 'packed', b.reduce((a, x) => a + gzipSync(x).length, 0) / 1e6, 'largest', Math.max(...b.map((x) => x.length)), 'widest m', Math.max(...z.map((x) => Math.max(...x.shape.size)))); } console.log('stay', r.stay.length, 'trees', trees.length, trees.map((t) => t.name + ':' + t.shape.f.length).join(' '), 'hills', hills.length, 'ms', Date.now() - t0); }

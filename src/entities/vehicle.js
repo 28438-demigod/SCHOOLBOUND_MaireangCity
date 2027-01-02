@@ -676,7 +676,9 @@ export class Vehicles {
     // uphill it labours, downhill it runs
     if (v.air < 0.1 && (Math.abs(throttle) > 0.05 || Math.abs(v.speed) > 0.7)) v.speed -= Math.sin(v.pitch) * (S.engine ? 6.5 : 2) * dt;
     if (S.engine && !S.tuned && v.speed > S.max) v.speed = Math.max(S.max, v.speed - 5 * dt); // (and not beyond it, not even downhill)
-    if (v.hold || (ctrl && inp.held('jump'))) v.speed = damp(v.speed, 0, v.hold ? 7 : 3.5, dt); // handbrake
+    const brake = ctrl && !v.hold && inp.held('jump'); // the handbrake (user: to drift with, see slide())
+    if (v.hold) v.speed = damp(v.speed, 0, 7, dt); else if (brake) v.speed = damp(v.speed, 0, v.slip ? 0.75 : Math.abs(steerIn) > 0.3 && v.speed > 5 ? 1 : 2.8, dt);
+    this.slide(v, brake, steerIn, throttle, dt);
     // held over, it turns tighter still (user), little by little
     const turn = Math.abs(steerIn) > 0.6 ? Math.sign(steerIn) : 0;
     if (turn !== v.turnTo) { v.turnTo = turn; v.turn = 0; }
@@ -706,6 +708,19 @@ export class Vehicles {
   // How far the wheels turn (user): all the way as soon as they are asked to while it goes slowly, less and
   // less the faster it goes. The tightest bend at a speed is as tight as its tyres hold (`grip`, m/s²); `turn`: held over
   lock(v, k = v.turn) { const S = v.spec, r = S.wheelbase / Math.tan(S.steer * (1 + 0.24 * k)), f = v.speed * v.speed / (S.grip * (1 + 0.45 * k)); return Math.atan(S.wheelbase / Math.sqrt(r * r + f * f)); }
+  // The handbrake, held in a bend (user): the back breaks away, the nose points farther into the bend than the way it
+  // goes (`slip`: the angle between them). With the throttle down and the wheels still turned it goes on sliding a while.
+  slide(v, brake, steer, gas, dt) {
+    const S = v.spec, fast = clamp((v.speed - 4.5) / 6, 0, 1) * (v.air < 0.1 && !v.knock ? 1 : 0), most = S.car ? 0.72 : 0.42, was = v.slip || 0;
+    const on = brake && Math.abs(steer) > 0.25 && fast > 0, same = was && Math.sign(steer) === Math.sign(was);
+    const to = on ? steer * most * fast : same && gas > 0.3 ? was * 0.9 : 0;
+    let now = damp(was, to, on ? 3.4 : same && gas > 0.3 ? 0.9 : steer ? 4.2 : 2.8, dt); if (Math.abs(now) < 0.01 && !on) now = 0;
+    v.slip = now; v.heading += now - was;
+    const k = Math.abs(now) / most; if (k < 0.25 || v.air > 0.1) { v.squealT = 0; return; }
+    v.speed -= v.speed * 0.16 * k * dt;
+    v.squealT = (v.squealT || 0) - dt; if (v.squealT <= 0) { v.squealT = 0.42; G.audio.screech(0.45 + 0.5 * k, null, 0.55); }
+    this.wrecks.tyres(v, k, dt);
+  }
   // The throttle twice, quickly, and held (user): a motorbike goes up on its back wheel, for as long as it is held
   rear(v, push, dt) {
     const on = push > 0.6;
@@ -729,9 +744,10 @@ export class Vehicles {
   advance(v, dt, isPlayer) {
     const S = v.spec, P = G.physics, L = S.len, V0 = this.velOf(v);
     if (v.air < 0.15) v.heading += (v.speed / S.wheelbase) * Math.tan(v.steerAng) * dt;
-    const fx = Math.sin(v.heading), fz = Math.cos(v.heading), flat = Math.cos(v.pitch); // (up a slope it covers less ground)
-    v.pos.x += fx * v.speed * flat * dt;
-    v.pos.z += fz * v.speed * flat * dt;
+    if (v.slip && !isPlayer) v.slip = Math.abs(v.slip) < 0.02 ? 0 : damp(v.slip, 0, 4, dt);
+    const fx = Math.sin(v.heading), fz = Math.cos(v.heading), flat = Math.cos(v.pitch), goes = v.heading - (v.slip || 0); // (up a slope it covers less ground; sliding it does not go where its nose points)
+    v.pos.x += Math.sin(goes) * v.speed * flat * dt;
+    v.pos.z += Math.cos(goes) * v.speed * flat * dt;
     const K = v.knock;
     if (K) { // sliding on after a collision, until the tyres hold again
       v.pos.x += K.x * dt; v.pos.z += K.z * dt; v.heading += K.w * dt;
@@ -862,7 +878,7 @@ export class Vehicles {
 
   // Two vehicles meet. (nx, nz) points from `o` to `v`, (px, pz) is where they touch. Each is
   // thrown back by how heavy the other one is and how fast they came together.
-  velOf(q) { if (q.tum) return [q.tum.v.x, q.tum.v.z]; const [fx, fz] = q.forward(), K = q.knock; return [fx * q.speed + (K ? K.x : 0), fz * q.speed + (K ? K.z : 0)]; }
+  velOf(q) { if (q.tum) return [q.tum.v.x, q.tum.v.z]; const h = q.heading - (q.slip || 0), fx = Math.sin(h), fz = Math.cos(h), K = q.knock; return [fx * q.speed + (K ? K.x : 0), fz * q.speed + (K ? K.z : 0)]; }
   hit(v, o, nx, nz, px, pz, isPlayer) {
     const [ax, az] = this.velOf(v), [bx2, bz2] = this.velOf(o), rel = (ax - bx2) * nx + (az - bz2) * nz;
     if (rel > -0.4) return 0;

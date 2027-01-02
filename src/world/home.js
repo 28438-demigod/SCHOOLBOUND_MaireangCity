@@ -1,24 +1,26 @@
 // The player's own house (user): small, one room and a porch, on a plot of its own out among the fields, with a
-// fence all round and a road before it that nobody gets out to: ลุงอูด brings the player there and back (farm.js,
-// songthaew.js). In the house a bed, a wardrobe, a desk, a corner to cook; beside it a grill; behind it a pond to
+// fence all round, past the market at the end of the road (way.js): ลุงอูด brings the player there and back (farm.js,
+// songthaew.js), or one drives; the gate stands open. In the house a bed, a wardrobe, a desk, a corner to cook; beside it a grill; behind it a pond to
 // fish in, open ground to plant trees on, and four pens.
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { MT, fridge, ceilingFan, signMat, pottedPlant, shoeRack, fenceRun } from './props.js';
-import { gableRoofGeo, beamGeo, ribbonGeo, M } from './builder.js';
-import { drapeGeo } from './terrain.js';
+import { gableRoofGeo, beamGeo, M } from './builder.js';
 
-export const HOME = { x: 318, z: -232 };
+import { HOME } from './way.js';
+export { HOME };
 // the plot, from the house: the front with its gate is +z
 export const PLOT = { x0: -21, x1: 21, z0: -37, z1: 12 };
-const POND = { x: 0, z: -28.7, hx: 18.4, hz: 5.7 }, DOCK = 1.4, GATE = [3, 7.4], ROADZ = 17;
-export function homePads(TR) { TR.addPad({ x: HOME.x, z: HOME.z - 8, hx: 27, hz: 32, rot: 0, h: -7.95, f: 14 }); }
+const POND = { x: 0, z: -28.7, hx: 18.4, hz: 5.7 }, DOCK = 1.4, GATE = [2.4, 8.6], ROADZ = 17;
 export function homeClear(x, z, m) { const a = x - HOME.x, b = z - HOME.z; return a > PLOT.x0 - 2 - m && a < PLOT.x1 + 2 + m && b > PLOT.z0 - 2 - m && b < ROADZ + 4 + m; }
 // the trees round about: behind the fence on three sides, and across the road
 export function homeTrees(veg, R) {
   const put = (k, x, z, s) => { if (!homeClear(HOME.x + x, HOME.z + z, 1)) veg.add(k, HOME.x + x, HOME.z + z, s); };
-  for (const d of [3.5, 10]) for (let t = -60; t <= 60; t += 6.5) { put('rubber', t + R.range(-1, 1), PLOT.z0 - d, R.range(0.9, 1.15)); put('rubber', t + R.range(-1, 1), ROADZ + 3.5 + d, R.range(0.9, 1.15)); }
-  for (const d of [4, 11]) for (let t = PLOT.z0; t < ROADZ - 3; t += 6.5) { put('rubber', PLOT.x0 - d, t + R.range(-1, 1), R.range(0.9, 1.15)); put('rubber', PLOT.x1 + d, t + R.range(-1, 1), R.range(0.9, 1.15)); }
+  for (let t = -84; t <= 84; t += 6.5) { put('rubber', t + R.range(-1, 1), PLOT.z0 - 4, R.range(0.9, 1.15)); for (const d of [13, 20, 27, 34]) put('rubber', t + R.range(-1, 1), ROADZ + d, R.range(0.9, 1.15)); }
+  for (const d of [5, 12, 19, 26, 33]) for (let t = PLOT.z0 + 2; t < ROADZ - 9; t += 6.5) for (const x of [PLOT.x0 - d, PLOT.x1 + d]) put(d < 10 ? 'round' : 'rubber', x + R.range(-1, 1), t + R.range(-1, 1), R.range(0.9, 1.15));
+  for (const s of [-1, 1]) for (const d of [3, 7]) put('banana', s * (PLOT.x1 + 2.6), 8 - d, 1);
+  // where the house used to stand: rubber again
+  for (let x = 262; x <= 372; x += 8) for (let z = -290; z <= -206; z += 7) veg.add('rubber', x + R.range(-1, 1), z + R.range(-1, 1), R.range(0.9, 1.15));
 }
 
 const W = 7, Z0 = -3, Z1 = 2, F = 0.32, H = 2.7, T = 0.14; // the room, its floor and ceiling, the walls
@@ -26,9 +28,8 @@ const W = 7, Z0 = -3, Z1 = 2, F = 0.32, H = 2.7, T = 0.14; // the room, its floo
 export function home(B, { mDirt, decal }) {
   const TR = G.terrain;
   B.setFrame(0, 0, 0, 0); B.chunkOverride = 'home';
-  B.geo(MT.asphalt, drapeGeo(ribbonGeo([[HOME.x - 75, HOME.z + ROADZ], [HOME.x - 36, HOME.z + ROADZ], [HOME.x, HOME.z + ROADZ], [HOME.x + 36, HOME.z + ROADZ], [HOME.x + 75, HOME.z + ROADZ]], 6, 6, 0), TR, 0.05, 3), { cast: false, noDrape: true });
   const flat = (p) => p.map(([x, z]) => [HOME.x + x, HOME.z + z]);
-  decal(flat([[GATE[0], 14], [GATE[1], 14], [GATE[1], 3.9], [-16.5, 3.6], [-17, 9.4], [GATE[0], 9.4]]), mDirt, 0.03, 5, 3); // where the truck stands
+  decal(flat([[GATE[0], 13.6], [GATE[1], 13.6], [GATE[1], 3.9], [-16.5, 3.6], [-17, 9.4], [GATE[0], 9.4]]), mDirt, 0.03, 5, 3); // where the truck stands
   B.setFrame(HOME.x, 0, HOME.z, 0);
   yard(B);
   const drop = B.fitGround(W / 2 + 0.3, 3.8), wall = MT.skyPlain, trim = MT.white;
@@ -101,7 +102,8 @@ export function home(B, { mDirt, decal }) {
     id: 'home', name: 'บ้านของเรา', label: 'บ้านของเรา', type: 'home', building: 'home', buildingName: '', floor: 0, teacher: null, center: mid, seats, nodes: { corr, door, center },
     bounds: { x: HOME.x, z: HOME.z + (Z0 + 3.65) / 2, hx: W / 2, hz: (3.65 - Z0) / 2, rot: 0, y0: mid[1], y1: mid[1] + 2.6 }
   });
-  G.world.spots.home = { at: at(-1.75, -1.35), bed: [B.toWorld(bx, F + 0.56, 0)[0], mid[1] + 0.56, HOME.z + bz + 0.78], h: 0, wardrobe: at(-0.55, -1.75), door: at(1.3, 2.9), turn: Math.PI / 2 };
+  G.world.spots.home = { at: at(-1.75, -1.35), bed: [B.toWorld(bx, F + 0.56, 0)[0], mid[1] + 0.56, HOME.z + bz + 0.78], h: 0, wardrobe: at(-0.55, -1.75), door: at(1.3, 2.9), turn: Math.PI / 2,
+    roof: [HOME.x - W / 2 - 0.5, HOME.x + W / 2 + 0.5, HOME.z + Z0 - 0.4, HOME.z + 4, mid[1] + H] }; // (too far out for the picture of the roofs, sky.js)
   Object.assign(G.world.spots.home, yardSpots((x, z, y = 0) => B.toWorld(x, y, z)));
   B.chunkOverride = null; B.setFrame(0, 0, 0, 0);
 }
@@ -117,10 +119,10 @@ function yard(B) {
   // the fence: posts and wire at the sides and behind, low wall and bars with a shut gate at the front
   fenceRun(B, P.x0, P.z1, P.x0, P.z0); fenceRun(B, P.x0, P.z0, P.x1, P.z0); fenceRun(B, P.x1, P.z0, P.x1, P.z1);
   fenceRun(B, P.x0, P.z1, GATE[0], P.z1, 0, 'wall'); fenceRun(B, GATE[1], P.z1, P.x1, P.z1, 0, 'wall');
-  const gw = GATE[1] - GATE[0], gx = (GATE[0] + GATE[1]) / 2;
-  for (const y of [0.25, 1.0, 1.65]) B.box(MT.steel, gx, y, P.z1, gw - 0.5, 0.06, 0.05, { cast: false });
-  for (let i = 0; i <= 14; i++) B.box(MT.steel, gx - (gw - 0.5) / 2 + (gw - 0.5) * i / 14, 0.95, P.z1, 0.035, 1.42, 0.035, { cast: false });
-  B.collider(gx, 1, P.z1, gw, 2, 0.24, { walkable: false });
+  const gw = GATE[1] - GATE[0], gx = GATE[1] + gw / 2;
+  for (const y of [0.25, 1.0, 1.65]) B.box(MT.steel, gx, y, P.z1 - 0.34, gw - 0.5, 0.06, 0.05, { cast: false }); // (slid open, behind the wall)
+  for (let i = 0; i <= 14; i++) B.box(MT.steel, gx - (gw - 0.5) / 2 + (gw - 0.5) * i / 14, 0.95, P.z1 - 0.34, 0.035, 1.42, 0.035, { cast: false });
+  B.collider(gx, 1, P.z1 - 0.34, gw - 0.4, 2, 0.1, { walkable: false });
   // the pond: a bank of earth and concrete round the water, a small wooden stage to fish from
   const q = POND, water = M('pondWater', { color: 0x3b7f86, rough: 0.08, metal: 0.1, transparent: true, opacity: 0.9, envI: 1.3 });
   B.box(soil, q.x, 0.03, q.z, q.hx * 2, 0.06, q.hz * 2, { cast: false }); B.box(water, q.x, 0.27, q.z, q.hx * 2, 0.02, q.hz * 2, { cast: false });

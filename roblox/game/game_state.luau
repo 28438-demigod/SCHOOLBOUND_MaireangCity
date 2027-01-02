@@ -136,6 +136,9 @@ local random = R.random
       if s.outfitsOwned then
         s.outfitsOwned = R.filter(R.arr(R.Set.new(R.dyn(s.outfitsOwned, "map", function(_, o) return if o == "activity" then "house" else o end)), true), function(_, o) return o ~= "lavender" and o ~= "whiteShorts" end)
       end
+      if s.pos and (s.pos[1] or nan) > 290 and (s.pos[1] or nan) < 346 and (s.pos[3] or nan) > -272 and (s.pos[3] or nan) < -214 then
+        s.pos = nil
+      end
       local base = newState(nil, s.look)
       return "return", R.O_assign(base, s, { stats = R.O_assign(base.stats, s.stats or {}), missions = R.O_assign(base.missions, s.missions or {}) })
     end)

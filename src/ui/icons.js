@@ -37,6 +37,7 @@ export const ICONS = {
   brake: '<path d="M11 13h42a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6z"/><path class="cut" d="M16 21v16M24 21v16M32 21v16M40 21v16M48 21v16"/><path d="M27 45h10v11H27z"/>',
   left: '<path class="j" d="M43 11L13 32l30 21z"/>', right: '<path class="j" d="M21 11l30 21-30 21z"/>',
   horn: '<path d="M3 26h7v12H3zM12 27c15 0 27-4 35-15h5v40h-5C39 41 27 37 12 37z"/><path class="b w" d="M18 38c0 16 18 15 18 4M58 24c3 5 3 11 0 16"/>',
+  drift: '<path class="b" d="M32 14a18 18 0 1 0 0.01 0"/><path class="b" d="M9 15a29 29 0 0 0 0 34M55 15a29 29 0 0 1 0 34"/><path class="b w" d="M27 42V23h6a5.5 5.5 0 0 1 0 11h-6"/>',
   recenter: '<path class="b t" d="M6 24V12a6 6 0 0 1 6-6h12M40 6h12a6 6 0 0 1 6 6v12M58 40v12a6 6 0 0 1-6 6H40M24 58H12a6 6 0 0 1-6-6V40"/><path d="M32 15l13 32-13-8-13 8z"/>',
   // ---- the small ones along the top
   view: '<path d="M8 17h30a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4zM46 28l14-9v26l-14-9z"/><circle class="hole" cx="16" cy="27" r="3.600"/>',

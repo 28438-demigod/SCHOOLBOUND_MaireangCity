@@ -171,7 +171,7 @@ window.__export = async () => {
   const cols = G.physics.colliders.map((c) => ({ x: c.x, z: c.z, hx: c.hx, hz: c.hz, rot: c.rot, minY: c.minY, maxY: c.maxY, tag: c.tag, walkable: c.walkable, solid: c.solid }));
   // the colliders by their number, wherever something points at one
   const num = new Map(G.physics.colliders.map((c, i) => [c, i])), L = G.loose;
-  const loose = { cones: L.cones.map((c) => ({ ...c, col: num.get(c.col) })), posts: L.posts.map((c) => ({ ...c, col: num.get(c.col) })), poles: L.poles.map((c) => ({ ...c, col: num.get(c.col) })) };
+  const loose = { cones: L.cones.map((c) => ({ ...c, col: num.get(c.col) })), posts: L.posts.map((c) => ({ ...c, col: num.get(c.col) })), poles: L.poles.map((c) => ({ ...c, col: num.get(c.col) })), stakes: L.stakes.map((c) => ({ ...c, col: num.get(c.col) })) };
   const world = graph({ world: W, pits: G.physics.pits });
   const texture = (t) => { const c = t.image; if (!c || !c.width) return null; const s = document.createElement('canvas'); s.width = s.height = 8; const x = s.getContext('2d'); x.drawImage(c, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0, a = 0; for (let i = 0; i < d.length; i += 4) { r += d[i] * d[i + 3]; g += d[i + 1] * d[i + 3]; b += d[i + 2] * d[i + 3]; a += d[i + 3]; } return { w: c.width, h: c.height, avg: a ? [r / a, g / a, b / a].map(Math.round) : [0, 0, 0], alpha: a / 255 / 64, ops: c.__ops || null, rx: t.repeat.x, ry: t.repeat.y }; };
   const M = [...mats.values()].map((m) => ({ ...m, tex: m.tex ? texture(m.tex) : null }));

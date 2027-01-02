@@ -145,7 +145,8 @@ export class Touch {
     btn('brake', ['brake', 'เบรก'], 'back', 124, 24, 'drive brake');
     btn('getoff', ['getoff', 'ลงรถ'], 'vehicle', 30, 134);
     btn('horn', ['horn', 'แตร'], 'horn', 128, 126);
-    btn('recenter', ['recenter', 'มองหน้า'], 'recenter', 226, 40, 'ctx'); // only while looking away from the road
+    btn('drift', ['drift', 'เบรกมือ'], 'jump', 222, 164); // (user: beside the horn, to drift with)
+    btn('recenter', ['recenter', 'มองหน้า'], 'recenter', 226, 8, 'ctx'); // only while looking away from the road
     // small system buttons sit left of the clock/money block
     btn('camera', ['view'], 'camera', 238, -8, 'sm top');
     btn('map', ['map'], 'map', 284, -8, 'sm top');
@@ -165,8 +166,8 @@ export class Touch {
     this.driving = on;
     this.dropJoy();
     for (const a of ['forward', 'back', 'left', 'right', 'horn', 'recenter', 'jump', 'action']) G.input.setVirtual(a, false);
-    for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
-    { const s = this.btns.interact.style; s.right = `calc(${on ? 238 : 112}px + var(--safe-r))`; s.bottom = `calc(${on ? 118 : 106}px + var(--safe-b))`; } // (clear of the pedals and the horn)
+    for (const id of ['left', 'right', 'gas', 'brake', 'getoff', 'horn', 'drift']) { this.btns[id].classList.toggle('hidden', !on); this.btns[id].classList.remove('active'); }
+    { const s = this.btns.interact.style; s.right = `calc(${on ? 226 : 112}px + var(--safe-r))`; s.bottom = `calc(${on ? 76 : 106}px + var(--safe-b))`; } // (clear of the pedals and the horn)
     document.body.classList.toggle('driving', on); // (with the telephone out they move to its left: style.css)
     this.btns.recenter.classList.add('hidden'); this.btns.recenter.classList.remove('active');
     for (const id of ['jump', 'action', 'sprint', 'crouch']) { this.btns[id].classList.toggle('hidden', on); this.btns[id].classList.remove('active'); }

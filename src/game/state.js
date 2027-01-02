@@ -69,6 +69,7 @@ export function loadGame() {
     // clothes that are gone from older saves: one uniform for every year, the green activity shirt is a house shirt
     if (s.look) s.look.outfit = { lavender: 'pe', whiteShorts: 'white', activity: 'houseGreen' }[s.look.outfit] || s.look.outfit;
     if (s.outfitsOwned) s.outfitsOwned = [...new Set(s.outfitsOwned.map((o) => (o === 'activity' ? 'house' : o)))].filter((o) => o !== 'lavender' && o !== 'whiteShorts');
+    if (s.pos && s.pos[0] > 290 && s.pos[0] < 346 && s.pos[2] > -272 && s.pos[2] < -214) s.pos = null; // (the house stood there once: start anew at the gate)
     const base = newState(s.look);
     return Object.assign(base, s, { stats: Object.assign(base.stats, s.stats || {}), missions: Object.assign(base.missions, s.missions || {}) });
   } catch (_) { return null; }

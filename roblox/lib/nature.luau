@@ -237,7 +237,7 @@ function E.soil(text, AT, x0, z0, nx, nz) -- 0 grass, 1 earth, 2 dry grass, 3 gr
   sx0, sz0, snx, snz = x0, z0, nx, nz local b, at = buffer.create(nx * nz), 0
   for i = 1, #text, 2 do local a = AT[byte(text, i)] local n = a % 18 * N + AT[byte(text, i + 1)] buffer.fill(b, at, a // 18, n) at += n end soil = b
 end
-local function kind(x, z) if x > 300 and z < -205 then local w = G.terrain.way local q = w:at(x, z) if q and (math.abs(q.o) < 5 or w:town(q.s) > 0.5) then return 4 end end local i, j = floor(x - sx0), floor(z - sz0) if i < 0 or j < 0 or i >= snx or j >= snz then return 0 end return buffer.readu8(soil, j * snx + i) end
+local function kind(x, z) if x > 300 and z < -205 then if G.terrain.way:trodden(x, z) then return 4 end end local i, j = floor(x - sx0), floor(z - sz0) if i < 0 or j < 0 or i >= snx or j >= snz then return 0 end return buffer.readu8(soil, j * snx + i) end
 E.kind = kind
 local CELL = 1.5
 local ring = {} for i = -14, 14 do for j = -14, 14 do local d = sqrt(i * i + j * j) * CELL if d < 20 then table.insert(ring, { i, j, d }) end end end table.sort(ring, function(a, b) return a[3] < b[3] end)

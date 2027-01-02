@@ -1088,6 +1088,8 @@ local random = R.random
     end
     local ctx = Ctx.new(self, def)
     self.active = { def = def, ctx = ctx }
+    G.hud.waypoint = nil
+    G.hud.routeT = 0
     G.hud:banner(def.title, if def.story or def.training then "" else "ภารกิจ", { time = 2.4 })
     G.audio:checkpoint()
     local _t13 = def:run(ctx)

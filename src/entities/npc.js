@@ -61,7 +61,7 @@ const LINE = CAST.filter((o) => o.type === 'discipline' || (o.type === 'teacher'
 export const CLASSES = ['ม.1/1', 'ม.1/2', 'ม.2/1', 'ม.2/2', 'ม.3/1', 'ม.3/2', 'ม.4/1', 'ม.4/2', 'ม.5/1', 'ม.5/2', 'ม.6/1', 'ม.6/2'];
 const LIFE = 10; // punches, kicks and stamps somebody takes before they stay down for the day
 export const PLAYER_CLASS = 6; // ม.4/1, where the player starts; myLine() (clock.js): where they are now
-const BAND = ['kan', 'kit', 'gan', 'bat', 'mos']; // the MP band
+const BAND = ['kan', 'kit', 'gan', 'bat', 'mos', 'alek']; // the MP band
 export const PLAYER_SEAT = 7;
 
 const tmp = new THREE.Vector3();
@@ -528,7 +528,7 @@ export class NPCs {
   bandSpot(n, practice) {
     const i = BAND.indexOf(n.id);
     if (!practice) return { key: 'band', type: 'spot', x: -17 + i * 1.7, y: 0.03, z: 1.7, h: -Math.PI / 2, pose: n.def.band };
-    const r = G.world.rooms.get('music'), h = r.desk.h - Math.PI, [a, b] = [[-0.25, -0.2], [-1.6, 0], [-2.95, -0.1], [1.1, -1.05], [2.95, -0.25]][i];
+    const r = G.world.rooms.get('music'), h = r.desk.h - Math.PI, [a, b] = [[-0.25, -0.2], [-1.6, 0], [-2.95, -0.1], [1.1, -1.05], [2.95, -0.25], [-4.1, -0.5]][i];
     return { key: 'practice', type: 'spot', x: r.center[0] + a * Math.cos(h) + b * Math.sin(h), y: r.center[1], z: r.center[2] - a * Math.sin(h) + b * Math.cos(h), h: r.desk.h, node: r.nodes.center, pose: n.def.band };
   }
   // the band is heard as far as one can hear a guitar and a drum in the open; everybody
@@ -548,6 +548,7 @@ export class NPCs {
     if (on.guitar && [1, 0, 1, 1, 0, 1, 1, 0][k % 8]) [[220, 262, 330], [175, 220, 262], [196, 262, 330], [196, 247, 294]][k >> 3].forEach((f, i) => A.tone(f, 0.42, { vol: 0.075 * v, type: 'triangle', delay: i * 0.014 }));
     if (on.bass && [1, 0, 0, 1, 0, 0, 1, 1][k % 8]) A.tone([110, 87.3, 130.8, 98][k >> 3] * (k % 8 === 7 ? 1.5 : 1), 0.3, { vol: 0.2 * v, type: 'triangle' });
     if (on.electric) { const f = [[0, 0, 659, 0, 523, 587, 0, 440], [0, 0, 523, 0, 440, 523, 0, 349], [0, 0, 659, 0, 784, 659, 0, 523], [587, 0, 494, 0, 440, 0, 392, 0]][k >> 3][k % 8]; if (f) A.tone(f, 0.3, { vol: 0.035 * v, type: 'sawtooth' }); }
+    if (on.trumpet) { const f = [[440, 0, 523, 659, 0, 659, 587, 523], [523, 0, 440, 349, 0, 440, 523, 0], [659, 0, 784, 0, 659, 523, 392, 0], [587, 587, 0, 494, 587, 0, 784, 0]][k >> 3][k % 8]; if (f) for (const [m, q] of [[1, 0.05], [2, 0.022], [3, 0.012]]) A.tone(f * m, 0.26, { vol: q * v, type: 'sawtooth' }); }
     if (on.drum) {
       if (k % 4 === 0) A.tone(92, 0.14, { vol: 0.24 * v, slide: -38 });
       if (k % 4 === 2 || k === 31) A.noise(0.11, { vol: 0.17 * v, freq: 1900, q: 0.5 });

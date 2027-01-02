@@ -25,7 +25,7 @@ local random = R.random
   local paint = M["ui/icons"].paint
   local art = M["ui/icons"].art
   local MAP_SCALE = 2
-  local WAY_VIEW = R.ord({ x0 = -150, x1 = 960, z0 = -960, z1 = 190 }, "x0|x1|z0|z1")
+  local WAY_VIEW = R.ord({ x0 = -150, x1 = 1420, z0 = -1400, z1 = 190 }, "x0|x1|z0|z1")
   local SCHOOL_VIEW = R.ord({ x0 = -112, x1 = 112, z0 = -142, z1 = 100 }, "x0|x1|z0|z1")
   local proj = THREE.Vector3.new()
   local LISP = R.Set.new({ "ครูพิณ", "ครูแต๋น" })
@@ -520,6 +520,10 @@ local random = R.random
       return R_ + dx * c - dz * s, R_ + dx * s + dz * c
     end
     self.routeT -= dt
+    if self.waypoint and hypot(self.waypoint.x - pos.x, self.waypoint.z - pos.z) < 5 and math.abs((if (self.waypoint.y or 0) ~= 0 then self.waypoint.y else pos.y) - pos.y) < 4 then
+      self.waypoint = nil
+      self.routeT = 0
+    end
     local target = self.waypoint or self.objTarget
     if target and (self.routeT or nan) <= 0 then
       self.routeT = 1
@@ -548,9 +552,31 @@ local random = R.random
       if T(from) and T(to) then
         self.route = R.join_(true, way, false, { target.x, target.z })
       else
-        local a = nav:nearest(A.x, A.y, A.z, 2.5)
-        local b = nav:nearest(Z.x, Z.y or 0, Z.z, 3)
+        local function close(_, q, dy)
+          local i = nav:nearest(q.x, q.y or 0, q.z, dy)
+          return if (i or nan) < 0 then nav:nearest(q.x, q.y or 0, q.z, 60) else i
+        end
+        local a = close(nil, A, 2.5)
+        local b = close(nil, Z, 3)
         local path = nav:path(a, b)
+        if not path and (b or nan) >= 0 then
+          local met = R.Set.new({ b })
+          local l = { b }
+          do
+            local i = 0
+            while i < #l do
+              for _, j in iter(nav.adj[ix(l[i + 1])]) do
+                if not T(met:has(j)) then
+                  met:add(j)
+                  table.insert(l, j)
+                end
+              end
+              i += 1
+            end
+          end
+          local c = nav:nearest(A.x, A.y, A.z, 60, function(_, n) return met:has(n.id) end)
+          path = nav:path(c, b)
+        end
         self.route = if path then R.join_(true, if T(from) then way else {}, true, R.dyn(path, "map", function(_, i) return { nav.nodes[ix(i)].x, nav.nodes[ix(i)].z } end), true, if T(to) then way else {}, false, { target.x, target.z }) else nil
       end
     end

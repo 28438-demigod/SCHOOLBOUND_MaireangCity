@@ -430,6 +430,28 @@ local random = R.random
       v = { fx * along, fz * along }
     }, 0.05)
   end
+  Wrecks.tyres = function(self, v, k, dt)
+    v.tyreT = (if (v.tyreT or 0) ~= 0 then v.tyreT else 0) - (dt or nan)
+    if (v.tyreT or nan) > 0 then
+      return
+    end
+    v.tyreT = 0.06
+    local S_ = v.spec
+    local fx, fz = v:forward()
+    local b = -S_.wheelbase * 0.48
+    local _t9
+    if T(S_.car) then
+      local _t8 = -(if (v.tyreL or 0) ~= 0 then v.tyreL else 1)
+      v.tyreL = _t8
+      _t9 = { _t8 }
+    else
+      _t9 = { 0 }
+    end
+    for _, s in _t9 do
+      local o = s * S_.r * 0.8
+      self:cloud(self.fumes, v.pos.x + fx * b + fz * o, v.pos.y + 0.16, v.pos.z + fz * b - fx * o, { color = "#e9ebee", dur = 0.95, vy = 0.55, r0 = 0.28, r1 = 1 + 0.9 * k, a = 0.5 * k, v = { fx * v.speed * 0.2, fz * v.speed * 0.2 } }, 0.05)
+    end
+  end
   Wrecks.dust = function(self, x, y, z, k)
     if k == nil then
       k = 1
@@ -441,8 +463,8 @@ local random = R.random
     end
   end
   Wrecks.burst = function(self, v)
-    local _t8 = self:engine(v)
-    local x, y, z = _t8[1], _t8[2], _t8[3]
+    local _t10 = self:engine(v)
+    local x, y, z = _t10[1], _t10[2], _t10[3]
     do
       for i = 0, 8 do
         self:puff(v, x, y, z, if i < 4 then { fire = true, color = "#ff8a2a", dur = 0.5, vy = 2.4, r0 = 0.7, r1 = 2.2, a = 0.95 } else { color = "#2a2826", dur = 2.2, vy = 1.7, r0 = 0.7, r1 = 2.8, a = 0.8 })
@@ -460,9 +482,9 @@ local random = R.random
         if not T(q.s.visible) then
           continue
         end
-        local _t9 = q.t + dt
-        q.t = _t9
-        if _t9 < 0 then
+        local _t11 = q.t + dt
+        q.t = _t11
+        if _t11 < 0 then
           continue
         end
         local u = q.t / q.dur
@@ -487,26 +509,26 @@ local random = R.random
     end
     for _, v in R.arr(self.hurt, true) do
       local burning = if (v.broken or 0) ~= 0 and T(v.spec.engine) then G.time - v.brokeAt else -1
-      local _t11 = v.fuse ~= nil
-      if _t11 then
-        local _t10 = v.fuse - dt
-        v.fuse = _t10
-        _t11 = _t10 <= 0
+      local _t13 = v.fuse ~= nil
+      if _t13 then
+        local _t12 = v.fuse - dt
+        v.fuse = _t12
+        _t13 = _t12 <= 0
       end
-      if _t11 then
+      if _t13 then
         self:explode(v)
         continue
       end
       if not T(v.spec.engine) or (v.cond or nan) >= SMOKY or math.abs(v.pos.x - cam.x) > 80 or math.abs(v.pos.z - cam.z) > 80 then
         continue
       end
-      local _t12 = (if (v.puffT or 0) ~= 0 then v.puffT else 0) - (dt or nan)
-      v.puffT = _t12
-      if _t12 > 0 then
+      local _t14 = (if (v.puffT or 0) ~= 0 then v.puffT else 0) - (dt or nan)
+      v.puffT = _t14
+      if _t14 > 0 then
         continue
       end
-      local _t13 = self:engine(v)
-      local x, y, z = _t13[1], _t13[2], _t13[3]
+      local _t15 = self:engine(v)
+      local x, y, z = _t15[1], _t15[2], _t15[3]
       if burning >= 0 and burning < FIRE then
         v.puffT = 0.11
         v.puffN = (if (v.puffN or 0) ~= 0 then v.puffN else 0) + 1
@@ -525,9 +547,9 @@ local random = R.random
         })
       end
     end
-    local _t14 = self.lookT - dt
-    self.lookT = _t14
-    if _t14 > 0 then
+    local _t16 = self.lookT - dt
+    self.lookT = _t16
+    if _t16 > 0 then
       return
     end
     self.lookT = 2

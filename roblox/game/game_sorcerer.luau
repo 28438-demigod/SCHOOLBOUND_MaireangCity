@@ -95,9 +95,9 @@ local random = R.random
     self.rune.rotation.x = -0.09
     scene:add(self.rune)
     G.interact:add({
-      x = s.before[1],
-      y = s.before[2],
-      z = s.before[3],
+      x = R.index(s.before, 0),
+      y = R.index(s.before, 1),
+      z = R.index(s.before, 2),
       r = 1.7,
       dy = 1.2,
       any = true,

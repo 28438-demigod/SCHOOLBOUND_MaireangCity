@@ -78,9 +78,9 @@ local random = R.random
     })
     local m = G.world.spots.monk
     I:add({
-      x = m.before[1],
-      y = m.before[2],
-      z = m.before[3],
+      x = R.index(m.before, 0),
+      y = R.index(m.before, 1),
+      z = R.index(m.before, 2),
       r = 1.9,
       dy = 1.2,
       any = true,

@@ -1826,9 +1826,14 @@ local random = R.random
     if T(S_.engine) and not S_.tuned and (v.speed or nan) > (S_.max or nan) then
       v.speed = math.max(S_.max, v.speed - 5 * (dt or nan))
     end
-    if (v.hold or 0) ~= 0 or (T(ctrl) and T(inp:held("jump"))) then
-      v.speed = damp(nil, v.speed, 0, if (v.hold or 0) ~= 0 then 7 else 3.5, dt)
+    local _t36 = if T(ctrl) then not ((v.hold or 0) ~= 0) else ctrl
+    local brake = if T(_t36) then inp:held("jump") else _t36
+    if (v.hold or 0) ~= 0 then
+      v.speed = damp(nil, v.speed, 0, 7, dt)
+    elseif T(brake) then
+      v.speed = damp(nil, v.speed, 0, if (v.slip or 0) ~= 0 then 0.75 else if math.abs(steerIn) > 0.3 and (v.speed or nan) > 5 then 1 else 2.8, dt)
     end
+    self:slide(v, brake, steerIn, throttle, dt)
     local turn = if math.abs(steerIn) > 0.6 then math.sign(steerIn) else 0
     if turn ~= v.turnTo then
       v.turnTo = turn
@@ -1879,6 +1884,34 @@ local random = R.random
     local r = S_.wheelbase / math.tan(R.num(S_.steer) * (1 + 0.24 * (k or nan)))
     local f = v.speed * v.speed / (R.num(S_.grip) * (1 + 0.45 * (k or nan)))
     return math.atan(S_.wheelbase / math.sqrt(r * r + f * f))
+  end
+  Vehicles.slide = function(self, v, brake, steer, gas, dt)
+    local S_ = v.spec
+    local fast = clamp(nil, (v.speed - 4.5) / 6, 0, 1) * (if (v.air or nan) < 0.1 and not v.knock then 1 else 0)
+    local most = if T(S_.car) then 0.72 else 0.42
+    local was = if (v.slip or 0) ~= 0 then v.slip else 0
+    local _t37 = if T(brake) then math.abs(steer) > 0.25 else brake
+    local on = if T(_t37) then fast > 0 else _t37
+    local same = if T(was) then math.sign(steer) == math.sign(was) else was
+    local to = if T(on) then (steer or nan) * most * fast else if T(same) and (gas or nan) > 0.3 then was * 0.9 else 0
+    local now = damp(nil, was, to, if T(on) then 3.4 else if T(same) and (gas or nan) > 0.3 then 0.9 else if (steer and steer ~= 0) then 4.2 else 2.8, dt)
+    if math.abs(now) < 0.01 and not T(on) then
+      now = 0
+    end
+    v.slip = now
+    v.heading += now - was
+    local k = math.abs(now) / most
+    if k < 0.25 or (v.air or nan) > 0.1 then
+      v.squealT = 0
+      return
+    end
+    v.speed -= v.speed * 0.16 * k * (dt or nan)
+    v.squealT = (if (v.squealT or 0) ~= 0 then v.squealT else 0) - (dt or nan)
+    if (v.squealT or nan) <= 0 then
+      v.squealT = 0.42
+      G.audio:screech(0.45 + 0.5 * k, nil, 0.55)
+    end
+    self.wrecks:tyres(v, k, dt)
   end
   Vehicles.rear = function(self, v, push, dt)
     local on = push > 0.6
@@ -1932,11 +1965,15 @@ local random = R.random
     if (v.air or nan) < 0.15 then
       v.heading += v.speed / S_.wheelbase * math.tan(v.steerAng) * (dt or nan)
     end
+    if (v.slip or 0) ~= 0 and not isPlayer then
+      v.slip = if math.abs(v.slip) < 0.02 then 0 else damp(nil, v.slip, 0, 4, dt)
+    end
     local fx = math.sin(v.heading)
     local fz = math.cos(v.heading)
     local flat = math.cos(v.pitch)
-    v.pos.x += fx * v.speed * flat * (dt or nan)
-    v.pos.z += fz * v.speed * flat * (dt or nan)
+    local goes = v.heading - (if (v.slip or 0) ~= 0 then v.slip else 0)
+    v.pos.x += math.sin(goes) * v.speed * flat * (dt or nan)
+    v.pos.z += math.cos(goes) * v.speed * flat * (dt or nan)
     local K = v.knock
     if K then
       v.pos.x += K.x * (dt or nan)
@@ -2128,10 +2165,10 @@ local random = R.random
       if o == v or math.abs(o.pos.x - v.pos.x) > 6 or math.abs(o.pos.z - v.pos.z) > 6 or math.abs(o.pos.y - v.pos.y) > math.max(S_.top, o.spec.top) then
         continue
       end
-      for _, _t36 in { self:circles(v) } do
-        local ax, az = _t36[1], _t36[2]
-        for _, _t37 in { self:circles(o) } do
-          local bx2, bz2 = _t37[1], _t37[2]
+      for _, _t38 in { self:circles(v) } do
+        local ax, az = _t38[1], _t38[2]
+        for _, _t39 in { self:circles(o) } do
+          local bx2, bz2 = _t39[1], _t39[2]
           local dx = ax - bx2
           local dz = az - bz2
           local d = hypot(dx, dz)
@@ -2153,8 +2190,8 @@ local random = R.random
               local rz = mz - oz2
               local hitV = -(rx * dx + rz * dz) / d
               if hitV > 3.5 and hypot(mx, mz) > 3 then
-                local _t38 = hypot(rx, rz)
-                local f = if (_t38 or 0) ~= 0 then _t38 else 1
+                local _t40 = hypot(rx, rz)
+                local f = if (_t40 or 0) ~= 0 then _t40 else 1
                 local n = self:unseat(o, rx / f, rz / f, math.min(9, f * 0.7), "ram")
                 if T(n) then
                   G.conduct:report("hit", o.pos, { victim = n })
@@ -2225,8 +2262,8 @@ local random = R.random
     local at = v.speed
     local P = G.player
     local from = seatOf(nil, v, P.model.H, rideY(nil, v.spec, P.model.H)):clone()
-    local _t39 = hypot(V[1], V[2])
-    local l = if (_t39 or 0) ~= 0 then _t39 else 1
+    local _t41 = hypot(V[1], V[2])
+    local l = if (_t41 or 0) ~= 0 then _t41 else 1
     local k = math.min(17, l * 0.72) / l
     v.speed = 0
     self:exit(P, true)
@@ -2242,7 +2279,9 @@ local random = R.random
     if q.tum then
       return q.tum.v.x, q.tum.v.z
     end
-    local fx, fz = q:forward()
+    local h = q.heading - (if (q.slip or 0) ~= 0 then q.slip else 0)
+    local fx = math.sin(h)
+    local fz = math.cos(h)
     local K = q.knock
     return fx * q.speed + (if K then K.x else 0), fz * q.speed + (if K then K.z else 0)
   end
@@ -2306,8 +2345,8 @@ local random = R.random
     local fx, fz = q:forward()
     local S_ = q.spec
     local dv = hypot(dx, dz)
-    local _t40 = if T(q.driver) then not G.player.mount else q.driver
-    local steered = if T(_t40) then _t40 else q.route
+    local _t42 = if T(q.driver) then not G.player.mount else q.driver
+    local steered = if T(_t42) then _t42 else q.route
     if q.tum then
       R.dyn(q.tum, "push", dx, dv * 0.08, dz, px, q.tum.p.y + 0.1, pz)
       return
@@ -2327,13 +2366,13 @@ local random = R.random
       R.dyn(b, "push", dx, dv * 0.1, dz, px, b.p.y, pz)
       return
     end
-    local _t42 = q.knock
-    if not _t42 then
-      local _t41 = { x = 0, z = 0, w = 0 }
-      q.knock = _t41
-      _t42 = _t41
+    local _t44 = q.knock
+    if not _t44 then
+      local _t43 = { x = 0, z = 0, w = 0 }
+      q.knock = _t43
+      _t44 = _t43
     end
-    local K = _t42
+    local K = _t44
     local rx = px - q.pos.x
     local rz = pz - q.pos.z
     K.w = clamp(nil, K.w + (rz * dx - rx * dz) / (S_.len * S_.len + 0.8) * (if T(steered) then clamp(nil, 0.25 + dv * 0.09, 0.3, 0.9) else 0.9), -3.6, 3.6)
@@ -2386,9 +2425,9 @@ local random = R.random
       return false
     end
     local M_ = v.riderModel
-    local _t43 = g.t + dt
-    g.t = _t43
-    local k = math.min(1, _t43 / 1.1)
+    local _t45 = g.t + dt
+    g.t = _t45
+    local k = math.min(1, _t45 / 1.1)
     local u = if T(g.off) then 1 - k else k
     local q = mountAt(nil, v.spec, M_.H, u, g.side)
     if T(g.at) then

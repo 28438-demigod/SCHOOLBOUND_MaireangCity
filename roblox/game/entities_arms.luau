@@ -360,6 +360,36 @@ local random = R.random
   end
   R.O_assign(PARTS, {
     bass = function(_) return plugged(nil, "#a8202c", "#17181b", 0.13, 4) end,
+    trumpet = function(_)
+    local c = "#e0b03c"
+    local d = "#b98a26"
+    local function pipe(_, r0, r1, z0, z1, x, y, k, seg)
+      if x == nil then
+        x = 0
+      end
+      if y == nil then
+        y = 0
+      end
+      if k == nil then
+        k = c
+      end
+      if seg == nil then
+        seg = 12
+      end
+      local g = THREE.CylinderGeometry.new(r1, r0, z1 - z0, seg)
+      g:rotateX(math.pi / 2)
+      g:translate(x, y, (z0 + z1) / 2)
+      return paint(nil, g, k)
+    end
+    local p = { pipe(nil, 0.007, 0.007, -0.23, 0.1, 0, 0.026), pipe(nil, 0.012, 0.005, -0.262, -0.23, 0, 0.026, "#d9dce0"), pipe(nil, 0.008, 0.011, -0.1, 0.12, 0, -0.03), pipe(nil, 0.011, 0.02, 0.12, 0.17, 0, -0.03), pipe(nil, 0.02, 0.036, 0.17, 0.205, 0, -0.03, c, 16), pipe(nil, 0.036, 0.066, 0.205, 0.23, 0, -0.03, c, 18), (pipe(nil, 0.06, 0.06, 0.2305, 0.2315, 0, -0.03, d, 18)) }
+    for _, z in { 0.1, -0.1 } do
+      table.insert(p, (box(nil, c, 0, -0.002, z, 0.014, 0.07, 0.014)))
+    end
+    for _, z in { -0.032, 0, 0.032 } do
+      R.push(p, tube(nil, d, -0.06, 0.04, 0.0135, 0.0135, 12):translate(0, 0, z), tube(nil, "#eceef0", 0.04, 0.062, 0.004, 0.004, 8):translate(0, 0, z), tube(nil, "#eceef0", 0.062, 0.068, 0.01, 0.01, 10):translate(0, 0, z))
+    end
+    return p
+  end,
     electric = function(_) return plugged(nil, "#2a62b8", "#f1efe8", 0, 6) end,
     tea = function(_)
     return { rod(nil, "#e08a3c", -0.045, 0.058, 0.026, 0.034, 0, 0, 14), rod(nil, "#f3e3d0", 0.058, 0.068, 0.0345, 0.035, 0, 0, 14), rod(nil, "#ffffff", 0.068, 0.071, 0.037, 0.037, 0, 0, 14), (rod(nil, "#d8262e", 0.06, 0.15, 0.0035, 0.0035, 0.012, 0.004, 6)) }

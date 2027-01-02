@@ -104,7 +104,7 @@ local random = R.random
       mk(nil, "เกี่ยวกับ", "", function(_) return G.ui:openAbout() end)
     end
     s:appendChild(btns)
-    s:appendChild(el(nil, "div", "title-foot", "<b>รีเฟรชเว็บก่อนเล่น เพื่อไม่พลาดอัปเดตใหม่</b><br>" .. (if G.touch then "เล่นแนวนอน" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
+    s:appendChild(el(nil, "div", "title-foot", (if T(G.net) then "" else "<b>รีเฟรชเว็บก่อนเล่น เพื่อไม่พลาดอัปเดตใหม่</b><br>") .. (if G.touch then "เล่นแนวนอน" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
     root:appendChild(s)
     s:addEventListener("keydown", function(_, e)
       local items = R.arr(btns.children, true)

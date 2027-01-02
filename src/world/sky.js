@@ -205,8 +205,9 @@ export class Sky {
   topAt(x, z) {
     if (!this.cover2d) return -60;
     const i = Math.floor((x - COVER.x0) / COVER.cell), j = Math.floor((COVER.z1 - z) / COVER.cell);
-    return i < 0 || j < 0 || i >= this.coverW || j >= this.coverH ? -60 : this.cover2d[j * this.coverW + i];
+    return i < 0 || j < 0 || i >= this.coverW || j >= this.coverH ? this.farRoof(x, z) : this.cover2d[j * this.coverW + i];
   }
+  farRoof(x, z) { const r = G.world && G.world.spots.home && G.world.spots.home.roof; return r && x > r[0] && x < r[1] && z > r[2] && z < r[3] ? r[4] : -60; } // (our house lies beyond that picture)
   covered(x, y, z) { return this.topAt(x, z) > y; }
 
   // The drops stay where they are in the world while the camera moves; those that

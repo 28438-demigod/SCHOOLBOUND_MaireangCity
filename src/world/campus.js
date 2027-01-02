@@ -17,7 +17,7 @@ import { beamGeo } from './builder.js';
 import { temple, templeClear, templePads, templeTrees } from './temple.js';
 import { watPlan, watPads, watSchool, watTrees } from './watschool.js';
 import { shopPlan, shopPads, foodShop, shopTrees } from './foodshop.js';
-import { HOME, home, homeClear, homePads, homeTrees } from './home.js';
+import { HOME, home, homeClear, homeTrees } from './home.js';
 import { stop } from './songthaew.js';
 import { tanpho, tanphoTrees } from './tanpho.js';
 import { CROSS } from './way.js';
@@ -195,7 +195,7 @@ export function buildCampus(scene) {
   TR.setValley(ROAD, 5, 14, 58, [-90, -30, 150, 220]);
   TR.setRoad(ROAD, 5.5, 9);
   campusPads(TR);
-  const farm = farmPlan(catmull); farmPads(TR, farm); lookoutPads(TR); homePads(TR); // แปลงเกษตร, the top of the hill
+  const farm = farmPlan(catmull); farmPads(TR, farm); lookoutPads(TR); // แปลงเกษตร, the top of the hill
   const side = roadsidePlan({ roadNearest, roadZAt }); roadsidePads(TR, side);
   TR.finalize();
   setTerrainTexture(TR.texture(), TR.texRect);

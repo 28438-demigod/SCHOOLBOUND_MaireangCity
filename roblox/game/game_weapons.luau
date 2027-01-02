@@ -67,8 +67,11 @@ local random = R.random
     local k = G.state.arm
     return if k ~= "fist" and R.includes(G.state.weapons, k) and not T(p.vehicle) and not T(p.seat) and not ((p.down or 0) ~= 0) and not p.climb and not p.dismount and not ((p.roll or 0) ~= 0) and not (T(G.bout) and T(G.bout.on)) and not G.cutCam then k else "fist"
   end
+  Arms.drawn = function(self, f) return self.before == f and self:inHand() ~= "fist" end
+  Arms.draw = function(self) self.before = if T(G.activities) then G.activities.food else nil end
   Arms.use = function(self, k)
     G.state.arm = k
+    self:draw()
     G.audio:arm()
   end
   Arms.fire = function(self, by, from, to, spread, _p1)

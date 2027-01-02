@@ -1362,8 +1362,9 @@ local random = R.random
     name = "อเล็ก",
     gang = "m31",
     at = { "b1stone", 28 },
-    look = PUPIL(nil, { height = 1.62, build = 0.86, skin = SKIN.tan, hairStyle = "short" }),
-    say = { "อเล็กมี ก.ไก่ นะ ไม่ใช่อเล็กซ์", "ขอนั่งด้วยคนดิ", "เมื่อคืนดูบอลจบตีสอง" }
+    band = "strum",
+    look = PUPIL(nil, { height = 1.62, build = 0.86, skin = SKIN.tan, hairStyle = "short", gear = "trumpet", strap = "#2a2a2e" }),
+    say = { "ผมเป่าทรัมเป็ตวง MP band", "เป่าจนปากชาแล้ว", "เย็นนี้ซ้อมวงห้องครูบอล มาฟังได้", "อเล็กมี ก.ไก่ นะ ไม่ใช่อเล็กซ์", "ขอนั่งด้วยคนดิ", "เมื่อคืนดูบอลจบตีสอง" }
   }), R.merge(G31, {
     id = "love",
     kicks = true,

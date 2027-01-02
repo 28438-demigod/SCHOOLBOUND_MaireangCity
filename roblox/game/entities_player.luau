@@ -501,6 +501,7 @@ local random = R.random
     self.model:set("air", not self.onGround and (self.airT or nan) > 0.1)
     self.model.airV = self.vel.y / 5
     if ctrl and T(inp:pressed("action")) then
+      G.arms:draw()
       inp:consume("action")
       if not (T(G.sports) and G.sports:tryKick(self)) then
         local k = G.arms:inHand()
@@ -894,8 +895,8 @@ local random = R.random
     local _t26 = if T(_t25) then not T(self.vehicle) else _t25
     local light = if T(_t26) then not (T(G.bout) and T(G.bout.on)) else _t26
     local f = if T(G.activities) then G.activities.food else G.activities
-    local meal = if T(f) and not T(self.vehicle) and not ((self.down or 0) ~= 0) and not (self.atk and ((self.atk.guardT or nan) > 0 or (self.atk.busy or nan) > 0)) and not ((m.target.phone or nan) > 0.5) and not (T(G.bout) and T(G.bout.on)) then eatable(nil, f.name) else nil
-    m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if arm == "fist" then if T(self.carry) then self.carry else meal else arm
+    local meal = if T(f) and not T(self.vehicle) and not ((self.down or 0) ~= 0) and not (self.atk and ((self.atk.guardT or nan) > 0 or (self.atk.busy or nan) > 0)) and not ((m.target.phone or nan) > 0.5) and not (T(G.bout) and T(G.bout.on)) and not G.arms:drawn(f) then eatable(nil, f.name) else nil
+    m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if (meal and meal ~= "") then if T(self.carry) then self.carry else meal else if arm == "fist" then self.carry else arm
     m.inView = self.mode == "fp"
     local _t28 = m
     local _t27 = not not T(m.arm) and not R.includes(EATS, m.arm) and not T(self.tool) and (if T(light) then light else self.mode == "fp")

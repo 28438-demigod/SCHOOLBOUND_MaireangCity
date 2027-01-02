@@ -272,6 +272,7 @@ export class Missions {
     if (this.active) return;
     const ctx = new Ctx(this, def);
     this.active = { def, ctx };
+    G.hud.waypoint = null; G.hud.routeT = 0; // (a pin set before, to get here as a rule, would hide the way to go now)
     G.hud.banner(def.title, def.story || def.training ? '' : 'ภารกิจ', { time: 2.4 });
     G.audio.checkpoint();
     def.run(ctx).then((r) => this.finish(true, r)).catch((e) => {

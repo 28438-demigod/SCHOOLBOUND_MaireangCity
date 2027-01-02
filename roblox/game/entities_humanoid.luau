@@ -466,6 +466,15 @@ local random = R.random
         g.position:set(-0.01 * (H or nan), y(nil, 0.66), -(0.1 + deep * 0.6) * (H or nan))
         g.rotation:set(0, math.pi, 0.34)
       end
+    elseif self.o.gear == "trumpet" then
+      g.visible = (sit < 0.5 or (k or nan) > 0.5) and (self.blend.fall or nan) < 0.3
+      if (k or nan) > 0.5 then
+        g.position:set(0, y(nil, 0.885) - 0.026, (0.082 + 0.006) * (H or nan) + 0.262)
+        g.rotation:set(-0.04, 0, 0)
+      else
+        g.position:set(-(0.125 * math.pow(self.o.build, 0.8) + 0.02) * (H or nan), y(nil, 0.5), 0.01 * (H or nan))
+        g.rotation:set(1.35, 0, 0)
+      end
     elseif self.o.gear == "sidebag" then
       g.visible = sit < 0.5 and (self.blend.fall or nan) < 0.3
       g.position:set(-(0.118 * math.pow(self.o.build, 0.8) + 0.006) * (H or nan), y(nil, 0.515), -0.035 * (H or nan))
@@ -753,7 +762,18 @@ local random = R.random
     end
     local strum = self.blend.strum
     local drum = self.blend.drum
-    if (strum or nan) > 0.01 then
+    if (strum or nan) > 0.01 and self.o.gear == "trumpet" then
+      local f = math.sin(self.t * 10.5) * 0.02
+      aR = lerp(nil, aR, -1, strum)
+      fR = lerp(nil, fR, -1.5 + f, strum)
+      zR = lerp(nil, zR, -0.12, strum)
+      inR = lerp(nil, inR, 0.5, strum)
+      aL = lerp(nil, aL, -1, strum)
+      fL = lerp(nil, fL, -1.5, strum)
+      zL = lerp(nil, zL, 0.12, strum)
+      inL = lerp(nil, inL, -0.5, strum)
+      headX = lerp(nil, headX, -0.04, strum)
+    elseif (strum or nan) > 0.01 then
       local beat = math.sin(self.t * 10.5)
       aR = lerp(nil, aR, 0.12, strum)
       fR = lerp(nil, fR, -1.5 + beat * 0.16, strum)

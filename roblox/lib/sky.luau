@@ -18,8 +18,11 @@ Sky.constructor = function(self)
   self.dayFactor = 1 self.alwaysDay = false self.lampSprites = {} self.now = { top = C.new(), horizon = C.new(), sun = C.new(), fog = C.new(), sunI = 2, amb = 0.8, night = 0, minute = 720, lamp = 0 }
   for i, l in G.world.lamps do self.lampSprites[i] = { x = l[1], y = l[2], z = l[3], k = l[4] or 0, visible = true } end
 end
-function Sky:topAt(x, z) return World.topAt(x, z) end
-function Sky:covered(x, y, z) return World.topAt(x, z) > y end
+function Sky:topAt(x, z)
+  local h = G.world.spots.home local r = h and h.roof if r and x > r[1] and x < r[2] and z > r[3] and z < r[4] then return r[5] end -- (our house lies beyond the picture of the roofs)
+  return World.topAt(x, z)
+end
+function Sky:covered(x, y, z) return self:topAt(x, z) > y end
 function Sky:setShadows(on) self.shadows = on end
 function Sky:setAlwaysDay(on) self.alwaysDay = R.T(on) end
 function Sky:update(dt, minute)

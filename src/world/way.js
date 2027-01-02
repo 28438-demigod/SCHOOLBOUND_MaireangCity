@@ -1,4 +1,5 @@
-// The road from the school to the market of ทานพอ (user: after Google Street View): on from the end of the road
+// The road from the school to the market of ทานพอ (user: after Google Street View), and past it to the player's own
+// house, 700 m farther out (user): on from the end of the road
 // past the school, a kilometre of it (user: the real 2.4 km were too long, so the empty stretches are left out), over
 // the real heights of the land. The ground there is a strip along the
 // road: every 8 m a cross-section with heights at fixed distances from the middle. Feet, wheels and the picture
@@ -7,8 +8,11 @@ import * as THREE from 'three';
 import { WAY } from './dem_way.js';
 
 // (the first two are the end of the road by the school)
-const RAW = [[405, -159], [416, -219], [429, -290], [418, -360], [412, -425], [448, -478], [515, -492], [585, -470], [655, -452], [725, -470], [775, -520], [805, -585], [815, -650], [822, -720], [832, -790], [842, -870], [850, -940]];
+const RAW = [[405, -159], [416, -219], [429, -290], [418, -360], [412, -425], [448, -478], [515, -492], [585, -470], [655, -452], [725, -470], [775, -520], [805, -585], [815, -650], [822, -720], [832, -790], [842, -870], [850, -940],
+  [858, -1005], [880, -1075], [922, -1140], [980, -1195], [1040, -1236], [1105, -1266], [1165, -1285], [1215, -1290], [1265, -1290], [1315, -1290], [1365, -1290]];
 export const CROSS = [836, -822]; // the crossroads in the middle of the market
+export const HOME = { x: 1265, z: -1307 }; // the player's house, on the left of the road, its front to it (home.js)
+const BROOK = 152; // (a brook runs under the road, so far behind the market)
 export const GOOD = 320; // (as far the newer asphalt with its lines)
 const STEP = 8, OFF = [-62, -46, -28, -16, -9, -5.5, 5.5, 9, 16, 28, 46, 62], HALF = 62, B = 64;
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -44,20 +48,26 @@ export class Way {
     this.cells = new Map();
     for (let i = 0; i < P.length - 1; i++) { const x0 = Math.min(P[i][0], P[i + 1][0]) - HALF, x1 = Math.max(P[i][0], P[i + 1][0]) + HALF, z0 = Math.min(P[i][1], P[i + 1][1]) - HALF, z1 = Math.max(P[i][1], P[i + 1][1]) + HALF; for (let a = Math.floor(x0 / B); a <= Math.floor(x1 / B); a++) for (let b = Math.floor(z0 / B); b <= Math.floor(z1 / B); b++) { const k = a * 1000 + b; if (!this.cells.has(k)) this.cells.set(k, []); this.cells.get(k).push(i); } }
     this.cross = this.at(CROSS[0], CROSS[1]).s;
+    this.home = this.at(HOME.x, HOME.z).s; this.brook = Math.round((this.cross + BROOK) / 16) * 16;
     if (d) { this.mid = d.mid; this.hs = d.hs; return; }
     // the middle of the road: the land, smoothed, from the height at which the old road ends
     let y = P.map(([x, z]) => nat(x, z));
     for (let k = 0; k < 3; k++) y = y.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 7); j <= Math.min(P.length - 1, i + 7); j++) { s += y[j]; c++; } return s / c; });
     const first = height(P[0][0], P[0][1]); y = y.map((v, i) => mix(first, v, sstep(0, 110, i * STEP)));
-    const at = this.cross / STEP, l = y[Math.round(at)]; this.mid = y.map((v, i) => mix(v, l, sstep(-170, -75, (i - at) * STEP))); // (level through the market)
+    const at = this.cross / STEP, l = y[Math.round(at)], e = y[Math.round(this.home / STEP)];
+    this.mid = y.map((v, i) => mix(mix(v, l, sstep(-170, -75, (i - at) * STEP) * (1 - sstep(105, 210, (i - at) * STEP))), e, sstep(150, 62, Math.abs(i * STEP - this.home)))); // (level through the market, and before the house)
     const N = OFF.length, H = this.hs = new Float32Array(P.length * N);
     P.forEach(([x, z], i) => OFF.forEach((o, j) => {
       const q = this.dirs[i], X = x - q[1] * o, Z = z + q[0] * o, a = Math.abs(o), s = i * STEP;
-      let v = mix(this.mid[i], mix(height(X, Z), nat(X, Z), sstep(0, 60, s)), sstep(4, 34, a) * (1 - this.town(s))); if (a === HALF) v -= 2.5 * sstep(10, 60, s); H[i * N + j] = v;
+      let v = mix(this.mid[i], mix(height(X, Z), nat(X, Z), sstep(0, 60, s)), sstep(4, 34, a) * (1 - this.level(s))); if (a === HALF) v -= 2.5 * sstep(10, 60, s); if (s === this.brook && a > 6) v = Math.min(v, this.mid[i] - 0.2) - 1.6; H[i * N + j] = v;
     }));
   }
   // 1 in the market, where it is level from side to side
-  town(s) { return sstep(-120, -70, s - this.cross); }
+  town(s) { return sstep(-120, -70, s - this.cross) * (1 - sstep(100, 150, s - this.cross)); }
+  // ... and where it is level, there and round the house
+  level(s) { return Math.max(this.town(s), sstep(110, 55, Math.abs(s - this.home))); }
+  // nothing grows there by itself: streets, and the yard of the house
+  trodden(x, z) { const q = this.at(x, z); return !!q && (Math.abs(q.o) < 5 || this.town(q.s) > 0.5 || (Math.abs(x - HOME.x) < 9 && z - HOME.z > -6 && z - HOME.z < 12)); }
   // how far along the road and how far to its side (to the right of somebody going to the market: +)
   at(x, z) {
     const l = this.cells.get(Math.floor(x / B) * 1000 + Math.floor(z / B)); if (!l) return null;
@@ -74,7 +84,7 @@ export class Way {
   }
   point(s, o = 0) { const f = Math.min(this.n - 1.001, Math.max(0, s / this.step)), i = Math.floor(f), t = f - i, a = this.pts[i], b = this.pts[i + 1], d = this.dirs[i], e = this.dirs[i + 1], tx = mix(d[0], e[0], t), tz = mix(d[1], e[1], t), L = Math.hypot(tx, tz); return { x: mix(a[0], b[0], t) - tz / L * o, z: mix(a[1], b[1], t) + tx / L * o, tx: tx / L, tz: tz / L }; }
   // how far from the road one gets
-  side(s) { return mix(43, 57, this.town(s)); }
+  side(s) { return mix(43, 57, this.level(s)); }
   // how much lower the land round it is drawn, so that it never comes through the strip
   sink(x, z) { const q = x < 300 || z > -205 ? null : this.at(x, z); return q ? 3.5 * sstep(5, 60, q.s) * (1 - sstep(50, 62, Math.abs(q.o))) : 0; }
   // the nearest place to (x, z) on it where one may be: null if that is where one is

@@ -168,6 +168,12 @@ export class Wrecks {
     const gap = sp * Math.max(v.fumeT, dt) * 0.75, back = Math.random() * gap * 0.6; // (one cloud touches the next, however fast it goes)
     this.cloud(this.fumes, at.x - fx * back, at.y, at.z - fz * back, { color: '#f7f9fa', dur: lerp(1.1, 1.75, thick), vy: lerp(0.35, 0.8, thick), r0: Math.max(0.2, gap * 1.5), r1: Math.max(lerp(0.8, 2.4, thick), gap * 2.6), a: lerp(0.5, 0.95, thick), v: [fx * along, fz * along] }, 0.05);
   }
+  // a slide with the handbrake on: smoke off the back tyres
+  tyres(v, k, dt) {
+    v.tyreT = (v.tyreT || 0) - dt; if (v.tyreT > 0) return; v.tyreT = 0.06;
+    const S = v.spec, [fx, fz] = v.forward(), b = -S.wheelbase * 0.48;
+    for (const s of S.car ? [v.tyreL = -(v.tyreL || 1)] : [0]) { const o = s * S.r * 0.8; this.cloud(this.fumes, v.pos.x + fx * b + fz * o, v.pos.y + 0.16, v.pos.z + fz * b - fx * o, { color: '#e9ebee', dur: 0.95, vy: 0.55, r0: 0.28, r1: 1 + 0.9 * k, a: 0.5 * k, v: [fx * v.speed * 0.2, fz * v.speed * 0.2] }, 0.05); }
+  }
   // what a body or a wheel throws up from the ground
   dust(x, y, z, k = 1) { for (let i = 0; i < 3; i++) this.cloud(this.fumes, x, y + 0.12, z, { color: '#cdbb9b', dur: 0.8, vy: 0.5, r0: 0.25, r1: 0.7 + 0.7 * k, a: 0.42 * k }, 0.5); }
   burst(v) { const [x, y, z] = this.engine(v); for (let i = 0; i < 9; i++) this.puff(v, x, y, z, i < 4 ? { fire: true, color: '#ff8a2a', dur: 0.5, vy: 2.4, r0: 0.7, r1: 2.2, a: 0.95 } : { color: '#2a2826', dur: 2.2, vy: 1.7, r0: 0.7, r1: 2.8, a: 0.8 }); }

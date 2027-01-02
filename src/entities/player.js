@@ -303,6 +303,7 @@ export class Player {
     this.model.airV = this.vel.y / 5;
     // action: kick the ball at your feet, otherwise fight (punch, punch, kick)
     if (ctrl && inp.pressed('action')) {
+      G.arms.draw();
       inp.consume('action');
       if (!(G.sports && G.sports.tryKick(this))) { const k = G.arms.inHand(); if (k === 'sling') this.draw(); else if (isGun(k)) this.pop(k); else this.attack(); }
     }
@@ -496,8 +497,8 @@ export class Player {
   updateModel(dt, speed) {
     const m = this.model, arm = G.arms ? G.arms.inHand() : 'fist';
     const light = G.torch && !this.tool && arm === 'fist' && !(this.atk && this.atk.guardT > 0) && !this.seat && !this.vehicle && !(G.bout && G.bout.on); // (the phone held out in front, its light on)
-    const f = G.activities && G.activities.food, meal = f && !this.vehicle && !this.down && !(this.atk && (this.atk.guardT > 0 || this.atk.busy > 0)) && !(m.target.phone > 0.5) && !(G.bout && G.bout.on) ? eatable(f.name) : null; // (what there is to eat is seen in the hand: user)
-    m.arm = this.tool || (light ? 'phonelight' : arm === 'fist' ? this.carry || meal : arm); m.inView = this.mode === 'fp';
+    const f = G.activities && G.activities.food, meal = f && !this.vehicle && !this.down && !(this.atk && (this.atk.guardT > 0 || this.atk.busy > 0)) && !(m.target.phone > 0.5) && !(G.bout && G.bout.on) && !G.arms.drawn(f) ? eatable(f.name) : null; // (what there is to eat is seen in the hand, whatever weapon is chosen, until that is used: user)
+    m.arm = this.tool || (light ? 'phonelight' : meal ? this.carry || meal : arm === 'fist' ? this.carry : arm); m.inView = this.mode === 'fp';
     m.set('armed', !!m.arm && !EATS.includes(m.arm) && !this.tool && (light || this.mode === 'fp') && !this.sprinting);
     if (!m.arm) m.set('aim', false);
     m.update(dt, speed);

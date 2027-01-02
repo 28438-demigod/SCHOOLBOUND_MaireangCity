@@ -163,6 +163,9 @@ export class Humanoid {
     if (this.o.gear === 'pack' || this.o.gear === 'satchel') { g.visible = this.blend.fall < 0.3; g.position.set(0, y(0.705), -(0.062 * Math.pow(this.o.build, 0.8) + 0.004) * H - 0.062); g.rotation.set(0.03, Math.PI, 0); } else if (['guitar', 'bass', 'electric'].includes(this.o.gear)) {
       g.visible = (sit < 0.5 || k > 0.5) && this.blend.fall < 0.3;
       if (k > 0.5) { g.position.set(-0.05 * H, y(0.635), (0.105 + deep) * H); g.rotation.set(-0.12, 0, -1.22); } else { g.position.set(-0.01 * H, y(0.66), -(0.1 + deep * 0.6) * H); g.rotation.set(0, Math.PI, 0.34); }
+    } else if (this.o.gear === 'trumpet') { // at the mouth while it is played, otherwise hanging at the right hip
+      g.visible = (sit < 0.5 || k > 0.5) && this.blend.fall < 0.3;
+      if (k > 0.5) { g.position.set(0, y(0.885) - 0.026, (0.082 + 0.006) * H + 0.262); g.rotation.set(-0.04, 0, 0); } else { g.position.set(-(0.125 * Math.pow(this.o.build, 0.8) + 0.02) * H, y(0.5), 0.01 * H); g.rotation.set(1.35, 0, 0); }
     } else if (this.o.gear === 'sidebag') { g.visible = sit < 0.5 && this.blend.fall < 0.3; g.position.set(-(0.118 * Math.pow(this.o.build, 0.8) + 0.006) * H, y(0.515), -0.035 * H); g.rotation.set(0, -Math.PI / 2 - 0.12, 0.05); // (at the right hip, where the strap comes down)
     } else if (this.o.gear === 'drum') { g.visible = drum > 0.5 && sit < 0.5; g.position.set(0, y(0.585), (0.175 + deep) * H); g.rotation.set(0.14, 0, 0); } else { g.visible = sit < 0.5; g.position.set(0.112 * H, y(0.56), 0.02 * H); g.rotation.set(0, Math.PI / 2, 0); }
   }
@@ -307,7 +310,11 @@ export class Humanoid {
 
     // playing: a guitar held across the front, or a drum on its strap (the hands in turn)
     const strum = this.blend.strum, drum = this.blend.drum;
-    if (strum > 0.01) {
+    if (strum > 0.01 && this.o.gear === 'trumpet') { // both hands at the valves before the mouth, the elbows out
+      const f = Math.sin(this.t * 10.5) * 0.02;
+      aR = lerp(aR, -1.0, strum); fR = lerp(fR, -1.5 + f, strum); zR = lerp(zR, -0.12, strum); inR = lerp(inR, 0.5, strum);
+      aL = lerp(aL, -1.0, strum); fL = lerp(fL, -1.5, strum); zL = lerp(zL, 0.12, strum); inL = lerp(inL, -0.5, strum); headX = lerp(headX, -0.04, strum);
+    } else if (strum > 0.01) {
       const beat = Math.sin(this.t * 10.5);
       aR = lerp(aR, 0.12, strum); fR = lerp(fR, -1.5 + beat * 0.16, strum); zR = lerp(zR, -0.42, strum); inR = lerp(inR, 0.55 + beat * 0.05, strum);
       aL = lerp(aL, -0.62, strum); fL = lerp(fL, -1.45, strum); zL = lerp(zL, 0.5 + Math.sin(this.t * 1.3) * 0.05, strum); inL = lerp(inL, 0.1, strum); headX = lerp(headX, 0.16, strum);

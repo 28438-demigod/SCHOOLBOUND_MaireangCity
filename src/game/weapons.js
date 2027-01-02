@@ -39,8 +39,11 @@ export class Arms {
     const p = G.player, k = G.state.arm;
     return k !== 'fist' && G.state.weapons.includes(k) && !p.vehicle && !p.seat && !p.down && !p.climb && !p.dismount && !p.roll && !(G.bout && G.bout.on) && !G.cutCam ? k : 'fist';
   }
+  // what there is to eat is held in the hand instead (user), until the weapon is chosen anew or used: that food, not the next
+  drawn(f) { return this.before === f && this.inHand() !== 'fist'; }
+  draw() { this.before = G.activities ? G.activities.food : null; }
   use(k) {
-    G.state.arm = k;
+    G.state.arm = k; this.draw();
     G.audio.arm();
   }
 

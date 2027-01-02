@@ -108,8 +108,9 @@ function E.load(text) -- text(name): one of the files of roblox/world
   world.campus.zAt = M["world/campus"].wallZAt
   -- cones and lamp posts
   local L = M["world/loose"].Loose.new() G.loose = L
-  L.cones = D.loose.cones L.posts = D.loose.posts L.poles = D.loose.poles
-  for _, l in { L.cones, L.posts, L.poles } do for _, o in l do o.col = P.colliders[o.col + 1] end end
+  L.cones = D.loose.cones L.posts = D.loose.posts L.poles = D.loose.poles L.stakes = D.loose.stakes or {}
+  for _, l in { L.cones, L.posts, L.poles, L.stakes } do for _, o in l do o.col = P.colliders[o.col + 1] end end
+  for _, l in { L.cones, L.stakes } do for _, o in l do table.insert(L.light, o) end end -- (what flies when a vehicle touches it)
   for _, o in L.posts do o.col.post = o end for _, o in L.poles do o.col.pole = o end
   return world
 end

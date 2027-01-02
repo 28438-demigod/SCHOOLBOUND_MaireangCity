@@ -21,10 +21,12 @@ local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = n
 -- metres people, dogs and vehicles are drawn only every second, third and fourth picture, and how seldom behind one's back.
 -- From where on they are not there at all is the same at every level (user): a setting of its own, `View:setSight`.
 local LEVELS = { [0] = { 45, 110, 200, 8 }, { 26, 60, 130, 10 }, { 20, 46, 100, 12 }, { 14, 32, 75, 16 }, { 10, 24, 60, 20 } }
-local PEOPLE, CARS, sight = 280, 700, 1 -- (metres)
-local near2, mid2, far2, back, gone2, cars2 = 0, 0, 0, 8, 1e9, 1e9
+local PEOPLE, CARS, sight = 700, 700, 1 -- (metres)
+-- From so many metres on a person is four blocks and no more (`figure`): all of them together are seen as far as vehicles are (user).
+local FIGURE = { [0] = 110, 85, 65, 48, 30 }
+local near2, mid2, far2, back, gone2, cars2, dot2 = 0, 0, 0, 8, 1e9, 1e9, 1e9
 local frame, ex, ez = 0, 0, 0 -- (which picture this is, and from where it is seen)
-local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2, cars2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], (PEOPLE * sight) ^ 2, min(1000, CARS * sight) ^ 2 G.see = { far = PEOPLE * sight + 4, step = 110, one = 2, limbs = 150 } end range(0)
+local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2, cars2, dot2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], min(1000, PEOPLE * sight) ^ 2, min(1000, CARS * sight) ^ 2, FIGURE[k] ^ 2 G.see = { far = min(1000, PEOPLE * sight) + 4, step = 110, one = 2, limbs = 150 } end range(0)
 -- what is smaller than that (in metres) is left out of a thing drawn now: of those far away one sees no more than the large pieces
 local fine = 0
 
@@ -197,6 +199,7 @@ local function hide(o) -- it and all on it
   if o._on then
     o._on = nil
     local rec = o._rec
+    if o._dot then for _, p in o._dot.parts do move(p, NONE) end end
     if rec then if rec.folder then rec.folder.Parent = nil else for _, p in rec.parts do move(p, NONE) end end rec.cf = nil if rec.gui then rec.gui.Enabled = false end if rec.at then table.clear(rec.at) end end
   end
   for _, c in o.children do hide(c) end
@@ -247,7 +250,36 @@ local function points(o) -- sparks and flies: specks
   if not rec then rec = { parts = {}, loc = {} } o._rec = rec for i = 1, min(a.count, 40) do local p = piece("b") local s = max(0.05, (m.size or 0.03) * S * 0.8) p.Size = V3.new(s, s, s) p.Color = rgb(m.color) if m.blending == THREE.AdditiveBlending then p.Material = Mat.Neon end p.CFrame = NONE p.Parent = E.home rec.parts[i] = p end end
   local c, l = o._cf, a.array for i, p in rec.parts do local q = c * V3.new(l[i * 3 - 2], l[i * 3 - 1], l[i * 3]) move(p, CF.new(q * S)) end
 end
-local function lines(o) -- wires: thin bars from point to point
+-- The wires from pole to pole: one shape for what hangs between two of them (tools/models.mjs), bars only where a pole has been run
+-- into. They fade well before they are narrower than a dot of the screen.
+local WIRES = 190
+local function wires(o)
+  local list, rec = Scene.treeList and Scene.treeList.wires, o._rec local a = o.geometry.raw
+  if not rec then
+    if not Scene.tree or not list or not a or #list == 0 or #a.array % #list ~= 0 then return false end for _, q in list do if not Scene.tree(q[2]) then return false end end
+    rec = { parts = {}, loc = {}, spans = {} } for i, q in list do local p = Scene.tree(q[2]):Clone() p.Anchored = true p.CanCollide = false p.CanTouch = false p.CanQuery = false p.CastShadow = false p.Material = Mat.SmoothPlastic
+      p.Size = V3.new(q[4][1] * S, q[4][2] * S, q[4][3] * S) p.Color = Color3.fromRGB(q[5][1], q[5][2], q[5][3]) p.CFrame = CF.new(q[3][1] * S, q[3][2] * S, q[3][3] * S) p.Parent = E.home rec.parts[i] = p rec.spans[i] = { p = p, at = q[3], ends = q[6], bars = {} } end
+    o._rec = rec
+  end
+  if not rec.spans then return false end
+  local per = #a.array / #rec.spans
+  if rec.raw ~= a or a.needsUpdate then rec.raw = a a.needsUpdate = false local l = a.array
+    for i, s in rec.spans do local b, far, k = (i - 1) * per, 0, 0 for j = 1, 3 do far = max(far, abs(l[b + j] - s.ends[j]), abs(l[b + per - 3 + j] - s.ends[j + 3])) end
+      local bent = far > 0.03 s.bent = bent s.k = nil
+      if bent then for n_ = b + 1, b + per - 5, 6 do local p, q = V3.new(l[n_], l[n_ + 1], l[n_ + 2]), V3.new(l[n_ + 3], l[n_ + 4], l[n_ + 5]) local d = (q - p).Magnitude
+        if d > 0.01 then k += 1 local t = s.bars[k] if not t then t = piece("b") t.Color = s.p.Color t.Parent = E.home s.bars[k] = t table.insert(rec.parts, t) end t.Size = V3.new(0.09, 0.09, d * S) move(t, CF.lookAt((p + q) / 2 * S, q * S)) end end end
+      for j = k + 1, #s.bars do move(s.bars[j], NONE) end
+    end
+  end
+  if frame % 6 ~= 0 and rec.seen then return true end rec.seen = true
+  local far = WIRES * min(1, sight) for _, s in rec.spans do
+    local d = sqrt((s.at[1] - ex) ^ 2 + (s.at[3] - ez) ^ 2) local k = if s.bent then 0 else floor(clamp((far - d) / (far * 0.5), 0, 1) * 8 + 0.5) / 8
+    if k ~= s.k then s.k = k s.p.LocalTransparencyModifier = 1 - k s.p.Parent = if k > 0 then E.home else nil end
+  end
+  return true
+end
+local function lines(o) -- thin bars from point to point
+  if o == (G.loose and G.loose.wire) and wires(o) then return end
   local a = o.geometry.raw if not a then return end local rec = o._rec
   if rec and rec.raw == a and not a.needsUpdate then return end
   if not rec then rec = { parts = {}, loc = {} } o._rec = rec end rec.raw = a a.needsUpdate = false
@@ -295,8 +327,45 @@ local function body(o)
     end
   end
 end
+-- Somebody far away: a block for the head, one for the trunk with its arms, two for the legs, in the colours of what is worn most there.
+-- How they stand or sit is looked at now and then; in between the four of them move as one.
+local GROUPS = { { "head" }, { "hips", "spine", "armL", "armR" }, { "thighL", "thighR" }, { "shinL", "shinR", "footL", "footR" } }
+local function figure(o)
+  local g, f = o.geometry, o._dot
+  if f and (f.geo ~= g or g.dead) then drop(f) f = nil end
+  if not f then
+    local by = {} for _, b in o.skeleton.bones do by[b.name] = b end
+    f = { geo = g, parts = {}, at = {}, set = {}, bones = by, turn = 0 } o._dot = f
+    for _, names in GROUPS do
+      local lo, hi, first, most, col = V3.new(1e9, 1e9, 1e9), V3.new(-1e9, -1e9, -1e9), nil, 0, nil
+      for _, name in names do local b = by[name] for _, q in (b and g.bones and g.bones[name]) or {} do
+        first = first or b local c, size = q.c, V3.new(q.sx, q.sy, q.sz) local r, u, l = c.XVector, c.YVector, c.ZVector
+        local e = V3.new(abs(r.X) * size.X + abs(u.X) * size.Y + abs(l.X) * size.Z, abs(r.Y) * size.X + abs(u.Y) * size.Y + abs(l.Y) * size.Z, abs(r.Z) * size.X + abs(u.Z) * size.Y + abs(l.Z) * size.Z) / 2
+        local v = size.X * size.Y + size.Y * size.Z + size.X * size.Z if max(e.X, e.Y, e.Z) < 0.04 then continue end -- (buttons and badges)
+        lo = lo:Min(c.Position - e) hi = hi:Max(c.Position + e) if q.col and v > most then most = v col = q.col end
+      end end
+      if first then
+        local p = piece("b") p.Size = (hi - lo) * S p.Color = if col then rgb(col) else Color3.new(1, 1, 1) p.CFrame = NONE p.Parent = E.home
+        table.insert(f.parts, p) table.insert(f.set, { first, CF.new((hi + lo) / 2 - first.rest) })
+      end
+    end
+  end
+  f.turn -= 1
+  if f.turn <= 0 then -- (the pose as it is now)
+    f.turn = 24 o:updateMatrixWorld() local back_ = o._cf:Inverse()
+    for i, q in f.set do local c = back_ * q[1]._cf * q[2] f.at[i] = c + c.Position * LONG end
+  end
+  local c = o._cf c += c.Position * LONG for i, p in f.parts do n += 1 parts[n] = p places[n] = c * f.at[i] end
+end
+local dots = false -- (whether the person drawn now is that far away)
 local outline
 draw = function(o)
+  if o.isSkinned and o.visible then
+    if dots then
+      if o._rec and o._rec.folder.Parent then hide(o) o._rec.folder.Parent = nil end
+      o:place() figure(o) o._on = true o._under = true return
+    elseif o._dot then drop(o._dot) o._dot = nil end
+  end
   if not o.visible then if o._on or o._under then hide(o) o._under = nil end return end
   o:place()
   local ch = o.children
@@ -319,7 +388,7 @@ end
 -- how clear all of a thing is (from 0 to 1): at the edge of sight it comes and goes bit by bit
 local function veil(t, k)
   t._veil = k local v = 1 - k
-  t:traverse(function(_, c) for _, r in { c._rec or false, c._other or false } do if r then for _, p in r.parts do p.LocalTransparencyModifier = v end end end end)
+  t:traverse(function(_, c) for _, r in { c._rec or false, c._other or false, c._dot or false } do if r then for _, p in r.parts do p.LocalTransparencyModifier = v end end end end)
 end
 -- a line round all that is in it (E.rim in builder.luau)
 outline = function(o)
@@ -328,7 +397,7 @@ outline = function(o)
   r.on = o.rim r.h.Enabled = r.on if r.on then o:traverse(function(_, c) if c._rec then for _, p in c._rec.parts do p.Parent = r.m end end end) end
 end
 THREE.gone = function(o) -- taken out of the scene
-  o:traverse(function(_, c) if c._rec then drop(c._rec) c._rec = nil end if c._other then drop(c._other) c._other = nil end if c._rim then c._rim.m:Destroy() c._rim = nil end c._on = nil c._under = nil end)
+  o:traverse(function(_, c) if c._rec then drop(c._rec) c._rec = nil end if c._other then drop(c._other) c._other = nil end if c._dot then drop(c._dot) c._dot = nil end if c._rim then c._rim.m:Destroy() c._rim = nil end c._on = nil c._under = nil end)
 end
 THREE.plain = THREE.MeshStandardMaterial.new({ color = 0xcccccc })
 
@@ -480,12 +549,12 @@ function View:render(dt)
       -- who is far off or behind one's back moves less often (a car is quicker than a person: it counts as half as far)
       local p = t.position local dx, dz = p.x - eye.X, p.z - eye.Z local d = dx * dx + dz * dz
       local every, live, q = 1, t.isSkinned or #t.children > 0, if t.isSkinned then d else d / 4
-      if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 then every = 4 elseif q > mid2 then every = 3 elseif q > near2 then every = 2 end end
+      if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 then every = if q > 90000 then 8 else 4 elseif q > mid2 then every = 3 elseif q > near2 then every = 2 end end
       t._every = every
       local lim = if t.isSkinned then gone2 else cars2
       if live and d > lim then if t._on or t._under then hide(t) t._under = nil end
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then
-        local new = not t._under fine = if not live then 0 elseif t.isSkinned then (if d > 22500 then 0.3 elseif d > 4900 then 0.2 else 0) elseif d > 62500 then 0.5 elseif d > 10000 then 0.26 else 0 draw(t) fine = 0
+        local new = not t._under or t._dot ~= nil and d <= dot2 dots = t.isSkinned and d > dot2 and t._rim == nil if dots and not t._dot then new = true end fine = if not live then 0 elseif t.isSkinned then (if d > 22500 then 0.3 elseif d > 4900 then 0.2 else 0) elseif d > 62500 then 0.5 elseif d > 10000 then 0.26 else 0 draw(t) fine = 0 dots = false
         if live then local k = if d < lim * 0.5 then 1 else math.ceil(clamp((1 - math.sqrt(d / lim)) / 0.27, 0.01, 1) * 7) / 7 if k ~= (t._veil or 1) or new and k < 1 then veil(t, k) end end
       end
       if ground and live and t._under and (d < 30 or dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z > 0) then under(t, d) end

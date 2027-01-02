@@ -35,11 +35,14 @@ local STAIN = { 85, 60, 38, 0, 0 }
 -- frames, wires (7), and all that is large (8; it is a kilometre to the market). The same at every level of detail: how far one sees
 -- is a setting of its own (`E.sight`). `BLOCKS`: where the shapes of the map could not be fetched and it stands there as blocks,
 -- at the five levels (0 the best): a phone cannot do with so many. (Over the last quarter of it they fade, in steps: see `fade`.)
-local FAR = { 200, 64, 480, 900, [7] = 900, [8] = 1000 }
-local BLOCKS = { { 160, 140, 110, 90, 50 }, { 52, 46, 38, 30, 0 }, { 400, 300, 220, 165, 115 }, { 900, 640, 420, 290, 190 }, [7] = { 900, 800, 700, 560, 70 }, [8] = { 950, 880, 800, 720, 580 } }
-local SIZE, level, sight = { 48, 32, 64, 64, [7] = 128, [8] = 128 }, 0, 1 -- (the squares: as in tools/models.mjs)
+-- What is thin goes sooner, by how thin it is (9: lines on the ground, 10: under 3.4 cm, 11: under 7.5 cm, 12: under 15 cm): narrower than a
+-- dot of the screen it would flicker with every step (user). It fades over the whole second half of its way.
+local FAR = { 200, 64, 480, 900, [7] = 900, [8] = 1000, [9] = 44, [10] = 62, [11] = 125, [12] = 250 }
+local BLOCKS = { { 160, 140, 110, 90, 50 }, { 52, 46, 38, 30, 0 }, { 400, 300, 220, 165, 115 }, { 900, 640, 420, 290, 190 }, [7] = { 900, 800, 700, 560, 70 }, [8] = { 950, 880, 800, 720, 580 },
+  [9] = { 40, 36, 30, 24, 0 }, [10] = { 55, 50, 40, 30, 20 }, [11] = { 110, 100, 85, 70, 40 }, [12] = { 220, 200, 170, 140, 80 } }
+local SIZE, level, sight = { 48, 32, 64, 64, [7] = 128, [8] = 128, [9] = 24, [10] = 32, [11] = 48, [12] = 64 }, 0, 1 -- (the squares: as in tools/models.mjs)
 E.models = false -- (true: the map is there as shapes)
-local function reach(layer) return (if E.models then FAR[layer] else BLOCKS[layer][level + 1]) * sight end
+local function reach(layer) return (if E.models then FAR[layer] else BLOCKS[layer][level + 1]) * (if layer > 8 then min(1, sight) else sight) end -- (however far one sees, a thin line gets no wider)
 local LAND, land, plots, soil = { 180, 155, 130, 110, 75 }, {}, {}, nil
 local function close() return (if E.models then 190 else LAND[level + 1]) * min(1.5, sight) end
 local function plot(layer, x, z)
@@ -71,7 +74,7 @@ local function smooth(n)
 end
 function E.level(k) level = k for _, c in list do c.far = reach(c.layer) end for _, c in land do c.far = close() end M["lib/nature"].level(k, sight) end
 function E.sight(k) if k ~= sight then sight = k E.level(level) end end -- (how far one sees: 1 is the usual)
-function E.count() local n = #folder:GetChildren() for _, c in list do if c.on then n += #c.folder:GetChildren() - 1 end end for _, c in land do n += #c[c.on]:GetChildren() - 1 end return n end
+function E.count() local n = 0 for _, p in folder:GetDescendants() do if p:IsA("BasePart") then n += 1 end end return n end -- (each tree with all its parts)
 
 -- What belongs to a shape of the map that has yet to come is asked for when it is not far from being seen, the nearest first.
 local shapes, redo, asked, looked = {}, nil, 0, 0
@@ -115,6 +118,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
     end
     if layer == 0 and not looks[look].flat then local m = max(sx, sy, sz) if m > 1.6 then p.CastShadow = true end if m < 3.5 then layer = 3 elseif sx + sy + sz - m - min(sx, sy, sz) < 0.25 then layer = 7 end end
     if layer == 0 and max(sx, sy, sz) < 45 then layer = 8 end
+    if layer == 1 or layer == 3 or layer == 7 then local w = sx + sy + sz - max(sx, sy, sz) - min(sx, sy, sz) layer = if w < 0.034 then 10 elseif w < 0.075 then 11 elseif w < 0.15 and layer ~= 1 then 12 else layer end
     if rain[at] == count - 1 then table.insert(wet, { p, rain[at + 1], sy, x, z }) at += 2 end
     local pic = shows[count] p.Parent = home(if pic then 8 else layer, x, z)
     if pic then Sign.onPart(p, signs.pics[pic], signs.pics[pic].far or math.clamp(max(sx, sy) * 45, 25, 140), if D.looks[look].c and signs.pics[pic].face then Enum.NormalId.Top else nil) end
@@ -225,7 +229,7 @@ function E.update(x, z, all, y)
   local left, n, N = if all then 1e9 elseif level < 2 or E.models then 420 else 260, #list, STEPS[level + 1]
   for _ = 1, if all then n else min(n, 160) do
     turn = turn % n + 1 local c = list[turn] local dx, dz = c.x - x, c.z - z local d = math.sqrt(dx * dx + dz * dz) local far = c.far
-    d -= dx * ux + dz * uz local k = if d >= far then 0 elseif d <= far * (1 - SHARE) then 1 else (far - d) / (far * SHARE) local was = c.k
+    d -= dx * ux + dz * uz local part = if c.layer > 8 then 0.5 else SHARE local k = if d >= far then 0 elseif d <= far * (1 - part) then 1 else (far - d) / (far * part) local was = c.k
     if k ~= was then
       if all then k = floor(k * N + 0.5) / N
       elseif abs(k - was) < 0.6 / N and k > 0 and k < 1 then continue -- (not to and fro between two steps)

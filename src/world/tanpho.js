@@ -47,8 +47,27 @@ export function tanpho(B) {
     for (const e of [-1, 1]) { const w = way.point(s + e * 11, e * -6.2); B.setFrame(w.x, 0, w.z, Math.atan2(w.tx * e, w.tz * e)); B.box(MT.white, 0, 1.6, 0, 0.12, 3.2, 0.12, { collide: 'wall' }); for (const t of [0.7, -0.7]) { const g = new THREE.BoxGeometry(1.5, 0.2, 0.04); g.rotateZ(t); B.geo(MT.red, g, { lx: 0, ly: 2.9, lz: 0.08, cast: false }); } B.box(MT.black, 0, 2.1, 0.08, 0.8, 0.3, 0.06, { cast: false }); for (const t of [-0.24, 0.24]) B.box(MT.beacon, t, 2.1, 0.12, 0.16, 0.16, 0.03, { cast: false }); } }
   B.chunkOverride = null;
   market(B, R);
-  // ---- the end of it: barriers across the three ways out of the market
+  out(B, way, put, walls, roofs);
   B.setFrame(0, 0, 0, 0);
+}
+
+// ---- past the market, out to the player's house: groves and fields at the foot of the hills, a brook under the road
+const OUT = [[196, 19, 8, 6, 1], [242, -20, 9, 6, 0], [392, 21, 8, 6, 3], [470, -15, 8, 6, 2], [512, 19, 7, 6, 0]]; // (so far behind the crossroads, and to the side)
+function out(B, way, put, walls, roofs) {
+  OUT.forEach(([s, o, w, d, k], i) => { const q = beside(way.cross + s, o); house(B, { id: 'ot' + i, map: false, x: q.x, z: q.z, rot: q.rot + Math.PI, w, d, stilts: i % 2 === 0, wallMat: walls[k], roofMat: roofs[(i + k) % 4], chunk: 'ot' + (i >> 1) }); });
+  // the brook: water on both sides, a bridge with white rails
+  B.chunkOverride = 'otbrook'; const s = way.brook, water = M('brookWater', { color: 0x4f8f8c, rough: 0.1, metal: 0.1, envI: 1.2 });
+  for (const e of [-1, 1]) {
+    let p = null; for (let o = 8.5; o < 62; o += 6.5) { const a = way.point(s, e * o), c = [a.x, way.h(a.x, a.z) + 0.72, a.z]; if (p) B.beamWorld(water, p, c, 6.2, 0.05); p = c; } // (it runs downhill with the land)
+    B.setFrame(way.point(s, e * 5).x, 0, way.point(s, e * 5).z, Math.atan2(way.point(s).tx, way.point(s).tz)); const y = way.mid[Math.round(s / way.step)] - B.frameGround();
+    for (const h of [0.45, 0.85]) B.box(MT.white, 0, y + h, 0, 0.14, 0.14, 15, { cast: false }); for (let k = 0; k <= 6; k++) B.box(MT.concrete, 0, y + 0.3, -7.5 + k * 2.5, 0.24, 1.5, 0.24, { cast: false }); B.box(MT.concreteDark, 0.0, y - 0.9, 0, 0.5, 1.9, 12, { cast: false }); B.collider(0, y + 0.5, 0, 0.2, 1, 15.2, { walkable: false });
+  }
+  // a wooden shelter to wait in, and the white posts of the bends
+  put(way.cross + 560, -9); B.chunkOverride = 'otbits'; for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, a * 1.5, 1.15, b * 0.9, 0.12, 2.3, 0.12, { collide: 'wall' }); B.geo(MT.roofRust, gableRoofGeo(3.8, 2.9, 0.8, 1.4), { lx: 0, ly: 2.3, lz: 0 }); B.box(MT.wood, 0, 0.45, -0.6, 2.8, 0.07, 0.5, { collide: true });
+  for (let k = way.cross + 130; k < way.home - 60; k += 26) { if (Math.abs(k - s) < 14) continue; for (const o of [-4.8, 4.8]) { const q = way.point(k, o); B.setFrame(q.x, 0, q.z, 0); B.box(MT.white, 0, 0.4, 0, 0.14, 0.8, 0.14, { cast: false }); B.box(MT.black, 0, 0.62, 0, 0.15, 0.16, 0.15, { cast: false }); } }
+  // and here it ends
+  const q = way.point(way.len - 14); B.setFrame(q.x, 0, q.z, Math.atan2(q.tx, q.tz)); for (let i = -2; i <= 2; i++) { B.box(i % 2 ? MT.red : MT.white, i * 1.6, 0.75, 0, 1.5, 0.25, 0.15); B.box(MT.metal, i * 1.6, 0.35, 0, 0.1, 0.7, 0.5, { cast: false }); } B.collider(0, 1, 0, 8, 2, 1, { walkable: false });
+  B.chunkOverride = null; B.setFrame(0, 0, 0, 0);
 }
 
 // ------------------------------------------------------------------ the market --
@@ -133,7 +152,7 @@ function market(B, R) {
   for (const z of [-16, -28, -40, -52]) { lay(0, z); for (const a of [-1, 1]) { B.box(MT.metal, a * 7.5, 2.7, 0, 0.08, 5.4, 0.08, { collide: 'wall' }); B.geo(MT.black, beamGeo([a * 7.5, 5.3, 0], [0, 4.6, 0], 0.025, 0.025), { cast: false }); for (let i = 0; i < 5; i++) B.box(MT.lampOn, a * (1 + i * 1.5), 4.6 + (1 + i * 1.5) / 7.5 * 0.7 - 0.09, 0, 0.1, 0.13, 0.1, { cast: false }); } }
   for (const [x, z] of [[-8.3, -22], [8.3, -34], [-8.3, 20], [8.3, 46], [34, 8.4], [-34, 8.4]]) { lay(x, z); B.box(MT.concrete, 0, 3.6, 0, 0.2, 7.2, 0.2, { collide: 'wall' }); const inX = Math.abs(x) < 9, d = inX ? -Math.sign(x) : 0, e = inX ? 0 : -Math.sign(z); B.box(MT.metal, d * 0.9, 7.1, e * 0.9, inX ? 1.9 : 0.07, 0.07, inX ? 0.07 : 1.9, { cast: false }); B.box(MT.lampOn, d * 1.8, 7.04, e * 1.8, 0.44, 0.08, 0.44, { cast: false }); G.world.lamps.push([...B.toWorld(d * 1.8, 6.9, e * 1.8), 1]); }
   // ---- barriers: this is as far as it goes
-  B.chunkOverride = 'mkend'; for (const [x, z, r] of [[56, 0, E / 2], [-56, 0, E / 2], [0, -90, 0]]) { lay(x, z, r); for (let i = -4; i <= 4; i++) { B.box(i % 2 ? MT.red : MT.white, i * 1.6, 0.6, 0, 1.5, 0.25, 0.15); B.box(MT.metal, i * 1.6, 0.3, 0, 0.1, 0.6, 0.5, { cast: false }); } B.collider(0, 1, 0, 15, 2, 1, { walkable: false }); }
+  B.chunkOverride = 'mkend'; for (const [x, z, r] of [[56, 0, E / 2], [-56, 0, E / 2]]) { lay(x, z, r); for (let i = -4; i <= 4; i++) { B.box(i % 2 ? MT.red : MT.white, i * 1.6, 0.6, 0, 1.5, 0.25, 0.15); B.box(MT.metal, i * 1.6, 0.3, 0, 0.1, 0.6, 0.5, { cast: false }); } B.collider(0, 1, 0, 15, 2, 1, { walkable: false }); }
   B.chunkOverride = null;
   // ---- ลุงอูด's truck at the kerb before the stalls
   B.setFrame(CX, 0, CZ, rot); const t = B.toWorld(-5.8, 0, -31); stop(B, 'market', 'ตลาดทานพอ', 'ไปตลาดทานพอ', t[0], t[2], rot + E);
@@ -151,5 +170,10 @@ export function tanphoTrees(veg) {
   rows('rubber', 455, 600, [-14, -21, -28], 7.5, 1, gaps); rows('bush', 455, 660, [12, 18], 12, 0.8, gaps); rows('rubber', 470, 660, [32], 9);
   rows('palm', 600, 730, [-15, -24, -33], 10, 0.8, gaps); rows('round', 600, 790, [14, 25], 13, 0.8, gaps); rows('bush', 600, 790, [-10.8, 11.5], 21, 0.8, gaps);
   rows('round', 720, end, [-16, -25, 17, 26], 12, 1, gaps); rows('palm', 720, end, [-33, 34], 21, 1, gaps); rows('bush', 780, end, [-11, 12], 15, 0.8, gaps);
+  // ... and past the market
+  const c = way.cross, far = [...OUT.map(([s, o]) => [c + s - 15, c + s + 15, Math.sign(o)]), [way.brook - 12, way.brook + 12], [c + 548, c + 572, -1]], last = way.home - 92;
+  rows('round', c + 128, c + 290, [-14, -23, 15, 24], 11, 1, far); rows('banana', c + 150, c + 290, [-11, 33], 9, 1, far);
+  rows('palm', c + 312, c + 420, [-15, -25, -35, 16, 26], 10.5, 0.85, far); rows('bush', c + 130, last, [-11, 11.5], 17, 0.75, far);
+  rows('rubber', c + 420, last, [-15, -22, -29, 16, 23, 30], 7.5, 1, far); rows('rubber', c + 128, last, [-44, 44], 9, 1, far); rows('round', way.home + 66, way.len - 6, [-11, 12], 10, 1);
   return solid;
 }
