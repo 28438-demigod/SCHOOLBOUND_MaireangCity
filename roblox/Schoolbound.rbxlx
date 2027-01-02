@@ -3580,14 +3580,14 @@ local function sky(dt, eye)
   local now, L = G.sky.now, X.Lighting local rain = now.rain or 0
   L.ClockTime = clamp(sun(now.minute / 60), 0, 23.99) local a = clamp(now.amb or 0.8, 0, 1.2)
   local h, f = now.horizon, now.fog local day = clamp(now.sunI / 2.2, 0, 1) ^ 0.7
-  L.Brightness = 0.3 + 1.45 * day L.ExposureCompensation = -0.25 * day - 0.05 * rain -- (user: it glared; measured against the web game, whose concrete is a fifth darker at noon)
+  L.Brightness = 0.3 + 1.45 * day L.ExposureCompensation = -0.2 * day - 0.05 * rain -- (user: it glared; measured against the web game, whose concrete is a fifth darker at noon)
   L.Ambient = Color3.new(clamp(0.1 + 0.42 * a, 0, 1), clamp(0.1 + 0.43 * a, 0, 1), clamp(0.14 + 0.43 * a, 0, 1))
   L.OutdoorAmbient = Color3.new(clamp(0.13 + 0.48 * a * (0.55 + 0.45 * h.r), 0, 1), clamp(0.13 + 0.49 * a * (0.55 + 0.45 * h.g), 0, 1), clamp(0.17 + 0.49 * a * (0.55 + 0.45 * h.b), 0, 1))
   L.ColorShift_Top = Color3.new(now.sun.r * 0.1, now.sun.g * 0.08, now.sun.b * 0.04)
   -- clear air: a little blue far away; only rain makes it grey and thick
   local A = X.atmosphere if A then A.Color = rgb(f) A.Decay = rgb(h) A.Density = 0.15 + 0.03 * (1 - day) + 0.25 * rain A.Haze = 0.9 * day * (1 - rain) + 1.8 * rain A.Offset = 0.15 end
   local C = X.clouds if C then C.Cover = clamp((G.sky.cover or 0.45) + rain * 0.35, 0, 1) C.Density = 0.35 + rain * 0.5 C.Color = Color3.new(1 - rain * 0.4, 1 - rain * 0.4, 1 - rain * 0.36) end
-  local K = X.colour if K then K.Saturation = -0.14 * day - 0.06 * rain K.Contrast = 0.04 K.Brightness = 0 K.TintColor = Color3.new(1, 1 - 0.02 * day, 1 - 0.06 * day) end
+  local K = X.colour if K then K.Saturation = -0.14 * day - 0.06 * rain K.Contrast = 0.07 K.Brightness = 0 K.TintColor = Color3.new(1, 1 - 0.01 * day, 1 - 0.035 * day) end
   -- the lamps near the player
   local list = if now.lamp > 0 then {} else nil
   if list then for _, s in G.sky.lampSprites do if s.visible then local d = (s.x - eye.X) ^ 2 + (s.z - eye.Z) ^ 2 if d < 8100 then table.insert(list, { d, s }) end end end table.sort(list, function(p, q) return p[1] < q[1] end) end
