@@ -107,7 +107,7 @@ export class Friends {
     body.innerHTML = `<div class="ig-head"><b>ไอจี</b><small>${`${all.length}/${this.most} คน${all.length ? ' · แตะ = โทร · กดค้าง = ตัวเลือก' : ''}`}</small></div>`;
     const l = el('div', 'plist');
     const rows = all.map((n) => {
-      const [dot, text] = this.status(n), e = el('div', 'pitem ig-row', `${this.avatar(n)}<span class="who"><b>${this.fav(n) ? '<i class="fav">⭐</i> ' : ''}${n.name}</b><small>${this.sub(n)} · ${dot} ${text}</small></span><span class="call">📞</span>`);
+      const [dot, text] = this.status(n), e = el('div', 'pitem ig-row', `${this.avatar(n)}<span class="who"><b>${this.fav(n) ? '<i class="fav">⭐</i> ' : ''}${n.name}</b><small>${dot} ${text} · ${this.sub(n)}</small></span><span class="call">📞</span>`);
       const more = e.more = () => this.options(n, ui, e, rows);
       let hold = 0, x = 0, y = 0, was = false;
       const stop = () => { clearTimeout(hold); e.classList.remove('press'); };

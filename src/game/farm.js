@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { G } from '../core/game.js';
 import { fmtMoney, clamp } from '../core/util.js';
-import { litMat } from '../world/builder.js';
+import { litMat, rim } from '../world/builder.js';
 import { saveGame } from './state.js';
 
 // what it costs, how long until it bears (seconds), how many fruits, what one of them brings; its colours
@@ -20,7 +20,7 @@ export const FISH = [
 ];
 const BAIT = { price: 10, n: 5 }, FERT = 25, HEN = 120, FEED = 15, EGG = 6, FULL = 3; // (hens in a pen)
 const LAYS = 120, FED = 600, NEST = 30; // seconds for an egg, for how long a pen is fed, how many eggs lie there at most
-const FEATHERS = ['#b5622d', '#f1ece0', '#3a2a22'];
+const FEATHERS = ['#b5622d', '#f1ece0', '#3a2a22'], YELLOW = '#ffd21f'; // (user: yellow is what can be fetched; a yellow line round what is hungry or ripe)
 const pickOf = (a) => a[Math.floor(Math.random() * a.length)];
 const clockOf = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const now = () => Math.floor(Date.now() / 1000);
@@ -165,11 +165,12 @@ export class Farm {
     if (old && old.key === key) return;
     if (old && old.g) this.scene.remove(old.g);
     this.trees[i] = { key, g: null }; if (!b) return;
-    const k = TREES.find((t) => t.id === b.k), n = +key.split(':')[1], grown = b.crops || n === 9, s = grown ? 1 : 0.16 + n * 0.17, g = new THREE.Group(), H = 2.3 * k.tall * s, leaf = litMat({ color: k.leaf }, { roughness: 0.85 }), bark = litMat({ color: 0x6b4c33 });
-    const put = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; g.add(q); return q; };
+    const k = TREES.find((t) => t.id === b.k), n = +key.split(':')[1], grown = b.crops || n === 9, s = grown ? 1 : 0.16 + n * 0.17, g = new THREE.Group(), H = 2.3 * k.tall * s, leaf = litMat({ color: k.leaf }, { roughness: 0.85 }), bark = litMat({ color: 0x6b4c33 }), yield_ = new THREE.Group();
+    const put = (geo, m, x, y, z, on = g) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = true; on.add(q); return q; };
     put(new THREE.CylinderGeometry(0.05 * s + 0.01, 0.1 * s + 0.015, H, 7), bark, 0, H / 2, 0);
     for (const [x, y, z, r] of k.id === 'durian' ? [[0, 0.72, 0, 0.95], [0, 1.02, 0, 0.72], [0, 1.28, 0, 0.42]] : [[0, 0.95, 0, 0.92], [0.45, 0.8, 0.2, 0.6], [-0.4, 0.85, -0.25, 0.62], [0.05, 1.2, 0.05, 0.6]]) { const q = put(new THREE.SphereGeometry(r * s, 10, 8), leaf, x * s, y * H, z * s); q.scale.y = 0.72; }
-    if (n === 9) for (let j = 0; j < k.n; j++) { const a = j / k.n * Math.PI * 2 + 0.4, r = k.id === 'durian' ? 0.5 : 0.84, y = k.id === 'durian' ? 0.5 + (j % 2) * 0.1 : 0.72 + (j % 3) * 0.13; put(new THREE.SphereGeometry(k.r, 9, 7), litMat({ color: k.fruit }, { roughness: 0.7 }), Math.cos(a) * r, y * H, Math.sin(a) * r).scale.y = k.id === 'durian' ? 1.25 : 1; }
+    if (n === 9) for (let j = 0; j < k.n; j++) { const a = j / k.n * Math.PI * 2 + 0.4, r = k.id === 'durian' ? 0.56 : 0.95, y = k.id === 'durian' ? 0.5 + (j % 2) * 0.1 : 0.72 + (j % 3) * 0.13; put(new THREE.SphereGeometry(k.r, 9, 7), litMat({ color: k.fruit }, { roughness: 0.7 }), Math.cos(a) * r, y * H, Math.sin(a) * r, yield_).scale.y = k.id === 'durian' ? 1.25 : 1; }
+    if (n === 9) { g.add(yield_); rim(yield_, true, 0.025); }
     g.position.set(at[0], at[1] + 0.08, at[2]); g.rotation.y = i * 1.3; this.scene.add(g); this.trees[i].g = g;
   }
 
@@ -195,18 +196,23 @@ export class Farm {
     const head = new THREE.Group(); head.position.set(0, 0.4, 0.15); g.add(head); put(new THREE.SphereGeometry(0.066, 8, 7), c, 0, 0, 0, head); put(new THREE.CylinderGeometry(0.045, 0.075, 0.14, 7), c, 0, -0.08, -0.015, head);
     put(new THREE.BoxGeometry(0.016, 0.05, 0.08), red, 0, 0.075, 0, head); put(new THREE.BoxGeometry(0.02, 0.045, 0.02), red, 0, -0.055, 0.06, head); put(new THREE.BoxGeometry(0.025, 0.022, 0.05), yel, 0, 0, 0.08, head);
     for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.016, 0.13, 0.016), yel, s * 0.055, 0.065, 0);
-    this.scene.add(g); return { g, head, x: 0, z: 0, tx: 0, tz: 0, t: Math.random() * 3, h: 0, peck: 0 };
+    const sign = new THREE.Group(), gold = new THREE.MeshBasicMaterial({ color: YELLOW }); put(new THREE.BoxGeometry(0.07, 0.2, 0.07), gold, 0, 0.17, 0, sign); put(new THREE.BoxGeometry(0.07, 0.07, 0.07), gold, 0, 0, 0, sign); sign.visible = false; this.scene.add(sign); // (an exclamation mark over a hungry one)
+    this.scene.add(g); return { g, head, sign, plain: c, gold: litMat({ color: YELLOW }), coat: [body, ...g.children.slice(1, 2), ...head.children.slice(0, 2)], laid: false, x: 0, z: 0, tx: 0, tz: 0, t: Math.random() * 3, h: 0, peck: 0 };
   }
   hens(dt) {
     G.world.spots.home.pens.forEach((P, i) => {
       const q = this.acre.pens['p' + i], n = q ? q.n : 0, l = this.pens['p' + i] ||= { hens: [], eggs: [] };
       while (l.hens.length < n) { const h = this.makeHen(i + l.hens.length); h.x = h.tx = (Math.random() - 0.5) * P.hx; h.z = h.tz = (Math.random() - 0.5) * P.hz; l.hens.push(h); }
+      const eggs = !!q && Math.floor(this.penOf(i).eggs) > 0, hungry = !!q && q.fed < now();
       for (const h of l.hens) {
+        if (h.laid !== eggs) { h.laid = eggs; for (const m of h.coat) m.material = eggs ? h.gold : h.plain; }
+        rim(h.g, hungry, 0.014); h.sign.visible = hungry;
         h.t -= dt; const dx = h.tx - h.x, dz = h.tz - h.z, d = Math.hypot(dx, dz);
         if (d > 0.05) { const k = Math.min(d, 0.55 * dt) / d; h.x += dx * k; h.z += dz * k; h.h = Math.atan2(dx, dz); h.peck = 0; } else if (h.t <= 0) { h.t = 2 + Math.random() * 4; if (Math.random() < 0.5) h.peck = 1.6; else { h.tx = (Math.random() * 2 - 1) * P.hx * 0.85; h.tz = (Math.random() * 2 - 1) * P.hz * 0.8; } }
         h.peck = Math.max(0, h.peck - dt);
         const dip = h.peck > 0 ? Math.max(0, Math.sin(h.peck * 9)) : 0; h.head.position.set(0, 0.4 - dip * 0.26, 0.15 + dip * 0.1); h.head.rotation.x = dip * 0.9;
         h.g.position.set(P.mid[0] + h.x, P.mid[1] + 0.03 + (d > 0.05 ? Math.abs(Math.sin(G.time * 11)) * 0.015 : 0), P.mid[2] + h.z); h.g.rotation.y = h.h;
+        h.sign.position.set(h.g.position.x, P.mid[1] + 0.68 + Math.sin(G.time * 4 + i) * 0.035, h.g.position.z); h.sign.rotation.y = h.h;
       }
       const e = q ? Math.min(5, Math.floor(this.penOf(i).eggs)) : 0;
       while (l.eggs.length < e) { const j = l.eggs.length, m = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 7), litMat({ color: 0xe9c9a2 })); m.scale.y = 1.25; m.position.set(P.nest[0] - 0.3 + j * 0.14, P.nest[1] + 0.25, P.nest[2] + (j % 2) * 0.12); this.scene.add(m); l.eggs.push(m); }

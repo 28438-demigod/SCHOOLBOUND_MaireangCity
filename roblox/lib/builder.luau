@@ -4,6 +4,7 @@ return function(R, M, W)
 local E = M["lib/builder"]
 local THREE = M["lib/three"]
 E.wind = { value = 0 }
+function E.rim(_, g, on) g.rim = R.T(on) end -- (a line round all that is in it: drawn by render.luau)
 function E.litMat(_, p, pbr) return THREE.MeshStandardMaterial.new(R.merge({ roughness = 0.8, metalness = 0 }, p, pbr)) end
 -- those that loose.luau and the world share by name
 local function lit(o) return E.litMat(nil, o) end

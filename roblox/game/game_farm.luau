@@ -13,6 +13,7 @@ local random = R.random
   local fmtMoney = M["core/util"].fmtMoney
   local clamp = M["core/util"].clamp
   local litMat = M["lib/builder"].litMat
+  local rim = M["lib/builder"].rim
   local saveGame = M["game/state"].saveGame
   local TREES = { { id = "durian", name = "ทุเรียน", seed = 150, sec = 720, n = 4, pays = 30, fruit = "#8f9a3a", r = 0.2, leaf = "#2f6b34", tall = 1.15 }, { id = "mangosteen", name = "มังคุด", seed = 90, sec = 480, n = 6, pays = 12, fruit = "#4a1f3c", r = 0.11, leaf = "#2b5b2f", tall = 0.9 }, { id = "rambutan", name = "เงาะ", seed = 60, sec = 300, n = 6, pays = 8, fruit = "#d23a2c", r = 0.1, leaf = "#4a8a3c", tall = 1 } }
   E.TREES = TREES
@@ -28,6 +29,7 @@ local random = R.random
   local FED = 600
   local NEST = 30
   local FEATHERS = { "#b5622d", "#f1ece0", "#3a2a22" }
+  local YELLOW = "#ffd21f"
   local function pickOf(_, a) return a[math.floor(random() * #a) + 1] end
   local function clockOf(_, s) return S(math.floor(s / 60)) .. ":" .. R.padStart(S(math.floor(math.fmod(s, 60))), 2, "0") end
   local function now(_) return math.floor(W.Date:now() / 1000) end
@@ -430,11 +432,15 @@ local random = R.random
     local H = 2.3 * k.tall * s
     local leaf = litMat(nil, { color = k.leaf }, { roughness = 0.85 })
     local bark = litMat(nil, { color = 7031859 })
-    local function put(_, geo, m, x, y, z)
+    local yield_ = THREE.Group.new()
+    local function put(_, geo, m, x, y, z, on)
+      if on == nil then
+        on = g
+      end
       local q = THREE.Mesh.new(geo, m)
       q.position:set(x, y, z)
       q.castShadow = true
-      g:add(q)
+      on:add(q)
       return q
     end
     put(nil, THREE.CylinderGeometry.new(0.05 * s + 0.01, 0.1 * s + 0.015, H, 7), bark, 0, H / 2, 0)
@@ -447,11 +453,15 @@ local random = R.random
       do
         for j = 0, math.ceil(k.n) - 1 do
           local a = j / R.num(k.n) * math.pi * 2 + 0.4
-          local r = if k.id == "durian" then 0.5 else 0.84
+          local r = if k.id == "durian" then 0.56 else 0.95
           local y = if k.id == "durian" then 0.5 + j % 2 * 0.1 else 0.72 + j % 3 * 0.13
-          put(nil, THREE.SphereGeometry.new(k.r, 9, 7), litMat(nil, { color = k.fruit }, { roughness = 0.7 }), math.cos(a) * r, y * H, math.sin(a) * r).scale.y = if k.id == "durian" then 1.25 else 1
+          put(nil, THREE.SphereGeometry.new(k.r, 9, 7), litMat(nil, { color = k.fruit }, { roughness = 0.7 }), math.cos(a) * r, y * H, math.sin(a) * r, yield_).scale.y = if k.id == "durian" then 1.25 else 1
         end
       end
+    end
+    if n == 9 then
+      g:add(yield_)
+      rim(nil, yield_, true, 0.025)
     end
     g.position:set(at[1], at[2] + 0.08, at[3])
     g.rotation.y = R.num(i) * 1.3
@@ -542,8 +552,29 @@ local random = R.random
     for _, s in { -1, 1 } do
       put(nil, THREE.BoxGeometry.new(0.016, 0.13, 0.016), yel, s * 0.055, 0.065, 0)
     end
+    local sign = THREE.Group.new()
+    local gold = THREE.MeshBasicMaterial.new({ color = YELLOW })
+    put(nil, THREE.BoxGeometry.new(0.07, 0.2, 0.07), gold, 0, 0.17, 0, sign)
+    put(nil, THREE.BoxGeometry.new(0.07, 0.07, 0.07), gold, 0, 0, 0, sign)
+    sign.visible = false
+    self.scene:add(sign)
     self.scene:add(g)
-    return { g = g, head = head, x = 0, z = 0, tx = 0, tz = 0, t = random() * 3, h = 0, peck = 0 }
+    return {
+      g = g,
+      head = head,
+      sign = sign,
+      plain = c,
+      gold = litMat(nil, { color = YELLOW }),
+      coat = R.join_(false, body, true, R.slice(g.children, 1, 2), true, R.slice(head.children, 0, 2)),
+      laid = false,
+      x = 0,
+      z = 0,
+      tx = 0,
+      tz = 0,
+      t = random() * 3,
+      h = 0,
+      peck = 0
+    }
   end
   Farm.hens = function(self, dt)
     R.forEach(G.world.spots.home.pens, function(_, P, i)
@@ -566,7 +597,17 @@ local random = R.random
         h.z = _t31
         R.dyn(l.hens, "push", h)
       end
+      local eggs = not not q and math.floor(self:penOf(i).eggs) > 0
+      local hungry = not not q and (q.fed or nan) < now(nil)
       for _, h in iter(l.hens) do
+        if h.laid ~= eggs then
+          h.laid = eggs
+          for _, m in iter(h.coat) do
+            m.material = if eggs then h.gold else h.plain
+          end
+        end
+        rim(nil, h.g, hungry, 0.014)
+        h.sign.visible = hungry
         h.t -= dt
         local dx = h.tx - h.x
         local dz = h.tz - h.z
@@ -592,6 +633,8 @@ local random = R.random
         h.head.rotation.x = dip * 0.9
         h.g.position:set(P.mid[1] + h.x, P.mid[2] + 0.03 + (if d > 0.05 then math.abs(math.sin(G.time * 11)) * 0.015 else 0), P.mid[3] + h.z)
         h.g.rotation.y = h.h
+        h.sign.position:set(h.g.position.x, P.mid[2] + 0.68 + math.sin(G.time * 4 + i) * 0.035, h.g.position.z)
+        h.sign.rotation.y = h.h
       end
       local e = if q then math.min(5, math.floor(self:penOf(i).eggs)) else 0
       while len(l.eggs) < e do

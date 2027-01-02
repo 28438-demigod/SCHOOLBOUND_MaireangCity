@@ -93,6 +93,19 @@ export function litMat(params = {}, pbr = {}) {
   return new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, ...params, ...pbr });
 }
 
+// A yellow line round all that is in `g` (what is ready, or wants something): every piece once more, a little larger and seen
+// from within. `w`: how thick, in metres. (Roblox has its own outline: roblox/lib/builder.luau.)
+const rimMat = new THREE.MeshBasicMaterial({ color: 0xffd21f, side: THREE.BackSide });
+export function rim(g, on, w = 0.02) {
+  if (!on === !g.userData.rim) return;
+  if (!g.userData.rims) {
+    if (!on) return; const l = [], all = [], size = new THREE.Vector3(); g.traverse((o) => { if (o.isMesh) all.push(o); });
+    for (const o of all) { o.geometry.computeBoundingBox(); o.geometry.boundingBox.getSize(size).multiply(o.scale); const q = new THREE.Mesh(o.geometry, rimMat); q.scale.set(1 + 2 * w / Math.max(size.x, 0.01), 1 + 2 * w / Math.max(size.y, 0.01), 1 + 2 * w / Math.max(size.z, 0.01)); o.add(q); l.push(q); }
+    g.userData.rims = l;
+  }
+  g.userData.rim = !!on; for (const q of g.userData.rims) q.visible = !!on;
+}
+
 // Plain-colour materials are baked into vertex colours and share one
 // material, so a whole chunk of them is a single draw call. A faint detail
 // texture (1 m repeat) keeps the flat colours from looking like plastic.

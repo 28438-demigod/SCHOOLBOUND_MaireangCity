@@ -179,7 +179,7 @@ local random = R.random
     rows = R.dyn(all, "map", function(_, n)
       local _t1 = self:status(n)
       local dot, text = _t1[1], _t1[2]
-      local e = el(nil, "div", "pitem ig-row", self:avatar(n) .. "<span class=\"who\"><b>" .. (if self:fav(n) then "<i class=\"fav\">⭐</i> " else "") .. S(n.name) .. "</b><small>" .. S(self:sub(n)) .. " · " .. S(dot) .. " " .. S(text) .. "</small></span><span class=\"call\">📞</span>")
+      local e = el(nil, "div", "pitem ig-row", self:avatar(n) .. "<span class=\"who\"><b>" .. (if self:fav(n) then "<i class=\"fav\">⭐</i> " else "") .. S(n.name) .. "</b><small>" .. S(dot) .. " " .. S(text) .. " · " .. S(self:sub(n)) .. "</small></span><span class=\"call\">📞</span>")
       e.more = function(_) return self:options(n, ui, e, rows) end
       local more = function(_) return self:options(n, ui, e, rows) end
       local hold = 0

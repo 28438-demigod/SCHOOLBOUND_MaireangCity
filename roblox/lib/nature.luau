@@ -122,7 +122,7 @@ local function full(t)
 end
 
 -- From how many metres trees show their boughs, and how far the grass reaches, at the four levels of detail
-local BOUGHS, REACH, level = { 70, 46, 28, 0, 0 }, { 19, 13, 9, 0, 0 }, 0
+local BOUGHS, REACH, level = { 76, 52, 36, 0, 0 }, { 19, 13, 9, 0, 0 }, 0
 local wood, made, close = {}, 0, {} -- the trees near the ways; how many of them are there in full; those one could look through
 function E.trees(text, AT, near, step)
   ready()
@@ -143,10 +143,24 @@ local function between(t, x, y, z)
   local l = bx * bx + by * by + bz * bz local k = if l > 1e-6 then min(1, max(0, -(ax * bx + ay * by + az * bz) / l)) else 0
   return (ax + bx * k) ^ 2 + (ay + by * k) ^ 2 + (az + bz * k) ^ 2 < (if t.faded then 1.1 else 0.95)
 end
-local function show(t, on)
+-- (from one shape to the other bit by bit: first the one comes, then the other goes)
+local between_ = {}
+local function veil(f, v) for _, p in f:GetChildren() do p.LocalTransparencyModifier = v end end
+local function settle(t) t.u = nil veil(t.low, 0) if t.full then veil(t.full, 0) end if t.on then t.low.Parent = nil else t.low.Parent = t.grove if t.full then t.full.Parent = nil end end end
+local function blend()
+  local now = W.P.now()
+  for i = #between_, 1, -1 do local t = between_[i]
+    local u = if t.u and t.full then min(1, (now - t.u) / 700) else 1 local k = floor(u * 10)
+    if u >= 1 then if t.u then settle(t) end between_[i] = between_[#between_] between_[#between_] = nil
+    elseif k ~= t.uk then t.uk = k u = k / 10 local a, b = max(0, 1 - u * 2), max(0, u * 2 - 1) veil(t.full, if t.on then a else b) veil(t.low, if t.on then b else a) end
+  end
+end
+local function show(t, on, all)
   if on == (t.on == true) then return end t.on = on
-  if on then if not t.full then local f = Instance.new("Folder") f.Name = "Tree" t.full = f home = f full(t) made += 1 if t.faded then clear(t, true) end end t.full.Parent = E.home t.low.Parent = nil
-  else t.full.Parent = nil t.low.Parent = t.grove end
+  if on then if not t.full then local f = Instance.new("Folder") f.Name = "Tree" t.full = f home = f full(t) made += 1 if t.faded then clear(t, true) end end t.full.Parent = E.home t.low.Parent = t.grove
+  else t.low.Parent = t.grove end
+  if all or #between_ > 14 then settle(t) return end
+  if not t.u then table.insert(between_, t) end t.u = W.P.now() t.uk = 0 veil(t.full, if on then 1 else 0) veil(t.low, if on then 0 else 1)
 end
 local turn = 0
 local function grow(x, z, all)
@@ -154,9 +168,10 @@ local function grow(x, z, all)
   for _ = 1, if all then #wood else min(#wood, 36) do
     turn = turn % #wood + 1 local t = wood[turn] local d = (t.x - x) ^ 2 + (t.z - z) ^ 2
     if d < 144 then close[t] = true elseif close[t] then close[t] = nil if t.faded then clear(t, false) end end
-    if t.on then if d > (lim + 8) ^ 2 then show(t, false) if made > 130 then t.full:Destroy() t.full = nil made -= 1 end end
-    elseif d < lim * lim then if all or t.full then show(t, true) elseif not bd or d < bd then best, bd = t, d end end
+    if t.on then if d > (lim + 8) ^ 2 then show(t, false, all or made > 130) if made > 130 then t.full:Destroy() t.full = nil made -= 1 end end
+    elseif d < lim * lim then if all or t.full then show(t, true, all) elseif not bd or d < bd then best, bd = t, d end end
   end
+  if #between_ > 0 then blend() end
   if best then show(best, true) end -- (one new tree a frame)
 end
 
@@ -207,7 +222,7 @@ local function part(what, cell)
   if not p then if total[what] >= MOST[level + 1][if what == "w" then 1 else 2] then return nil end total[what] += 1 p = (if what == "w" then E.blade else E.bit):Clone() p.CFrame = NONE p.Parent = bed end
   table.insert(cell, { what, p }) return p
 end
-local function lay(cell, what, r, g, b, sx, sy, sz, cf) local p = part(what, cell) if not p then return end p.Color = Color3.new(calm(r, g, b)) p.Size = V3.new(max(0.05, sx * S), max(0.05, sy * S), max(0.05, sz * S)) k += 1 moved[k] = p places[k] = CF.new(cf.Position * S) * cf.Rotation end
+local function lay(cell, what, r, g, b, sx, sy, sz, cf) local p = part(what, cell) if not p then return end p.Color = Color3.new(calm(r, g, b)) p.Size = V3.new(max(0.05, sx * S), max(0.05, sy * S), max(0.05, sz * S)) p.LocalTransparencyModifier = 1 k += 1 moved[k] = p places[k] = CF.new(cf.Position * S) * cf.Rotation end
 local FLOWER = { { 0.98, 0.98, 0.95 }, { 1, 0.86, 0.2 }, { 0.98, 0.98, 0.95 }, { 0.95, 0.55, 0.75 }, { 0.72, 0.6, 0.95 } }
 local FALLEN = { { 0.72, 0.5, 0.2 }, { 0.82, 0.66, 0.25 }, { 0.55, 0.36, 0.18 }, { 0.5, 0.6, 0.2 } }
 local function sow(i, j) -- one square: always the same things on it
@@ -239,8 +254,10 @@ local function ground(x, z, all)
   local reach = REACH[level + 1] if reach == 0 then return end
   local ci, cj = floor(x / CELL), floor(z / CELL)
   -- squares left behind give their parts back (they stay where they are until they are needed)
-  for _ = 1, if all then #order else min(#order, 48) do
-    if #order == 0 then break end back = back % #order + 1 local c = order[back] if (c.i - ci) ^ 2 + (c.j - cj) ^ 2 > ((reach + 2) / CELL) ^ 2 then live[c.k] = nil away(c) order[back] = order[#order] order[#order] = nil end
+  for _ = 1, if all then #order else min(#order, 64) do
+    if #order == 0 then break end back = back % #order + 1 local c = order[back] local d = sqrt((c.i - ci) ^ 2 + (c.j - cj) ^ 2) * CELL
+    local u = floor(min(1, max(0, (reach + 0.5 - d) / (reach * 0.4))) * 6 + 0.5) / 6 if u ~= c.u then c.u = u for _, q in c.l do q[2].LocalTransparencyModifier = 1 - u end end -- (they come out of the ground's own colour bit by bit)
+    if d > reach + 2 then live[c.k] = nil away(c) order[back] = order[#order] order[#order] = nil end
   end
   local left = if all then 1e9 else 9
   for _ = 1, if all then #ring else 90 do

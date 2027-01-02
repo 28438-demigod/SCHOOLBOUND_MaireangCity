@@ -20,7 +20,7 @@ local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = n
 -- Four levels: 0 everything, 3 for the slowest phones. From how many metres people, dogs and vehicles are drawn only every
 -- second, fourth and eighth picture (then: how seldom behind one's back), and from where on not at all (vehicles: 1.7 times that).
 -- (the fifth level, 4: blocks and nothing else, for phones that cannot do with the others)
-local LEVELS = { [0] = { 40, 90, 1e4, 8, 1e4 }, { 15, 32, 70, 12, 170 }, { 11, 24, 50, 16, 115 }, { 8, 16, 34, 24, 80 }, { 6, 12, 24, 32, 62 } }
+local LEVELS = { [0] = { 40, 90, 1e4, 8, 168 }, { 15, 32, 70, 12, 168 }, { 11, 24, 50, 16, 145 }, { 8, 16, 34, 24, 115 }, { 6, 12, 24, 32, 90 } }
 local near2, mid2, far2, back, gone2 = 0, 0, 0, 8, 1e9
 local frame, ex, ez = 0, 0, 0 -- (which picture this is, and from where it is seen)
 local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], l[5] ^ 2 end range(0)
@@ -260,6 +260,7 @@ local function body(o)
     end
   end
 end
+local outline
 draw = function(o)
   if not o.visible then if o._on or o._under then hide(o) o._under = nil end return end
   o:place()
@@ -278,9 +279,21 @@ draw = function(o)
       put(rec, o._cf)
     end
   elseif o.isSprite then o._on = true o._under = true sprite(o) end
+  if o.rim ~= nil and (not o._rim or o._rim.on ~= o.rim) then outline(o) end
+end
+-- how clear all of a thing is (from 0 to 1): at the edge of sight it comes and goes bit by bit
+local function veil(t, k)
+  t._veil = k local v = 1 - k
+  t:traverse(function(_, c) for _, r in { c._rec or false, c._other or false } do if r then for _, p in r.parts do p.LocalTransparencyModifier = v end end end end)
+end
+-- a line round all that is in it (E.rim in builder.luau)
+outline = function(o)
+  local r = o._rim
+  if not r then if not o.rim then return end local m, h = Instance.new("Model"), Instance.new("Highlight") r = { m = m, h = h, on = false } o._rim = r h.FillTransparency = 1 h.OutlineColor = Color3.fromRGB(255, 210, 31) h.OutlineTransparency = 0 h.DepthMode = Enum.HighlightDepthMode.Occluded h.Adornee = m h.Parent = m m.Name = "Rim" m.Parent = E.home end
+  r.on = o.rim r.h.Enabled = r.on if r.on then o:traverse(function(_, c) if c._rec then for _, p in c._rec.parts do p.Parent = r.m end end end) end
 end
 THREE.gone = function(o) -- taken out of the scene
-  o:traverse(function(_, c) if c._rec then drop(c._rec) c._rec = nil end if c._other then drop(c._other) c._other = nil end c._on = nil c._under = nil end)
+  o:traverse(function(_, c) if c._rec then drop(c._rec) c._rec = nil end if c._other then drop(c._other) c._other = nil end if c._rim then c._rim.m:Destroy() c._rim = nil end c._on = nil c._under = nil end)
 end
 THREE.plain = THREE.MeshStandardMaterial.new({ color = 0xcccccc })
 
@@ -432,8 +445,12 @@ function View:render(dt)
       local every, live, q = 1, t.isSkinned or #t.children > 0, if t.isSkinned then d else d / 4
       if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 * 2.5 then every = 16 elseif q > far2 then every = 8 elseif q > mid2 then every = 4 elseif q > near2 then every = 2 end end
       t._every = every
-      if live and d > (if t.isSkinned then gone2 elseif gone2 > 1e6 then 350 * 350 else gone2 * 3) then if t._on or t._under then hide(t) t._under = nil end
-      elseif every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
+      local lim = if t.isSkinned then gone2 else min(350 * 350, gone2 * 4.8)
+      if live and d > lim then if t._on or t._under then hide(t) t._under = nil end
+      elseif every == 1 or (frame + t.id) % every == 0 or not t._under then
+        local new = not t._under draw(t)
+        if live then local k = if d < lim * 0.5 then 1 else math.ceil(clamp((1 - math.sqrt(d / lim)) / 0.27, 0.01, 1) * 7) / 7 if k ~= (t._veil or 1) or new and k < 1 then veil(t, k) end end
+      end
       if ground and live and t._under and (d < 30 or dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z > 0) then under(t, d) end
     elseif t._on or t._under then hide(t) t._under = nil end
   end

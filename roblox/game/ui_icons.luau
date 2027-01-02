@@ -98,9 +98,12 @@ local random = R.random
     school = "<path d=\"M32 3l2 1v3l11 3-11 4v4l22 11v30H8V29l22-11V4z\"/><path class=\"hole\" d=\"M27 43h10v16H27zM15 34h7v7h-7zM42 34h7v7h-7zM15 47h7v7h-7zM42 47h7v7h-7z\"/><circle class=\"hole\" cx=\"32\" cy=\"30\" r=\"4.500\"/>",
     home = "<path class=\"j\" d=\"M32 8L7 31h7v24h36V31h7z\"/><path class=\"hole\" d=\"M26 38h12v20H26z\"/>",
     pad = "<path d=\"M18 16h28c10 0 16 11 16 26 0 9-9 12-14 4l-3-5H19l-3 5c-5 8-14 5-14-4 0-15 6-26 16-26z\"/><path class=\"cut c\" d=\"M20 23v10M15 28h10\"/><circle class=\"hole\" cx=\"41\" cy=\"32\" r=\"3\"/><circle class=\"hole\" cx=\"48\" cy=\"25\" r=\"3\"/>",
+    signal = "<rect x=\"4\" y=\"42\" width=\"11\" height=\"14\"/><rect x=\"19\" y=\"32\" width=\"11\" height=\"24\"/><rect x=\"34\" y=\"21\" width=\"11\" height=\"35\"/><rect x=\"49\" y=\"9\" width=\"11\" height=\"47\"/>",
+    battery = "<path class=\"b t\" d=\"M6 20h46v26H6z\"/><rect x=\"12\" y=\"26\" width=\"27\" height=\"14\"/><rect x=\"56\" y=\"27\" width=\"6\" height=\"12\"/>",
+    homekey = "<circle cx=\"32\" cy=\"32\" r=\"22\"/>",
     ban = "<path class=\"b\" d=\"M32 8a24 24 0 1 1-.1 0zM15 15l34 34\"/>",
     gear = S(spin(nil, 8, "<path d=\"M26 3h12l2 13H24z\"/>")) .. "<circle cx=\"32\" cy=\"32\" r=\"20\"/><circle class=\"hole\" cx=\"32\" cy=\"32\" r=\"8\"/>"
-  }, "fist|stick|sling|popgun|breaker|aim|jump|run|crouch|up|hand|talk|sit|sneak|basketball|football|volleyball|car|moto|bicycle|getoff|helicopter|police|gas|brake|left|right|horn|recenter|view|map|phone|pause|star|baht|food|book|recycle|mail|scissors|tattoo|shirt|spanner|tasks|calendar|chart|camera|call|music|torch|leaf|save|close|plus|check|bag|box|play|bell|glove|bulb|heart|bin|clock|hangup|lock|search|radio|pin|face|school|home|pad|ban|gear")
+  }, "fist|stick|sling|popgun|breaker|aim|jump|run|crouch|up|hand|talk|sit|sneak|basketball|football|volleyball|car|moto|bicycle|getoff|helicopter|police|gas|brake|left|right|horn|recenter|view|map|phone|pause|star|baht|food|book|recycle|mail|scissors|tattoo|shirt|spanner|tasks|calendar|chart|camera|call|music|torch|leaf|save|close|plus|check|bag|box|play|bell|glove|bulb|heart|bin|clock|hangup|lock|search|radio|pin|face|school|home|pad|signal|battery|homekey|ban|gear")
   E.ICONS = ICONS
   local function pic(_, k, cls)
     if cls == nil then

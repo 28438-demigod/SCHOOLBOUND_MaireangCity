@@ -818,7 +818,7 @@ export class NPCs {
           const away = n.present && n.pos.distanceTo(player.pos) > 140 && !(folk && folk.near(n.pos, 140));
           if (g && g.type !== 'hide' && away) {
             const t = (n.goal = g, n.goalKey = key, n.releaseSeat(), this.goalTarget(n));
-            if (t) { n.pos.set(t.x, t.y, t.z); this.arrive(n); continue; }
+            if (t) { n.setPose(null); n.targetHeading = null; n.pos.set(t.x, t.y, t.z); this.arrive(n); continue; } // (up from the chair first, or they went about sitting)
           }
           if (g && g.type === 'hide' && away) { n.goal = g; n.goalKey = key; n.hide(); continue; }
           this.assign(n, g);

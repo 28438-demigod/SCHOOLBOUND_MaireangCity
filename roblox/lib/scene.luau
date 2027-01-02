@@ -33,10 +33,11 @@ local folder, cells, list, wet, stains, nextStain = nil, {}, {}, {}, {}, 0
 local STAIN = { 85, 60, 38, 0, 0 }
 -- Metres from which things are there, at the five levels of detail (0 the best, 4: blocks only, for the slowest phones): the small, the
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
-local FAR = { { 125, 105, 80, 60, 30 }, { 42, 36, 28, 22, 0 }, { 330, 230, 150, 100, 70 }, { 800, 520, 290, 180, 110 }, [7] = { 800, 700, 600, 500, 42 }, [8] = { 800, 740, 680, 600, 480 } } -- (7: what is long but thin: rails, frames, wires)
+-- (Over the last quarter of it they fade, in steps: see `fade`.)
+local FAR = { { 160, 140, 110, 90, 50 }, { 52, 46, 38, 30, 0 }, { 400, 300, 220, 165, 115 }, { 900, 640, 420, 290, 190 }, [7] = { 900, 800, 700, 560, 70 }, [8] = { 950, 880, 800, 720, 580 } } -- (7: what is long but thin: rails, frames, wires)
 local SIZE, level = { 32, 20, 48, 64, [7] = 64, [8] = 128 }, 0 -- (8: all that is large; it is a kilometre to the market)
 -- The ground is there twice, in squares: closely made where the player is, in large pieces further away than this.
-local LAND, land, plots, soil = { 175, 145, 115, 95, 60 }, {}, {}, nil
+local LAND, land, plots, soil = { 180, 155, 130, 110, 75 }, {}, {}, nil
 local function plot(layer, x, z)
   local i, j = floor((x - soil[1]) / soil.land), floor((z - soil[2]) / soil.land) local k = i .. "," .. j
   local c = plots[k] if not c then
@@ -48,7 +49,7 @@ end
 local function home(layer, x, z)
   if layer == 0 then return folder end
   local size = SIZE[layer] local i, j = floor(x / size), floor(z / size) local k = layer .. "," .. i .. "," .. j
-  local c = cells[k] if not c then c = { folder = Instance.new("Folder"), x = (i + 0.5) * size, z = (j + 0.5) * size, layer = layer, far = FAR[layer][level + 1], on = false } c.folder.Name = k cells[k] = c table.insert(list, c) end
+  local c = cells[k] if not c then c = { folder = Instance.new("Folder"), x = (i + 0.5) * size, z = (j + 0.5) * size, layer = layer, far = FAR[layer][level + 1], on = false, k = 0 } c.folder.Name = k cells[k] = c table.insert(list, c) end
   return c.folder
 end
 -- at the lowest level nothing has a surface: all is smooth, in its colour (`was`: what it is made of otherwise), some parts a frame
@@ -101,6 +102,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
     if count % 1500 == 0 then step(count / n * 0.8) end
   end
   local Nature = M["lib/nature"] Nature.hills(folder) Nature.soil(whole("soil"), AT, table.unpack(D.soil)) Nature.trees(whole("trees"), AT, grove, function(k) step(0.8 + k * 0.2) end) Nature.start(folder)
+  for i, c in list do c.parts = {} for _, p in c.folder:GetDescendants() do if p:IsA("BasePart") then table.insert(c.parts, p) end end if i % 60 == 0 then step(1) end end -- (now, while each tree is still in its square)
   folder.Parent = X.stage E.ready = true
 end
 
@@ -138,20 +140,44 @@ local function stain(x, z, all)
 end
 -- what is small comes and goes with the player; some cells looked at a frame, few of them moved
 local turn, lot, gone = 0, 0, nil
+-- Whoever drives meets things quickly: what lies ahead is there from up to 1.7 times as far away, what lies behind from less
+-- far. (`ux`, `uz`: which way one goes, as long as the share of the distance that is taken off; 0 on foot.)
+local px, pz, pt, vx, vz, ux, uz = nil, 0, 0, 0, 0, 0, 0
+local function going(x, z, all)
+  local t = W.P.now() / 1000 local dt = t - pt
+  if all or not px or dt > 0.7 then vx, vz = 0, 0 elseif dt > 0.001 then local k = min(1, dt * 2.5) vx += ((x - px) / dt - vx) * k vz += ((z - pz) / dt - vz) * k end
+  if dt > 0.001 or not px then px, pz, pt = x, z, t end
+  local v = math.sqrt(vx * vx + vz * vz) local k = if v > 5 then min(1, (v - 5) / 12) * 0.4 / v else 0 ux, uz = vx * k, vz * k
+end
+-- how clear a square is, from 0 (not there) to 1, by how far away it is; in as many steps as the device can take
+local STEPS, SHARE = { 8, 8, 6, 5, 3 }, 0.25
+local function fade(c, k)
+  local was = c.k c.k = k
+  if was == k then return 0 end
+  local v = 1 - k for _, p in c.parts do p.LocalTransparencyModifier = v end
+  if k > 0 and not c.on then c.on = true c.folder.Parent = folder elseif k == 0 and c.on then c.on = false c.folder.Parent = nil end
+  return #c.parts
+end
 function E.update(x, z, all, y)
   M["lib/nature"].update(x, z, all, y) M["lib/nature"].horizon(x, z) stain(x, z, all) smooth(if all then 1e6 else 1500)
+  going(x, z, all)
   local busy = gone if gone then gone.Parent = nil gone = nil end -- (first the one comes, in the next frame the other goes: never a hole)
   if #land > 0 and (all or not busy) then
     for _ = 1, if all then #land else 8 do
-      lot = lot % #land + 1 local c = land[lot] local d = (c.x - x) ^ 2 + (c.z - z) ^ 2 local to = if d < c.far ^ 2 then 5 elseif d > 1e6 then 9 elseif d > (c.far + 14) ^ 2 then 6 else c.on
+      lot = lot % #land + 1 local c = land[lot] local lx, lz = c.x - x, c.z - z local d = (math.sqrt(lx * lx + lz * lz) - lx * ux - lz * uz) ^ 2 local to = if d < c.far ^ 2 then 5 elseif d > 1e6 then 9 elseif d > (c.far + 14) ^ 2 then 6 else c.on
       if to ~= c.on then local old = c[c.on] c.on = to c[to].Parent = folder if all then old.Parent = nil else gone = old return end end
     end
   end
-  local moved, n = 0, #list
-  for _ = 1, if all then n else min(n, 48) do
-    turn = turn % n + 1 local c = list[turn] local dx, dz = c.x - x, c.z - z local d = dx * dx + dz * dz
-    if c.on then if d > (c.far + 12) ^ 2 then c.on = false c.folder.Parent = nil moved += 1 end elseif d < c.far ^ 2 then c.on = true c.folder.Parent = folder moved += 1 end
-    if moved >= 3 and not all then break end
+  local left, n, N = if all then 1e9 elseif level < 2 then 420 else 260, #list, STEPS[level + 1]
+  for _ = 1, if all then n else min(n, 160) do
+    turn = turn % n + 1 local c = list[turn] local dx, dz = c.x - x, c.z - z local d = math.sqrt(dx * dx + dz * dz) local far = c.far
+    d -= dx * ux + dz * uz local k = if d >= far then 0 elseif d <= far * (1 - SHARE) then 1 else (far - d) / (far * SHARE) local was = c.k
+    if k ~= was then
+      if all then k = floor(k * N + 0.5) / N
+      elseif abs(k - was) < 0.6 / N and k > 0 and k < 1 then continue -- (not to and fro between two steps)
+      else k = floor(math.clamp(k, was - 0.3, was + 0.3) * N + 0.5) / N end -- (never all at once)
+      if k ~= was then left -= fade(c, k) if left <= 0 then break end end
+    end
   end
 end
 end

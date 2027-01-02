@@ -1535,6 +1535,8 @@ local random = R.random
             n:releaseSeat()
             local t = self:goalTarget(n)
             if t then
+              n:setPose(nil)
+              n.targetHeading = nil
               n.pos:set(t.x, t.y, t.z)
               self:arrive(n)
               continue

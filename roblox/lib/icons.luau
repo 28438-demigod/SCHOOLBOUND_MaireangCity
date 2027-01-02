@@ -26,7 +26,7 @@ function E.art(_, html)
   return (string.gsub(string.gsub(html, "[\xE2\xF0][\x80-\xBF]+", function(c)
     local w = seen[c] if w ~= nil then return w end
     local I = M["ui/icons"] local k, dot = I.SIGNS[c], I.DOTS[c]
-    w = if k then I.pic(nil, k, "in" .. (if table.find(I.TINT, k) then " " .. k else "")) elseif dot then '<i class="dot" style="background:' .. dot .. '"></i>' else false
+    w = if k then I.pic(nil, k, "in" .. (if table.find(I.TINT, k) then " " .. k else "")) elseif dot then '<svg class="ic in" style="fill:' .. dot .. '" viewBox="0 0 64 64"><circle cx="32" cy="34" r="19"/></svg>' else false
     seen[c] = w return w
   end), "\u{FE0F}", ""))
 end

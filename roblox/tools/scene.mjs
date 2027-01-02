@@ -6,7 +6,7 @@ const CH = []; for (let c = 33; c < 127; c++) if (c !== 92 && c !== 93) CH.push(
 const N = CH.length; // (keep in step with lib/world.luau)
 const big = (v, n) => { let s = ''; v = Math.max(0, Math.round(v)); for (let i = 0; i < n; i++) { s = CH[v % N] + s; v = Math.floor(v / N); } if (v) throw new Error('scene: a number too large'); return s; };
 import { Way, GOOD } from '../../src/world/way.js';
-export const VOX = 1, SOIL = { x0: -262, z0: -254, nx: 726, nz: 548 }; // the part of the ground that is made closely, in square metres
+export const VOX = 1, SOIL = { x0: -262, z0: -292, nx: 726, nz: 586 }; // the part of the ground that is made closely, in square metres
 const BARE = 40.5; // from here on (of 0-99, smoothed) the ground is bare earth: a narrow bank keeps its width
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
@@ -377,7 +377,7 @@ export function writeScene(d, put) {
   for (const [c, x, z, s] of flat) { const rx = Math.abs(x[0]) * s[0] / 2 + Math.abs(z[0]) * s[2] / 2, rz = Math.abs(x[2]) * s[0] / 2 + Math.abs(z[2]) * s[2] / 2, top = c[1] + s[1] / 2; cells(c[0] - rx, c[0] + rx, c[2] - rz, c[2] + rz, (k, px, pz) => { for (let i = 0; i < 9; i++) { const [X, Z] = point(i, px, pz), v = [X - c[0], 0, Z - c[2]]; if (Math.abs(dot(v, x)) > s[0] / 2 || Math.abs(dot(v, z)) > s[2] / 2) continue; const g = h(X, Z); if (top <= g - 0.25 || c[1] - s[1] / 2 >= g + 0.12) continue; let t = tops.get(k); if (!t) tops.set(k, t = new Float32Array(9).fill(-99)); t[i] = Math.max(t[i], top - g); cover[k] |= 1 << i; } }); }
   for (const [k, t] of tops) for (const v of t) if (v > -90) cap[k] = Math.min(cap[k], v - 0.03);
   // far ground: large pieces, a little lower than what they meet
-  { const F = (i, j) => d.far[j * 81 + i], x1 = SOIL.x0 + SOIL.nx * VOX, z1 = SOIL.z0 + SOIL.nz * VOX, st = 5; const pt = (i, j) => { i = Math.min(80, i); j = Math.min(81, j); const x = -710 + i * 20, z = -810 + j * 20; return [x, F(i, j) - (x > SOIL.x0 - 5 && x < x1 + 5 && z > SOIL.z0 - 5 && z < z1 + 5 ? 5 : 0.6), z]; }; 
+  { const F = (i, j) => d.far[j * 81 + i], x1 = SOIL.x0 + SOIL.nx * VOX, z1 = SOIL.z0 + SOIL.nz * VOX, st = 5; const pt = (i, j) => { i = Math.min(80, i); j = Math.min(81, j); const x = -710 + i * 20, z = -810 + j * 20; return [x, F(i, j) - (x > SOIL.x0 - 5 && x < x1 + 5 && z > SOIL.z0 - 5 && z < z1 + 5 ? 5 : 0.15), z]; }; 
     // (squares of 100 m; where the road runs over them, of 20 m, and those never above it)
     const road = d.under.filter(([x, z]) => x < SOIL.x0 + 1 || x > x1 - 1 || z < SOIL.z0 + 1 || z > z1 - 1);
     const H = new Map(), at = (i, j) => { const p = pt(i, j), k = i * 100 + j; return [p[0], H.has(k) ? Math.min(H.get(k), p[1]) : p[1], p[2]]; };
