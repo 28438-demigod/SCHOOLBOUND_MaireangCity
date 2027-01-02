@@ -677,7 +677,7 @@ export class Vehicles {
     if (v.air < 0.1 && (Math.abs(throttle) > 0.05 || Math.abs(v.speed) > 0.7)) v.speed -= Math.sin(v.pitch) * (S.engine ? 6.5 : 2) * dt;
     if (S.engine && !S.tuned && v.speed > S.max) v.speed = Math.max(S.max, v.speed - 5 * dt); // (and not beyond it, not even downhill)
     const brake = ctrl && !v.hold && inp.held('jump'); // the handbrake (user: to drift with, see slide())
-    if (v.hold) v.speed = damp(v.speed, 0, 7, dt); else if (brake) v.speed = damp(v.speed, 0, v.slip ? 0.75 : Math.abs(steerIn) > 0.3 && v.speed > 5 ? 1 : 2.8, dt);
+    if (v.hold) v.speed = damp(v.speed, 0, 7, dt); else if (brake) v.speed = damp(v.speed, 0, v.slip || Math.abs(steerIn) > 0.2 && v.speed > 5 ? (throttle > 0.3 ? 0.42 : 0.7) : 2.8, dt);
     this.slide(v, brake, steerIn, throttle, dt);
     // held over, it turns tighter still (user), little by little
     const turn = Math.abs(steerIn) > 0.6 ? Math.sign(steerIn) : 0;
@@ -708,16 +708,34 @@ export class Vehicles {
   // How far the wheels turn (user): all the way as soon as they are asked to while it goes slowly, less and
   // less the faster it goes. The tightest bend at a speed is as tight as its tyres hold (`grip`, m/s²); `turn`: held over
   lock(v, k = v.turn) { const S = v.spec, r = S.wheelbase / Math.tan(S.steer * (1 + 0.24 * k)), f = v.speed * v.speed / (S.grip * (1 + 0.45 * k)); return Math.atan(S.wheelbase / Math.sqrt(r * r + f * f)); }
-  // The handbrake, held in a bend (user): the back breaks away, the nose points farther into the bend than the way it
-  // goes (`slip`: the angle between them). With the throttle down and the wheels still turned it goes on sliding a while.
+  // Drifting (user: as in the great city games and in racing games). Two things turn apart from each other: the way the vehicle goes
+  // (`arc`, what its tyres can still pull it round with) and its nose (`slip`: how far it points away from that way; `spin`: how fast
+  // that grows). The handbrake in a bend takes the grip off the back tyres (`loose`, 1: none left) and the tail swings out, with a
+  // swing of its own. Then the throttle keeps it sliding: steering into the bend deepens it, letting go of the wheel holds it,
+  // steering against it gathers it up, and held longer throws it over to the other side. Off the throttle the tyres grip again.
   slide(v, brake, steer, gas, dt) {
-    const S = v.spec, fast = clamp((v.speed - 4.5) / 6, 0, 1) * (v.air < 0.1 && !v.knock ? 1 : 0), most = S.car ? 0.72 : 0.42, was = v.slip || 0;
-    const on = brake && Math.abs(steer) > 0.25 && fast > 0, same = was && Math.sign(steer) === Math.sign(was);
-    const to = on ? steer * most * fast : same && gas > 0.3 ? was * 0.9 : 0;
-    let now = damp(was, to, on ? 3.4 : same && gas > 0.3 ? 0.9 : steer ? 4.2 : 2.8, dt); if (Math.abs(now) < 0.01 && !on) now = 0;
+    const S = v.spec, fast = clamp((v.speed - 4) / 6, 0, 1), most = S.car ? 0.85 : 0.5;
+    if (v.air > 0.1 || v.knock || v.speed < 3.5) { v.loose = damp(v.loose || 0, 0, 6, dt); if (!v.slip && v.loose < 0.02) { v.loose = v.spin = 0; v.squealT = 0; return; } }
+    const was = v.slip || 0, side = Math.sign(was), deep = Math.abs(was), on = brake && v.speed > 4.5 && v.air < 0.1 && !v.knock;
+    const power = gas > 0.3 && fast > 0.35;
+    if (on && (Math.abs(steer) > 0.2 || deep > 0.1)) v.loose = Math.min(1, (v.loose || 0) + dt * 6);
+    else v.loose = Math.max(0, (v.loose || 0) - dt * (power && deep > 0.12 ? (steer * side > 0.2 ? 0.1 : 0.3) : 1.9));
+    const L = v.loose;
+    if (!L && !was) { v.spin = 0; v.squealT = 0; return; }
+    // how far out the tail wants to be
+    const into = steer * side; let want;
+    if (on) want = steer * most; else if (!power) want = steer * most * 0.35;
+    else if (Math.abs(steer) < 0.2) want = was * 0.96; else if (into > 0 || deep < 0.08) want = Math.sign(steer) * most * (0.35 + 0.5 * Math.abs(steer)); else want = steer * most * 0.55;
+    want *= fast * Math.min(1, L * 1.6);
+    const k0 = on ? 22 : 15, d0 = on ? 6.6 : 6.2;
+    v.spin = clamp((v.spin || 0) + ((want - was) * k0 - (v.spin || 0) * d0) * dt, -2.6, 2.6);
+    let now = clamp(was + v.spin * dt, -1.15, 1.15); if (!L && Math.abs(now) < 0.012 && Math.abs(v.spin) < 0.08) now = v.spin = 0;
     v.slip = now; v.heading += now - was;
-    const k = Math.abs(now) / most; if (k < 0.25 || v.air > 0.1) { v.squealT = 0; return; }
-    v.speed -= v.speed * 0.16 * k * dt;
+    // the way it goes: round with the tail, tighter with the wheel turned in, wider when it is turned against it
+    const d = Math.abs(now), sd = Math.sign(now), pull = (S.grip || 9) * 1.1 * Math.min(1, d / 0.45) * clamp(0.85 + 0.4 * steer * sd, 0.35, 1.25);
+    v.arc = sd * Math.min(1.5, pull / Math.max(5, v.speed));
+    const k = clamp(d / most, 0, 1); if (k < 0.16) { v.squealT = 0; return; }
+    v.speed -= v.speed * (power ? 0.1 : 0.3) * k * dt;
     v.squealT = (v.squealT || 0) - dt; if (v.squealT <= 0) { v.squealT = 0.42; G.audio.screech(0.45 + 0.5 * k, null, 0.55); }
     this.wrecks.tyres(v, k, dt);
   }
@@ -743,7 +761,7 @@ export class Vehicles {
   }
   advance(v, dt, isPlayer) {
     const S = v.spec, P = G.physics, L = S.len, V0 = this.velOf(v);
-    if (v.air < 0.15) v.heading += (v.speed / S.wheelbase) * Math.tan(v.steerAng) * dt;
+    if (v.air < 0.15) { let w = (v.speed / S.wheelbase) * Math.tan(v.steerAng); if (isPlayer && v.slip) { const u = clamp(Math.abs(v.slip) / 0.3, 0, 1); w += ((v.arc || 0) - w) * u; } v.heading += w * dt; }
     if (v.slip && !isPlayer) v.slip = Math.abs(v.slip) < 0.02 ? 0 : damp(v.slip, 0, 4, dt);
     const fx = Math.sin(v.heading), fz = Math.cos(v.heading), flat = Math.cos(v.pitch), goes = v.heading - (v.slip || 0); // (up a slope it covers less ground; sliding it does not go where its nose points)
     v.pos.x += Math.sin(goes) * v.speed * flat * dt;
@@ -1036,7 +1054,7 @@ export class Vehicles {
     if (still) return;
     v.wheels.forEach((w, i) => {
       w.rotation.x = v.wheelRot;
-      if (v.spec.car ? w.position.z > 0 : i === 0) w.rotation.y = v.steerAng * (v.spec.car ? 1 : 0.6);
+      if (v.spec.car ? w.position.z > 0 : i === 0) w.rotation.y = (v.slip ? clamp(v.steerAng - v.slip * 0.8, -0.62, 0.62) : v.steerAng) * (v.spec.car ? 1 : 0.6); // (sliding, the front wheels point where it goes)
     });
     if (v.front) v.front.rotation.y = v.steerAng * 0.6; // (fork and mudguard go round with the wheel)
     const rider = v.crew && v.crew.mesh.visible ? v.crew : v.riderModel;

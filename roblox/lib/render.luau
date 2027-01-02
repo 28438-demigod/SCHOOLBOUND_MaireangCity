@@ -4,7 +4,7 @@
 return function(R, M, W)
 local E = M["lib/render"]
 local G = M["core/game"].G
-local THREE, Scene, Sign = M["lib/three"], M["lib/scene"], M["lib/sign"]
+local THREE, Scene, Sign, Merge = M["lib/three"], M["lib/scene"], M["lib/sign"], M["lib/merge"]
 local X, S = W.P.rbx, W.P.studs
 local Instance, Enum, Color3, V3, CF, UDim2 = X.Instance, X.Enum, X.Color3, X.Vector3, X.CFrame, X.UDim2
 local max, min, abs, sqrt, floor, clamp, sin, cos, pi = math.max, math.min, math.abs, math.sqrt, math.floor, math.clamp, math.sin, math.cos, math.pi
@@ -24,9 +24,11 @@ local LEVELS = { [0] = { 45, 110, 200, 8 }, { 26, 60, 130, 10 }, { 20, 46, 100, 
 local PEOPLE, CARS, sight = 700, 700, 1 -- (metres)
 -- From so many metres on a person is four blocks and no more (`figure`): all of them together are seen as far as vehicles are (user).
 local FIGURE = { [0] = 110, 85, 65, 48, 30 }
+-- and up to so many metres from one's eyes (the camera stands behind the player) every button on a shirt is there (user: three metres are near)
+local NEAR = { [0] = 20, 17, 14, 12, 9 }
 local near2, mid2, far2, back, gone2, cars2, dot2 = 0, 0, 0, 8, 1e9, 1e9, 1e9
 local frame, ex, ez = 0, 0, 0 -- (which picture this is, and from where it is seen)
-local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2, cars2, dot2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], min(1000, PEOPLE * sight) ^ 2, min(1000, CARS * sight) ^ 2, FIGURE[k] ^ 2 G.see = { far = min(1000, PEOPLE * sight) + 4, step = 110, one = 2, limbs = 150 } end range(0)
+local function range(k) local l = LEVELS[k] near2, mid2, far2, back, gone2, cars2, dot2 = l[1] ^ 2, l[2] ^ 2, l[3] ^ 2, l[4], min(1000, PEOPLE * sight) ^ 2, min(1000, CARS * sight) ^ 2, FIGURE[k] ^ 2 G.see = { far = min(1000, PEOPLE * sight) + 4, step = 110, one = 2, limbs = 150, near = NEAR[k] } end range(0)
 -- what is smaller than that (in metres) is left out of a thing drawn now: of those far away one sees no more than the large pieces
 local fine = 0
 
@@ -109,7 +111,7 @@ local function mark(g)
   local h, sum = 7, 0 for _, q in g.prims do local p, c = q.c.Position, q.col if c then h = (h * 31 + floor(c.r * 255 + 0.5) * 65536 + floor(c.g * 255 + 0.5) * 256 + floor(c.b * 255 + 0.5)) % 1000003 end sum += p.X * p.X * 3 + p.Y * p.Y * 2 + p.Z * p.Z + q.sx + q.sy * 2 + q.sz * 3 end
   m = { #g.prims, h, sum, g.prims } marks[g] = m return m
 end
-E.mark = mark
+E.mark, E.fit = mark, fit
 local function whole(o, m, home)
   local g = o.geometry if not Scene.tree or not Scene.treeList.vehicles or not g.prims or #g.prims < 4 or m.map or m.basic or m.transparent or (m.emissive and m.emissive.r + m.emissive.g + m.emissive.b > 0) or abs(o._sx - 1) + abs(o._sy - 1) + abs(o._sz - 1) > 0.01 then return nil end
   local k = mark(g) for _, v in Scene.treeList.vehicles do
@@ -179,11 +181,19 @@ local function bodyRec(o)
     local b = by[name]
     if b then
       local s = if b._sx < GONE then 1 else b._sx local l = { bone = b, size = s, parts = {}, at = {}, prims = {} }
-      for i, q in prims do
+      local alone, lots = nil, {} if Scene.tree and Scene.treeList.people then alone, lots = Merge.shapes(prims, name, Scene.treeList.people, Scene.tree) end
+      local function one(q)
         local r = { k = q.k, sx = q.sx, sy = q.sy, sz = q.sz, col = q.col, c = CF.new(-b.rest) * q.c } local p, at = make(r, nil, s, s, s, f)
         if q.col == nil then p.Color = Color3.new(1, 1, 1) end if max(q.sx, q.sy, q.sz) > (if g.full then 0.1 else 0.3) then p.CastShadow = true end if q.stuff then wear(p, q.stuff, if q.pics then nil else q.shade) end
         if q.pics then for _, d in q.pics do drawing(p, d) end end
-        l.parts[i], l.at[i], l.prims[i] = p, at, r table.insert(rec.parts, p)
+        table.insert(l.parts, p) table.insert(l.at, at) table.insert(l.prims, r) table.insert(rec.parts, p)
+      end
+      if alone then for _, i in alone do one(prims[i]) end else for _, q in prims do one(q) end end
+      for _, q in lots do -- (several of them in one shape: lib/merge.luau)
+        local p = Scene.tree(q.name):Clone() local r = { whole = V3.new(q.sx, q.sy, q.sz) * S, at = (V3.new(q.x, q.y, q.z) - b.rest) * S }
+        p.Anchored = true p.CanCollide = false p.CanTouch = false p.CanQuery = false p.Massless = true p.Material = Mat.SmoothPlastic p.Color = Color3.new(q.col[1], q.col[2], q.col[3]) p.CastShadow = max(q.sx, q.sy, q.sz) > (if g.full then 0.1 else 0.3)
+        p.Size = r.whole * s p.CFrame = NONE p.Parent = f if q.stuff then wear(p, q.stuff) end
+        table.insert(l.parts, p) table.insert(l.at, CF.new(r.at * s)) table.insert(l.prims, r) table.insert(rec.parts, p)
       end
       table.insert(rec.bones, l)
     end
@@ -192,7 +202,7 @@ local function bodyRec(o)
 end
 local function resize(l, s)
   l.cf = nil if s < GONE then if l.size ~= 0 then l.size = 0 for _, p in l.parts do move(p, NONE) end end return end
-  l.size = s for i, q in l.prims do local _, size, at = fit(q, s, s, s) l.parts[i].Size = size l.at[i] = at end
+  l.size = s for i, q in l.prims do if q.whole then l.parts[i].Size = q.whole * s l.at[i] = CF.new(q.at * s) continue end local _, size, at = fit(q, s, s, s) l.parts[i].Size = size l.at[i] = at end
 end
 
 local function hide(o) -- it and all on it

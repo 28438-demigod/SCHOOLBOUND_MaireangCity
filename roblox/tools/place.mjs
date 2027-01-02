@@ -9,7 +9,7 @@ let n = 0;
 const item = (cls, name, props = {}, kids = []) => `<Item class="${cls}" referent="R${n++}"><Properties>${prop('Name', ['string', name])}${Object.entries(props).map(([k, v]) => prop(k, v)).join('')}</Properties>${kids.join('')}</Item>\n`;
 const SOUNDS = '110682868297770'; // roblox/sounds/Schoolbound_sounds.ogg as it is on Roblox
 const BREAKER_PRODUCT = '3758077180'; // the developer product for ปืนหักคอ (50 Robux), made by the map's owner; 0: not for sale
-export const VERSION = '61'; // (shown on the first page: which file is it that one is playing?)
+export const VERSION = '61.2'; // (shown on the first page: which file is it that one is playing?)
 const LIMIT = 199000; // (a script may not be longer than 200,000 letters)
 
 // The game's own surfaces (drawn by surfaces.py, put on Roblox by upload.sh): one for each of Roblox's materials. They are only

@@ -158,6 +158,7 @@ function E.build(whole, step) -- whole(name): a file of roblox/world in one piec
   for _, c in list do c.far = reach(c.layer) end for _, c in land do c.far = close() end
   if #shapes > 0 then fetch(66, 82) local t0 = W.P.now() while asked > 0 and W.P.now() - t0 < 20000 do step(0.8) end end
   E.tree = function(name) local p = if E.models then named(name) else nil return if p and came[p] then p else nil end E.treeList = L
+  do local n, all = 0, L.people or {} for _, q in all do if E.tree(q[3]) then n += 1 end end M["entities/body"].heads = n > 0 and n > #all * 0.8 end -- (people's faces from afar, too: lib/body.luau)
   local Nature = M["lib/nature"] Nature.hills(folder) Nature.soil(whole("soil"), AT, table.unpack(D.soil)) Nature.trees(whole("trees"), AT, grove, function(k) step(0.8 + k * 0.2) end) Nature.start(folder)
   for i, c in list do c.parts = {} for _, p in c.folder:GetDescendants() do if p:IsA("BasePart") then table.insert(c.parts, p) end end if i % 60 == 0 then step(1) end end -- (now, while each tree is still in its square)
   folder.Parent = X.stage E.ready = true

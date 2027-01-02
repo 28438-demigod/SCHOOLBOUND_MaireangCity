@@ -545,7 +545,9 @@ export class Player {
       } else if (!this.lookedAway) this.lookOffset = damp(this.lookOffset, 0, 3, dt); // a slight nudge is not a turn
       // from behind, the view does not whirl round with a car that spins or rolls over: it comes after
       const wild = !!(v.tum || v.tip || (v.knock && Math.abs(v.knock.w) > 0.6));
-      if (!wild && !this.camLag) this.camH = v.heading; else { this.camH = dampAngle(this.camH, v.heading, wild ? 2.5 : 8, dt); this.camLag = wild || Math.abs(angleDiff(this.camH, v.heading)) > 0.01; }
+      // (sliding, it looks along where one goes, not at what the nose points at)
+      const to = v.heading - (v.slip || 0) * 0.55;
+      if (!wild && !this.camLag && !v.slip) this.camH = v.heading; else { this.camH = dampAngle(this.camH, to, wild ? 2.5 : 8, dt); this.camLag = wild || !!v.slip || Math.abs(angleDiff(this.camH, v.heading)) > 0.01; }
       yaw = (this.mode === 'fp' ? v.heading : this.camH) + this.lookOffset;
       this.yaw = yaw;
     }

@@ -44,11 +44,15 @@ E.shoulderX = function(_, o) return trunkW(o) / 2 + armW(o) / 2 + 0.001 end
 local UP = CF.Angles(0, 0, pi / 2) -- (a cylinder's length runs along its x)
 local colours = {}
 local function col(c) local k = colours[c] if not k then k = Col.new(c) colours[c] = k end return k end
-local function dim(c, k) return "#" .. Col.new(c):multiplyScalar(k):getHexString() end
-local function mix(a, b, t) return "#" .. Col.new(a):lerp(Col.new(b), t):getHexString() end
+-- (which colour another was made from: shapes of one family may become one, lib/merge.luau)
+local root = {}
+local function from(c, new) if new ~= c and not root[new] then root[new] = root[c] or c end return new end
+local function dim(c, k) return from(c, "#" .. Col.new(c):multiplyScalar(k):getHexString()) end
+local function mix(a, b, t) return from(a, "#" .. Col.new(a):lerp(Col.new(b), t):getHexString()) end
 local function str(v, otherwise) return if type(v) == "string" then v else otherwise end
 
 function E.buildBody(_, o, full)
+  table.clear(root)
   local own = if type(o.ink) == "table" then o.ink else own -- (another player has their own: src/game/online.js)
   if full == nil then full = true end
   local H, f, B, adult = o.height, has(o.female), o.build or 1, has(o.adult)
@@ -64,7 +68,7 @@ function E.buildBody(_, o, full)
   local function add(bone, k, sx, sy, sz, c, colour)
     local l = bones[bone] if not l then l = {} bones[bone] = l end
     local p = c.Position n += 1
-    local q = prim(k, max(sx, 0.0015) * H, max(sy, 0.0015) * H, max(sz, 0.0015) * H, CF.new(p.X * H, p.Y * H, p.Z * H) * c.Rotation, col(colour))
+    local q = prim(k, max(sx, 0.0015) * H, max(sy, 0.0015) * H, max(sz, 0.0015) * H, CF.new(p.X * H, p.Y * H, p.Z * H) * c.Rotation, col(colour)) q.fam = root[colour] or colour
     -- what it is made of (render.luau lays the surface on it): skin, hair, cloth; small things are plain
     if max(sx, sy, sz) > 0.045 then q.stuff = if colour == skin then "skin" elseif bone == "head" and colour == hair then "hair" elseif fabric == "leopard" and colour == o.apron then "cloth" elseif string.sub(bone, 1, 4) == "foot" then nil else fabric end
     table.insert(l, q) return q
@@ -106,6 +110,7 @@ function E.buildBody(_, o, full)
   end
 
   -- ---------------------------------------------------------------- the head
+  local near = full full = full or E.heads == true -- (in a few shapes the whole face costs no more than a bare one: it is there from any distance, user)
   local RH = if f then 0.103 else 0.107
   local Y0, Y1 = 0.848, if f then 1.03 else 1.036
   local TOP = Y1
@@ -300,6 +305,7 @@ function E.buildBody(_, o, full)
     if has(o.mask) then drum("head", 0.866, 0.919, D + 0.008, 0.007, str(o.mask, "#e8eef2")) end
   end
 
+  full = near
   -- ---------------------------------------------------------------- the legs
   local shoes, bare = o.shoes or "#1a1a1a", 0.86 -- (bare legs: a little less than cloth)
   for _, s in { 1, -1 } do

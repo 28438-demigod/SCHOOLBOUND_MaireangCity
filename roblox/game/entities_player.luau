@@ -958,11 +958,12 @@ local random = R.random
         self.lookOffset = damp(nil, self.lookOffset, 0, 3, dt)
       end
       local wild = not not (v.tum or v.tip or (v.knock and math.abs(v.knock.w) > 0.6))
-      if not wild and not self.camLag then
+      local to = v.heading - (if (v.slip or 0) ~= 0 then v.slip else 0) * 0.55
+      if not wild and not self.camLag and not ((v.slip or 0) ~= 0) then
         self.camH = v.heading
       else
-        self.camH = dampAngle(nil, self.camH, v.heading, if wild then 2.5 else 8, dt)
-        self.camLag = wild or math.abs(angleDiff(nil, self.camH, v.heading)) > 0.01
+        self.camH = dampAngle(nil, self.camH, to, if wild then 2.5 else 8, dt)
+        self.camLag = wild or not not ((v.slip or 0) ~= 0) or math.abs(angleDiff(nil, self.camH, v.heading)) > 0.01
       end
       yaw = (if self.mode == "fp" then v.heading else self.camH) + self.lookOffset
       self.yaw = yaw

@@ -270,8 +270,8 @@ local random = R.random
     btn(nil, "brake", { "brake", "เบรก" }, "back", 124, 24, "drive brake")
     btn(nil, "getoff", { "getoff", "ลงรถ" }, "vehicle", 30, 134)
     btn(nil, "horn", { "horn", "แตร" }, "horn", 128, 126)
-    btn(nil, "drift", { "drift", "เบรกมือ" }, "jump", 222, 164)
-    btn(nil, "recenter", { "recenter", "มองหน้า" }, "recenter", 226, 8, "ctx")
+    btn(nil, "drift", { "drift", "เบรกมือ" }, "jump", 226, 26, "big")
+    btn(nil, "recenter", { "recenter", "มองหน้า" }, "recenter", 226, 196, "ctx")
     btn(nil, "camera", { "view" }, "camera", 238, -8, "sm top")
     btn(nil, "map", { "map" }, "map", 284, -8, "sm top")
     btn(nil, "phone", { "phone" }, "phone", 330, -8, "sm top")
@@ -303,7 +303,7 @@ local random = R.random
     do
       local s = self.btns.interact.style
       s.right = "calc(" .. S(if on then 226 else 112) .. "px + var(--safe-r))"
-      s.bottom = "calc(" .. S(if on then 76 else 106) .. "px + var(--safe-b))"
+      s.bottom = "calc(" .. S(if on then 112 else 106) .. "px + var(--safe-b))"
     end
     W.document.body.classList:toggle("driving", on)
     self.btns.recenter.classList:add("hidden")
