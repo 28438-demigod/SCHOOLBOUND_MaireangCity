@@ -277,7 +277,8 @@ function E.forget() widths = { {}, {} } nWidths = 0 epoch += 1 end
 -- ---------------------------------------------- what stands in a line --
 local ATOM = { input = true, canvas = true, img = true, svg = true, button = true }
 local function outOfFlow(n) return n.s and (n.s.pos == "absolute" or n.s.pos == "fixed") end
-local function inlineTag(n) return n.text ~= nil or (n.tag == "br") or (n.s.display == "inline" or n.s.display == "inline-block") end
+local function writing(n) return n.tag == "input" and n.attrs.type == "text" end -- (a line of its own, as wide as there is room, high enough for a finger)
+local function inlineTag(n) if writing(n) then return false end return n.text ~= nil or (n.tag == "br") or (n.s.display == "inline" or n.s.display == "inline-block") end
 -- the words of a run with how they look: { { t, s }, … }; "\n" for a new line
 local function gather(n, s, into)
   if n.text then if n.text ~= "" then table.insert(into, { t = n.text, s = s }) end return end
@@ -372,7 +373,7 @@ end
 -- n (border and all) w wide; h if how high is already settled. Returns how high it is
 function outer(n, w, all, given)
   local s = n.s local h = given
-  if not h then if s.h and not (s.h.pct and not all) then h = s.h.f(s.fs, all) elseif n.tag == "input" and n.attrs.type == "checkbox" then h = 18 elseif n.tag == "canvas" then local a = n.height or 150 h = a * w / (n.width or 300) elseif n.tag == "img" then h = w * E.logo.h / E.logo.w end end
+  if not h then if writing(n) then h = 48 elseif s.h and not (s.h.pct and not all) then h = s.h.f(s.fs, all) elseif n.tag == "input" and n.attrs.type == "checkbox" then h = 18 elseif n.tag == "canvas" then local a = n.height or 150 h = a * w / (n.width or 300) elseif n.tag == "img" then h = w * E.logo.h / E.logo.w end end
   local lo, hi = if s.minH then s.minH.f(s.fs, all or 0) else 0, if s.maxH then s.maxH.f(s.fs, all or 0) else huge
   if h then h = max(lo, min(hi, h)) end
   local q = place(n, w, h, lo, hi) return q

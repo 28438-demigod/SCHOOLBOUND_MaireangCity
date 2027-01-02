@@ -33,6 +33,8 @@ local function click(t, p)
     if q.tag == "button" and q.disabled then return end
     q = q.parentNode
   end
+  -- something to write in: its name above it and what is beside it open the keyboard as well
+  q = t while q do if q.classList and q.classList.s.field then local c = q:querySelector("input[type=text]") if c and W.P.write then W.P.write(c) end break end q = q.parentNode end
   dom.fire(t, "click", { clientX = p.x, clientY = p.y, button = 0, pointerType = p.kind })
   if (G.renderer and t == G.renderer.domElement) then G.audio:init() if G.running and not G.ui.modal and not G.touch then G.input:requestLock() end end
 end

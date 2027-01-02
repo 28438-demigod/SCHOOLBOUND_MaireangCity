@@ -170,6 +170,7 @@ P.typed = function(box, node)
   box:GetPropertyChangedSignal("Text"):Connect(function() local most = tonumber(node.attrs.maxlength) or 24 local t = box.Text if utf8.len(t) and utf8.len(t) > most then t = string.sub(t, 1, utf8.offset(t, most + 1) - 1) box.Text = t end if node.value ~= t then node.value = t M["lib/dom"].fire(node, "input", {}) end end)
   box.Focused:Connect(function() node:focus() end) box.FocusLost:Connect(function() node:blur() end)
 end
+P.write = function(node) task.defer(function() local box = node.I and node.I.o if box and box.Parent and not box:IsFocused() then box:CaptureFocus() end end) end
 -- how wide the letters are that Roblox really shows (found out beside the rest: until then the widths of the web hold)
 task.spawn(function()
   local since = os.clock()
