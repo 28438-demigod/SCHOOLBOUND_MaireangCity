@@ -808,6 +808,15 @@ local random = R.random
       c:run()
     end
     self:fish(dt)
+    do
+      local W_ = G.terrain.way
+      local q = R.dyn(W_, "at", G.player.pos.x, G.player.pos.z)
+      local d = if T(q) then W_.gate - q.s else 99
+      if d > 0 and d < 9 and G.time - (self.toldT or -99) > 12 then
+        self.toldT = G.time
+        G.hud:notify("🚧 ทางไปบ้านเข้าได้เฉพาะ<b>รถสองแถวลุงอูด</b> <small>คุยกับลุงที่ตลาดทานพอหรือหน้าโรงเรียน ไปส่งฟรี</small>", "", 5)
+      end
+    end
     local near = self:here(G.player.pos, 30)
     if (self.t or nan) <= 0 then
       self.t = 0.5

@@ -119,7 +119,7 @@ export class Online {
     p.heading = dampAngle(p.heading, p.toH, 12, dt);
     MODES.forEach((q, i) => m.set(q, Math.floor(p.bits / 2 ** i) % 2 === 1));
     p.state = m.target.fall ? 'fall' : m.target.sit ? 'sit' : 'idle'; m.arm = p.hand; m.aimUp = p.aimUp;
-    const far = G.camera.position.distanceToSquared(p.pos); m.mesh.visible = far < 150 * 150;
+    const far = G.camera.position.distanceToSquared(p.pos); m.mesh.visible = far < Math.max(150, G.see.far) ** 2; // (as far as everybody else)
     if (p.veh[0]) { this.drive(p, dt); return; }
     this.alight(p); if (this.along.show(p, dt)) return; m.set('ride', false);
     if (m.mesh.visible) { m.setFar(far > 170); m.update(dt, p.speed); }

@@ -526,6 +526,21 @@ local random = R.random
     end
     local target = self.waypoint or self.objTarget
     if target and (self.routeT or nan) <= 0 then
+      local W_ = G.terrain.way
+      local function past(_, q)
+        local _t9 = W_
+        _t9 = R.dyn(_t9, "at", q.x, q.z)
+        if _t9 ~= nil then
+          _t9 = _t9.s
+        end
+        return ((if _t9 ~= nil then _t9 else 0) or nan) > (W_.gate or nan)
+      end
+      if past(nil, target) ~= past(nil, pos) then
+        local s = G.farm.stop.stand
+        target = { x = s[1], y = s[2], z = s[3] }
+      end
+    end
+    if target and (self.routeT or nan) <= 0 then
       self.routeT = 1
       local nav = G.world.nav
       local W_ = G.terrain.way
@@ -590,8 +605,8 @@ local random = R.random
       g.lineCap = "round"
       g:beginPath()
       g:moveTo(R_, R_)
-      for _, _t9 in iter(self.route) do
-        local x, z = _t9[1], _t9[2]
+      for _, _t10 in iter(self.route) do
+        local x, z = _t10[1], _t10[2]
         local rx, ry = toR(nil, x, z)
         g:lineTo(rx, ry)
       end
@@ -805,8 +820,8 @@ local random = R.random
     local h = fs * 1.25
     local taken = {}
     for _, b in R.filter(R.join_(true, self.blips, false, self.objTarget), function(_, q) return if T(q) then if T(q.icon) then q.icon else q == self.objTarget else q end) do
-      local _t10 = toS(nil, b.x, b.z)
-      local x, y = _t10[1], _t10[2]
+      local _t11 = toS(nil, b.x, b.z)
+      local x, y = _t11[1], _t11[2]
       table.insert(taken, { x - 10, y - 10, x + 10, y + 10 })
     end
     local function over(_, a)
@@ -827,8 +842,8 @@ local random = R.random
         continue
       end
       seen:add(add(l.text, round(l.x / 30)))
-      local _t11 = toS(nil, l.x, l.z)
-      local x, y = _t11[1], _t11[2]
+      local _t12 = toS(nil, l.x, l.z)
+      local x, y = _t12[1], _t12[2]
       if x < 0 or y < 0 or x > (W_ or nan) or y > (H or nan) then
         continue
       end
@@ -870,24 +885,24 @@ local random = R.random
       g:fillText(q.l.text, q.cx, q.cy)
     end
     for _, b in self.blips do
-      local _t12 = toS(nil, b.x, b.z)
-      local x, y = _t12[1], _t12[2]
+      local _t13 = toS(nil, b.x, b.z)
+      local x, y = _t13[1], _t13[2]
       self:drawBlip(g, x, y, b)
     end
     if self.objTarget then
-      local _t13 = toS(nil, self.objTarget.x, self.objTarget.z)
-      local x, y = _t13[1], _t13[2]
+      local _t14 = toS(nil, self.objTarget.x, self.objTarget.z)
+      local x, y = _t14[1], _t14[2]
       self:drawBlip(g, x, y, { color = "#ffd21f", icon = "●", big = true })
     end
     if self.waypoint then
-      local _t14 = toS(nil, self.waypoint.x, self.waypoint.z)
-      local x, y = _t14[1], _t14[2]
+      local _t15 = toS(nil, self.waypoint.x, self.waypoint.z)
+      local x, y = _t15[1], _t15[2]
       self:drawBlip(g, x, y, { color = "#c86bff", icon = "▼", big = true })
     end
     local p = G.player
     local pos = if T(p.vehicle) then p.vehicle.pos else p.pos
-    local _t15 = toS(nil, pos.x, pos.z)
-    local px, py = _t15[1], _t15[2]
+    local _t16 = toS(nil, pos.x, pos.z)
+    local px, py = _t16[1], _t16[2]
     g:save()
     g:translate(px, py)
     g:rotate(math.pi - (if T(p.vehicle) then p.vehicle.heading else p.heading))
@@ -905,10 +920,10 @@ local random = R.random
     g:restore()
   end
   HUD.bigMapToWorld = function(self, sx, sy)
-    local _t16 = self.bigMapXf
-    local ox = _t16.ox
-    local oy = _t16.oy
-    local sc = _t16.sc
+    local _t17 = self.bigMapXf
+    local ox = _t17.ox
+    local oy = _t17.oy
+    local sc = _t17.sc
     return { x = (sx - (ox or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.x0, z = (sy - (oy or nan)) / (sc or nan) / MAP_SCALE + BOUNDS.z0 }
   end
   E.HUD = HUD

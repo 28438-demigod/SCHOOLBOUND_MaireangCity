@@ -257,6 +257,8 @@ export class Farm {
     this.t -= dt;
     if (this.cook && (this.cook.t -= dt) <= 0) { const c = this.cook; this.cook = null; c.run(); }
     this.fish(dt);
+    // at the shut road: who goes on from there (user: nobody drives to the house)
+    { const W = G.terrain.way, q = W.at(G.player.pos.x, G.player.pos.z), d = q ? W.gate - q.s : 99; if (d > 0 && d < 9 && G.time - (this.toldT ?? -99) > 12) { this.toldT = G.time; G.hud.notify('🚧 ทางไปบ้านเข้าได้เฉพาะ<b>รถสองแถวลุงอูด</b> <small>คุยกับลุงที่ตลาดทานพอหรือหน้าโรงเรียน ไปส่งฟรี</small>', '', 5); } }
     const near = this.here(G.player.pos, 30);
     if (this.t <= 0) { this.t = 0.5; if (!this.riding) this.follow(); if (near) for (let i = 0; i < G.world.spots.home.plots.length; i++) this.show(i); }
     if (near) this.hens(dt);

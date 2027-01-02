@@ -319,7 +319,7 @@ local random = R.random
     m.arm = p.hand
     m.aimUp = p.aimUp
     local far = G.camera.position:distanceToSquared(p.pos)
-    m.mesh.visible = (far or nan) < 150 * 150
+    m.mesh.visible = (far or nan) < math.max(150, G.see.far) ^ 2
     if T(p.veh[1]) then
       self:drive(p, dt)
       return

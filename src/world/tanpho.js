@@ -66,7 +66,13 @@ function out(B, way, put, walls, roofs) {
   put(way.cross + 560, -9); B.chunkOverride = 'otbits'; for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, a * 1.5, 1.15, b * 0.9, 0.12, 2.3, 0.12, { collide: 'wall' }); B.geo(MT.roofRust, gableRoofGeo(3.8, 2.9, 0.8, 1.4), { lx: 0, ly: 2.3, lz: 0 }); B.box(MT.wood, 0, 0.45, -0.6, 2.8, 0.07, 0.5, { collide: true });
   for (let k = way.cross + 130; k < way.home - 60; k += 26) { if (Math.abs(k - s) < 14) continue; for (const o of [-4.8, 4.8]) { const q = way.point(k, o); B.setFrame(q.x, 0, q.z, 0); B.box(MT.white, 0, 0.4, 0, 0.14, 0.8, 0.14, { cast: false }); B.box(MT.black, 0, 0.62, 0, 0.15, 0.16, 0.15, { cast: false }); } }
   // and here it ends
-  const q = way.point(way.len - 14); B.setFrame(q.x, 0, q.z, Math.atan2(q.tx, q.tz)); for (let i = -2; i <= 2; i++) { B.box(i % 2 ? MT.red : MT.white, i * 1.6, 0.75, 0, 1.5, 0.25, 0.15); B.box(MT.metal, i * 1.6, 0.35, 0, 0.1, 0.7, 0.5, { cast: false }); } B.collider(0, 1, 0, 8, 2, 1, { walkable: false });
+  // the road to the player's house is shut to all but the songthaew (user)
+  { const g = way.point(way.gate), a = Math.atan2(-g.tx, -g.tz), no = { bg: '#c8281e', fg: '#ffffff' }; B.chunkOverride = 'otgate'; B.setFrame(g.x, 0, g.z, a);
+    for (let i = -4; i <= 4; i++) { B.box(i % 2 ? MT.red : MT.white, i * 1.1, 1.02, 0, 1.1, 0.2, 0.12); if (i % 2 === 0) B.box(i % 4 ? MT.white : MT.red, i * 1.1, 0.5, 0, 2.2, 0.16, 0.1); }
+    for (const s of [-1, 1]) { B.box(MT.concrete, s * 5.1, 0.7, 0, 0.36, 1.4, 0.36); B.box(MT.concrete, s * 7, 0.45, 0, 3.4, 0.9, 0.5); B.box(MT.red, s * 7, 0.7, 0, 3.42, 0.16, 0.52, { cast: false }); }
+    for (const s of [-1, 1]) sign(B, 0, 1.55, s * 0.08, 3.4, 0.72, 'เฉพาะรถสองแถว', no, s > 0 ? 0 : Math.PI); for (const s of [-1, 1]) B.box(MT.metal, s * 1.5, 1.3, 0, 0.08, 1.2, 0.08, { cast: false });
+    B.collider(0, 1.2, 0, 17.5, 2.4, 0.7, { walkable: false }); }
+  B.chunkOverride = 'otend'; const q = way.point(way.len - 14); B.setFrame(q.x, 0, q.z, Math.atan2(q.tx, q.tz)); for (let i = -2; i <= 2; i++) { B.box(i % 2 ? MT.red : MT.white, i * 1.6, 0.75, 0, 1.5, 0.25, 0.15); B.box(MT.metal, i * 1.6, 0.35, 0, 0.1, 0.7, 0.5, { cast: false }); } B.collider(0, 1, 0, 8, 2, 1, { walkable: false });
   B.chunkOverride = null; B.setFrame(0, 0, 0, 0);
 }
 

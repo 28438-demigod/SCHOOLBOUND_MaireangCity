@@ -44,7 +44,7 @@ local terrain = workspace.Terrain
 -- (how the light looks: render.luau sets the rest hour by hour)
 pcall(function() Lighting.LightingStyle = Enum.LightingStyle.Soft Lighting.PrioritizeLightingQuality = true end) -- (shadows with edges; render.luau lets them go on a slow phone)
 pcall(function() Lighting.AmbientOcclusionIntensity = 0.5 end) -- (corners a little darker, where Roblox can do it)
-pcall(function() Lighting.GeographicLatitude = 24 Lighting.ShadowSoftness = 0.25 Lighting.EnvironmentDiffuseScale = 0.3 Lighting.EnvironmentSpecularScale = 0.45 local b = one(Lighting, "BloomEffect") b.Intensity = 0.35 b.Size = 18 b.Threshold = 1.9 local s = one(Lighting, "SunRaysEffect") s.Intensity = 0.03 s.Spread = 0.6 end)
+pcall(function() Lighting.GeographicLatitude = 24 Lighting.ShadowSoftness = 0.25 Lighting.EnvironmentDiffuseScale = 0.3 Lighting.EnvironmentSpecularScale = 0.45 local b = one(Lighting, "BloomEffect") b.Intensity = 0.15 b.Size = 16 b.Threshold = 2.2 local s = one(Lighting, "SunRaysEffect") s.Intensity = 0.03 s.Spread = 0.6 end)
 local X = {
   Instance = Instance, Enum = Enum, Color3 = Color3, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, UDim = UDim, UDim2 = UDim2, Font = Font, ColorSequence = ColorSequence, ColorSequenceKeypoint = ColorSequenceKeypoint,
   Path2DControlPoint = Path2DControlPoint, NumberSequence = NumberSequence, NumberSequenceKeypoint = NumberSequenceKeypoint, NumberRange = NumberRange, Rect = Rect,

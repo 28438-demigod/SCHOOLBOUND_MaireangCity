@@ -287,7 +287,8 @@ export class HUD {
     };
     this.routeT -= dt;
     if (this.waypoint && Math.hypot(this.waypoint.x - pos.x, this.waypoint.z - pos.z) < 5 && Math.abs((this.waypoint.y || pos.y) - pos.y) < 4) { this.waypoint = null; this.routeT = 0; } // (there: the pin has done its work)
-    const target = this.waypoint || this.objTarget;
+    let target = this.waypoint || this.objTarget;
+    if (target && this.routeT <= 0) { const W = G.terrain.way, past = (q) => (W.at(q.x, q.z)?.s ?? 0) > W.gate; if (past(target) !== past(pos)) { const s = G.farm.stop.stand; target = { x: s[0], y: s[1], z: s[2] }; } } // (past the shut road one goes with ลุงอูด: to them)
     if (target && this.routeT <= 0) {
       this.routeT = 1;
       const nav = G.world.nav, W = G.terrain.way, far = (q) => { const k = W.at(q.x, q.z); return k && k.s > 30 ? k.s : 0; };

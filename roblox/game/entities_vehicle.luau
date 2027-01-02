@@ -2108,9 +2108,13 @@ local random = R.random
     self:bounds(v)
   end
   Vehicles.bounds = function(self, v)
-    local q = G.terrain.way:keep(v.pos.x, v.pos.z, OPEN, 1)
+    local q = G.terrain.way:keep(v.pos.x, v.pos.z, OPEN, 1, true)
     if q then
+      local at = R.dyn(G.terrain.way, "at", v.pos.x, v.pos.z)
       self:nudge(v, q.x - v.pos.x, q.z - v.pos.z)
+      if T(at) and (at.s or nan) > G.terrain.way.gate - 4 then
+        v.speed *= 0.6
+      end
     end
   end
   Vehicles.nudge = function(self, v, dx, dz)

@@ -1,5 +1,5 @@
 // The road from the school to the market of ทานพอ (user: after Google Street View), and past it to the player's own
-// house, 700 m farther out (user): on from the end of the road
+// house, 700 m farther out (user; shut behind the market: only ลุงอูด goes there): on from the end of the road
 // past the school, a kilometre of it (user: the real 2.4 km were too long, so the empty stretches are left out), over
 // the real heights of the land. The ground there is a strip along the
 // road: every 8 m a cross-section with heights at fixed distances from the middle. Feet, wheels and the picture
@@ -14,6 +14,7 @@ export const CROSS = [836, -822]; // the crossroads in the middle of the market
 export const HOME = { x: 1265, z: -1307 }; // the player's house, on the left of the road, its front to it (home.js)
 const BROOK = 152; // (a brook runs under the road, so far behind the market)
 export const GOOD = 320; // (as far the newer asphalt with its lines)
+const SHUT = 118; // (so far behind the crossroads the road is shut: to the house one goes with ลุงอูด and nobody drives there, user)
 const STEP = 8, OFF = [-62, -46, -28, -16, -9, -5.5, 5.5, 9, 16, 28, 46, 62], HALF = 62, B = 64;
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -48,7 +49,7 @@ export class Way {
     this.cells = new Map();
     for (let i = 0; i < P.length - 1; i++) { const x0 = Math.min(P[i][0], P[i + 1][0]) - HALF, x1 = Math.max(P[i][0], P[i + 1][0]) + HALF, z0 = Math.min(P[i][1], P[i + 1][1]) - HALF, z1 = Math.max(P[i][1], P[i + 1][1]) + HALF; for (let a = Math.floor(x0 / B); a <= Math.floor(x1 / B); a++) for (let b = Math.floor(z0 / B); b <= Math.floor(z1 / B); b++) { const k = a * 1000 + b; if (!this.cells.has(k)) this.cells.set(k, []); this.cells.get(k).push(i); } }
     this.cross = this.at(CROSS[0], CROSS[1]).s;
-    this.home = this.at(HOME.x, HOME.z).s; this.brook = Math.round((this.cross + BROOK) / 16) * 16;
+    this.gate = this.cross + SHUT; this.home = this.at(HOME.x, HOME.z).s; this.brook = Math.round((this.cross + BROOK) / 16) * 16;
     if (d) { this.mid = d.mid; this.hs = d.hs; return; }
     // the middle of the road: the land, smoothed, from the height at which the old road ends
     let y = P.map(([x, z]) => nat(x, z));
@@ -95,9 +96,11 @@ export class Way {
     return this.point(s, o);
   }
   // Where somebody at (x, z) has to be instead, null if it is good there. `box`: the country round the school, as far
-  // as one gets there; from it only the road itself leads on.
-  keep(x, z, box, m = 0) {
+  // as one gets there; from it only the road itself leads on. `wheels`: never past the gate; on foot nobody gets
+  // through it, from either side.
+  keep(x, z, box, m = 0, wheels = false) {
     const q = this.at(x, z), ins = x > box.x0 && x < box.x1 && z > box.z0 && z < box.z1;
+    if (q && (wheels ? q.s > this.gate - 1.6 - m : Math.abs(q.s - this.gate) < 1.6 + m)) { const k = this.side(q.s) - m; return this.point(this.gate + (wheels || q.s < this.gate ? -1 : 1) * (1.6 + m), Math.max(-k, Math.min(k, q.o))); }
     if (q && q.s > 40) { const k = this.side(q.s) - m, a = Math.abs(q.o); if (a <= k && q.s < this.len - 8 - m) return null; if (ins && a > (k + HALF) / 2) { const p = this.point(q.s, Math.sign(q.o) * (HALF + 0.3)); return { x: x + p.x - this.point(q.s, q.o).x, z: z + p.z - this.point(q.s, q.o).z }; } return this.hold(x, z, m); }
     if (ins || q) return null;
     const cx = Math.min(box.x1, Math.max(box.x0, x)), cz = Math.min(box.z1, Math.max(box.z0, z)), p = this.hold(x, z, m);

@@ -17,6 +17,7 @@ local random = R.random
   local BROOK = 152
   local GOOD = 320
   E.GOOD = GOOD
+  local SHUT = 118
   local STEP = 8
   local OFF = { -62, -46, -28, -16, -9, -5.5, 5.5, 9, 16, 28, 46, 62 }
   local HALF = 62
@@ -102,6 +103,7 @@ local random = R.random
       end
     end
     self.cross = R.dyn(self, "at", CROSS[1], CROSS[2]).s
+    self.gate = self.cross + SHUT
     self.home = R.dyn(self, "at", HOME.x, HOME.z).s
     self.brook = round((self.cross + BROOK) / 16) * 16
     if T(d) then
@@ -265,12 +267,19 @@ local random = R.random
     end
     return self:point(s, o)
   end
-  Way.keep = function(self, x, z, box, m)
+  Way.keep = function(self, x, z, box, m, wheels)
     if m == nil then
       m = 0
     end
+    if wheels == nil then
+      wheels = false
+    end
     local q = R.dyn(self, "at", x, z)
     local ins = x > (box.x0 or nan) and x < (box.x1 or nan) and (z or nan) > (box.z0 or nan) and (z or nan) < (box.z1 or nan)
+    if T(q) and (if wheels then (q.s or nan) > self.gate - 1.6 - m else math.abs(q.s - self.gate) < 1.6 + m) then
+      local k = self:side(q.s) - m
+      return self:point(self.gate + (if wheels or (q.s or nan) < (self.gate or nan) then -1 else 1) * (1.6 + m), math.max(-k, math.min(k, q.o)))
+    end
     if T(q) and (q.s or nan) > 40 then
       local k = self:side(q.s) - m
       local a = math.abs(q.o)

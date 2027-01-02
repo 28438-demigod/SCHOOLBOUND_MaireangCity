@@ -1,6 +1,6 @@
 // The player's own house (user): small, one room and a porch, on a plot of its own out among the fields, with a
 // fence all round, past the market at the end of the road (way.js): ลุงอูด brings the player there and back (farm.js,
-// songthaew.js), or one drives; the gate stands open. In the house a bed, a wardrobe, a desk, a corner to cook; beside it a grill; behind it a pond to
+// songthaew.js), and nobody else: the road is shut behind the market; the gate stands open. In the house a bed, a wardrobe, a desk, a corner to cook; beside it a grill; behind it a pond to
 // fish in, open ground to plant trees on, and four pens.
 import * as THREE from 'three';
 import { G } from '../core/game.js';

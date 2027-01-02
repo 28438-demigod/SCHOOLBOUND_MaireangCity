@@ -21,7 +21,7 @@ local function flush() for i = #parts, n + 1, -1 do parts[i] = nil places[i] = n
 -- metres people, dogs and vehicles are drawn only every second, third and fourth picture, and how seldom behind one's back.
 -- From where on they are not there at all is the same at every level (user): a setting of its own, `View:setSight`.
 local LEVELS = { [0] = { 45, 110, 200, 8 }, { 26, 60, 130, 10 }, { 20, 46, 100, 12 }, { 14, 32, 75, 16 }, { 10, 24, 60, 20 } }
-local PEOPLE, CARS, sight = 700, 700, 1 -- (metres)
+local PEOPLE, CARS, sight = 1000, 1000, 1 -- (metres; user: as in the web game, where nobody is missed at speed)
 -- From so many metres on a person is four blocks and no more (`figure`): all of them together are seen as far as vehicles are (user).
 local FIGURE = { [0] = 110, 85, 65, 48, 30 }
 -- and up to so many metres from one's eyes (the camera stands behind the player) every button on a shirt is there (user: three metres are near)
@@ -345,7 +345,7 @@ local function figure(o)
   if f and (f.geo ~= g or g.dead) then drop(f) f = nil end
   if not f then
     local by = {} for _, b in o.skeleton.bones do by[b.name] = b end
-    f = { geo = g, parts = {}, at = {}, set = {}, bones = by, turn = 0 } o._dot = f
+    f = { geo = g, parts = {}, at = {}, size = {}, k = 1, set = {}, bones = by, turn = 0 } o._dot = f
     for _, names in GROUPS do
       local lo, hi, first, most, col = V3.new(1e9, 1e9, 1e9), V3.new(-1e9, -1e9, -1e9), nil, 0, nil
       for _, name in names do local b = by[name] for _, q in (b and g.bones and g.bones[name]) or {} do
@@ -356,14 +356,17 @@ local function figure(o)
       end end
       if first then
         local p = piece("b") p.Size = (hi - lo) * S p.Color = if col then rgb(col) else Color3.new(1, 1, 1) p.CFrame = NONE p.Parent = E.home
-        table.insert(f.parts, p) table.insert(f.set, { first, CF.new((hi + lo) / 2 - first.rest) })
+        table.insert(f.parts, p) table.insert(f.size, p.Size) table.insert(f.set, { first, CF.new((hi + lo) / 2 - first.rest) })
       end
     end
   end
+  -- (and a little larger the farther away, or on a phone there is nothing left of them to see)
+  local k = 1 + math.floor(clamp((math.sqrt((o.position.x - ex) ^ 2 + (o.position.z - ez) ^ 2) - 110) / 290, 0, 1) * 5) / 10
+  if k ~= f.k then f.k = k f.turn = 0 for i, p in f.parts do p.Size = f.size[i] * k end end
   f.turn -= 1
   if f.turn <= 0 then -- (the pose as it is now)
     f.turn = 24 o:updateMatrixWorld() local back_ = o._cf:Inverse()
-    for i, q in f.set do local c = back_ * q[1]._cf * q[2] f.at[i] = c + c.Position * LONG end
+    for i, q in f.set do local c = back_ * q[1]._cf * q[2] f.at[i] = c + c.Position * (S * k - 1) end
   end
   local c = o._cf c += c.Position * LONG for i, p in f.parts do n += 1 parts[n] = p places[n] = c * f.at[i] end
 end
@@ -419,14 +422,14 @@ local function sky(dt, eye)
   local now, L = G.sky.now, X.Lighting local rain = now.rain or 0
   L.ClockTime = clamp(sun(now.minute / 60), 0, 23.99) local a = clamp(now.amb or 0.8, 0, 1.2)
   local h, f = now.horizon, now.fog local day = clamp(now.sunI / 2.2, 0, 1) ^ 0.7
-  L.Brightness = 0.3 + 2.1 * day L.ExposureCompensation = -0.05 * rain -- (bright, not glaring: user)
+  L.Brightness = 0.3 + 1.45 * day L.ExposureCompensation = -0.2 * day - 0.05 * rain -- (user: it glared; measured against the web game, whose concrete is a fifth darker at noon)
   L.Ambient = Color3.new(clamp(0.1 + 0.42 * a, 0, 1), clamp(0.1 + 0.43 * a, 0, 1), clamp(0.14 + 0.43 * a, 0, 1))
   L.OutdoorAmbient = Color3.new(clamp(0.13 + 0.48 * a * (0.55 + 0.45 * h.r), 0, 1), clamp(0.13 + 0.49 * a * (0.55 + 0.45 * h.g), 0, 1), clamp(0.17 + 0.49 * a * (0.55 + 0.45 * h.b), 0, 1))
   L.ColorShift_Top = Color3.new(now.sun.r * 0.1, now.sun.g * 0.08, now.sun.b * 0.04)
   -- clear air: a little blue far away; only rain makes it grey and thick
-  local A = X.atmosphere if A then A.Color = rgb(f) A.Decay = rgb(h) A.Density = 0.13 + 0.05 * (1 - day) + 0.25 * rain A.Haze = 1.8 * rain A.Offset = 0.15 end
+  local A = X.atmosphere if A then A.Color = rgb(f) A.Decay = rgb(h) A.Density = 0.15 + 0.03 * (1 - day) + 0.25 * rain A.Haze = 0.9 * day * (1 - rain) + 1.8 * rain A.Offset = 0.15 end
   local C = X.clouds if C then C.Cover = clamp((G.sky.cover or 0.45) + rain * 0.35, 0, 1) C.Density = 0.35 + rain * 0.5 C.Color = Color3.new(1 - rain * 0.4, 1 - rain * 0.4, 1 - rain * 0.36) end
-  local K = X.colour if K then K.Saturation = -0.04 * day - 0.06 * rain K.Contrast = 0.06 K.Brightness = 0 end
+  local K = X.colour if K then K.Saturation = -0.14 * day - 0.06 * rain K.Contrast = 0.07 K.Brightness = 0 K.TintColor = Color3.new(1, 1 - 0.01 * day, 1 - 0.035 * day) end
   -- the lamps near the player
   local list = if now.lamp > 0 then {} else nil
   if list then for _, s in G.sky.lampSprites do if s.visible then local d = (s.x - eye.X) ^ 2 + (s.z - eye.Z) ^ 2 if d < 8100 then table.insert(list, { d, s }) end end end table.sort(list, function(p, q) return p[1] < q[1] end) end
@@ -556,16 +559,16 @@ function View:render(dt)
   for _, t in scene.children do
     if t == cam then for _, q in t.children do draw(q) end
     elseif t.visible then
-      -- who is far off or behind one's back moves less often (a car is quicker than a person: it counts as half as far)
+      -- who is far off or behind one's back moves less often (a car is quicker than a person: it counts as a fifth as far)
       local p = t.position local dx, dz = p.x - eye.X, p.z - eye.Z local d = dx * dx + dz * dz
-      local every, live, q = 1, t.isSkinned or #t.children > 0, if t.isSkinned then d else d / 4
+      local every, live, q = 1, t.isSkinned or #t.children > 0, if t.isSkinned then d else d / 25
       if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 then every = if q > 90000 then 8 else 4 elseif q > mid2 then every = 3 elseif q > near2 then every = 2 end end
       t._every = every
       local lim = if t.isSkinned then gone2 else cars2
       if live and d > lim then if t._on or t._under then hide(t) t._under = nil end
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then
         local new = not t._under or t._dot ~= nil and d <= dot2 dots = t.isSkinned and d > dot2 and t._rim == nil if dots and not t._dot then new = true end fine = if not live then 0 elseif t.isSkinned then (if d > 22500 then 0.3 elseif d > 4900 then 0.2 else 0) elseif d > 62500 then 0.5 elseif d > 10000 then 0.26 else 0 draw(t) fine = 0 dots = false
-        if live then local k = if d < lim * 0.5 then 1 else math.ceil(clamp((1 - math.sqrt(d / lim)) / 0.27, 0.01, 1) * 7) / 7 if k ~= (t._veil or 1) or new and k < 1 then veil(t, k) end end
+        if live then local k = if d < lim * 0.8 then 1 else math.ceil(clamp((1 - math.sqrt(d / lim)) / 0.1, 0.01, 1) * 7) / 7 if k ~= (t._veil or 1) or new and k < 1 then veil(t, k) end end
       end
       if ground and live and t._under and (d < 30 or dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z > 0) then under(t, d) end
     elseif t._on or t._under then hide(t) t._under = nil end

@@ -808,8 +808,8 @@ export class Vehicles {
     this.bounds(v);
   }
   bounds(v) {
-    const q = G.terrain.way.keep(v.pos.x, v.pos.z, OPEN, 1);
-    if (q) this.nudge(v, q.x - v.pos.x, q.z - v.pos.z);
+    const q = G.terrain.way.keep(v.pos.x, v.pos.z, OPEN, 1, true);
+    if (q) { const at = G.terrain.way.at(v.pos.x, v.pos.z); this.nudge(v, q.x - v.pos.x, q.z - v.pos.z); if (at && at.s > G.terrain.way.gate - 4) v.speed *= 0.6; } // (the shut road: it comes to a stand)
   }
   nudge(v, dx, dz) { v.pos.x += dx; v.pos.z += dz; if (v.tum) { v.tum.p.x += dx; v.tum.p.z += dz; } }
 
