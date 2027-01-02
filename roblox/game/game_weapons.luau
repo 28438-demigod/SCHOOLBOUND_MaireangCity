@@ -487,7 +487,30 @@ local random = R.random
     end
     return best
   end
+  Arms.given = function(self)
+    local st = G.state
+    if R.includes(st.weapons, "breaker") then
+      return
+    end
+    R.dyn(st.weapons, "push", "breaker")
+    st.slugs = math.min(if G.online then 5 else WEAPONS.breaker.max, st.slugs + 5)
+    G.hud:notify("ได้ <b>ปืนหักคอ</b> แล้ว แถมลูก 5 นัด", "money", 4)
+    G.audio:cash()
+    saveGame(nil, st)
+  end
   Arms.update = function(self, dt)
+    local _t20 = T(G.net)
+    if _t20 then
+      local _t19 = (if (self.askT or 0) ~= 0 then self.askT else 0) - (dt or nan)
+      self.askT = _t19
+      _t20 = _t19 <= 0
+    end
+    if _t20 then
+      self.askT = 1
+      if T(G.net:owns()) then
+        self:given()
+      end
+    end
     self:flyRounds(dt)
     local loads = R.Set.new()
     for _, s in iter(self.shots) do
@@ -499,8 +522,8 @@ local random = R.random
         loads:add(s.load)
       end
       if T(s.to) and s.to.present and s.to.state ~= "fall" then
-        local _t19 = if T(s.head) then { self:skull(s.to) } else { self:chest(s.to) }
-        local x, y, z = _t19[1], _t19[2], _t19[3]
+        local _t21 = if T(s.head) then { self:skull(s.to) } else { self:chest(s.to) }
+        local x, y, z = _t21[1], _t21[2], _t21[3]
         local v = s.vel:length()
         R.normalize(d3:set(x - s.pos.x, y - s.pos.y, z - s.pos.z)):multiplyScalar(v)
         s.vel:lerp(d3, 1 - math.exp(-12 * (dt or nan))):setLength(v)
@@ -539,13 +562,13 @@ local random = R.random
       end
     end
     for _, l in iter(loads) do
-      local _t21 = (R.size(l.hits) or 0) ~= 0
-      if _t21 then
-        local _t20 = l.t + dt
-        l.t = _t20
-        _t21 = _t20 > 0.05 or not T(l.n)
+      local _t23 = (R.size(l.hits) or 0) ~= 0
+      if _t23 then
+        local _t22 = l.t + dt
+        l.t = _t22
+        _t23 = _t22 > 0.05 or not T(l.n)
       end
-      if _t21 then
+      if _t23 then
         self:settle(l)
       end
     end
@@ -562,8 +585,8 @@ local random = R.random
     end
   end
   Arms.along = function(self, s, ux, uy, uz, len_, x, y0, y1, z, r)
-    local _t22 = ux * ux + uz * uz
-    local l2 = if (_t22 or 0) ~= 0 then _t22 else 0.000001
+    local _t24 = ux * ux + uz * uz
+    local l2 = if (_t24 or 0) ~= 0 then _t24 else 0.000001
     local t = clamp(nil, ((x - s.pos.x) * ux + (z - s.pos.z) * uz) / l2, 0, len_)
     if hypot(s.pos.x + ux * t - x, s.pos.z + uz * t - z) > r then
       return -1
@@ -582,8 +605,8 @@ local random = R.random
       return false
     end
     if T(s.load) then
-      local _t23 = s.load.hits:get(p)
-      local q = if T(_t23) then _t23 else { 0, 0, 0 }
+      local _t25 = s.load.hits:get(p)
+      local q = if T(_t25) then _t25 else { 0, 0, 0 }
       q[1] += 1
       if not (T(G.bout) and T(G.bout.on)) then
         s.load.hits:set(p, q)
@@ -606,8 +629,8 @@ local random = R.random
   Arms.atPeople = function(self, s, ux, uy, uz, len_)
     local best = nil
     local bt = math.huge
-    local _t24 = hypot(ux, uz)
-    local l = if (_t24 or 0) ~= 0 then _t24 else 1
+    local _t26 = hypot(ux, uz)
+    local l = if (_t26 or 0) ~= 0 then _t26 else 1
     for _, n in iter(G.npcs:get_around()) do
       if not n.present or n.state == "fall" or n:get_spared() or n == s.missed or math.abs(n.pos.x - s.pos.x) > 3 or math.abs(n.pos.z - s.pos.z) > 3 then
         continue
@@ -619,8 +642,8 @@ local random = R.random
       end
     end
     if T(best) and T(s.load) and not best.def.spell then
-      local _t25 = s.load.hits:get(best)
-      local q = if T(_t25) then _t25 else { 0, ux / l, uz / l }
+      local _t27 = s.load.hits:get(best)
+      local q = if T(_t27) then _t27 else { 0, ux / l, uz / l }
       q[1] += 1
       s.load.hits:set(best, q)
       return true
@@ -648,8 +671,8 @@ local random = R.random
     local v = G.vehicles:riderAt(s.pos.x - ux * 0.5, s.pos.y - 1.1, s.pos.z - uz * 0.5, ux / l, uz / l, len_ + 1.4, 0)
     if T(v) and self:along(s, ux, uy, uz, len_, v.pos.x, v.pos.y + 0.5, v.pos.y + 1.75, v.pos.z, 0.55) >= 0 then
       if T(s.load) then
-        local _t26 = s.load.hits:get(v)
-        local q = if T(_t26) then _t26 else { 0, ux / l, uz / l }
+        local _t28 = s.load.hits:get(v)
+        local q = if T(_t28) then _t28 else { 0, ux / l, uz / l }
         q[1] += 1
         s.load.hits:set(v, q)
         return true
@@ -683,9 +706,9 @@ local random = R.random
         local list = W.document:querySelector(".menu .mlist")
         local top = if T(list) then list.scrollTop else 0
         G.ui:close(true)
-        local _t28 = n
-        local _t27 = NEXT[k]
-        self:shop(_t28, R.indexOf(ROWS, if T(_t27) then _t27 else k))
+        local _t30 = n
+        local _t29 = NEXT[k]
+        self:shop(_t30, R.indexOf(ROWS, if T(_t29) then _t29 else k))
         local now = W.document:querySelector(".menu .mlist")
         if T(now) and not T(NEXT[k]) then
           now.scrollTop = top
@@ -709,33 +732,35 @@ local random = R.random
         onSelect = buy(nil, k, price, run, line)
       }, "price")
     end
+    local function ic(_, k) return if G.goods then "" else S(pic(nil, W_[k].icon, "in")) .. " " end
+    local BREAKER = "ลำสั้นสีเงิน ด้ามไม้ หักลำใส่ลูก ยิงทีกระจายโดนหลายคนที่ยืนใกล้กัน ยิ่งใกล้ยิ่งแรง · " .. (if G.touch then "กดปุ่มยิงได้เลย" else "คลิกซ้ายยิงได้เลย")
     G.ui:menu({
+      goods = true,
       title = "พีคุง & ไข่ด้วง คลองไชย",
       sub = "เงินของคุณ " .. S(fmtMoney(nil, st.money)) .. " · กระสุน " .. S(st.ammo) .. " ลูก" .. (if own(nil, "popgun") then " · ลูกฉับโผง " .. S(st.shells) .. " นัด" else "") .. (if own(nil, "breaker") then " · ลูกปืนหักคอ " .. S(st.slugs) .. " นัด" else ""),
       name = "arms",
       start = at,
-      items = R.join_(false, item(nil, "stick", S(pic(nil, W_.stick.icon, "in")) .. " ไม้คมแฝก", W_.stick.price, "ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า", function(_)
+      items = { item(nil, "stick", ic(nil, "stick") .. "ไม้คมแฝก", W_.stick.price, "ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า", function(_)
       R.dyn(st.weapons, "push", "stick")
       st.arm = "stick"
-    end, "เลือกได้ดี ไม้นี้เหลาเองกับมือ", own(nil, "stick"), if own(nil, "stick") then "มีแล้ว" else nil), false, item(nil, "sling", S(pic(nil, W_.sling.icon, "in")) .. " หนังสติ๊ก", W_.sling.price, "ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · " .. (if G.touch then "กดปุ่มยิงค้างแล้วปล่อย" else "กดคลิกซ้ายค้างแล้วปล่อย"), function(_)
+    end, "เลือกได้ดี ไม้นี้เหลาเองกับมือ", own(nil, "stick"), if own(nil, "stick") then "มีแล้ว" else nil), item(nil, "sling", ic(nil, "sling") .. "หนังสติ๊ก", W_.sling.price, "ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · " .. (if G.touch then "กดปุ่มยิงค้างแล้วปล่อย" else "กดคลิกซ้ายค้างแล้วปล่อย"), function(_)
       R.dyn(st.weapons, "push", "sling")
       st.arm = "sling"
       st.ammo += 5
-    end, "ง้างให้สุดแล้วค่อยปล่อยนะ", own(nil, "sling"), if own(nil, "sling") then "มีแล้ว" else nil), false, item(nil, "ammo", "🟤 กระสุนหนังสติ๊ก " .. S(AM.pack) .. " ลูก", AM.price, if own(nil, "sling") then "มีอยู่ " .. S(st.ammo) .. " ลูก" else "ต้องมีหนังสติ๊กก่อนถึงจะยิงได้", function(_) st.ammo = math.min(AM.max, st.ammo + R.num(AM.pack)) end, "ดินเผาอย่างดี ลูกกลมทุกลูก", (st.ammo or nan) >= (AM.max or nan)), false, item(nil, "popgun", S(pic(nil, W_.popgun.icon, "in")) .. " ฉับโผงยักษ์", W_.popgun.price, "ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · " .. (if G.touch then "กดปุ่มยิงได้เลย" else "คลิกซ้ายยิงได้เลย"), function(_)
+    end, "ง้างให้สุดแล้วค่อยปล่อยนะ", own(nil, "sling"), if own(nil, "sling") then "มีแล้ว" else nil), item(nil, "ammo", (if G.goods then "" else "🟤 ") .. "กระสุนหนังสติ๊ก " .. S(AM.pack) .. " ลูก", AM.price, if own(nil, "sling") then "มีอยู่ " .. S(st.ammo) .. " ลูก" else "ต้องมีหนังสติ๊กก่อนถึงจะยิงได้", function(_) st.ammo = math.min(AM.max, st.ammo + R.num(AM.pack)) end, "ดินเผาอย่างดี ลูกกลมทุกลูก", (st.ammo or nan) >= (AM.max or nan)), item(nil, "popgun", ic(nil, "popgun") .. "ฉับโผงยักษ์", W_.popgun.price, "ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · " .. (if G.touch then "กดปุ่มยิงได้เลย" else "คลิกซ้ายยิงได้เลย"), function(_)
       R.dyn(st.weapons, "push", "popgun")
       st.arm = "popgun"
-    end, "ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ", own(nil, "popgun"), if own(nil, "popgun") then "มีแล้ว" else nil), false, item(nil, "shell", "🟢 ลูกฉับโผง " .. S(W_.popgun.pack) .. " นัด", W_.popgun.shell, if own(nil, "popgun") then "มีอยู่ " .. S(st.shells) .. " นัด" else "ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้", function(_) st.shells = math.min(W_.popgun.max, st.shells + R.num(W_.popgun.pack)) end, if on then "ห้าสิบบาทสิบนัด พกได้แค่นี้แหละ" else "ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ", (st.shells or nan) >= (W_.popgun.max or nan)), false, item(nil, "breaker", S(pic(nil, W_.breaker.icon, "in")) .. " ปืนหักคอ", W_.breaker.price, "ลำสั้นสีเงิน ด้ามไม้ หักลำใส่ลูก ยิงทีกระจายโดนหลายคนที่ยืนใกล้กัน ยิ่งใกล้ยิ่งแรง · " .. (if G.touch then "กดปุ่มยิงได้เลย" else "คลิกซ้ายยิงได้เลย"), function(_)
-      R.dyn(st.weapons, "push", "breaker")
-      st.arm = "breaker"
-    end, "หักคอ ใส่ลูก สับกลับ แล้วยิงเลย", own(nil, "breaker"), if own(nil, "breaker") then "มีแล้ว" else nil), true, if on and not own(nil, "breaker") and T(G.net:robux()) then { {
-      label = S(pic(nil, W_.breaker.icon, "in")) .. " ปืนหักคอ (Robux)",
-      right = S(G.net:robux()) .. " R$",
-      desc = "ซื้อด้วย Robux ได้ของชิ้นเดียวกัน ใช้ได้เฉพาะในโหมดออนไลน์ ซื้อครั้งเดียวอยู่ตลอด",
+    end, "ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ", own(nil, "popgun"), if own(nil, "popgun") then "มีแล้ว" else nil), item(nil, "shell", (if G.goods then "" else "🟢 ") .. "ลูกฉับโผง " .. S(W_.popgun.pack) .. " นัด", W_.popgun.shell, if own(nil, "popgun") then "มีอยู่ " .. S(st.shells) .. " นัด" else "ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้", function(_) st.shells = math.min(W_.popgun.max, st.shells + R.num(W_.popgun.pack)) end, if on then "ห้าสิบบาทสิบนัด พกได้แค่นี้แหละ" else "ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ", (st.shells or nan) >= (W_.popgun.max or nan)), if T(G.net) then R.merge(item(nil, "breaker", ic(nil, "breaker") .. "ปืนหักคอ", 0, BREAKER .. " · ซื้อด้วย Robux เท่านั้น ซื้อครั้งเดียวอยู่ตลอด", function(_)
+
+    end, "", own(nil, "breaker"), if own(nil, "breaker") then "มีแล้ว" else if T(G.net:robux()) then S(G.net:robux()) .. " R$" else "Robux"), {
       onSelect = function(_)
       G.net:buy()
       return true
     end
-    } } else {}, false, item(nil, "slug", "🟠 ลูกปืนหักคอ " .. S(W_.breaker.pack) .. " นัด", W_.breaker.shell, if own(nil, "breaker") then "มีอยู่ " .. S(st.slugs) .. " นัด · นัดนึงมี " .. S(W_.breaker.seeds) .. " เม็ด" else "ต้องมีปืนหักคอก่อนถึงจะยิงได้", function(_) st.slugs = math.min(W_.breaker.max, st.slugs + R.num(W_.breaker.pack)) end, if on then "เจ็ดสิบห้าบาทห้านัด เม็ดมะค่าคัดพิเศษนะ" else "ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ", (st.slugs or nan) >= (W_.breaker.max or nan)))
+    }) else item(nil, "breaker", ic(nil, "breaker") .. "ปืนหักคอ", W_.breaker.price, BREAKER, function(_)
+      R.dyn(st.weapons, "push", "breaker")
+      st.arm = "breaker"
+    end, "หักคอ ใส่ลูก สับกลับ แล้วยิงเลย", own(nil, "breaker"), if own(nil, "breaker") then "มีแล้ว" else nil), (item(nil, "slug", (if G.goods then "" else "🟠 ") .. "ลูกปืนหักคอ " .. S(W_.breaker.pack) .. " นัด", W_.breaker.shell, if own(nil, "breaker") then "มีอยู่ " .. S(st.slugs) .. " นัด · นัดนึงมี " .. S(W_.breaker.seeds) .. " เม็ด" else "ต้องมีปืนหักคอก่อนถึงจะยิงได้", function(_) st.slugs = math.min(W_.breaker.max, st.slugs + R.num(W_.breaker.pack)) end, if on then "เจ็ดสิบห้าบาทห้านัด เม็ดมะค่าคัดพิเศษนะ" else "ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ", (st.slugs or nan) >= (W_.breaker.max or nan))) }
     })
   end
   R.getters(Arms, { "owned" })

@@ -380,6 +380,7 @@ local random = R.random
       return
     end
     G.ui:menu({
+      goods = true,
       title = "ปลูกต้นไม้",
       sub = "ออกผลได้เรื่อย ๆ หลังเก็บแล้ว",
       items = R.map(own, function(_, t)
@@ -668,6 +669,7 @@ local random = R.random
       return
     end
     G.ui:menu({
+      goods = true,
       title = "เตาย่าง",
       sub = "เลือด " .. S(round(G.player.health)) .. "/100",
       items = R.map(raw, function(_, q)
@@ -790,7 +792,7 @@ local random = R.random
       buy(nil, "แม่ไก่ไข่ 1 ตัว", HEN, "คอกละไม่เกิน " .. S(FULL) .. " ตัว มี 4 คอก · ยังไม่ได้ปล่อย " .. S(s.hens), function(_) s.hens += 1 end)
       buy(nil, "อาหารไก่ 1 ถุง", FEED, "ให้ได้ 1 คอก อยู่ได้ " .. S(FED / 60) .. " นาที · มีอยู่ " .. S(s.feed), function(_) s.feed += 1 end)
     end
-    G.ui:menu({ title = n.name, sub = "เงินของคุณ " .. S(fmtMoney(nil, G.state.money)), items = items })
+    G.ui:menu({ goods = true, title = n.name, sub = "เงินของคุณ " .. S(fmtMoney(nil, G.state.money)), items = items })
   end
   Farm.update = function(self, dt)
     self.t -= dt

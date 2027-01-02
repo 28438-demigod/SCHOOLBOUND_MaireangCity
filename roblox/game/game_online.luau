@@ -219,15 +219,7 @@ local random = R.random
       G.hud:notify("⚪ <b>" .. S(p.name) .. "</b> ออกไปแล้ว", "", 3)
     end
   end
-  Online.given = function(self)
-    local st = G.state
-    if not R.includes(st.weapons, "breaker") then
-      R.dyn(st.weapons, "push", "breaker")
-      st.slugs = math.min(5, st.slugs + 5)
-      G.hud:notify("ได้ <b>ปืนหักคอ</b> แล้ว แถมลูก 5 นัด", "money", 4)
-      G.audio:cash()
-    end
-  end
+  Online.given = function(self) G.arms:given() end
   Online.tell = function(self)
     local p = G.player
     local m = p.model

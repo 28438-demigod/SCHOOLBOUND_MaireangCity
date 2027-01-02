@@ -167,8 +167,12 @@ local random = R.random
     if ok == nil then
       ok = ""
     end
+    local goods = _p5.goods
+    if goods == nil then
+      goods = false
+    end
     local render, activate
-    local node = el(nil, "div", "menu" .. (if (ok and ok ~= "") then " side" else ""))
+    local node = el(nil, "div", "menu" .. (if (ok and ok ~= "") then " side" else "") .. (if T(goods) and G.goods then " wares" else ""))
     node:appendChild(el(nil, "div", "mhead", title))
     if sub ~= "" then
       node:appendChild(el(nil, "div", "msub", sub))
@@ -199,7 +203,7 @@ local random = R.random
     local sel = start
     local seen = start
     local rows = R.dyn(items, "map", function(_, it, i)
-      local r = el(nil, "div", "mitem" .. (if it.disabled then " dis" else ""), "<span>" .. S(it.label) .. "</span>" .. (if it.price ~= nil then "<span class=\"price\">" .. (if it.price == 0 then "ฟรี" else fmtMoney(nil, it.price)) .. "</span>" else if (it.right or 0) ~= 0 then "<span class=\"price\">" .. S(it.right) .. "</span>" else ""))
+      local r = el(nil, "div", "mitem" .. (if it.disabled then " dis" else ""), (if T(goods) and G.goods then "<goods data-k=\"" .. S(G:goods(it.label)) .. "\"></goods>" else "") .. "<span>" .. S(it.label) .. "</span>" .. (if it.price ~= nil then "<span class=\"price\">" .. (if it.price == 0 then "ฟรี" else fmtMoney(nil, it.price)) .. "</span>" else if (it.right or 0) ~= 0 then "<span class=\"price\">" .. S(it.right) .. "</span>" else ""))
       r.onclick = function(_)
         if sel == i then
           activate(nil)

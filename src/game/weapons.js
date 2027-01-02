@@ -208,7 +208,13 @@ export class Arms {
     return best;
   }
 
+  // ปืนหักคอ on Roblox is bought with Robux, once and for all (user): it is there in every game of whoever has done so
+  given() {
+    const st = G.state; if (st.weapons.includes('breaker')) return;
+    st.weapons.push('breaker'); st.slugs = Math.min(G.online ? 5 : WEAPONS.breaker.max, st.slugs + 5); G.hud.notify('ได้ <b>ปืนหักคอ</b> แล้ว แถมลูก 5 นัด', 'money', 4); G.audio.cash(); saveGame(st);
+  }
   update(dt) {
+    if (G.net && (this.askT = (this.askT || 0) - dt) <= 0) { this.askT = 1; if (G.net.owns()) this.given(); }
     this.flyRounds(dt); const loads = new Set();
     for (const s of this.shots) {
       if (!s.on) continue;
@@ -278,17 +284,19 @@ export class Arms {
       return true;
     };
     const item = (k, label, price, desc, run, line, no = false, right = null) => ({ label, price: right ? null : price, right, desc, disabled: no || st.money < price, onSelect: buy(k, price, run, line) });
+    const ic = (k) => (G.goods ? '' : `${pic(W[k].icon, 'in')} `); // (Roblox shows the thing itself: lib/goods.luau)
+    const BREAKER = `ลำสั้นสีเงิน ด้ามไม้ หักลำใส่ลูก ยิงทีกระจายโดนหลายคนที่ยืนใกล้กัน ยิ่งใกล้ยิ่งแรง · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`;
     G.ui.menu({
-      title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}${own('breaker') ? ` · ลูกปืนหักคอ ${st.slugs} นัด` : ''}`, name: 'arms', start: at,
+      goods: true, title: 'พีคุง & ไข่ด้วง คลองไชย', sub: `เงินของคุณ ${fmtMoney(st.money)} · กระสุน ${st.ammo} ลูก${own('popgun') ? ` · ลูกฉับโผง ${st.shells} นัด` : ''}${own('breaker') ? ` · ลูกปืนหักคอ ${st.slugs} นัด` : ''}`, name: 'arms', start: at,
       items: [
-        item('stick', `${pic(W.stick.icon, 'in')} ไม้คมแฝก`, W.stick.price, 'ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า', () => { st.weapons.push('stick'); st.arm = 'stick'; }, 'เลือกได้ดี ไม้นี้เหลาเองกับมือ', own('stick'), own('stick') ? 'มีแล้ว' : null),
-        item('sling', `${pic(W.sling.icon, 'in')} หนังสติ๊ก`, W.sling.price, `ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
-        item('ammo', `🟤 กระสุนหนังสติ๊ก ${AM.pack} ลูก`, AM.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AM.max, st.ammo + AM.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AM.max),
-        item('popgun', `${pic(W.popgun.icon, 'in')} ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
-        item('shell', `🟢 ลูกฉับโผง ${W.popgun.pack} นัด`, W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + W.popgun.pack); }, on ? 'ห้าสิบบาทสิบนัด พกได้แค่นี้แหละ' : 'ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ', st.shells >= W.popgun.max),
-        item('breaker', `${pic(W.breaker.icon, 'in')} ปืนหักคอ`, W.breaker.price, `ลำสั้นสีเงิน ด้ามไม้ หักลำใส่ลูก ยิงทีกระจายโดนหลายคนที่ยืนใกล้กัน ยิ่งใกล้ยิ่งแรง · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('breaker'); st.arm = 'breaker'; }, 'หักคอ ใส่ลูก สับกลับ แล้วยิงเลย', own('breaker'), own('breaker') ? 'มีแล้ว' : null),
-        ...(on && !own('breaker') && G.net.robux() ? [{ label: `${pic(W.breaker.icon, 'in')} ปืนหักคอ (Robux)`, right: `${G.net.robux()} R$`, desc: 'ซื้อด้วย Robux ได้ของชิ้นเดียวกัน ใช้ได้เฉพาะในโหมดออนไลน์ ซื้อครั้งเดียวอยู่ตลอด', onSelect: () => { G.net.buy(); return true; } }] : []),
-        item('slug', `🟠 ลูกปืนหักคอ ${W.breaker.pack} นัด`, W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + W.breaker.pack); }, on ? 'เจ็ดสิบห้าบาทห้านัด เม็ดมะค่าคัดพิเศษนะ' : 'ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
+        item('stick', `${ic('stick')}ไม้คมแฝก`, W.stick.price, 'ฟาดแรงกว่าหมัด 2 เท่า ระยะไกลกว่า', () => { st.weapons.push('stick'); st.arm = 'stick'; }, 'เลือกได้ดี ไม้นี้เหลาเองกับมือ', own('stick'), own('stick') ? 'มีแล้ว' : null),
+        item('sling', `${ic('sling')}หนังสติ๊ก`, W.sling.price, `ยิ่งง้างนานยิ่งแรง ง้างสุดยิง 2 ทีจอด แถมกระสุน 5 ลูก · ${G.touch ? 'กดปุ่มยิงค้างแล้วปล่อย' : 'กดคลิกซ้ายค้างแล้วปล่อย'}`, () => { st.weapons.push('sling'); st.arm = 'sling'; st.ammo += 5; }, 'ง้างให้สุดแล้วค่อยปล่อยนะ', own('sling'), own('sling') ? 'มีแล้ว' : null),
+        item('ammo', `${G.goods ? '' : '🟤 '}กระสุนหนังสติ๊ก ${AM.pack} ลูก`, AM.price, own('sling') ? `มีอยู่ ${st.ammo} ลูก` : 'ต้องมีหนังสติ๊กก่อนถึงจะยิงได้', () => { st.ammo = Math.min(AM.max, st.ammo + AM.pack); }, 'ดินเผาอย่างดี ลูกกลมทุกลูก', st.ammo >= AM.max),
+        item('popgun', `${ic('popgun')}ฉับโผงยักษ์`, W.popgun.price, `ของเด็ดประจำร้าน นัดเดียวจอด เข้าหัวแรง ×2 · ${G.touch ? 'กดปุ่มยิงได้เลย' : 'คลิกซ้ายยิงได้เลย'}`, () => { st.weapons.push('popgun'); st.arm = 'popgun'; }, 'ไผ่ลำนี้คัดมาอย่างดี เล็งให้แม่นนะ', own('popgun'), own('popgun') ? 'มีแล้ว' : null),
+        item('shell', `${G.goods ? '' : '🟢 '}ลูกฉับโผง ${W.popgun.pack} นัด`, W.popgun.shell, own('popgun') ? `มีอยู่ ${st.shells} นัด` : 'ต้องมีฉับโผงยักษ์ก่อนถึงจะยิงได้', () => { st.shells = Math.min(W.popgun.max, st.shells + W.popgun.pack); }, on ? 'ห้าสิบบาทสิบนัด พกได้แค่นี้แหละ' : 'ร้อยนึงสามนัด ไม่มีลดกว่านี้แล้วนะ', st.shells >= W.popgun.max),
+        G.net ? { ...item('breaker', `${ic('breaker')}ปืนหักคอ`, 0, `${BREAKER} · ซื้อด้วย Robux เท่านั้น ซื้อครั้งเดียวอยู่ตลอด`, () => {}, '', own('breaker'), own('breaker') ? 'มีแล้ว' : G.net.robux() ? `${G.net.robux()} R$` : 'Robux'), onSelect: () => { G.net.buy(); return true; } }
+          : item('breaker', `${ic('breaker')}ปืนหักคอ`, W.breaker.price, BREAKER, () => { st.weapons.push('breaker'); st.arm = 'breaker'; }, 'หักคอ ใส่ลูก สับกลับ แล้วยิงเลย', own('breaker'), own('breaker') ? 'มีแล้ว' : null),
+        item('slug', `${G.goods ? '' : '🟠 '}ลูกปืนหักคอ ${W.breaker.pack} นัด`, W.breaker.shell, own('breaker') ? `มีอยู่ ${st.slugs} นัด · นัดนึงมี ${W.breaker.seeds} เม็ด` : 'ต้องมีปืนหักคอก่อนถึงจะยิงได้', () => { st.slugs = Math.min(W.breaker.max, st.slugs + W.breaker.pack); }, on ? 'เจ็ดสิบห้าบาทห้านัด เม็ดมะค่าคัดพิเศษนะ' : 'ร้อยยี่สิบห้าได้สามนัด เม็ดมะค่าคัดพิเศษนะ', st.slugs >= W.breaker.max)
       ]
     });
   }

@@ -360,6 +360,7 @@ local random = R.random
       from = nil
     end
     G.ui:menu({
+      goods = true,
       title = title,
       sub = "เงินของคุณ " .. S(fmtMoney(nil, G.state.money)) .. " · เลือด " .. S(round(G.player.health)) .. "/100",
       items = R.dyn(items, "map", function(_, _p5)
@@ -419,7 +420,7 @@ local random = R.random
       end
       }
     end
-    G.ui:menu({ title = n.name, sub = "เงินของคุณ " .. S(fmtMoney(nil, st.money)) .. " · แผงบ๊วยหลังห้องน้ำ", items = R.map(PLUMS, item) })
+    G.ui:menu({ goods = true, title = n.name, sub = "เงินของคุณ " .. S(fmtMoney(nil, st.money)) .. " · แผงบ๊วยหลังห้องน้ำ", items = R.map(PLUMS, item) })
   end
   Activities.coopMenu = function(self)
     local owned = G.state.outfitsOwned
@@ -428,6 +429,7 @@ local random = R.random
       return { n, p, h }
     end)
     local m = G.ui:menu({
+      goods = true,
       title = "สหกรณ์โรงเรียน",
       sub = "เงินของคุณ " .. S(fmtMoney(nil, G.state.money)),
       items = R.join_(true, R.dyn(items, "map", function(_, _p8)
@@ -459,7 +461,7 @@ local random = R.random
     end), true, R.map(OUTFIT_SHOP, function(_, _p15)
       local id, price, name = _p15[1], _p15[2], _p15[3]
       return R.nul({
-        label = "👕 " .. S(name),
+        label = (if G.goods then "" else "👕 ") .. S(name),
         price = if R.includes(owned, id) then nil else price,
         right = if R.includes(owned, id) then "มีแล้ว" else nil,
         disabled = R.includes(owned, id) or (G.state.money or nan) < (price or nan),

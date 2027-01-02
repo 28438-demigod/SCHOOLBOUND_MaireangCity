@@ -67,8 +67,8 @@ export class UI {
 
   // ------------------------------------------------------- list menu --
   // `ok`: a narrow menu at the side for trying things on, with a button of that name to confirm
-  menu({ title, sub = '', items, onClose, footer = '', name = 'menu', start = 0, onFocus = null, ok = '' }) {
-    const node = el('div', 'menu' + (ok ? ' side' : ''));
+  menu({ title, sub = '', items, onClose, footer = '', name = 'menu', start = 0, onFocus = null, ok = '', goods = false }) {
+    const node = el('div', 'menu' + (ok ? ' side' : '') + (goods && G.goods ? ' wares' : ''));
     node.appendChild(el('div', 'mhead', title));
     if (sub) node.appendChild(el('div', 'msub', sub));
     const list = el('div', 'mlist');
@@ -82,7 +82,7 @@ export class UI {
     if (ok) { const row = el('div', 'mbtns'); row.append(okBtn, closeBtn); node.appendChild(row); } else node.appendChild(closeBtn);
     let sel = start, seen = start;
     const rows = items.map((it, i) => {
-      const r = el('div', 'mitem' + (it.disabled ? ' dis' : ''), `<span>${it.label}</span>${it.price != null ? `<span class="price">${it.price === 0 ? 'ฟรี' : fmtMoney(it.price)}</span>` : it.right ? `<span class="price">${it.right}</span>` : ''}`);
+      const r = el('div', 'mitem' + (it.disabled ? ' dis' : ''), `${goods && G.goods ? `<goods data-k="${G.goods(it.label)}"></goods>` : ''}<span>${it.label}</span>${it.price != null ? `<span class="price">${it.price === 0 ? 'ฟรี' : fmtMoney(it.price)}</span>` : it.right ? `<span class="price">${it.right}</span>` : ''}`);
       r.onclick = () => { if (sel === i) activate(); else { sel = i; render(); G.audio.click(); } };
       list.appendChild(r);
       return r;

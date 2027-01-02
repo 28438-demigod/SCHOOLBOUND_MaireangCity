@@ -474,6 +474,15 @@ body.touch.phoning .speedo { left: calc(150px + var(--safe-l)); bottom: calc(152
 .trypad span { position: absolute; right: calc(16px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); font-size: 13px; opacity: .75; text-shadow: 0 1px 3px #000; }
 #hud.trying .radar-wrap, #hud.trying .topright, #hud.trying .objective, #hud.trying .crosshair, #hud.trying .notify-stack, #hud.trying .banner, #hud.trying .bubbles, #hud.trying .timer { display: none; }
 #hud.trying .subtitle { left: 65%; bottom: calc(14px + var(--safe-b)); max-width: 50vw; }
+/* the shops of the Roblox version: a picture before each name (user), and room for many of them on a phone */
+.menu.wares { max-height: 95vh; }
+.menu.wares .mhead { padding: 5px 14px; font-size: 18px; } .menu.wares .msub { padding: 3px 14px; }
+.menu.wares .mlist { flex: 1; min-height: 0; }
+.menu.wares .mitem { align-items: center; padding: 3px 14px 3px 6px; }
+.menu.wares .mitem span { flex: 1; } .menu.wares .mitem .price { flex: none; }
+.menu.wares goods { display: block; flex: none; width: 46px; height: 46px; border-radius: 8px; background: #26407a; }
+.menu.wares .mdesc { min-height: 0; padding: 5px 14px; }
+.menu.wares .mfoot { padding: 0 14px; }
 body.touch .menu.side .mfoot { display: none; }
 @media (max-height: 460px) {
   .menu.side .mhead { padding: 5px 12px; font-size: 16px; }

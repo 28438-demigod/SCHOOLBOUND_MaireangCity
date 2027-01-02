@@ -152,7 +152,7 @@ export class Farm {
   plant(i) {
     const s = this.acre, own = TREES.filter((t) => s.seeds[t.id] > 0);
     if (!own.length) { G.audio.fail(); G.hud.notify('🌱 ไม่มี<b>เมล็ด</b> <small>ตลาดทานพอมีเมล็ดทุเรียน เงาะ มังคุด</small>', '', 4); return; }
-    G.ui.menu({ title: 'ปลูกต้นไม้', sub: 'ออกผลได้เรื่อย ๆ หลังเก็บแล้ว', items: own.map((t) => ({ label: `${t.name} (มี ${s.seeds[t.id]} เมล็ด)`, desc: `ออกผลทุก ${t.sec / 60} นาที ครั้งละ ${t.n} ลูก · ใส่ปุ๋ยแล้วเร็วขึ้นเท่าตัว`, onSelect: () => {
+    G.ui.menu({ goods: true, title: 'ปลูกต้นไม้', sub: 'ออกผลได้เรื่อย ๆ หลังเก็บแล้ว', items: own.map((t) => ({ label: `${t.name} (มี ${s.seeds[t.id]} เมล็ด)`, desc: `ออกผลทุก ${t.sec / 60} นาที ครั้งละ ${t.n} ลูก · ใส่ปุ๋ยแล้วเร็วขึ้นเท่าตัว`, onSelect: () => {
       if (!(s.seeds[t.id] > 0) || s.beds['b' + i]) return;
       s.seeds[t.id]--; s.beds['b' + i] = { k: t.id, at: now(), due: now() + t.sec, fed: false, crops: 0 };
       G.audio.rustle(); G.hud.notify(`🌱 ปลูก<b>${t.name}</b>แล้ว <small>อีก ${t.sec / 60} นาทีออกผล</small>`, 'good'); this.show(i); saveGame(G.state);
@@ -224,7 +224,7 @@ export class Farm {
   grill() {
     const s = this.acre, a = G.activities, raw = [...FISH.filter((k) => s.fish[k.id] > 0).map((k) => ({ label: `${k.name}ย่าง (มี ${s.fish[k.id]})`, heal: k.heal, name: k.name + 'ย่าง', take: () => { s.fish[k.id]--; } })), ...(s.eggs > 0 ? [{ label: `ไข่ปิ้ง (มี ${s.eggs})`, heal: 12, name: 'ไข่ปิ้ง', take: () => { s.eggs--; } }] : [])];
     if (!raw.length) { G.audio.fail(); G.hud.notify('🔥 ยังไม่มีอะไรให้ย่าง <small>ตกปลาที่บ่อข้างบ้าน หรือเก็บไข่ในคอกก่อน</small>', '', 4); return; }
-    G.ui.menu({ title: 'เตาย่าง', sub: `เลือด ${Math.round(G.player.health)}/100`, items: raw.map((q) => ({ label: q.label, desc: `❤️ เลือด +${q.heal}`, onSelect: () => {
+    G.ui.menu({ goods: true, title: 'เตาย่าง', sub: `เลือด ${Math.round(G.player.health)}/100`, items: raw.map((q) => ({ label: q.label, desc: `❤️ เลือด +${q.heal}`, onSelect: () => {
       q.take(); const p = G.player; p.control = false; p.vel.set(0, 0, 0); p.model.set('point', true); G.audio.rustle(); G.hud.notify('🔥 กำลังย่าง...', '', 2.5);
       this.cook = { t: 2.8, run: () => { p.model.set('point', false); if (!p.down && !G.conduct.busy) p.control = true; a.hand({ name: q.name, heal: q.heal }); G.audio.pickup(); G.hud.notify(`ได้ <b>${q.name}</b> ร้อน ๆ แล้ว`, 'good'); } };
     } })) });
@@ -250,7 +250,7 @@ export class Farm {
       buy('แม่ไก่ไข่ 1 ตัว', HEN, `คอกละไม่เกิน ${FULL} ตัว มี 4 คอก · ยังไม่ได้ปล่อย ${s.hens}`, () => { s.hens++; });
       buy('อาหารไก่ 1 ถุง', FEED, `ให้ได้ 1 คอก อยู่ได้ ${FED / 60} นาที · มีอยู่ ${s.feed}`, () => { s.feed++; });
     }
-    G.ui.menu({ title: n.name, sub: `เงินของคุณ ${fmtMoney(G.state.money)}`, items });
+    G.ui.menu({ goods: true, title: n.name, sub: `เงินของคุณ ${fmtMoney(G.state.money)}`, items });
   }
 
   update(dt) {

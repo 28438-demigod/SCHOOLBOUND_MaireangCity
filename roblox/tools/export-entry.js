@@ -158,6 +158,7 @@ function graph(roots) {
 }
 
 window.__export = async () => {
+  globalThis.ROBUX = "ใช้ Robux"; // (on the seller's sign: ปืนหักคอ is not for baht there)
   G.touch = false; G.settings = {}; G.materialTier = 'high'; setMaterialTier('high');
   await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
   const renderer = new THREE.WebGLRenderer({ antialias: false }); G.renderer = renderer; setAniso(1);

@@ -182,7 +182,7 @@ export class Activities {
   // (from: whoever sells it. They ask again afterwards: something else, or a word?)
   foodMenu(title, items, from = null) {
     G.ui.menu({
-      title, sub: `เงินของคุณ ${fmtMoney(G.state.money)} · เลือด ${Math.round(G.player.health)}/100`,
+      goods: true, title, sub: `เงินของคุณ ${fmtMoney(G.state.money)} · เลือด ${Math.round(G.player.health)}/100`,
       items: items.map(([name, price, heal]) => ({
         label: name, price, desc: heal ? `❤️ เลือด +${Math.round(heal)} <small>(นั่งกิน +${Math.round(heal * SIT_DOWN)})</small>` : 'ของใช้',
         disabled: G.state.money < price,
@@ -208,20 +208,20 @@ export class Activities {
       G.hud.notify(`กิน<b>บ๊วยจอมพลัง</b> วิ่งไม่เหนื่อยอีก ${Math.ceil(p.pep / 60)} นาที`, 'money');
       G.emit('bought', 'บ๊วยจอมพลัง', n.name);
     } });
-    G.ui.menu({ title: n.name, sub: `เงินของคุณ ${fmtMoney(st.money)} · แผงบ๊วยหลังห้องน้ำ`, items: PLUMS.map(item) });
+    G.ui.menu({ goods: true, title: n.name, sub: `เงินของคุณ ${fmtMoney(st.money)} · แผงบ๊วยหลังห้องน้ำ`, items: PLUMS.map(item) });
   }
   coopMenu() {
     const owned = G.state.outfitsOwned;
     const items = COOP.map(([n, p, h]) => [n, p, h]);
     const m = G.ui.menu({
-      title: 'สหกรณ์โรงเรียน', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`,
+      goods: true, title: 'สหกรณ์โรงเรียน', sub: `เงินของคุณ ${fmtMoney(G.state.money)}`,
       items: [
         ...items.map(([name, price, heal]) => ({ label: name, price, desc: heal ? `❤️ เลือด +${heal}` : 'เครื่องเขียน', disabled: G.state.money < price, onSelect: () => {
           G.state.money -= price; G.audio.cash();
           if (heal) { const got = this.heal(heal); G.audio.drink(); G.hud.notify(`กิน${name} ${got ? `เลือด <b>+${got}</b>` : 'หรอยดี (เลือดเต็มอยู่แล้ว)'}`, 'money'); }
           else { G.state.inventory[name] = (G.state.inventory[name] || 0) + 1; G.hud.notify(`ได้${name}แล้ว`); }
         } })),
-        ...OUTFIT_SHOP.map(([id, price, name]) => ({ label: '👕 ' + name, price: owned.includes(id) ? null : price, right: owned.includes(id) ? 'มีแล้ว' : null, disabled: owned.includes(id) || G.state.money < price,
+        ...OUTFIT_SHOP.map(([id, price, name]) => ({ label: (G.goods ? '' : '👕 ') + name, price: owned.includes(id) ? null : price, right: owned.includes(id) ? 'มีแล้ว' : null, disabled: owned.includes(id) || G.state.money < price,
           desc: 'ปลดล็อกชุดใหม่ — เปลี่ยนชุดได้ที่ห้องน้ำอาคารเขียว', onSelect: () => { G.state.money -= price; owned.push(id); G.audio.cash(); G.hud.notify(`ได้${name}แล้ว`); } }))
       ]
     });

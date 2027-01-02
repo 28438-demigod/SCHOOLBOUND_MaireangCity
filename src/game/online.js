@@ -85,7 +85,7 @@ export class Online {
     this.alight(p); G.scene.remove(p.model.mesh); p.model.dispose(); p.present = false; this.peers.delete(id); this.list = [...this.peers.values()];
     if (!quiet) G.hud.notify(`⚪ <b>${p.name}</b> ออกไปแล้ว`, '', 3);
   }
-  given() { const st = G.state; if (!st.weapons.includes('breaker')) { st.weapons.push('breaker'); st.slugs = Math.min(5, st.slugs + 5); G.hud.notify('ได้ <b>ปืนหักคอ</b> แล้ว แถมลูก 5 นัด', 'money', 4); G.audio.cash(); } }
+  given() { G.arms.given(); }
 
   // ---- where everybody is
   // eighteen numbers (roblox/lib/net.luau packs them)
