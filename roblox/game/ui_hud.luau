@@ -25,7 +25,7 @@ local random = R.random
   local paint = M["ui/icons"].paint
   local art = M["ui/icons"].art
   local MAP_SCALE = 2
-  local WAY_VIEW = R.ord({ x0 = -150, x1 = 1900, z0 = -1490, z1 = 190 }, "x0|x1|z0|z1")
+  local WAY_VIEW = R.ord({ x0 = -150, x1 = 960, z0 = -960, z1 = 190 }, "x0|x1|z0|z1")
   local SCHOOL_VIEW = R.ord({ x0 = -112, x1 = 112, z0 = -142, z1 = 100 }, "x0|x1|z0|z1")
   local proj = THREE.Vector3.new()
   local LISP = R.Set.new({ "ครูพิณ", "ครูแต๋น" })

@@ -456,6 +456,27 @@ local random = R.random
     end
     return p
   end,
+    boxmeal = function(_)
+    return { box(nil, "#f6f5ef", 0, -0.06, 0.07, 0.25, 0.19, 0.06), box(nil, "#f2e7cf", -0.04, -0.06, 0.104, 0.14, 0.16, 0.024), box(nil, "#b5662c", 0.065, -0.04, 0.108, 0.08, 0.1, 0.03), (box(nil, "#4f9a3f", 0.065, -0.12, 0.106, 0.07, 0.04, 0.024)) }
+  end,
+    skewer = function(_)
+    return R.join_(false, rod(nil, "#d9b27a", -0.09, 0.3, 0.005), true, R.map(({ 0.09, 0.15, 0.21, 0.27 }), function(_, z, i) return rod(nil, if math.fmod(i, 2) ~= 0 then "#a8571f" else "#c0702a", z - 0.027, z + 0.027, 0.027, 0.024, 0, 0, 10) end))
+  end,
+    fishmeal = function(_)
+    return R.join_(false, rod(nil, "#d9b27a", -0.1, 0.42, 0.006), false, box(nil, "#8a5a2c", 0, 0, 0.2, 0.035, 0.1, 0.24), false, box(nil, "#6e4420", 0, 0, 0.345, 0.03, 0.07, 0.07), false, box(nil, "#6e4420", 0, 0, 0.055, 0.016, 0.13, 0.05), true, R.map(({ 0.14, 0.2, 0.26 }), function(_, z) return box(nil, "#3a2413", 0, 0, z, 0.038, 0.085, 0.012) end))
+  end,
+    bottle = function(_)
+    return { rod(nil, "#7fd0ea", -0.06, 0.19, 0.042, 0.042, 0, 0, 12), rod(nil, "#f2f6f8", 0.08, 0.15, 0.044, 0.044, 0, 0, 12), rod(nil, "#7fd0ea", 0.19, 0.24, 0.042, 0.017, 0, 0, 12), (rod(nil, "#2a62b8", 0.24, 0.27, 0.02, 0.02, 0, 0, 10)) }
+  end,
+    snack = function(_)
+    return { box(nil, "#e8402c", 0, -0.015, 0.14, 0.17, 0.055, 0.25), box(nil, "#ffd23a", 0, 0.015, 0.15, 0.13, 0.012, 0.11), box(nil, "#ffd23a", 0, -0.045, 0.15, 0.13, 0.012, 0.11), box(nil, "#c9ccd0", 0, -0.015, 0.27, 0.17, 0.026, 0.018), (box(nil, "#c9ccd0", 0, -0.015, 0.01, 0.17, 0.026, 0.018)) }
+  end,
+    cone = function(_)
+    return { rod(nil, "#d9a45c", -0.07, 0.14, 0.008, 0.05, 0, 0, 12), rod(nil, "#fbf3df", 0.14, 0.18, 0.06, 0.056, 0, 0, 12), (rod(nil, "#fbf3df", 0.18, 0.24, 0.054, 0.022, 0, 0, 12)) }
+  end,
+    bowl = function(_)
+    return { rod(nil, "#f4f1e8", 0.01, 0.12, 0.06, 0.115, 0, -0.06, 16), rod(nil, "#c9782c", 0.114, 0.126, 0.106, 0.106, 0, -0.06, 16), box(nil, "#e9dcb0", 0.03, -0.07, 0.13, 0.1, 0.03, 0.016), box(nil, "#5aa043", -0.04, -0.04, 0.132, 0.04, 0.04, 0.014), rod(nil, "#a5713c", 0.1, 0.28, 0.005, 0.005, 0.06, -0.1), (rod(nil, "#a5713c", 0.1, 0.28, 0.005, 0.005, 0.078, -0.09)) }
+  end,
     sticks = function(_) return { rod(nil, "#d9b27a", -0.1, 0.28, 0.0065, 0.005, -0.008), (rod(nil, "#d9b27a", -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)) } end,
     guitar = function(_)
     local p = {}
@@ -500,6 +521,13 @@ local random = R.random
     end), false, box(nil, "#0f1013", 0, 0.062, 0, 0.14, 0.012, 0.02))
   end
   })
+  local EATS = { "boxmeal", "skewer", "fishmeal", "bottle", "snack", "cone", "bowl" }
+  E.EATS = EATS
+  local function eatable(self, name)
+    local function has(_, l) return R.some(l, function(_, w) return R.includes(name, w) end) end
+    return if has(nil, { "ปลา" }) and R.includes(name, "ย่าง") then "fishmeal" else if has(nil, { "ไอติม" }) then "cone" else if not has(nil, { "ขนม" }) and has(nil, { "น้ำเปล่า", "น้ำเย็น", "น้ำอัดลม", "นม", "ชา", "โอเลี้ยง", "น้ำหวาน", "กาแฟ", "น้ำแดง", "โกโก้", "ปั่น" }) then "bottle" else if has(nil, { "ก๋วยเตี๋ยว", "เส้น", "เกาเหลา", "มาม่า", "ต้มยำ", "บะหมี่", "เย็นตาโฟ", "ขนมจีน" }) then "bowl" else if has(nil, { "ปิ้ง", "ลูกชิ้น", "ไก่ทอด", "ไส้กรอก" }) and not has(nil, { "ข้าว" }) then "skewer" else if has(nil, { "ขนม", "กล้วย", "บ๊วย", "ไข่ต้ม", "กรอบ" }) then "snack" else "boxmeal"
+  end
+  E.eatable = eatable
   local nikke = nil
   local function nikkeMark(self)
     if nikke then

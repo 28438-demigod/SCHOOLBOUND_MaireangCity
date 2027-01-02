@@ -182,7 +182,7 @@ local random = R.random
     end
     local n = self.n
     local p = G.player
-    return not not T(n) and n.present and not T(p.vehicle) and p.control and not T(G.ui.modal) and n.state ~= "fall" and n.state ~= "chase" and hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < far and math.abs(n.pos.y - p.pos.y) < 1.8
+    return not not T(n) and n.present and not T(p.vehicle) and p.control and not T(G.ui.modal) and n.state ~= "fall" and n.state ~= "chase" and hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z) < (far or nan) and math.abs(n.pos.y - p.pos.y) < 1.8
   end
   Talk.me = function(self, text, sec)
     if sec == nil then

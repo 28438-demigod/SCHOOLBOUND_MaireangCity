@@ -646,7 +646,7 @@ export function buildCampus(scene) {
     const x = -67.35, z = 1.0; B.setFrame(x, 0, z, 0.15); for (let i = 0; i < 4; i++) B.box(i % 2 ? MT.wood : MT.woodDark, 0, 0.03, -3.75 + i * 2.5, 1.5, 0.05, 2.46, { cast: false }); B.setFrame(0, 0, 0, 0);
   }
   home(B, { mDirt, decal }); // the player's own house (user), out among the fields: with the songthaew of ลุงอูด
-  stop(B, 'school', 'หน้าโรงเรียน', 'ไปโรงเรียน', 86, 92, 1.9); stop(B, 'home', 'บ้านของเรา', 'กลับบ้านเรา', HOME.x - 11, HOME.z + 6.6, Math.PI / 2);
+  stop(B, 'school', 'หน้าโรงเรียน', 'ไปโรงเรียน', 86, 92, 1.9); stop(B, 'home', 'บ้านของเรา', 'กลับบ้าน', HOME.x - 11, HOME.z + 6.6, Math.PI / 2);
   tanpho(B); // on along the real road to the market of ทานพอ
   world.map.far.push({ x: 0, z: 0, text: 'โรงเรียนไม้เรียงประชาสรรค์' }, { x: HOME.x, z: HOME.z, text: 'บ้านเรา' }, { x: 405, z: -20, text: 'วัดไม้เรียง' }, { x: CROSS[0], z: CROSS[1], text: 'ตลาดทานพอ' });
 

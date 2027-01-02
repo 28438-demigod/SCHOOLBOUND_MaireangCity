@@ -284,7 +284,7 @@ local random = R.random
       local q = { up(nil, { f(nil, 0.93, 0.045) }) }
       quad(nil, P, GLASS, { m(nil, p) }, p, q, { m(nil, q) }, 0, 1, -1)
     end
-    skin(nil, P, c, { { R1 - 0.05, { { gt - 0.062, hi - 0.006 }, { gt - 0.07, hi } } }, { R1 + 0.16, { { gt, rt + 0.004 }, { gt - 0.085, roof + 0.01 } } }, { R0 - 0.2, { { gt, rt + 0.004 }, { gt - 0.085, roof + 0.012 } } }, { R0 + 0.05, { { gt - 0.062, hi - 0.006 }, { gt - 0.07, hi } } } }, "z", 0)
+    skin(nil, P, c, { { R1 - 0.05, { { gt - 0.062, hi - 0.006 }, { gt - 0.07, hi } } }, { add(R1, 0.16), { { gt, rt + 0.004 }, { gt - 0.085, roof + 0.01 } } }, { R0 - 0.2, { { gt, rt + 0.004 }, { gt - 0.085, roof + 0.012 } } }, { R0 + 0.05, { { gt - 0.062, hi - 0.006 }, { gt - 0.07, hi } } } }, "z", 0)
     for _, s in { -1, 1 } do
       local function S_(_, z, y, k)
         if k == nil then
@@ -293,14 +293,14 @@ local random = R.random
         return s * (X(nil, y) + k), y, z
       end
       local function zf(_, y) return A - 0.07 + (R0 - 0.05 - A + 0.07) * (y - b0) / (rt - b0) end
-      local function zr(_, y) return D + 0.14 + (R1 + 0.06 - D - 0.14) * (y - b0) / (rt - b0) end
+      local function zr(_, y) return D + 0.14 + (add(R1, 0.06) - D - 0.14) * (y - b0) / (rt - b0) end
       local function side(_, col, y0, y1, a0, a1, d0, d1, k) return quad(nil, P, col, { S_(nil, a0, y0, k) }, { S_(nil, a1, y1, k) }, { S_(nil, d1, y1, k) }, { S_(nil, d0, y0, k) }, s, 0.2, 0) end
       side(nil, GLASS, b0, rt, zf(nil, b0), zf(nil, rt), zr(nil, b0), zr(nil, rt), 0)
       quad(nil, P, c, { s * (gb - 0.09), yA - 0.02, A + 0.06 }, { S_(nil, zf(nil, b0), b0) }, { S_(nil, zf(nil, rt), rt) }, { s * (gt - 0.07), hi, R0 + 0.05 }, s, 0.5, 1)
       quad(nil, P, c, { s * (gb - 0.09), yD - 0.02, D - 0.02 }, { S_(nil, zr(nil, b0), b0) }, { S_(nil, zr(nil, rt), rt) }, { s * (gt - 0.07), hi, R1 - 0.05 }, s, 0.5, -1)
       local cw = if (o.cw or 0) ~= 0 then o.cw else 0.2
       side(nil, c, b0, rt, zr(nil, b0) + cw * 1.5, zr(nil, rt) + cw * 0.5, zr(nil, b0) - 0.01, zr(nil, rt) - 0.01, 0.007)
-      for _, m in iter(if T(o.posts) then o.posts else { (R0 + R1) / 2 }) do
+      for _, m in iter(if T(o.posts) then o.posts else { add(R0, R1) / 2 }) do
         side(nil, if T(o.post) then o.post else K, b0, rt, m + 0.045, m + 0.03, m - 0.045, m - 0.04, 0.006)
       end
       side(nil, c, rt - 0.028, rt, zf(nil, rt - 0.028), zf(nil, rt), zr(nil, rt - 0.028), zr(nil, rt), 0.008)
@@ -340,7 +340,7 @@ local random = R.random
     local r = o.r
     local old = (o.e or nan) > 7
     local up = if T(o.up) then o.up else c
-    local mid = (R0 + R1) / 2
+    local mid = add(R0, R1) / 2
     local e = if old then 0.6 else 1
     local _t7 = if old then { 0.96, 0.98, 0.995 } else o.taper2 or { 0.85, 0.94, 0.985 }
     local ta, tb, tc = _t7[1], _t7[2], _t7[3]
@@ -473,19 +473,19 @@ local random = R.random
     local cab = o.cab
     local ax = o.ax
     local r = o.r
-    local bed = cab - 0.05
+    local bed = R.num(cab) - 0.05
     local len_ = (L or nan) + bed
     local zb = (bed - (L or nan)) / 2
     local sill = 0.42
     local round_ = o.e == 4
     local hm = add(hood, nose) / 2 + 0.03
     local tr = if T(o.trim) then o.trim else "#8d949d"
-    local R1 = cab + 0.1
+    local R1 = add(cab, 0.1)
     local k = if round_ then 1.25 else 0.85
     local B = { { flank(nil, cab, sill, belt, w, k) }, { flank(nil, A, sill, hood, w, k) }, { flank(nil, ax, sill + 0.02, hm, w, k) }, { flank(nil, (L or nan) - 0.34, sill + 0.03, (nose or nan) + 0.005, w * 0.985, k) }, { flank(nil, (L or nan) - 0.1, sill + 0.05, (nose or nan) - 0.03, w * (if round_ then 0.93 else 0.955), k) }, ({ flank(nil, L, sill + 0.1, (nose or nan) - 0.11, w * (if round_ then 0.84 else 0.885), k) }) }
     skin(nil, P, c, B)
-    bx(nil, P, "#22252a", 2 * w - 0.24, 0.34, (L or nan) - cab - 0.2, 0, 0.62, ((L or nan) + cab) / 2 - 0.05)
-    cabin(nil, P, c, { A = A, D = cab - 0.06, R0 = R0, R1 = R1, roof = roof, posts = o.posts, post = c, cw = 0.1 }, w - 0.085, w * 0.745, hood, belt)
+    bx(nil, P, "#22252a", 2 * w - 0.24, 0.34, (L or nan) - R.num(cab) - 0.2, 0, 0.62, add(L, cab) / 2 - 0.05)
+    cabin(nil, P, c, { A = A, D = R.num(cab) - 0.06, R0 = R0, R1 = R1, roof = roof, posts = o.posts, post = c, cw = 0.1 }, w - 0.085, w * 0.745, hood, belt)
     do
       local z0 = A + 0.14
       local z1 = (L or nan) - 0.36
@@ -529,14 +529,14 @@ local random = R.random
       bx(nil, P, if T(o.mirror) then o.mirror else c, 0.1, 0.035, 0.05, s * (w - 0.01), add(hood, 0.06), A - 0.27)
       lump(nil, P, if T(o.mirror) then o.mirror else c, 0.2, 0.18, 0.11, s * (w + 0.11), add(hood, 0.13), A - 0.27)
       bx(nil, P, "#8fa0ae", 0.15, 0.135, 0.01, s * (w + 0.11), add(hood, 0.13), A - 0.33)
-      for _, z in R.join_(false, A - 0.12, true, R.dyn((if T(o.posts) then o.posts else { (R0 + R1) / 2 }), "map", function(_, q) return q - 0.02 end)) do
+      for _, z in R.join_(false, A - 0.12, true, R.dyn((if T(o.posts) then o.posts else { add(R0, R1) / 2 }), "map", function(_, q) return q - 0.02 end)) do
         bx(nil, P, K, 0.014, belt - 0.58, 0.012, s * (w - 0.006), belt / 2 + 0.2, z)
       end
-      for _, z in iter(if T(o.posts) then o.posts else { (R0 + R1) / 2 }) do
+      for _, z in iter(if T(o.posts) then o.posts else { add(R0, R1) / 2 }) do
         bx(nil, P, if T(o.trim) then o.trim else K, 0.03, 0.034, 0.17, s * (w + 0.002), belt - 0.19, z + 0.17)
       end
-      bx(nil, P, "#2a2c30", 0.17, 0.045, A - cab - 0.35, s * (w + 0), 0.385, (A + cab) / 2 - 0.05)
-      bx(nil, P, tr, 0.02, 0.016, A - cab - 0.4, s * (w + 0.08), 0.4, (A + cab) / 2 - 0.05)
+      bx(nil, P, "#2a2c30", 0.17, 0.045, A - R.num(cab) - 0.35, s * (w + 0), 0.385, add(A, cab) / 2 - 0.05)
+      bx(nil, P, tr, 0.02, 0.016, A - R.num(cab) - 0.4, s * (w + 0.08), 0.4, add(A, cab) / 2 - 0.05)
       bx(nil, P, "#7c0d12", 0.13, 0.36, 0.035, s * (w - 0.08), R.num(top) - 0.24, -L - 0.008)
       bx(nil, P, RED, 0.1, 0.15, 0.02, s * (w - 0.08), R.num(top) - 0.155, -L - 0.022)
       bx(nil, P, "#fff1ea", 0.1, 0.07, 0.02, s * (w - 0.08), R.num(top) - 0.275, -L - 0.022)

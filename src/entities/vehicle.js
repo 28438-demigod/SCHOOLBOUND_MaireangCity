@@ -326,6 +326,9 @@ export class Vehicles {
   carHome(v, force = false) {
     const p = G.player && G.player.pos;
     if (v.day === G.clock.day || v.driver || v.ai || v.route || v.getOn || v.holder) return;
+    const F = G.online ? G.online.fleet : null; // (several players: one device does it for all, and only where nobody looks on)
+    if (F && (!F.leads(v) || !F.lonely(v.pos.x, v.pos.z, 60) || !F.lonely(v.home[0], v.home[2], 60))) return;
+    if (F && (v.broken || v.cond < 100 || v.tip || v.fallen > 0 || Math.hypot(v.pos.x - v.home[0], v.pos.z - v.home[2]) > 0.05 || Math.abs(angleDiff(v.heading, v.home[3])) > 0.02)) v.stir = true;
     if (!force && p && Math.min(v.pos.distanceTo(p), Math.hypot(v.home[0] - p.x, v.home[2] - p.z)) < 60) return;
     v.day = G.clock.day; v.parked = true;
     v.pos.set(v.home[0], v.home[1], v.home[2]); v.heading = v.home[3]; calm(v); this.wrecks.mend(v); this.sync(v, 0);
@@ -381,7 +384,7 @@ export class Vehicles {
     player.dismount = null;
     player.vehicle = v;
     v.driver = player;
-    if (v.tip) { G.audio.play('cloth', 0.3); right(v, 0.7); }
+    v.goal = null; if (v.tip) { G.audio.play('cloth', 0.3); right(v, 0.7); }
     v.parked = false; v.ai = null; v.speed = 0;
     player.seat = null;
     player.crouching = false;
@@ -476,7 +479,7 @@ export class Vehicles {
     const m = player.mount, u0 = m ? clamp((m.t - m.walk) / m.dur, 0, 1) : 1, side0 = m ? m.side : 0, sp = v.speed, H = player.model.H;
     const out = !quick && !m && Math.abs(sp) > 4.5 && player.health > 0, seat = out ? seatOf(v, H, rideY(v.spec, H)).clone() : null; // at speed: a leap, and rolling along the ground (roll.js)
     player.vehicle = null; player.mount = null; player.model.mount = player.model.jack = player.glance = null; v.openDoor(1, 0);
-    v.driver = null;
+    v.driver = null; v.stir = true;
     v.parked = true;
     if (m && m.ai && !m.done) { v.ai = m.ai; v.parked = false; this.seat(v); v.hitT = Math.max(v.hitT || 0, 1.5); } // (stopped before they were out of it: they keep it)
     if (v.spec.engine) G.audio.engineStop(v.id);
@@ -609,10 +612,10 @@ export class Vehicles {
       v.restT = Math.abs(v.speed) < 0.7 && !v.tum && !v.knock ? (v.restT ?? 99) + dt : 0; // (how long it has been standing)
       if (v.ghost && !v.driver && G.online.folk.drive(v, dt)) { this.sync(v, dt); continue; } // (led by another player's device)
       if (v.tum) this.tumbling(v, dt);
-      else if (v.tip && (v.driver || v.ai || v.pos.distanceTo(player.pos) > 90)) { // on its side or its roof: somebody inside gets it up again
+      else if (v.tip && !v.goal && (v.driver || v.ai || (G.online ? G.online.fleet.leads(v) && !v.broken && G.online.fleet.lonely(v.pos.x, v.pos.z, 90) : v.pos.distanceTo(player.pos) > 90))) { // on its side or its roof: somebody inside gets it up again
         v.tip.t += dt; if (v.driver === player) this.carry(v);
         if (v.driver === player && player.control && (!G.ui.modal || G.ui.modal === 'phone') && G.input.pressed('vehicle')) { G.input.consume('vehicle'); this.exit(player, true); }
-        else if (v.tip.t > (v.driver ? 1.1 : 2.2)) { right(v); if (v.ai) v.hitT = 1.1; }
+        else if (v.tip.t > (v.driver ? 1.1 : 2.2)) { right(v); v.stir = true; if (v.ai) v.hitT = 1.1; }
       } else if (v.driver === player) this.drive(v, dt);
       else if (v.ai) this.traffic(v, dt);
       else if (v.route) (v.route.by || G.force).steer(v, dt);
@@ -815,7 +818,7 @@ export class Vehicles {
           const push = (m - d) * 0.5;
           this.nudge(v, dx / d * push, dz / d * push);
           if ((v.route && v.route.by && o.driver !== G.player) || (o.route && o.route.by && !isPlayer)) continue; // (ป้าจิ๊บ squeezes past)
-          if (!o.driver && !o.route && !o.tip && (!o.ai || o.hitT > 0)) this.nudge(o, -dx / d * push, -dz / d * push);
+          if (!o.driver && !o.route && !o.tip && (!o.ai || o.hitT > 0)) { this.nudge(o, -dx / d * push, -dz / d * push); o.stir = true; }
           // into somebody's motorbike: they come off it
           if (mine && (o.ai || o.route) && o.rider && !o.spec.car && o.driver !== G.player) {
             const [ox2, oz2] = this.velOf(o), [mx, mz] = this.velOf(v), rx = mx - ox2, rz = mz - oz2, hitV = -(rx * dx + rz * dz) / d;
@@ -883,6 +886,7 @@ export class Vehicles {
   // speed, everything else slides and turns. Parked bikes fall over.
   shove(q, dx, dz, px, pz) {
     if (q.ghost && q.ai) return;
+    q.stir = true; if (q.goal) { q.goal = null; if (q.tip && q.tip.q && q.tip.q.y !== undefined && Math.abs(q.tip.q.x) + Math.abs(q.tip.q.z) < 0.1) q.tip = null; } // (several players: told to the others, fleet.js)
     const [fx, fz] = q.forward(), S = q.spec, dv = Math.hypot(dx, dz), steered = (q.driver && !G.player.mount) || q.route;
     if (q.tum) { q.tum.push(dx, dv * 0.08, dz, px, q.tum.p.y + 0.1, pz); return; }
     const side = Math.abs(dx * fz - dz * fx) / (dv || 1);
@@ -986,7 +990,7 @@ export class Vehicles {
   // hitting the player on foot
   graze(v, fx, fz) {
     const player = G.player;
-    if (!player.vehicle && v.speed > 4) {
+    if (!player.vehicle && !(player.seat && player.seat.cab) && v.speed > 4) {
       const d = Math.hypot(player.pos.x - (v.pos.x + fx * v.spec.len), player.pos.z - (v.pos.z + fz * v.spec.len));
       if (d < v.spec.r + 0.35 && player.pos.y < 1) {
         player.damage(v.speed * 2.2, 'ถูกรถชน');

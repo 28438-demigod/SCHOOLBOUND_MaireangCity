@@ -11,7 +11,7 @@ import { drapeGeo } from './terrain.js';
 export const HOME = { x: 318, z: -232 };
 // the plot, from the house: the front with its gate is +z
 export const PLOT = { x0: -21, x1: 21, z0: -37, z1: 12 };
-const POND = { x: -12, z: -28, hx: 6.5, hz: 5 }, GATE = [3, 7.4], ROADZ = 17;
+const POND = { x: 0, z: -28.7, hx: 18.4, hz: 5.7 }, DOCK = 1.4, GATE = [3, 7.4], ROADZ = 17;
 export function homePads(TR) { TR.addPad({ x: HOME.x, z: HOME.z - 8, hx: 27, hz: 32, rot: 0, h: -7.95, f: 14 }); }
 export function homeClear(x, z, m) { const a = x - HOME.x, b = z - HOME.z; return a > PLOT.x0 - 2 - m && a < PLOT.x1 + 2 + m && b > PLOT.z0 - 2 - m && b < ROADZ + 4 + m; }
 // the trees round about: behind the fence on three sides, and across the road
@@ -109,7 +109,7 @@ export function home(B, { mDirt, decal }) {
 // ---- outside. Everything on level ground, heights from there.
 const PLOTS = [], PENS = [];
 for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) PLOTS.push([5 + i * 5.2, -9.5 - j * 5]);
-for (let i = 0; i < 4; i++) PENS.push([1.6 + i * 5, -31.5]);
+for (let i = 0; i < 4; i++) PENS.push([-17.5 + i * 5, -12]);
 const PEN = { hx: 2.35, hz: 3.6 }, GRILL = [6.6, 0.4];
 
 function yard(B) {
@@ -126,11 +126,11 @@ function yard(B) {
   B.box(soil, q.x, 0.03, q.z, q.hx * 2, 0.06, q.hz * 2, { cast: false }); B.box(water, q.x, 0.27, q.z, q.hx * 2, 0.02, q.hz * 2, { cast: false });
   for (const s of [-1, 1]) { B.box(MT.concreteDark, q.x, 0.2, q.z + s * (q.hz + 0.2), q.hx * 2 + 0.8, 0.44, 0.4, { collide: 'wall' }); B.box(MT.concreteDark, q.x + s * (q.hx + 0.2), 0.2, q.z, 0.4, 0.44, q.hz * 2, { collide: 'wall' }); }
   B.collider(q.x, 1, q.z, q.hx * 2, 2, q.hz * 2, { walkable: false, tag: 'net' });
-  for (const [x, z, r] of [[-4.6, -3.2, 0.5], [-3.6, -3.7, 0.34], [4.4, -2.6, 0.45], [5.2, 2.8, 0.36], [-5.3, 1.4, 0.4]]) { B.cylinder(MT.potGreen, q.x + x, 0.29, q.z + z, r, r, 0.015, 14, { cast: false }); }
-  B.cylinder(MT.pink, q.x - 4.55, 0.33, q.z - 3.1, 0.1, 0.04, 0.08, 8, { cast: false });
+  for (const [x, z, r] of [[-16.2, -3.7, 0.5], [-15.2, -4.3, 0.34], [-6.4, -4.1, 0.45], [-7.3, -3.5, 0.3], [5.6, -4.4, 0.4], [15.6, -3.2, 0.5], [16.6, -2.5, 0.34], [16.4, 3.4, 0.36], [-16.9, 2.4, 0.4]]) { B.cylinder(MT.potGreen, q.x + x, 0.29, q.z + z, r, r, 0.015, 14, { cast: false }); }
+  B.cylinder(MT.pink, q.x - 16.15, 0.33, q.z - 3.6, 0.1, 0.04, 0.08, 8, { cast: false }); B.cylinder(MT.pink, q.x + 15.65, 0.33, q.z - 3.1, 0.1, 0.04, 0.08, 8, { cast: false });
   const sz = q.z + q.hz + 1.2; // (the stage, on the side of the house)
-  B.box(MT.wood, q.x, 0.18, sz, 3.2, 0.08, 1.6, { collide: true, tag: 'floor' }); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, q.x + a * 1.45, 0.1, sz + b * 0.65, 0.12, 0.22, 0.12, { cast: false });
-  B.cylinder(MT.red, q.x + 1.25, 0.37, sz + 0.4, 0.17, 0.14, 0.3, 14, { cast: false }); // (a bucket)
+  B.box(MT.wood, DOCK, 0.18, sz, 3.2, 0.08, 1.6, { collide: true, tag: 'floor' }); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, DOCK + a * 1.45, 0.1, sz + b * 0.65, 0.12, 0.22, 0.12, { cast: false });
+  B.cylinder(MT.red, DOCK + 1.25, 0.37, sz + 0.4, 0.17, 0.14, 0.3, 14, { cast: false }); // (a bucket)
   // where trees can be planted: nine beds
   for (const [x, z] of PLOTS) { B.box(soil, x, 0.05, z, 2.5, 0.1, 2.5, { cast: false }); for (const s of [-1, 1]) { B.box(MT.woodDark, x, 0.08, z + s * 1.28, 2.66, 0.16, 0.08, { cast: false }); B.box(MT.woodDark, x + s * 1.28, 0.08, z, 0.08, 0.16, 2.5, { cast: false }); } }
   // four pens: rails, a roof at the back, a trough, a nest of straw
@@ -159,7 +159,7 @@ function yard(B) {
 }
 function yardSpots(at) {
   return {
-    plot: PLOT, x: HOME.x, z: HOME.z, grill: at(GRILL[0], GRILL[1] + 0.35), fish: at(POND.x, POND.z + POND.hz + 1.1), float: at(POND.x, POND.z + 1, 0.3), pond: POND,
+    plot: PLOT, x: HOME.x, z: HOME.z, grill: at(GRILL[0], GRILL[1] + 0.35), fish: at(DOCK, POND.z + POND.hz + 1.1), float: at(DOCK, POND.z + 1.7, 0.3), pond: POND,
     plots: PLOTS.map(([x, z]) => at(x, z)), pens: PENS.map(([x, z]) => ({ at: at(x + 0.6, z + PEN.hz + 0.7), mid: at(x, z), hx: PEN.hx - 0.35, hz: PEN.hz - 0.5, nest: at(x - 1.2, z - PEN.hz + 0.9) }))
   };
 }

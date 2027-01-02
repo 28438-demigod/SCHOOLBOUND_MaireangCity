@@ -5,7 +5,7 @@ import { treesToKeep } from './world.mjs';
 const CH = []; for (let c = 33; c < 127; c++) if (c !== 92 && c !== 93) CH.push(String.fromCharCode(c));
 const N = CH.length; // (keep in step with lib/world.luau)
 const big = (v, n) => { let s = ''; v = Math.max(0, Math.round(v)); for (let i = 0; i < n; i++) { s = CH[v % N] + s; v = Math.floor(v / N); } if (v) throw new Error('scene: a number too large'); return s; };
-import { Way } from '../../src/world/way.js';
+import { Way, GOOD } from '../../src/world/way.js';
 export const VOX = 1, SOIL = { x0: -262, z0: -254, nx: 726, nz: 548 }; // the part of the ground that is made closely, in square metres
 const BARE = 40.5; // from here on (of 0-99, smoothed) the ground is bare earth: a narrow bank keeps its width
 
@@ -377,8 +377,14 @@ export function writeScene(d, put) {
   for (const [c, x, z, s] of flat) { const rx = Math.abs(x[0]) * s[0] / 2 + Math.abs(z[0]) * s[2] / 2, rz = Math.abs(x[2]) * s[0] / 2 + Math.abs(z[2]) * s[2] / 2, top = c[1] + s[1] / 2; cells(c[0] - rx, c[0] + rx, c[2] - rz, c[2] + rz, (k, px, pz) => { for (let i = 0; i < 9; i++) { const [X, Z] = point(i, px, pz), v = [X - c[0], 0, Z - c[2]]; if (Math.abs(dot(v, x)) > s[0] / 2 || Math.abs(dot(v, z)) > s[2] / 2) continue; const g = h(X, Z); if (top <= g - 0.25 || c[1] - s[1] / 2 >= g + 0.12) continue; let t = tops.get(k); if (!t) tops.set(k, t = new Float32Array(9).fill(-99)); t[i] = Math.max(t[i], top - g); cover[k] |= 1 << i; } }); }
   for (const [k, t] of tops) for (const v of t) if (v > -90) cap[k] = Math.min(cap[k], v - 0.03);
   // far ground: large pieces, a little lower than what they meet
-  { const F = (i, j) => d.far[j * 81 + i], x1 = SOIL.x0 + SOIL.nx * VOX, z1 = SOIL.z0 + SOIL.nz * VOX, st = 5; const pt = (i, j) => { i = Math.min(80, i); j = Math.min(81, j); const x = -710 + i * 20, z = -810 + j * 20; return [x, F(i, j) - (x > SOIL.x0 - 5 && x < x1 + 5 && z > SOIL.z0 - 5 && z < z1 + 5 ? 5 : 0.6), z]; }; for (let j = 0; j < 81; j += st) for (let i = 0; i < 80; i += st) { const a = pt(i, j), b = pt(i + st, j), c = pt(i, j + st), e = pt(i + st, j + st); if (a[0] > SOIL.x0 && b[0] < x1 && a[2] > SOIL.z0 && c[2] < z1) continue; if (a[0] >= 190 && c[2] <= -210) continue; // (there: `wide`)
-      tri(a, c, b, 2, farGreen, 0, 'far'); tri(b, c, e, 2, farGreen, 0, 'far'); } }
+  { const F = (i, j) => d.far[j * 81 + i], x1 = SOIL.x0 + SOIL.nx * VOX, z1 = SOIL.z0 + SOIL.nz * VOX, st = 5; const pt = (i, j) => { i = Math.min(80, i); j = Math.min(81, j); const x = -710 + i * 20, z = -810 + j * 20; return [x, F(i, j) - (x > SOIL.x0 - 5 && x < x1 + 5 && z > SOIL.z0 - 5 && z < z1 + 5 ? 5 : 0.6), z]; }; 
+    // (squares of 100 m; where the road runs over them, of 20 m, and those never above it)
+    const road = d.under.filter(([x, z]) => x < SOIL.x0 + 1 || x > x1 - 1 || z < SOIL.z0 + 1 || z > z1 - 1);
+    const H = new Map(), at = (i, j) => { const p = pt(i, j), k = i * 100 + j; return [p[0], H.has(k) ? Math.min(H.get(k), p[1]) : p[1], p[2]]; };
+    for (const [x, z, y] of road) { const u = (x + 710) / 20, v = (z + 810) / 20, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; if (i < 0 || j < 0 || i > 79 || j > 80) continue; const K = f + g < 1 ? [[i, j], [i + 1, j], [i, j + 1]] : [[i + 1, j + 1], [i + 1, j], [i, j + 1]], [a, b, c] = K.map((k) => at(k[0], k[1])[1]), h = f + g < 1 ? a + (b - a) * f + (c - a) * g : a + (c - a) * (1 - f) + (b - a) * (1 - g), over = h - (y - 0.3); if (over > 0) for (const k of K) H.set(k[0] * 100 + k[1], at(k[0], k[1])[1] - over); }
+    for (let J = 0; J < 81; J += st) for (let I = 0; I < 80; I += st) { const X = -710 + I * 20, Z = -810 + J * 20, sm = road.some((r) => r[0] > X - 1 && r[0] < X + 101 && r[1] > Z - 1 && r[1] < Z + 101) ? 1 : st;
+      for (let j = J; j < Math.min(81, J + st); j += sm) for (let i = I; i < I + st; i += sm) { const a = at(i, j), b = at(i + sm, j), c = at(i, j + sm), e = at(i + sm, j + sm); if (a[2] === c[2]) continue; if (a[0] > SOIL.x0 && b[0] < x1 && a[2] > SOIL.z0 && c[2] < z1) continue; if (a[0] >= 190 && c[2] <= -210) continue; // (there: `wide`)
+        tri(a, c, b, 2, farGreen, 0, 'far'); tri(b, c, e, 2, farGreen, 0, 'far'); } } }
 
   // the land round the road to ทานพอ, thick, so that nothing shows between large squares and small ones
   const SX = SOIL.x0 + SOIL.nx * VOX + 5, deep = (x, z) => (x < SX && z > SOIL.z0 - 5 ? 4.4 : 0);
@@ -391,9 +397,9 @@ export function writeScene(d, put) {
       tri(...grow(a, c, b, 0.01), TW, look, 8, 'strip'); tri(...grow(b, c, e, 0.01), TW, look, 8, 'strip');
     }
     const mat = (k) => keys.indexOf(k), tar = mat('roadDecal') < 0 ? paint : mat('roadDecal'), old = mat('asphalt') < 0 ? tar : mat('asphalt'), yellow = extra({ c: [232, 178, 62], m: 'SmoothPlastic' }), L = 8;
-    for (let s = 0; s < w.len - L / 2; s += L) { const p = w.point(s), q = w.point(s + L), ya = w.h(p.x, p.z) ?? w.mid[0], yb = w.h(q.x, q.z) ?? ya, a = [p.x, ya + 0.045, p.z], b = [q.x, yb + 0.045, q.z], f = unit(sub(b, a)), side = unit(cross([0, 1, 0], f)), up = cross(f, side), M = mul(add(a, b), 0.5), l = len(sub(b, a)), turn = Math.hypot(p.tx - q.tx, p.tz - q.tz), good = s < 560;
-      part('b', good ? tar : old, add(M, mul(up, -0.15)), f, up, side, l + turn * 4.2 + 0.05, 0.3, 8.2, 8, 'way');
-      if (good) { part('b', yellow, add(M, mul(up, 0.004)), f, up, side, l + 0.08, 0.012, 0.2, 8, 'way'); for (const o of [-1, 1]) part('b', paint, add(add(M, mul(side, o * 3.75)), mul(up, 0.004)), f, up, side, l + turn * 3.8 + 0.05, 0.012, 0.14, 8, 'way'); } }
+    for (let s = 0; s < w.len - L / 2; s += L) { const p = w.point(s), q = w.point(s + L), ya = w.h(p.x, p.z) ?? w.mid[0], yb = w.h(q.x, q.z) ?? ya, a = [p.x, ya + 0.045, p.z], b = [q.x, yb + 0.045, q.z], f = unit(sub(b, a)), side = unit(cross([0, 1, 0], f)), up = cross(f, side), M = mul(add(a, b), 0.5), l = len(sub(b, a)), turn = Math.hypot(p.tx - q.tx, p.tz - q.tz), good = s < GOOD;
+      part('b', good ? tar : old, add(M, mul(up, -0.15)), f, up, side, l + turn * 5 + 0.4, 0.3, 8.2, 8, 'way');
+      if (good) { part('b', yellow, add(M, mul(up, 0.004)), f, up, side, l + 0.2, 0.012, 0.2, 8, 'way'); for (const o of [-1, 1]) part('b', paint, add(add(M, mul(side, o * 3.75)), mul(up, 0.004)), f, up, side, l + turn * 4.6 + 0.3, 0.012, 0.14, 8, 'way'); } }
   }
 
   // the soft ground

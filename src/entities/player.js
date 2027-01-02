@@ -6,7 +6,7 @@ import { G } from '../core/game.js';
 import { clamp, damp, dampAngle, lerp, angleDiff } from '../core/util.js';
 import { Humanoid, outfitOf, SKIN, stripped } from './humanoid.js';
 import { paintOwn } from './body.js';
-import { WEAPONS, isGun } from './arms.js';
+import { WEAPONS, isGun, eatable, EATS } from './arms.js';
 import { place, tilt } from './chassis.js';
 import { rollStep, endRoll } from './roll.js';
 
@@ -94,6 +94,7 @@ export class Player {
   stand() {
     if (!this.seat) return;
     const s = this.seat;
+    if (s.cab) { G.online.along.off(); return; }
     s.taken = null;
     this.seat = null;
     // Get up where there is room to stand, on this side of the wall: straight up
@@ -169,6 +170,10 @@ export class Player {
     if (this.roll) { this.model.set('air', false); this.model.set('crouch', false); this.updateModel(dt, 0); if (rollStep(this, dt)) return; }
     this.model.set('phone', phone && !this.seat && !this.down);
 
+    if (this.seat && this.seat.cab) { // (beside another player who drives: game/fleet.js puts them there)
+      if (this.control && (!G.ui.modal || phone) && (inp.pressed('jump') || inp.pressed('vehicle'))) { inp.consume('jump'); inp.consume('vehicle'); this.stand(); }
+      else { this.model.set('sit', false); this.model.set('air', false); this.model.set('crouch', false); this.model.set('ride', true); this.updateModel(dt, 0); return; }
+    }
     if (this.seat) {
       const wantsUp = this.control && (Math.hypot(inp.move.x, inp.move.y) > 0.5 || inp.pressed('jump'));
       if (wantsUp && !this.seatLocked) this.stand();
@@ -491,8 +496,9 @@ export class Player {
   updateModel(dt, speed) {
     const m = this.model, arm = G.arms ? G.arms.inHand() : 'fist';
     const light = G.torch && !this.tool && arm === 'fist' && !(this.atk && this.atk.guardT > 0) && !this.seat && !this.vehicle && !(G.bout && G.bout.on); // (the phone held out in front, its light on)
-    m.arm = this.tool || (light ? 'phonelight' : arm === 'fist' ? this.carry || null : arm); m.inView = this.mode === 'fp';
-    m.set('armed', !!m.arm && !this.tool && (light || this.mode === 'fp') && !this.sprinting);
+    const f = G.activities && G.activities.food, meal = f && !this.vehicle && !this.down && !(this.atk && (this.atk.guardT > 0 || this.atk.busy > 0)) && !(m.target.phone > 0.5) && !(G.bout && G.bout.on) ? eatable(f.name) : null; // (what there is to eat is seen in the hand: user)
+    m.arm = this.tool || (light ? 'phonelight' : arm === 'fist' ? this.carry || meal : arm); m.inView = this.mode === 'fp';
+    m.set('armed', !!m.arm && !EATS.includes(m.arm) && !this.tool && (light || this.mode === 'fp') && !this.sprinting);
     if (!m.arm) m.set('aim', false);
     m.update(dt, speed);
     m.mesh.position.copy(this.pos);
@@ -527,9 +533,9 @@ export class Player {
     }
     this.shake = Math.max(0, this.shake - dt * 2);
     const sh = this.shake * 0.05;
-    const v = this.vehicle, mo = this.mount, ro = this.roll, off = this.dismount;
+    const v = this.vehicle, cab = this.seat ? this.seat.cab : null, mo = this.mount, ro = this.roll, off = this.dismount;
     // getting on or off, the view goes along with the body: 0 on foot, 1 in the seat
-    const ek = mo ? smooth01(mo.t / (mo.walk + mo.dur)) : off ? 1 - smooth01(off.t / off.dur) : ro ? (ro.toss && !ro.v ? 0 : 1 - smooth01(ro.t / (ro.blend || 0.6))) : v ? 1 : 0;
+    const ek = mo ? smooth01(mo.t / (mo.walk + mo.dur)) : off ? 1 - smooth01(off.t / off.dur) : ro ? (ro.toss && !ro.v ? 0 : 1 - smooth01(ro.t / (ro.blend || 0.6))) : v || cab ? 1 : 0;
     let yaw = this.yaw;
     if (v) {
       if (this.recentering) {
@@ -543,12 +549,12 @@ export class Player {
       this.yaw = yaw;
     }
     this.hillCam = damp(this.hillCam || 0, v ? clamp(v.pitch, -0.5, 0.5) * 0.6 : 0, 3, dt); // (uphill and downhill it looks along the slope)
-    const on = v || (off && off.v) || (ro && ek > 0 && this.mode !== 'fp' && ro.v);
+    const on = v || cab || (off && off.v) || (ro && ek > 0 && this.mode !== 'fp' && ro.v);
     cam.rotation.order = 'YXZ';
     if (this.mode === 'fp') {
       const gl = this.glance; // (pulling somebody out of a vehicle: vehicle.js jackStep)
       let ex, ey, ez;
-      if (v || off) {
+      if (v || cab || off) {
         // ride from the rider's actual head (the torso leans forward on bikes)
         const m = this.model, h = (v ? v.heading : this.heading) + (gl ? gl.yaw * gl.k : 0), k = v ? 0.1 + (gl ? 0.12 * gl.k : 0) : 0.13;
         m.mesh.updateMatrixWorld(true);

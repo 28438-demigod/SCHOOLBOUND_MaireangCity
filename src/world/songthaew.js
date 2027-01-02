@@ -9,7 +9,7 @@ import { MT, signMat } from './props.js';
 // one of them: nose to +z
 export function songthaew(B, x, z, rot, y = 0) {
   B.setFrame(x, y, z, rot);
-  const body = M('songPaint', { color: 0x1f5fb8, rough: 0.35, metal: 0.25, envI: 1.1 }), band = M('songBand', { color: 0xf3f1ea, rough: 0.4 }), dark = MT.black, glass = M('songGlass', { color: 0x1d2b36, rough: 0.08, metal: 0.3, envI: 1.5 });
+  const body = M('songPaint', { color: 0x6b4022, rough: 0.35, metal: 0.25, envI: 1.1 }), band = M('songBand', { color: 0xf3f1ea, rough: 0.4 }), dark = MT.black, glass = M('songGlass', { color: 0x1d2b36, rough: 0.08, metal: 0.3, envI: 1.5 });
   const b = (m, x0, y0, z0, sx, sy, sz, o = {}) => B.box(m, x0, y0, z0, sx, sy, sz, { cast: false, ...o });
   // the frame, the cab and the bonnet
   b(dark, 0, 0.42, -0.1, 1.5, 0.16, 4.7);
@@ -28,8 +28,8 @@ export function songthaew(B, x, z, rot, y = 0) {
   for (const s of [-1, 1]) for (const k of [-2.6, -1.45, -0.3]) b(MT.steel, s * 0.82, 1.55, k, 0.05, 1.3, 0.05);
   b(band, 0, 2.22, -1.3, 1.86, 0.06, 2.95, { cast: true }); b(body, 0, 2.17, -1.3, 1.9, 0.07, 3.0); for (const s of [-1, 1]) b(MT.steel, s * 0.34, 2.06, -1.45, 0.03, 0.03, 2.3);
   b(MT.steel, 0, 0.36, -2.86, 1.2, 0.05, 0.34); for (const s of [-1, 1]) { b(MT.steel, s * 0.62, 1.25, -2.72, 0.04, 1.8, 0.04); b(MT.red, s * 0.74, 0.74, -2.69, 0.16, 0.2, 0.03); }
-  B.plane(signMat('ไม้เรียง – ทานพอ', { bg: '#f3f1ea', fg: '#12408f', w: 512, h: 96 }), 0, 2.4, 0.2, 1.5, 0.28); b(band, 0, 2.4, 0.18, 1.56, 0.32, 0.03);
-  for (const s of [-1, 1]) B.plane(signMat('สองแถวลุงอูด', { bg: '#1f5fb8', fg: '#ffffff', w: 512, h: 96 }), s * 0.886, 0.72, -1.45, 1.5, 0.24, { rot: s * Math.PI / 2 });
+  B.plane(signMat('ไม้เรียง – ทานพอ', { bg: '#f3f1ea', fg: '#5a3218', w: 512, h: 96 }), 0, 2.4, 0.2, 1.5, 0.28); b(band, 0, 2.4, 0.18, 1.56, 0.32, 0.03);
+  for (const s of [-1, 1]) B.plane(signMat('สองแถวลุงอูด', { bg: '#6b4022', fg: '#ffffff', w: 512, h: 96 }), s * 0.886, 0.72, -1.45, 1.5, 0.24, { rot: s * Math.PI / 2 });
   // wheels
   for (const s of [-1, 1]) for (const k of [1.55, -1.55]) { const g = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 18); g.rotateZ(Math.PI / 2); B.geo(dark, g, { lx: s * 0.74, ly: 0.34, lz: k, cast: false }); const h = new THREE.CylinderGeometry(0.18, 0.18, 0.03, 12); h.rotateZ(Math.PI / 2); B.geo(MT.steel, h, { lx: s * 0.86, ly: 0.34, lz: k, cast: false }); b(dark, s * 0.84, 0.7, k, 0.06, 0.1, 0.84); }
   B.collider(0, 1.1, -0.15, 1.76, 2.2, 5.1, { walkable: false });

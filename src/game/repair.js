@@ -61,7 +61,7 @@ export class Repairs {
     if (p.health < m.health - 0.5 || G.conduct.busy || p.vehicle || p.down || G.vehicles.list.indexOf(v) < 0 || Math.hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) > v.spec.nose + 1.4) { this.give(); G.hud.notify('ซ่อมไม่เสร็จ ยังไม่เสียเงิน', 'bad', 2.5); return; } // (hit, or it was pushed away)
     if ((m.next -= dt) <= 0) { m.next = 0.16 + Math.random() * 0.3; m.n = (m.n || 0) + 1; G.audio.chip(p.pos, true, 0.7 + Math.random() * 0.5); }
     if (m.t < WORK) return;
-    G.state.money -= OWN; this.give(); G.vehicles.wrecks.mend(v); v.cond = 100;
+    G.state.money -= OWN; this.give(); G.vehicles.wrecks.mend(v); v.cond = 100; v.stir = true;
     G.audio.success(); G.hud.notify(`🔧 ซ่อม<b>${v.name}</b>เสร็จแล้ว <small>−฿${OWN}</small>`, 'good', 3); saveGame(G.state);
   }
   give() { // up again, tools away
@@ -121,7 +121,7 @@ export class Repairs {
   }
   done(v) {
     const n = this.n;
-    v.hold = false; G.vehicles.wrecks.mend(v); v.cond = 100;
+    v.hold = false; G.vehicles.wrecks.mend(v); v.cond = 100; v.stir = true;
     if (v.driver === G.player && v.spec.engine) { G.audio.engineStop(v.id); G.audio.engineStart(v.id, v.spec.voice, true); }
     G.audio.success(); G.hud.notify(`🔧 <b>${v.name}</b> ซ่อมเสร็จ เหมือนใหม่!`, 'good', 3);
     n.setPose(null); this.say(pick(['เสร็จแล้ว! เบามือหน่อยนะ', 'เรียบร้อย น็อตเหลือตัวนึง ช่างมัน', 'เหมือนใหม่แล้ว เอาไปซิ่งได้']));

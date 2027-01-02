@@ -180,6 +180,14 @@ Object.assign(PARTS, {
     for (const s of [1, -1]) { const g = box('#f3f5f4', 0, 0, 0, 0.014, 0.13, 0.03); g.rotateX(s * 0.32); g.translate(-0.012, y - 0.055, s * 0.024); p.push(g); }
     return p;
   },
+  // what somebody is about to eat, upright in the hand (+z: up): a box of rice, something on a stick, a bottle, a packet, a cone
+  boxmeal: () => [box('#f6f5ef', 0, -0.06, 0.07, 0.25, 0.19, 0.06), box('#f2e7cf', -0.04, -0.06, 0.104, 0.14, 0.16, 0.024), box('#b5662c', 0.065, -0.04, 0.108, 0.08, 0.1, 0.03), box('#4f9a3f', 0.065, -0.12, 0.106, 0.07, 0.04, 0.024)],
+  skewer: () => [rod('#d9b27a', -0.09, 0.3, 0.005), ...[0.09, 0.15, 0.21, 0.27].map((z, i) => rod(i % 2 ? '#a8571f' : '#c0702a', z - 0.027, z + 0.027, 0.027, 0.024, 0, 0, 10))],
+  fishmeal: () => [rod('#d9b27a', -0.1, 0.42, 0.006), box('#8a5a2c', 0, 0, 0.2, 0.035, 0.1, 0.24), box('#6e4420', 0, 0, 0.345, 0.03, 0.07, 0.07), box('#6e4420', 0, 0, 0.055, 0.016, 0.13, 0.05), ...[0.14, 0.2, 0.26].map((z) => box('#3a2413', 0, 0, z, 0.038, 0.085, 0.012))],
+  bottle: () => [rod('#7fd0ea', -0.06, 0.19, 0.042, 0.042, 0, 0, 12), rod('#f2f6f8', 0.08, 0.15, 0.044, 0.044, 0, 0, 12), rod('#7fd0ea', 0.19, 0.24, 0.042, 0.017, 0, 0, 12), rod('#2a62b8', 0.24, 0.27, 0.02, 0.02, 0, 0, 10)],
+  snack: () => [box('#e8402c', 0, -0.015, 0.14, 0.17, 0.055, 0.25), box('#ffd23a', 0, 0.015, 0.15, 0.13, 0.012, 0.11), box('#ffd23a', 0, -0.045, 0.15, 0.13, 0.012, 0.11), box('#c9ccd0', 0, -0.015, 0.27, 0.17, 0.026, 0.018), box('#c9ccd0', 0, -0.015, 0.01, 0.17, 0.026, 0.018)],
+  cone: () => [rod('#d9a45c', -0.07, 0.14, 0.008, 0.05, 0, 0, 12), rod('#fbf3df', 0.14, 0.18, 0.06, 0.056, 0, 0, 12), rod('#fbf3df', 0.18, 0.24, 0.054, 0.022, 0, 0, 12)],
+  bowl: () => [rod('#f4f1e8', 0.01, 0.12, 0.06, 0.115, 0, -0.06, 16), rod('#c9782c', 0.114, 0.126, 0.106, 0.106, 0, -0.06, 16), box('#e9dcb0', 0.03, -0.07, 0.13, 0.1, 0.03, 0.016), box('#5aa043', -0.04, -0.04, 0.132, 0.04, 0.04, 0.014), rod('#a5713c', 0.1, 0.28, 0.005, 0.005, 0.06, -0.1), rod('#a5713c', 0.1, 0.28, 0.005, 0.005, 0.078, -0.09)],
   sticks: () => [rod('#d9b27a', -0.1, 0.28, 0.0065, 0.005, -0.008), rod('#d9b27a', -0.1, 0.27, 0.0065, 0.005, 0.01, 0.006)],
   guitar: () => {
     const p = [];
@@ -198,6 +206,12 @@ Object.assign(PARTS, {
   },
   speaker: () => [box('#20242c', 0, 0, 0, 0.2, 0.1, 0.075), box('#c8202a', 0, 0, 0, 0.206, 0.018, 0.08), ...[-0.055, 0.055].flatMap((x) => { const ring = (color, r, z) => { const g = new THREE.CylinderGeometry(r, r, 0.006, 16); g.rotateX(Math.PI / 2); g.translate(x, 0, z); return paint(g, color); }; return [ring('#8f959e', 0.036, 0.04), ring('#0f1013', 0.03, 0.043)]; }), box('#0f1013', 0, 0.062, 0, 0.14, 0.012, 0.02)]
 });
+// which of those it is, by its name; and all of them (what others are told is in somebody's hand: online.js)
+export const EATS = ['boxmeal', 'skewer', 'fishmeal', 'bottle', 'snack', 'cone', 'bowl'];
+export function eatable(name) {
+  const has = (l) => l.some((w) => name.includes(w));
+  return has(['ปลา']) && name.includes('ย่าง') ? 'fishmeal' : has(['ไอติม']) ? 'cone' : !has(['ขนม']) && has(['น้ำเปล่า', 'น้ำเย็น', 'น้ำอัดลม', 'นม', 'ชา', 'โอเลี้ยง', 'น้ำหวาน', 'กาแฟ', 'น้ำแดง', 'โกโก้', 'ปั่น']) ? 'bottle' : has(['ก๋วยเตี๋ยว', 'เส้น', 'เกาเหลา', 'มาม่า', 'ต้มยำ', 'บะหมี่', 'เย็นตาโฟ', 'ขนมจีน']) ? 'bowl' : has(['ปิ้ง', 'ลูกชิ้น', 'ไก่ทอด', 'ไส้กรอก']) && !has(['ข้าว']) ? 'skewer' : has(['ขนม', 'กล้วย', 'บ๊วย', 'ไข่ต้ม', 'กรอบ']) ? 'snack' : 'boxmeal';
+}
 // นิกเก้, which is not that other make: the name, and a tick the wrong way up
 let nikke = null;
 function nikkeMark() {

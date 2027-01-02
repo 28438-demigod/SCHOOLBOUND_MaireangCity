@@ -61,7 +61,7 @@ function E.boot(D, step)
     local s = G.settings
     G.input.sensitivity = s.sensitivity G.input.invertY = s.invertY camera.fov = s.fov
     G.audio:setVolumes({ master = s.volume, music = s.music, sfx = s.sfx })
-    G.clock.scale = s.timeScale G.clock.always = R.T(s.alwaysDay) G.sky:setAlwaysDay(s.alwaysDay)
+    G.clock.scale = s.timeScale G.clock.always = R.T(s.alwaysDay) or R.T(G.clock.net) G.sky.net = G.clock.net G.sky:setAlwaysDay(G.clock.always)
     if G.render.setQuality then G.render:setQuality(s.quality) end
   end
   G.applySettings()

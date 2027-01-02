@@ -2,7 +2,7 @@
 // The surface itself is made in body.js. Used for the player and every NPC.
 import * as THREE from 'three';
 import { clamp, lerp, damp } from '../core/util.js';
-import { armMesh, GUNS } from './arms.js';
+import { armMesh, GUNS, EATS } from './arms.js';
 import { PRINT_SHIRT } from './prints.js';
 import { BONES, JOINT, SKIN, bodyMaterial, buildBody, shoulderX } from './body.js';
 
@@ -317,7 +317,7 @@ export class Humanoid {
       aL = lerp(aL, -0.38, drum); aR = lerp(aR, -0.38, drum); fL = lerp(fL, -1.02 - hit(0), drum); fR = lerp(fR, -1.02 - hit(Math.PI), drum); zL = lerp(zL, 0.2, drum); zR = lerp(zR, -0.2, drum); inL = lerp(inL, -0.25, drum); inR = lerp(inR, 0.25, drum); headX = lerp(headX, 0.22, drum);
     }
     if (bag) { const k = still * (1 - air) * (1 - point); aR = lerp(aR, aR * 0.3, k); fR = lerp(fR, -0.05, k); zR = lerp(zR, -0.19, k); inR = lerp(inR, 0.1, k); } // hanging from the hand: that arm hardly swings
-    if (this.arm === 'tea' && this.blend.sit < 0.5) { const k = 1 - this.blend.guard, sip = Math.max(0, Math.sin(this.t * 0.55) - 0.86) / 0.14 * (1 - moving); aR = lerp(aR, -0.34 - sip * 0.55, k); fR = lerp(fR, -1.24 - sip * 0.75, k); zR = lerp(zR, 0.02, k); headX = lerp(headX, -0.05, sip * k); } // the glass held level
+    if ((this.arm === 'tea' || EATS.includes(this.arm)) && this.blend.sit < 0.5) { const k = 1 - this.blend.guard, sip = Math.max(0, Math.sin(this.t * 0.55) - 0.86) / 0.14 * (1 - moving); aR = lerp(aR, -0.34 - sip * 0.55, k); fR = lerp(fR, -1.24 - sip * 0.75, k); zR = lerp(zR, 0.02, k); headX = lerp(headX, -0.05, sip * k); } // the glass held level
 
     // ---- jumping: knees tuck on the way up, legs reach down before landing
     if (air > 0.01) {

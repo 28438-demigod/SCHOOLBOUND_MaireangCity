@@ -10,37 +10,39 @@ import { house } from './buildings.js';
 import { stop } from './songthaew.js';
 import { CROSS } from './way.js';
 
-const S = (x, z) => G.terrain.way.at(x, z).s;
+// how far along the road what stands there is, and how far to its side (to the left: -)
+const RAIL = 808, ROW = 690, GARAGE = 700, STALLS = [402, 772];
+const HOMES = [[440, 17, 7, 6, 1], [470, -24, 11, 7, 2], [502, 18, 8, 6, 0], [538, 19, 9, 6, 3], [562, -19, 9, 7, 0], [574, 17, 7, 6, 1], [614, 20, 8, 6, 2], [638, -18, 8, 6, 1], [654, 18, 8, 6, 3], [736, -18, 8, 6, 3], [740, 18, 7, 6, 0], [850, 17, 9, 6, 2], [890, 20, 8, 6, 1]];
 // a place beside the road: its front (local +z) to the road; o > 0 on the right of somebody going to the market
 const beside = (s, o) => { const q = G.terrain.way.point(s, o), k = Math.sign(o) || 1; return { x: q.x, z: q.z, rot: Math.atan2(k * q.tz, -k * q.tx), along: Math.atan2(q.tx, q.tz) }; };
 const sign = (B, x, y, z, w, h, text, o, rot = 0) => B.plane(signMat(text, { w: 512, h: Math.round(512 * h / w), ...o }), x, y, z, w, h, { rot });
 
 export function tanpho(B) {
-  const R = rng(77), way = G.terrain.way, at = (x, z) => S(x, z), L = way.len;
+  const R = rng(77), way = G.terrain.way;
   const put = (s, o) => { const q = beside(s, o); B.setFrame(q.x, 0, q.z, q.rot); return q; };
   B.chunkOverride = null;
   // ---- white posts at the bends, a rail of steel and the signs where the road turns off to ทานพอ
-  for (let s = 20; s < at(530, -698); s += 24) for (const o of [-4.7, 4.7]) { const q = way.point(s, o); B.setFrame(q.x, 0, q.z, 0); B.box(MT.white, 0, 0.4, 0, 0.14, 0.8, 0.14, { cast: false }); B.box(MT.black, 0, 0.62, 0, 0.15, 0.16, 0.15, { cast: false }); }
-  { const s0 = at(405, -664), s1 = at(470, -712); let p = null; for (let s = s0; s <= s1; s += 4) { const q = way.point(s, -5.1), y = way.h(q.x, q.z), c = [q.x, y + 0.62, q.z]; B.setFrame(q.x, 0, q.z, 0); B.box(MT.black, 0, 0.35, 0, 0.12, 0.7, 0.12, { cast: false }); if (p) { B.beamWorld(MT.steel, p, c, 0.05, 0.3); const m = [(p[0] + c[0]) / 2, 0, (p[2] + c[2]) / 2]; G.physics.add({ x: m[0], z: m[2], hx: 2.1, hz: 0.12, rot: Math.atan2(-(c[2] - p[2]), c[0] - p[0]), minY: y - 0.3, maxY: y + 0.85, walkable: false, tag: 'wire' }); } p = c; } }
-  for (const [x, z, o, t] of [[392, -630, -7, 'ทานพอ  →'], [600, -655, 7.5, 'ทานพอ  2 กม.'], [1720, -985, -7.5, 'ทางรถไฟ ลดความเร็ว'], [1752, -1240, -8, 'ตลาดทานพอ']]) { const q = way.point(at(x, z), o); B.setFrame(q.x, 0, q.z, Math.atan2(-q.tx, -q.tz)); for (const a of [-1, 1]) B.box(MT.steel, a * 0.95, 1.2, 0, 0.08, 2.4, 0.08, { cast: false }); B.box(MT.white, 0, 2.3, 0, 2.7, 0.86, 0.05); sign(B, 0, 2.3, 0.035, 2.6, 0.78, t, { bg: '#f4f4f0', fg: '#15181c', border: '#15181c' }); B.collider(0, 1.2, 0, 2.2, 2.4, 0.2, { walkable: false }); }
+  for (let s = 20; s < 385; s += 24) for (const o of [-4.7, 4.7]) { const q = way.point(s, o); B.setFrame(q.x, 0, q.z, 0); B.box(MT.white, 0, 0.4, 0, 0.14, 0.8, 0.14, { cast: false }); B.box(MT.black, 0, 0.62, 0, 0.15, 0.16, 0.15, { cast: false }); }
+  { const s0 = 275, s1 = 365; let p = null; for (let s = s0; s <= s1; s += 4) { const q = way.point(s, -5.1), y = way.h(q.x, q.z), c = [q.x, y + 0.62, q.z]; B.setFrame(q.x, 0, q.z, 0); B.box(MT.black, 0, 0.35, 0, 0.12, 0.7, 0.12, { cast: false }); if (p) { B.beamWorld(MT.steel, p, c, 0.05, 0.3); const m = [(p[0] + c[0]) / 2, 0, (p[2] + c[2]) / 2]; G.physics.add({ x: m[0], z: m[2], hx: 2.1, hz: 0.12, rot: Math.atan2(-(c[2] - p[2]), c[0] - p[0]), minY: y - 0.3, maxY: y + 0.85, walkable: false, tag: 'wire' }); } p = c; } }
+  for (const [s, o, t] of [[235, -7, 'ทานพอ  →'], [385, 7.5, 'ทานพอ  600 ม.'], [RAIL - 78, -7.5, 'ทางรถไฟ ลดความเร็ว'], [way.cross - 100, -8, 'ตลาดทานพอ']]) { const q = way.point(s, o); B.setFrame(q.x, 0, q.z, Math.atan2(-q.tx, -q.tz)); for (const a of [-1, 1]) B.box(MT.steel, a * 0.95, 1.2, 0, 0.08, 2.4, 0.08, { cast: false }); B.box(MT.white, 0, 2.3, 0, 2.7, 0.86, 0.05); sign(B, 0, 2.3, 0.035, 2.6, 0.78, t, { bg: '#f4f4f0', fg: '#15181c', border: '#15181c' }); B.collider(0, 1.2, 0, 2.2, 2.4, 0.2, { walkable: false }); }
   // ---- poles and their wires, on the right from the junction on
-  { let p = null; for (let s = at(600, -650); s < way.cross - 20; s += 44) { const q = way.point(s, 7.2), rot = Math.atan2(q.tx, q.tz); B.setFrame(q.x, 0, q.z, rot); B.box(MT.concrete, 0, 4.3, 0, 0.24, 8.6, 0.24, { collide: 'wall' }); B.box(MT.concreteDark, 0, 8.1, 0, 2.0, 0.12, 0.12, { cast: false }); const now = [-0.9, 0, 0.9].map((x) => B.toWorld(x, 8.25, 0)); for (const x of [-0.9, 0, 0.9]) B.box(MT.white, x, 8.2, 0, 0.08, 0.14, 0.08, { cast: false }); if (p) now.forEach((a, i) => { const m = [(a[0] + p[i][0]) / 2, (a[1] + p[i][1]) / 2 - 0.55, (a[2] + p[i][2]) / 2]; B.beamWorld(MT.black, p[i], m, 0.03); B.beamWorld(MT.black, m, a, 0.03); }); p = now; } }
+  { let p = null; for (let s = 395; s < way.cross - 20; s += 44) { const q = way.point(s, 7.2), rot = Math.atan2(q.tx, q.tz); B.setFrame(q.x, 0, q.z, rot); B.box(MT.concrete, 0, 4.3, 0, 0.24, 8.6, 0.24, { collide: 'wall' }); B.box(MT.concreteDark, 0, 8.1, 0, 2.0, 0.12, 0.12, { cast: false }); const now = [-0.9, 0, 0.9].map((x) => B.toWorld(x, 8.25, 0)); for (const x of [-0.9, 0, 0.9]) B.box(MT.white, x, 8.2, 0, 0.08, 0.14, 0.08, { cast: false }); if (p) now.forEach((a, i) => { const m = [(a[0] + p[i][0]) / 2, (a[1] + p[i][1]) / 2 - 0.55, (a[2] + p[i][2]) / 2]; B.beamWorld(MT.black, p[i], m, 0.03); B.beamWorld(MT.black, m, a, 0.03); }); p = now; } }
   // ---- houses and sheds on the way, each set on the level of its own ground
   const walls = [MT.creamWin, MT.whiteWin, MT.blueWin, MT.pinkWin], roofs = [MT.roofRed, MT.roofBlue, MT.roofGray, MT.roofMaroon];
-  const homes = [[640, -622, 17, 7, 6, 1], [1110, -410, -24, 11, 7, 2], [1236, -458, 18, 8, 6, 0], [1275, -500, 19, 9, 6, 3], [1318, -560, 17, 7, 6, 1], [1452, -706, 20, 8, 6, 2], [1530, -784, -19, 9, 7, 0], [1560, -815, 18, 8, 6, 3], [1664, -920, -18, 8, 6, 1], [1700, -962, 18, 7, 6, 0], [1744, -1062, -18, 8, 6, 3], [1742, -1172, 17, 9, 6, 2], [1750, -1236, 20, 8, 6, 1]];
-  homes.forEach(([x, z, o, w, d, k], i) => { const q = beside(at(x, z), o); house(B, { id: 'tp' + i, map: false, x: q.x, z: q.z, rot: q.rot + Math.PI, w, d, stilts: i % 5 === 2, wallMat: walls[k], roofMat: roofs[(i + k) % 4], chunk: 'tp' + Math.floor(i / 3) }); });
+  const homes = HOMES;
+  homes.forEach(([s, o, w, d, k], i) => { const q = beside(s, o); house(B, { id: 'tp' + i, map: false, x: q.x, z: q.z, rot: q.rot + Math.PI, w, d, stilts: i % 5 === 2, wallMat: walls[k], roofMat: roofs[(i + k) % 4], chunk: 'tp' + Math.floor(i / 3) }); });
   // a long low house with red roofs on the left, and a garage with an orange front on the right, where the village begins
-  put(at(1612, -870), -17); B.chunkOverride = 'tpshops';
+  put(ROW, -17); B.chunkOverride = 'tpshops';
   B.box(MT.concreteDark, 0, 0.1, 0, 22, 0.3, 9, { collide: true }); B.box(M('tpGrey', { color: 0x8fa3b5, rough: 0.9 }), 0, 1.7, -0.6, 21, 3, 7.2, { collide: 'wall' }); B.geo(MT.roofRed, gableRoofGeo(22.4, 10, 1.9, 1.6), { lx: 0, ly: 3.2, lz: 0 });
   for (let i = 0; i < 6; i++) { B.box(i % 2 ? MT.metal : MT.wood, -8.7 + i * 3.5, 1.45, 3.03, 2.6, 2.4, 0.06, { cast: false }); B.box(MT.white, -10.4 + i * 3.5 + 0.0, 1.65, 4.3, 0.14, 3, 0.14, { cast: false }); }
-  put(at(1620, -880), 21);
+  put(GARAGE, 21);
   B.box(MT.concrete, 0, 0.03, 2, 20, 0.1, 17, { collide: true, tag: 'floor', cast: false }); const org = M('tpOrange', { color: 0xd9601f, rough: 0.6 });
   B.box(org, 0, 5.1, 3.4, 15.4, 1.1, 0.3); B.box(MT.roofWhite, 0, 5.3, -1, 15.4, 0.12, 9); B.box(MT.white, 0, 2.4, -5.3, 15, 4.8, 0.2, { collide: 'wall' }); for (const a of [-1, 1]) { B.box(org, a * 7.5, 2.4, -1, 0.3, 4.8, 9, { collide: 'wall' }); B.box(org, a * 2.5, 2.4, 3.3, 0.3, 4.8, 0.3, { collide: 'wall' }); }
   for (let i = 0; i < 4; i++) B.cylinder(MT.black, -6 + (i % 2) * 0.1, 0.2 + i * 0.24, -4.4, 0.36, 0.36, 0.22, 14, { cast: false }); B.box(MT.red, 5.4, 0.55, -4.6, 1.4, 1, 0.6, { collide: true }); sign(B, 0, 5.1, 3.56, 7, 0.8, 'ซ่อมรถ ปะยาง เปลี่ยนถ่ายน้ำมันเครื่อง', { bg: '#d9601f', fg: '#ffffff' });
   // a stall with a blue roof at the junction, and one before the railway
-  for (const [x, z, o] of [[604, -646, 13], [1722, -996, 13]]) { put(at(x, z), o); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, a * 2.2, 1.2, b * 1.5, 0.12, 2.4, 0.12, { collide: 'wall' }); B.geo(MT.awningBlue, beamGeo([0, 2.55, -2], [0, 2.2, 2.2], 5.2, 0.06), {}); B.box(MT.wood, 0, 0.8, 0.9, 3.6, 0.08, 0.9, { collide: true }); for (let i = 0; i < 5; i++) B.box([MT.yellow, MT.red, MT.greenDark, MT.orange, MT.pink][i], -1.4 + i * 0.7, 0.95, 0.9, 0.5, 0.22, 0.6, { cast: false }); }
+  for (const s of STALLS) { put(s, 13); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(MT.woodDark, a * 2.2, 1.2, b * 1.5, 0.12, 2.4, 0.12, { collide: 'wall' }); B.geo(MT.awningBlue, beamGeo([0, 2.55, -2], [0, 2.2, 2.2], 5.2, 0.06), {}); B.box(MT.wood, 0, 0.8, 0.9, 3.6, 0.08, 0.9, { collide: true }); for (let i = 0; i < 5; i++) B.box([MT.yellow, MT.red, MT.greenDark, MT.orange, MT.pink][i], -1.4 + i * 0.7, 0.95, 0.9, 0.5, 0.22, 0.6, { cast: false }); }
   // ---- the railway, over the road at a slant
-  B.chunkOverride = 'tprail'; { const s = at(1740, -1130), q = way.point(s), a = Math.atan2(q.tx, q.tz) + 0.62, dx = Math.sin(a), dz = Math.cos(a), stone = MT.gravel; let p = null;
+  B.chunkOverride = 'tprail'; { const s = RAIL, q = way.point(s), a = Math.atan2(q.tx, q.tz) + 0.62, dx = Math.sin(a), dz = Math.cos(a), stone = MT.gravel; let p = null;
     for (let k = -48; k <= 48; k += 6) { const x = q.x + dx * k, z = q.z + dz * k, y = way.h(x, z) ?? G.terrain.h(x, z), c = [x, y, z]; if (p) { const road = Math.abs(way.at((x + p[0]) / 2, (z + p[2]) / 2)?.o ?? 99) < 5.5; if (!road) B.beamWorld(stone, [p[0], p[1] + 0.04, p[2]], [x, y + 0.04, z], 3.2, 0.16); for (const e of [-0.53, 0.53]) B.beamWorld(MT.steel, [p[0] + dz * e, p[1] + (road ? 0.06 : 0.24), p[2] - dx * e], [x + dz * e, y + (road ? 0.06 : 0.24), z - dx * e], 0.07, 0.12); if (!road) for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6; B.setFrame(p[0] + dx * 6 * t, 0, p[2] + dz * 6 * t, a); B.box(MT.concreteDark, 0, 0.15, 0, 2.1, 0.09, 0.24, { cast: false }); } } p = c; }
     for (const e of [-1, 1]) { const w = way.point(s + e * 11, e * -6.2); B.setFrame(w.x, 0, w.z, Math.atan2(w.tx * e, w.tz * e)); B.box(MT.white, 0, 1.6, 0, 0.12, 3.2, 0.12, { collide: 'wall' }); for (const t of [0.7, -0.7]) { const g = new THREE.BoxGeometry(1.5, 0.2, 0.04); g.rotateZ(t); B.geo(MT.red, g, { lx: 0, ly: 2.9, lz: 0.08, cast: false }); } B.box(MT.black, 0, 2.1, 0.08, 0.8, 0.3, 0.06, { cast: false }); for (const t of [-0.24, 0.24]) B.box(MT.beacon, t, 2.1, 0.12, 0.16, 0.16, 0.03, { cast: false }); } }
   B.chunkOverride = null;
@@ -98,7 +100,7 @@ function market(B, R) {
   [[cream, 2, 'วัสดุก่อสร้าง', { open: true }], [sky, 2, null, {}], [old, 2, 'ร้านถ่ายรูป', { stain: true }], [mint, 2, null, { arch: true }]].forEach(([m, n, name, o], i) => { shop(9.3, 27 + i * 5.6, -E / 2, 5.5, n, m, MT.white, { name, awning: i % 2 ? rust : MT.awningBlue, ...o }); if (i) shop(-9.3, 24 + i * 5.6, E / 2, 5.5, n === 2 ? 1 : 2, [peach, old, sky, cream][i], MT.white, { awning: MT.awningRed, name: i === 2 ? 'ก๋วยเตี๋ยว' : null }); });
   // on past the crossroads, to the right: a low row behind a red awning
   for (let i = 0; i < 6; i++) shop(9.3, -25 - i * 5.6, -E / 2, 5.5, 1, i % 2 ? old : cream, MT.roofGray, { awning: i < 3 ? MT.awningRed : rust, name: i === 1 ? 'ร้านตัดเย็บเสื้อผ้า' : i === 4 ? 'เครื่องเขียน' : null, deep: 8 });
-  // ---- and to the left the market row: one roof, three stalls that are open (farm.js), the others shut
+  // ---- and to the left the market row: one roof, four stalls that are open (farm.js), the others shut
   B.chunkOverride = 'mkrow'; const n = 8, w = 5.2, len = n * w;
   const X = (i) => -len / 2 + w / 2 + i * w; lay(-9.3, -9.8 - len / 2, E / 2); // local: front +z
   B.box(MT.concreteDark, 0, 0.09, -4, len, 0.2, 8, { collide: true, tag: 'floor', cast: false }); B.box(old, 0, 1.7, -8, len, 3.2, 0.2, { collide: 'wall' });
@@ -106,13 +108,19 @@ function market(B, R) {
   B.geo(rust, beamGeo([0, 4.2, -8.6], [0, 3.35, 0.4], len + 0.8, 0.1), {});
   const facing = rot + E / 2, sells = G.world.spots.market = {};
   for (let i = 0; i < n; i++) { const x = X(i); B.geo([MT.awningBlue, MT.awningRed, MT.awningBlue, rust][i % 4], beamGeo([x, 3.15, 0], [x, 2.66, 2.1], w - 0.15, 0.05), {});
-    if (i > 2) { B.box(MT.metal, x, 1.5, -0.1, w - 0.3, 2.7, 0.06, { collide: 'wall' }); for (let k = 1; k < 9; k++) B.box(MT.darkGray, x - w / 2 + 0.2 + k * 0.53, 1.5, -0.06, 0.03, 2.6, 0.02, { cast: false }); continue; }
-    const kind = ['bait', 'seed', 'hen'][i]; // a table across the front with a way in beside it, the goods on and behind it
-    B.box(MT.white, x, 2.98, 2.1, w - 1, 0.56, 0.05, { cast: false }); sign(B, x, 2.98, 2.14, w - 1.1, 0.5, ['เหยื่อตกปลา', 'เมล็ดพันธุ์ ปุ๋ย', 'ไก่ไข่ อาหารไก่'][i], { bg: ['#14506e', '#2f6b34', '#b4541c'][i], fg: '#ffffff' });
+    if (i > 3) { B.box(MT.metal, x, 1.5, -0.1, w - 0.3, 2.7, 0.06, { collide: 'wall' }); for (let k = 1; k < 9; k++) B.box(MT.darkGray, x - w / 2 + 0.2 + k * 0.53, 1.5, -0.06, 0.03, 2.6, 0.02, { cast: false }); continue; }
+    const kind = ['bait', 'seed', 'hen', 'fruit'][i]; // a table across the front with a way in beside it, the goods on and behind it
+    B.box(MT.white, x, 2.98, 2.1, w - 1, 0.56, 0.05, { cast: false }); sign(B, x, 2.98, 2.14, w - 1.1, 0.5, ['เหยื่อตกปลา', 'เมล็ดพันธุ์ ปุ๋ย', 'ไก่ไข่ อาหารไก่', 'รับซื้อ ทุเรียน เงาะ มังคุด'][i], { bg: ['#14506e', '#2f6b34', '#b4541c', '#7a1f4a'][i], fg: '#ffffff' });
     B.box(MT.wood, x - 0.3, 0.95, -0.6, 3.6, 0.08, 0.95, { collide: true }); B.box(MT.fabricGreen, x - 0.3, 0.6, -0.14, 3.6, 0.66, 0.03, { cast: false }); for (const a of [-1, 1]) B.box(MT.woodDark, x - 0.3 + a * 1.7, 0.55, -0.9, 0.1, 0.75, 0.1, { cast: false });
     if (kind === 'bait') { for (let k = 0; k < 5; k++) { B.cylinder([MT.red, MT.blue, MT.greenDark][k % 3], x - 1.7 + k * 0.7, 1.13, -0.6, 0.22, 0.17, 0.28, 12, { cast: false }); B.cylinder(MT.woodDark, x - 1.7 + k * 0.7, 1.26, -0.6, 0.19, 0.19, 0.03, 12, { cast: false }); } for (let k = 0; k < 6; k++) B.geo(MT.wood, beamGeo([x - 1.9 + k * 0.5, 0.2, -7.6], [x - 1.8 + k * 0.5, 2.9, -7.85], 0.035, 0.035), { cast: false }); fridge(B, x + 1.9, 0.19, -7.2, 0); }
     if (kind === 'seed') { const c = [0x9aa83a, 0xd8352a, 0x4b1d3f].map((v, k) => M('mkFruit' + k, { color: v, rough: 0.7 })); for (let k = 0; k < 3; k++) { B.box(MT.wood, x - 1.5 + k * 1.2, 1.1, -0.6, 0.95, 0.2, 0.75, { cast: false }); for (let j = 0; j < 6; j++) B.cylinder(c[k], x - 1.8 + k * 1.2 + (j % 3) * 0.3, 1.27, -0.77 + (j > 2 ? 0.34 : 0), 0.12, 0.12, 0.2, 8, { cast: false }); } for (let k = 0; k < 6; k++) B.box(k % 2 ? MT.white : MT.yellow, x - 1.6 + (k % 3) * 0.95, 0.4 + Math.floor(k / 3) * 0.34, -7.2, 0.85, 0.32, 0.6, { collide: k < 3 }); }
     if (kind === 'hen') { const c = [0xb5622d, 0xf1ece0, 0xb5622d].map((v, k) => M('mkHen' + (k % 2), { color: v, rough: 0.9 })); for (let k = 0; k < 3; k++) { const u = x - 1.5 + k * 1.2; B.box(MT.wood, u, 1.02, -0.6, 1.05, 0.05, 0.8, { cast: false }); for (let j = 0; j < 7; j++) for (const b of [-0.38, 0.38]) B.box(MT.wood, u - 0.48 + j * 0.16, 1.3, -0.6 + b, 0.025, 0.55, 0.025, { cast: false }); B.box(MT.wood, u, 1.58, -0.6, 1.05, 0.04, 0.8, { cast: false }); B.box(c[k], u, 1.2, -0.6, 0.26, 0.24, 0.4, { cast: false }); B.box(c[k], u, 1.38, -0.44, 0.13, 0.17, 0.13, { cast: false }); B.box(MT.red, u, 1.49, -0.44, 0.03, 0.06, 0.1, { cast: false }); } for (let k = 0; k < 4; k++) B.box(MT.orange, x - 1.4 + k * 0.9, 0.42, -7.2, 0.8, 0.42, 0.6, { collide: true }); }
+    if (kind === 'fruit') { // heaps of them on the table and in baskets on the floor, and the scales
+      const c = [0x8f9a3a, 0xd23a2c, 0x4a1f3c].map((v, q) => M('mkHeap' + q, { color: v, rough: 0.75 }));
+      for (let q = 0; q < 3; q++) { const u = x - 1.55 + q * 0.95, r = [0.15, 0.06, 0.065][q], g = q ? 4 : 2; for (let y = 0; y < (q ? 3 : 2); y++) for (let a = 0; a < g - y; a++) for (let b = 0; b < g - y; b++) { const o = (g - 1 - y) / 2; B.cylinder(c[q], u + (a - o) * r * 2.05, 0.99 + r + y * r * 1.7, -0.6 + (b - o) * r * 2.05, r * 0.75, r * 0.75, r * 1.9, 8, { cast: false }); } }
+      B.box(MT.steel, x + 1.25, 1.06, -0.6, 0.42, 0.14, 0.4, { cast: false }); B.cylinder(MT.metal, x + 1.25, 1.2, -0.6, 0.24, 0.17, 0.06, 16, { cast: false }); B.cylinder(MT.white, x + 1.25, 1.08, -0.38, 0.1, 0.1, 0.03, 16, { cast: false });
+      for (let q = 0; q < 4; q++) { const u = x - 1.9 + q * 1.1; B.cylinder(MT.wood, u, 0.36, -7.2, 0.4, 0.3, 0.42, 14, { cast: false }); B.cylinder(c[q % 3], u, 0.6, -7.2, 0.3, 0.36, 0.12, 12, { cast: false }); }
+    }
     sells[kind] = [...B.toWorld(x - 0.3, 0.19, -1.7), facing];
   }
   // ---- carts and tables on the pavement, people's pots, the trucks at the kerb
@@ -134,15 +142,14 @@ function market(B, R) {
 
 // ---- what grows along it
 export function tanphoTrees(veg) {
-  const R = rng(91), way = G.terrain.way, at = (x, z) => way.at(x, z).s, solid = [];
+  const R = rng(91), way = G.terrain.way, solid = [];
   const put = (k, s, o, c = 1) => { const q = way.point(s, o); if (Math.abs(way.at(q.x, q.z)?.o ?? 0) > 10.5) veg.add(k, q.x, q.z, c * R.range(0.85, 1.15)); };
   const rows = (k, s0, s1, os, step, c = 1, skip = []) => { for (let s = s0; s < s1; s += step) for (const o of os) if (!skip.some(([a, b, side]) => s > a && s < b && (!side || side === Math.sign(o)))) put(k, s + R.range(-1, 1), o + R.range(-1, 1), c); };
-  const homes = [[604, -646, 1], [640, -622, 1], [1110, -410, -1], [1236, -458, 1], [1275, -500, 1], [1318, -560, 1], [1452, -706, 1], [1530, -784, -1], [1560, -815, 1], [1612, -870, -1], [1620, -880, 1], [1664, -920, -1], [1700, -962, 1], [1722, -996, 1], [1744, -1062, -1], [1742, -1172, 1], [1750, -1236, 1]].map(([x, z, k]) => [at(x, z) - 15, at(x, z) + 15, k]), rail = [at(1740, -1130) - 26, at(1740, -1130) + 26], gaps = [...homes, rail], end = way.cross - 84;
-  rows('rubber', 60, at(376, -570), [22, 29, 36], 8, 1); for (const s of [40, 120, 210, 300]) put('palm', s, -26 - (s % 7)); rows('bush', 30, at(376, -570), [-11, 11], 19, 0.7);
-  rows('rubber', at(376, -570), at(530, -698), [-15, -22, 16, 23], 8, 1); rows('round', at(530, -698), at(740, -562), [17, 26], 11, 1, gaps); rows('banana', at(540, -695), at(660, -610), [-13, -17], 7, 1, gaps);
-  rows('rubber', at(700, -588), at(960, -446), [-14, -21, -28], 7.5, 1, gaps); rows('bush', at(700, -588), at(960, -446), [12, 18], 12, 0.8, gaps); rows('rubber', at(720, -575), at(960, -446), [32], 9);
-  rows('palm', at(970, -442), at(1180, -426), [-15, -24, -33], 10, 0.8, gaps); rows('round', at(970, -442), at(1230, -458), [14, 24], 13, 0.8, gaps);
-  rows('palm', at(1190, -430), at(1320, -560), [-13], 15, 1.1, gaps); rows('round', at(1190, -430), at(1400, -660), [-20, -28], 10, 1, gaps); rows('rubber', at(1330, -575), at(1600, -858), [-14, -22, 24, 32], 9, 1, gaps); rows('bush', at(1200, -434), at(1690, -950), [-10.8, 11.5], 21, 0.8, gaps);
-  rows('round', at(1625, -884), end, [-16, -25, 17, 26], 12, 1, gaps); rows('palm', at(1625, -884), end, [-33, 34], 21, 1, gaps); rows('bush', at(1700, -962), end, [-11, 12], 15, 0.8, gaps);
+  const gaps = [...HOMES.map(([s, o]) => [s - 15, s + 15, Math.sign(o)]), ...STALLS.map((s) => [s - 12, s + 12, 1]), [ROW - 18, ROW + 18, -1], [GARAGE - 18, GARAGE + 18, 1], [RAIL - 26, RAIL + 26]], end = way.cross - 84;
+  rows('rubber', 60, 270, [22, 29, 36], 8, 1); for (const s of [40, 120, 210]) put('palm', s, -26 - (s % 7)); rows('bush', 30, 270, [-11, 11], 19, 0.7);
+  rows('rubber', 270, 385, [-15, -22, 16, 23], 8, 1); rows('banana', 385, 455, [-13, -17], 7, 1, gaps); rows('round', 385, 520, [17, 26], 11, 1, gaps);
+  rows('rubber', 455, 600, [-14, -21, -28], 7.5, 1, gaps); rows('bush', 455, 660, [12, 18], 12, 0.8, gaps); rows('rubber', 470, 660, [32], 9);
+  rows('palm', 600, 730, [-15, -24, -33], 10, 0.8, gaps); rows('round', 600, 790, [14, 25], 13, 0.8, gaps); rows('bush', 600, 790, [-10.8, 11.5], 21, 0.8, gaps);
+  rows('round', 720, end, [-16, -25, 17, 26], 12, 1, gaps); rows('palm', 720, end, [-33, 34], 21, 1, gaps); rows('bush', 780, end, [-11, 12], 15, 0.8, gaps);
   return solid;
 }

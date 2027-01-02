@@ -20,6 +20,9 @@ local random = R.random
   local subjectOf = M["game/clock"].subjectOf
   local saveGame = M["game/state"].saveGame
   local saveSettings = M["game/state"].saveSettings
+  local TREES = M["game/farm"].TREES
+  local FISH = M["game/farm"].FISH
+  local WEAPONS = M["entities/arms"].WEAPONS
   local CREDITS = M["core/credits"].default
   local pic = M["ui/icons"].pic
   local art = M["ui/icons"].art
@@ -376,9 +379,10 @@ local random = R.random
   UI.openSettings = function(self, back)
     local apply
     local s = G.settings
-    local html = "\n      <div class=\"slider-row\">ความไวเมาส์/การหมุน <input type=\"range\" min=\"0.3\" max=\"2.5\" step=\"0.05\" id=\"st-sens\" value=\"" .. S(s.sensitivity) .. "\"></div>\n      <div class=\"slider-row\">ระยะมองเห็น (FOV) <input type=\"range\" min=\"60\" max=\"95\" step=\"1\" id=\"st-fov\" value=\"" .. S(s.fov) .. "\"></div>\n      <div class=\"slider-row\">เสียงรวม <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-vol\" value=\"" .. S(s.volume) .. "\"></div>\n      <div class=\"slider-row\">เพลง <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-mus\" value=\"" .. S(s.music) .. "\"></div>\n      <div class=\"slider-row\">ความเร็วเวลา <input type=\"range\" min=\"0.25\" max=\"2\" step=\"0.25\" id=\"st-time\" value=\"" .. S(s.timeScale) .. "\"> <span id=\"st-time-l\"></span></div>\n      <div class=\"field\"><label>คุณภาพกราฟิก</label><div class=\"choices\" id=\"st-q\">\n        " .. S(R.dyn(R.dyn((if T(G.tiers) then G.tiers else { "auto", "low", "medium", "high" }), "map", function(_, q)
+    local net = not not (T(G.clock) and T(G.clock.net))
+    local html = "\n      <div class=\"slider-row\">ความไวเมาส์/การหมุน <input type=\"range\" min=\"0.3\" max=\"2.5\" step=\"0.05\" id=\"st-sens\" value=\"" .. S(s.sensitivity) .. "\"></div>\n      <div class=\"slider-row\">ระยะมองเห็น (FOV) <input type=\"range\" min=\"60\" max=\"95\" step=\"1\" id=\"st-fov\" value=\"" .. S(s.fov) .. "\"></div>\n      <div class=\"slider-row\">เสียงรวม <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-vol\" value=\"" .. S(s.volume) .. "\"></div>\n      <div class=\"slider-row\">เพลง <input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" id=\"st-mus\" value=\"" .. S(s.music) .. "\"></div>\n      " .. (if net then "<div class=\"field\"><label>🌐 ออนไลน์ทุกคนใช้เวลาและอากาศเดียวกัน ปรับความเร็วเวลาหรือกลางวันตลอดไม่ได้</label></div>" else "<div class=\"slider-row\">ความเร็วเวลา <input type=\"range\" min=\"0.25\" max=\"2\" step=\"0.25\" id=\"st-time\" value=\"" .. S(s.timeScale) .. "\"> <span id=\"st-time-l\"></span></div>") .. "\n      <div class=\"field\"><label>คุณภาพกราฟิก</label><div class=\"choices\" id=\"st-q\">\n        " .. S(R.dyn(R.dyn((if T(G.tiers) then G.tiers else { "auto", "low", "medium", "high" }), "map", function(_, q)
       return "<button class=\"choice" .. (if s.quality == q then " on" else "") .. "\" data-q=\"" .. S(q) .. "\">" .. S(({ auto = "อัตโนมัติ", lowest = "ต่ำมาก (ลื่นสุด)", low = "ต่ำ (ลื่น)", medium = "กลาง", high = "สูง" })[ix(q)]) .. "</button>"
-    end), "join", "")) .. "\n      </div></div>\n      <div class=\"row\"><label><input type=\"checkbox\" id=\"st-day\" " .. (if T(s.alwaysDay) then "checked" else "") .. "> กลางวันตลอด (Always Day)</label>\n      <label><input type=\"checkbox\" id=\"st-inv\" " .. (if T(s.invertY) then "checked" else "") .. "> กลับแกน Y</label>\n      <label><input type=\"checkbox\" id=\"st-bob\" " .. (if T(s.headBob) then "checked" else "") .. "> กล้องโยกตอนเดิน</label>\n      </div>"
+    end), "join", "")) .. "\n      </div></div>\n      <div class=\"row\">" .. (if net then "" else "<label><input type=\"checkbox\" id=\"st-day\" " .. (if T(s.alwaysDay) then "checked" else "") .. "> กลางวันตลอด (Always Day)</label>") .. "\n      <label><input type=\"checkbox\" id=\"st-inv\" " .. (if T(s.invertY) then "checked" else "") .. "> กลับแกน Y</label>\n      <label><input type=\"checkbox\" id=\"st-bob\" " .. (if T(s.headBob) then "checked" else "") .. "> กล้องโยกตอนเดิน</label>\n      </div>"
     local p = self:panel(html, {
       title = "ตั้งค่า",
       name = "settings",
@@ -397,8 +401,10 @@ local random = R.random
     local function _36_(_, id) return p:querySelector("#" .. id) end
     local tl = _36_(nil, "st-time-l")
     local function upd(_) tl.textContent = "1 นาทีในเกม = " .. R.toFixed((1 / R.num(_36_(nil, "st-time").value)), 1) .. " วินาที" end
-    _36_(nil, "st-time").oninput = upd
-    upd(nil)
+    if not net then
+      _36_(nil, "st-time").oninput = upd
+      upd(nil)
+    end
     R.forEach(p:querySelectorAll("#st-q .choice"), function(_, b)
       b.onclick = function(_)
         R.forEach(p:querySelectorAll("#st-q .choice"), function(_, x) return x.classList:remove("on") end)
@@ -410,11 +416,13 @@ local random = R.random
       s.fov = R.num(_36_(nil, "st-fov").value)
       s.volume = R.num(_36_(nil, "st-vol").value)
       s.music = R.num(_36_(nil, "st-mus").value)
-      s.timeScale = R.num(_36_(nil, "st-time").value)
-      if T(_36_(nil, "st-day").checked) and not T(s.alwaysDay) and G.running then
-        G.hud:notify("☀️ กลางวันตลอด: มีเพื่อน ๆ อยู่เต็มโรงเรียนทั้งวันทุกวัน")
+      if not net then
+        s.timeScale = R.num(_36_(nil, "st-time").value)
+        if T(_36_(nil, "st-day").checked) and not T(s.alwaysDay) and G.running then
+          G.hud:notify("☀️ กลางวันตลอด: มีเพื่อน ๆ อยู่เต็มโรงเรียนทั้งวันทุกวัน")
+        end
+        s.alwaysDay = _36_(nil, "st-day").checked
       end
-      s.alwaysDay = _36_(nil, "st-day").checked
       s.invertY = _36_(nil, "st-inv").checked
       s.headBob = _36_(nil, "st-bob").checked
       if T(_36_(nil, "st-fs")) then
@@ -430,7 +438,7 @@ local random = R.random
   UI.openHelp = function(self, back)
     local touch = G.touch
     local html = if touch then "\n      <div class=\"keys-table\">\n      🕹️ <b>จอยซ้าย</b> เดิน · <b>ลากจอขวา</b> หันกล้อง<br>\n      <b>วิ่ง</b> กดครั้งเดียววิ่งตลอด ปล่อยจอยก็ยังอยู่โหมดวิ่ง กดซ้ำเพื่อเดิน (หยุดยืน นั่ง หรือขี่รถ แรงจะฟื้น) · <b>กระโดด</b> (กดใส่กำแพง/รั้วเพื่อปีนข้าม) · <b>ย่อ</b><br>\n      <b>E</b> ปุ่มกลางขวา = คุย/ซื้อ/นั่ง/ใช้ของ (ขึ้นตามสถานการณ์)<br>\n      <b>รถ</b> ขึ้น/ลงรถ (ขับด้วยปุ่ม ◀ ▶ ซ้าย, <b>เร่ง</b> <b>เบรก</b> ขวา เบรกค้าง = ถอย หันกล้องไปทางอื่นแล้วกด 🎥 เพื่อมองข้างหน้า) · <b>👊 ต่อย</b> กดต่อเนื่อง = ต่อย-ต่อย-เตะ (คนล้มอยู่ = กระทืบ, ใกล้บอล = เตะบอล) · <b>👁</b> สลับมุมกล้อง<br>\n      <b>" .. S(pic(nil, "fist", "in")) .. " อาวุธ</b> มุมขวาบน เปิดวงล้อ แตะเลือกหมัดหรืออาวุธที่มี (หนังสติ๊ก: กด <b>ยิง</b> ค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผงกับปืนหักคอ: กดทีเดียว)<br>\n      <b>" .. S(pic(nil, "phone", "in")) .. "</b> โทรศัพท์ · <b>" .. S(pic(nil, "map", "in")) .. "</b> หรือแตะมินิแมป = แผนที่ · <b>" .. S(pic(nil, "pause", "in")) .. "</b> หยุดเกม</div>" else "\n      <div class=\"keys-table\">\n      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> เดิน · <kbd>Shift</kbd> วิ่งเร็ว · <kbd>Space</kbd> กระโดด / ปีนข้าม / เบรกมือ · <kbd>C</kbd> ย่อตัว<br>\n      <kbd>เมาส์</kbd> หันกล้อง · <kbd>คลิกซ้าย</kbd>/<kbd>R</kbd> ต่อย (ต่อย-ต่อย-เตะ คนล้มอยู่ = กระทืบ) / เตะบอล · <kbd>E</kbd> คุย/ซื้อ/นั่ง/ใช้ของ<br>\n      <kbd>F</kbd> ขึ้น/ลงรถ · <kbd>H</kbd> บีบแตร · <kbd>V</kbd> สลับบุคคลที่ 1/3 · <kbd>B</kbd> มองข้างหน้าตอนขับรถ · <kbd>ล้อเมาส์</kbd> ระยะกล้อง<br>\n      <kbd>T</kbd> โทรศัพท์ · <kbd>M</kbd> แผนที่ · <kbd>L</kbd> ไฟฉาย · <kbd>Esc</kbd> หยุดเกม · <kbd>Q</kbd> ข้ามบทพูด · <kbd>1</kbd>–<kbd>4</kbd> เลือกคำพูด · <kbd>X</kbd> ค้าง = วงล้ออาวุธ (หนังสติ๊ก: กดโจมตีค้างแล้วปล่อย ค้างนานยิ่งแรง · ฉับโผงกับปืนหักคอ: กดทีเดียว)<br>\n      รองรับจอยเกม (Gamepad) ด้วย</div>"
-    self:panel(html .. "\n      <h3>เป้าหมาย</h3>\n      <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>\n      <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย<br><b>1 ดาว</b>: ครูไม่รู้ว่าเราอยู่ไหน แต่ใครเห็นเราจะวิ่งมาจับ (บนแผนที่เล็กเห็นว่าครูมองไปทางไหน) · <b>2 ดาว</b>: ครูหมดสภาพ 2 คนขึ้นไป ครูบอกต่อกัน ออกตามหาเป็นวงกว้างขึ้นเรื่อย ๆ และมากันหลายคน · <b>3 ดาว</b>: ครูหมดสภาพ 5 คนขึ้นไป ครูรู้ที่อยู่เราตลอด<br>ครูหมดสภาพ 70% ขึ้นไปในวันเดียว = 4 ดาว ซ้อน้ำยกตำรวจมา · ล้มซ้อน้ำได้ = 5 ดาว เสี่ยหนูพาทหารถือปืน หน่วยจู่โจม และเฮลิคอปเตอร์มา (หลบหลังกำแพง หรือขับรถหนี)<br>ต่อยชาวบ้านให้ชาวบ้านคนอื่นเห็น ตำรวจจะมาตั้งแต่ดาวแรก · ระหว่างติดดาวยังคุยและซื้อของได้ แต่รับภารกิจไม่ได้</p>\n      <p>💸 <b>ค่าปรับ</b>: โดนจับครั้งแรกของวันเสีย 100 บาท ครั้งต่อไปเพิ่มทีละ 100 ขึ้นวันใหม่เริ่มนับใหม่ · หมดสติเพราะเรื่องอื่นเสีย 100 บาท<br>💵 <b>เงินตก</b>: คนที่หมดสภาพเพราะเราทำเงินตกไว้ เดินไปเก็บได้</p>\n      <p>📷 <b>ไอจี</b>: มีเพื่อนได้ 10 คน โทรถามได้ว่าอยู่ไหน หรือท้าชกมวย · กดค้างที่ชื่อเพื่อตั้งเป็นรายการโปรด หรือลบเพื่อน</p>\n      <p>🍛 <b>เลือด</b>: ค่อย ๆ ฟื้นเองถึง 70 ที่เหลือต้องกินอาหาร (โรงอาหาร สหกรณ์ ร้านป้าจิ๊บ) นั่งกินได้เลือดเยอะกว่ายืนกิน<br>📞 ไม่อยากเดินไปซื้อก็โทรสั่ง: โทรศัพท์ → <b>โทร</b> → ป้าจิ๊บ แล้วรอรับข้าวที่ไหนก็ได้</p>\n      <p>😏 <b>แซว</b>: บางคนใจเย็น บางคนทนได้ไม่กี่ครั้ง ถ้าเขาเตือนแล้วยังแซวต่อ ระวังโดนวิ่งไล่</p>\n      <p>🔧 <b>ซ่อมรถ</b>: ขับไปหาอิฐ การช่าง 6/3 ที่แปลงเกษตร 50 บาท หรือจ่าย 400 บาทให้อิฐสอน แล้วซ่อมเองที่ไหนก็ได้ ครั้งละ 75 บาท (ลงมายืนข้างรถ)</p>\n      <p>🏠 <b>บ้านของเรา</b>: อยู่นอกโรงเรียน เดินไปไม่ได้ ให้คุยกับ<b>ลุงอูด</b>ข้างรถสองแถวหน้าโรงเรียน ลุงไปส่งฟรี ตอนกลางคืนนอนบนเตียงถึงเช้าได้ เซฟเกมให้ด้วย ดูรูปบ้านในแผนที่ ในบ้านเปลี่ยนได้เฉพาะชุดที่มีแล้ว ชุดใหม่ซื้อที่ห้องน้ำอาคารเขียว ถ้าไม่นอน ตีสองก็หลับเอง<br>🔦 กลางคืนมืดตรงไหน เปิด <b>ไฟฉาย</b> ในโทรศัพท์</p>\n      <p>🎣 <b>ที่บ้าน</b>: หลังบ้านตกปลาได้ ปลูกทุเรียน มังคุด เงาะได้ 9 แปลง เลี้ยงไก่ไข่ได้ 4 คอก ข้างบ้านมีเตาย่าง ต้นไม้กับไก่โตต่อแม้ไม่ได้เล่น<br>🛒 <b>ตลาดทานพอ</b>: ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ อาหารไก่ และขายปลา ผลไม้ ไข่ ไปกับลุงอูดก็ได้ หรือขับรถไปเองตามถนน 2.4 กม. (ดูแผนที่ กดซูมออก)</p>\n      <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>", {
+    self:panel(html .. "\n      <h3>เป้าหมาย</h3>\n      <p>ใช้ชีวิตเป็นนักเรียน ม.4/1 ที่ <b>โรงเรียนไม้เรียงประชาสรรค์</b> — เข้าแถว เข้าเรียน กินข้าว ทำภารกิจ หาเงิน และสะสม <b>ใบยางทองคำ</b> 20 ใบ</p>\n      <p>⭐ <b>ระดับความผิด</b>: ได้ดาวเมื่อครูเห็นคุณ<b>ทำร้ายคน ขับรถชนคน แย่งรถ หรือขับเร็วทั้งที่โดนเตือนแล้ว</b> (โดดเรียนโดนดุอย่างเดียว ไม่มีดาว)<br>ครูจะไล่ตามมาตีจนเลือดหมดถึงจะโดนจับ — สู้กลับ หลบไม้ หรือวิ่งหนีให้พ้นสายตาจนดาวหาย<br><b>1 ดาว</b>: ครูไม่รู้ว่าเราอยู่ไหน แต่ใครเห็นเราจะวิ่งมาจับ (บนแผนที่เล็กเห็นว่าครูมองไปทางไหน) · <b>2 ดาว</b>: ครูหมดสภาพ 2 คนขึ้นไป ครูบอกต่อกัน ออกตามหาเป็นวงกว้างขึ้นเรื่อย ๆ และมากันหลายคน · <b>3 ดาว</b>: ครูหมดสภาพ 5 คนขึ้นไป ครูรู้ที่อยู่เราตลอด<br>ครูหมดสภาพ 70% ขึ้นไปในวันเดียว = 4 ดาว ซ้อน้ำยกตำรวจมา · ล้มซ้อน้ำได้ = 5 ดาว เสี่ยหนูพาทหารถือปืน หน่วยจู่โจม และเฮลิคอปเตอร์มา (หลบหลังกำแพง หรือขับรถหนี)<br>ต่อยชาวบ้านให้ชาวบ้านคนอื่นเห็น ตำรวจจะมาตั้งแต่ดาวแรก · ระหว่างติดดาวยังคุยและซื้อของได้ แต่รับภารกิจไม่ได้</p>\n      <p>💸 <b>ค่าปรับ</b>: โดนจับครั้งแรกของวันเสีย 100 บาท ครั้งต่อไปเพิ่มทีละ 100 ขึ้นวันใหม่เริ่มนับใหม่ · หมดสติเพราะเรื่องอื่นเสีย 100 บาท<br>💵 <b>เงินตก</b>: คนที่หมดสภาพเพราะเราทำเงินตกไว้ เดินไปเก็บได้</p>\n      <p>📷 <b>ไอจี</b>: มีเพื่อนได้ 10 คน โทรถามได้ว่าอยู่ไหน หรือท้าชกมวย · กดค้างที่ชื่อเพื่อตั้งเป็นรายการโปรด หรือลบเพื่อน</p>\n      <p>🍛 <b>เลือด</b>: ค่อย ๆ ฟื้นเองถึง 70 ที่เหลือต้องกินอาหาร (โรงอาหาร สหกรณ์ ร้านป้าจิ๊บ) นั่งกินได้เลือดเยอะกว่ายืนกิน<br>📞 ไม่อยากเดินไปซื้อก็โทรสั่ง: โทรศัพท์ → <b>โทร</b> → ป้าจิ๊บ แล้วรอรับข้าวที่ไหนก็ได้</p>\n      <p>😏 <b>แซว</b>: บางคนใจเย็น บางคนทนได้ไม่กี่ครั้ง ถ้าเขาเตือนแล้วยังแซวต่อ ระวังโดนวิ่งไล่</p>\n      <p>🔧 <b>ซ่อมรถ</b>: ขับไปหาอิฐ การช่าง 6/3 ที่แปลงเกษตร 50 บาท หรือจ่าย 400 บาทให้อิฐสอน แล้วซ่อมเองที่ไหนก็ได้ ครั้งละ 75 บาท (ลงมายืนข้างรถ)</p>\n      <p>🏠 <b>บ้านของเรา</b>: อยู่นอกโรงเรียน เดินไปไม่ได้ ให้คุยกับ<b>ลุงอูด</b>ข้างรถสองแถวหน้าโรงเรียน ลุงไปส่งฟรี ตอนกลางคืนนอนบนเตียงถึงเช้าได้ เซฟเกมให้ด้วย ดูรูปบ้านในแผนที่ ในบ้านเปลี่ยนได้เฉพาะชุดที่มีแล้ว ชุดใหม่ซื้อที่ห้องน้ำอาคารเขียว ถ้าไม่นอน ตีสองก็หลับเอง<br>🔦 กลางคืนมืดตรงไหน เปิด <b>ไฟฉาย</b> ในโทรศัพท์</p>\n      <p>🎣 <b>ที่บ้าน</b>: มีบ่อตกปลาใหญ่ข้างแปลงปลูก ปลูกทุเรียน มังคุด เงาะได้ 9 แปลง เลี้ยงไก่ไข่ได้ 4 คอกหลังบ้าน ข้างบ้านมีเตาย่าง ต้นไม้กับไก่โตต่อแม้ไม่ได้เล่น<br>🛒 <b>ตลาดทานพอ</b>: ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ อาหารไก่ และขายปลา ไข่ ทุเรียน เงาะ มังคุด ไปกับลุงอูดก็ได้ หรือขับรถไปเองตามถนน 1 กม. (ดูแผนที่ กดซูมออก)<br>🎒 ของที่มีทั้งหมดดูได้ในโทรศัพท์ → <b>กระเป๋า</b></p>\n      <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>", {
       title = "วิธีเล่น",
       name = "help",
       buttons = { {
@@ -520,6 +528,68 @@ local random = R.random
       G.hud:drawBigMap(self.mapCv)
     end
   end
+  UI.bagRows = function(self, again)
+    local s = G.state
+    local a = G.farm:get_acre()
+    local A = G.activities
+    local rows = {}
+    local function row(_, ico, name, n, unit, use)
+      if (n or nan) > 0 then
+        table.insert(rows, { html = ico .. " <b>" .. S(name) .. "</b> × " .. S(n) .. " " .. unit .. "<br><small>" .. use .. "</small>" })
+      end
+    end
+    for _, f in R.join_(false, A.food, true, A.more) do
+      if (f and f ~= "") then
+        R.push(rows, R.nul({
+          html = "🍱 <b>" .. S(f.name) .. "</b><br><small>" .. (if f == A.food then "อยู่ในมือ · กดตรงนี้เพื่อกิน" else "กินได้เมื่อหมดอันที่ถือ") .. " · เลือด +" .. S(f.heal) .. "</small>",
+          onClick = if f == A.food then function(_)
+          A:eat(false)
+          again(nil)
+        end else nil
+        }, "onClick"))
+      end
+    end
+    row(nil, "🪱", "เหยื่อตกปลา", a.bait, "ตัว", "ใช้ตกปลาที่บ่อข้างบ้าน")
+    row(nil, "🧪", "ปุ๋ย", a.fert, "ถุง", "ใส่ต้นไม้ที่บ้าน ออกผลเร็วขึ้นเท่าตัว")
+    row(nil, "🐔", "แม่ไก่ไข่", a.hens, "ตัว", "ยังไม่ได้ปล่อย เอาไปใส่คอกที่บ้าน")
+    row(nil, "🌾", "อาหารไก่", a.feed, "ถุง", "ให้ไก่ในคอก แล้วไก่จะออกไข่")
+    for _, t in TREES do
+      local _t11 = "เมล็ด" .. S(t.name)
+      local _t10 = a.seeds[ix(t.id)]
+      row(nil, "🌱", _t11, if (_t10 or 0) ~= 0 then _t10 else 0, "เมล็ด", "ปลูกที่แปลงข้างบ้าน")
+    end
+    for _, t in TREES do
+      local _t13 = t.name
+      local _t12 = R.index(a.fruit, t.id)
+      row(nil, "🧺", _t13, if T(_t12) then _t12 else 0, "ลูก", "ขายร้านรับซื้อผลไม้ที่ตลาดทานพอ ลูกละ " .. S(fmtMoney(nil, t.pays)))
+    end
+    for _, f in FISH do
+      local _t15 = f.name
+      local _t14 = a.fish[ix(f.id)]
+      row(nil, "🐟", _t15, if (_t14 or 0) ~= 0 then _t14 else 0, "ตัว", "ย่างกินที่บ้าน หรือขายที่ตลาดทานพอ ตัวละ " .. S(fmtMoney(nil, f.pays)))
+    end
+    row(nil, "🥚", "ไข่ไก่", a.eggs, "ฟอง", "ปิ้งกินที่บ้าน หรือขายที่ตลาดทานพอ")
+    for _, k in s.weapons do
+      local w = WEAPONS[k]
+      if T(w) then
+        table.insert(rows, {
+          html = S(pic(nil, w.icon, "in")) .. " <b>" .. S(w.name) .. "</b>" .. (if T(w.load) then " · ลูก " .. S(R.index(s, w.load)) .. " นัด" else "") .. "<br><small>อาวุธ เลือกใช้จากวงล้ออาวุธ</small>"
+        })
+      end
+    end
+    for _, k in R.O_keys(s.inventory) do
+      if k == "litter" then
+        row(nil, "♻️", "ขยะรีไซเคิล", s.inventory[k], "ชิ้น", "ขายที่ธนาคารขยะ 3R")
+      else
+        row(nil, "✏️", k, s.inventory[k], "ชิ้น", "ของใช้")
+      end
+    end
+    if not (#rows ~= 0) then
+      table.insert(rows, { html = "กระเป๋ายังว่าง<br><small>ซื้อเหยื่อ เมล็ด ปุ๋ย และไก่ได้ที่ตลาดทานพอ ให้ลุงอูดไปส่ง</small>" })
+    end
+    R.unshift(rows, { html = "💰 เงิน <b>" .. S(fmtMoney(nil, s.money)) .. "</b>" })
+    return rows
+  end
   UI.openPhone = function(self, app)
     if app == nil then
       app = nil
@@ -539,7 +609,7 @@ local random = R.random
     local sel = 0
     local cur = nil
     local items = {}
-    local APPS = { { id = "missions", ico = "tasks", name = "ภารกิจ", bg = "#ffd21f" }, { id = "map", ico = "map", name = "แผนที่", bg = "#3cba54" }, { id = "timetable", ico = "calendar", name = "ตารางเรียน", bg = "#4aa3ff" }, { id = "stats", ico = "chart", name = "สถิติ", bg = "#e85d75" }, { id = "ig", ico = "camera", name = "ไอจี", bg = "linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)" }, { id = "dial", ico = "call", name = "โทร", bg = "#2fae62" }, { id = "music", ico = "music", name = "วิทยุ", bg = "#9b59b6" }, { id = "collect", ico = "leaf", name = "ใบยางทองคำ", bg = "#e8b630" }, { id = "torch", ico = "torch", name = "ไฟฉาย", bg = "#f5b400" }, { id = "save", ico = "save", name = "เซฟเกม", bg = "#34495e" }, { id = "settings", ico = "gear", name = "ตั้งค่า", bg = "#7f8c8d" } }
+    local APPS = { { id = "missions", ico = "tasks", name = "ภารกิจ", bg = "#ffd21f" }, { id = "bag", ico = "bag", name = "กระเป๋า", bg = "#b0622b" }, { id = "map", ico = "map", name = "แผนที่", bg = "#3cba54" }, { id = "timetable", ico = "calendar", name = "ตารางเรียน", bg = "#4aa3ff" }, { id = "stats", ico = "chart", name = "สถิติ", bg = "#e85d75" }, { id = "ig", ico = "camera", name = "ไอจี", bg = "linear-gradient(45deg,#ffb13d,#f0376b 50%,#8a3cf0)" }, { id = "dial", ico = "call", name = "โทร", bg = "#2fae62" }, { id = "music", ico = "music", name = "วิทยุ", bg = "#9b59b6" }, { id = "collect", ico = "leaf", name = "ใบยางทองคำ", bg = "#e8b630" }, { id = "torch", ico = "torch", name = "ไฟฉาย", bg = "#f5b400" }, { id = "save", ico = "save", name = "เซฟเกม", bg = "#34495e" }, { id = "settings", ico = "gear", name = "ตั้งค่า", bg = "#7f8c8d" } }
     local function home(_)
       if cur == "music" then
         self:leaveRadio()
@@ -641,26 +711,26 @@ local random = R.random
               return
             end
             local room = roomOf(nil, cls, subj)
-            local _t12
+            local _t18
             if room == "field" then
-              _t12 = "สนามฟุตบอล"
+              _t18 = "สนามฟุตบอล"
             else
-              local _t11
+              local _t17
               if room == "recycle" then
-                _t11 = "ธนาคารขยะ 3R"
+                _t17 = "ธนาคารขยะ 3R"
               else
-                local _t10 = G
-                _t10 = _t10.world
-                _t10 = _t10.rooms
-                _t10 = _t10:get(room)
-                if _t10 ~= nil then
-                  _t10 = _t10.name
+                local _t16 = G
+                _t16 = _t16.world
+                _t16 = _t16.rooms
+                _t16 = _t16:get(room)
+                if _t16 ~= nil then
+                  _t16 = _t16.name
                 end
-                _t11 = if T(_t10) then _t10 else "ม.4/1"
+                _t17 = if T(_t16) then _t16 else "ม.4/1"
               end
-              _t12 = _t11
+              _t18 = _t17
             end
-            local rn = _t12
+            local rn = _t18
             local now = c:phase().id == p.id
             R.push(rows, {
               html = (if now then "▶ " else "") .. "<b>คาบ " .. S(p.period) .. "</b> " .. fmtTime(nil, p.start) .. "–" .. fmtTime(nil, p["end"]) .. "<br>" .. S(subj) .. " · " .. S(rn),
@@ -678,6 +748,8 @@ local random = R.random
           html = "<b>วัน" .. S(DAYS[ix(d)]) .. "</b> · ห้อง ม." .. S(myClass(nil)) .. (if myClass(nil) == "4/1" then " (อาคารขาว ชั้น 3)" else "") .. "<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน"
         })
         list(nil, "ตารางเรียน", rows)
+      elseif id == "bag" then
+        list(nil, "กระเป๋า", self:bagRows(function(_) return openApp(nil, "bag") end))
       elseif id == "stats" then
         local s = G.state
         local st = s.stats

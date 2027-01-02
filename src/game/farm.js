@@ -10,9 +10,9 @@ import { saveGame } from './state.js';
 
 // what it costs, how long until it bears (seconds), how many fruits, what one of them brings; its colours
 export const TREES = [
-  { id: 'durian', name: 'ทุเรียน', seed: 150, sec: 720, n: 4, pays: 35, fruit: '#8f9a3a', r: 0.2, leaf: '#2f6b34', tall: 1.15 },
-  { id: 'mangosteen', name: 'มังคุด', seed: 90, sec: 480, n: 6, pays: 13, fruit: '#4a1f3c', r: 0.11, leaf: '#2b5b2f', tall: 0.9 },
-  { id: 'rambutan', name: 'เงาะ', seed: 60, sec: 300, n: 6, pays: 9, fruit: '#d23a2c', r: 0.1, leaf: '#4a8a3c', tall: 1 }
+  { id: 'durian', name: 'ทุเรียน', seed: 150, sec: 720, n: 4, pays: 30, fruit: '#8f9a3a', r: 0.2, leaf: '#2f6b34', tall: 1.15 },
+  { id: 'mangosteen', name: 'มังคุด', seed: 90, sec: 480, n: 6, pays: 12, fruit: '#4a1f3c', r: 0.11, leaf: '#2b5b2f', tall: 0.9 },
+  { id: 'rambutan', name: 'เงาะ', seed: 60, sec: 300, n: 6, pays: 8, fruit: '#d23a2c', r: 0.1, leaf: '#4a8a3c', tall: 1 }
 ];
 export const FISH = [
   { id: 'nil', name: 'ปลานิล', pays: 18, heal: 30, odds: 0.45 }, { id: 'duk', name: 'ปลาดุก', pays: 25, heal: 38, odds: 0.3 },
@@ -62,7 +62,7 @@ export class Farm {
       const [x, y, z, h] = to.off; p.spawn(x, y, z, h);
       p.control = true; this.riding = false;
       G.ui.doSave(); G.hud.fade(false);
-      G.hud.banner(to.name, to.id === 'home' ? 'หลังบ้านมีบ่อปลา แปลงปลูกต้นไม้ และคอกไก่' : to.id === 'market' ? 'ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ และขายของที่ได้จากบ้าน' : 'ลุงอูดจอดรออยู่ตรงนี้', { time: 3.5 });
+      G.hud.banner(to.name, to.id === 'home' ? 'มีบ่อปลา แปลงปลูกต้นไม้ และคอกไก่' : to.id === 'market' ? 'ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ และขายของที่ได้จากบ้าน' : 'ลุงอูดจอดรออยู่ตรงนี้', { time: 3.5 });
     }, 2100);
   }
   go(to) { this.stop = to; const n = this.uncle; if (n && !n.out) G.npcs.goNow(n); }
@@ -142,7 +142,7 @@ export class Farm {
     const k = TREES.find((t) => t.id === b.k), left = b.due - now();
     if (left <= 0) {
       s.fruit[k.id] = (s.fruit[k.id] || 0) + k.n; b.at = now(); b.due = b.at + k.sec; b.fed = false; b.crops = (b.crops || 0) + 1;
-      G.audio.pickup(); G.audio.rustle(); G.hud.notify(`🧺 เก็บ<b>${k.name}</b>ได้ ${k.n} ลูก <small>ขายที่ตลาดทานพอ ลูกละ ${fmtMoney(k.pays)}</small>`, 'good', 3.5);
+      G.audio.pickup(); G.audio.rustle(); G.hud.notify(`🧺 เก็บ<b>${k.name}</b>ได้ ${k.n} ลูก <small>ขายแม่ค้ารับซื้อผลไม้ที่ตลาดทานพอ ลูกละ ${fmtMoney(k.pays)}</small>`, 'good', 3.5);
     } else if (!b.fed && s.fert) {
       s.fert--; b.fed = true; const q = Math.ceil(left / 2); b.at -= left - q; b.due = now() + q; // (as far on as if it had grown that long)
       G.audio.rustle(); G.hud.notify(`🌱 ใส่ปุ๋ยแล้ว โตเร็วขึ้นเท่าตัว <small>อีก ${clockOf(q)} นาทีออกผล</small>`, 'good');
@@ -217,7 +217,7 @@ export class Farm {
   // ---- the grill: what was caught or laid, to eat on the spot
   grill() {
     const s = this.acre, a = G.activities, raw = [...FISH.filter((k) => s.fish[k.id] > 0).map((k) => ({ label: `${k.name}ย่าง (มี ${s.fish[k.id]})`, heal: k.heal, name: k.name + 'ย่าง', take: () => { s.fish[k.id]--; } })), ...(s.eggs > 0 ? [{ label: `ไข่ปิ้ง (มี ${s.eggs})`, heal: 12, name: 'ไข่ปิ้ง', take: () => { s.eggs--; } }] : [])];
-    if (!raw.length) { G.audio.fail(); G.hud.notify('🔥 ยังไม่มีอะไรให้ย่าง <small>ตกปลาที่บ่อหลังบ้าน หรือเก็บไข่ในคอกก่อน</small>', '', 4); return; }
+    if (!raw.length) { G.audio.fail(); G.hud.notify('🔥 ยังไม่มีอะไรให้ย่าง <small>ตกปลาที่บ่อข้างบ้าน หรือเก็บไข่ในคอกก่อน</small>', '', 4); return; }
     G.ui.menu({ title: 'เตาย่าง', sub: `เลือด ${Math.round(G.player.health)}/100`, items: raw.map((q) => ({ label: q.label, desc: `❤️ เลือด +${q.heal}`, onSelect: () => {
       q.take(); const p = G.player; p.control = false; p.vel.set(0, 0, 0); p.model.set('point', true); G.audio.rustle(); G.hud.notify('🔥 กำลังย่าง...', '', 2.5);
       this.cook = { t: 2.8, run: () => { p.model.set('point', false); if (!p.down && !G.conduct.busy) p.control = true; a.hand({ name: q.name, heal: q.heal }); G.audio.pickup(); G.hud.notify(`ได้ <b>${q.name}</b> ร้อน ๆ แล้ว`, 'good'); } };
@@ -231,12 +231,14 @@ export class Farm {
     const sell = (name, have, pays, run) => { if (have > 0) items.push({ label: `ขาย${name} ${have} ${name.startsWith('ไข่') ? 'ฟอง' : name.startsWith('ปลา') ? 'ตัว' : 'ลูก'}`, desc: `ได้เงิน ${fmtMoney(have * pays)} (${name.startsWith('ไข่') ? 'ฟอง' : name.startsWith('ปลา') ? 'ตัว' : 'ลูก'}ละ ${fmtMoney(pays)})`, onSelect: () => { run(); G.state.money += have * pays; G.audio.cash(); G.hud.notify(`ขาย${name}แล้ว <b>+${fmtMoney(have * pays)}</b>`, 'money'); again(); } }); };
     if (kind === 'bait') {
       for (const k of FISH) sell(k.name, s.fish[k.id] || 0, k.pays, () => { s.fish[k.id] = 0; });
-      buy(`เหยื่อตกปลา ${BAIT.n} ตัว`, BAIT.price, `ใช้ตกปลาที่บ่อหลังบ้าน · มีอยู่ ${s.bait}`, () => { s.bait += BAIT.n; });
+      buy(`เหยื่อตกปลา ${BAIT.n} ตัว`, BAIT.price, `ใช้ตกปลาที่บ่อข้างบ้าน · มีอยู่ ${s.bait}`, () => { s.bait += BAIT.n; });
       buy(`เหยื่อตกปลา ${BAIT.n * 5} ตัว`, BAIT.price * 4, `ซื้อเยอะถูกกว่า · มีอยู่ ${s.bait}`, () => { s.bait += BAIT.n * 5; });
     } else if (kind === 'seed') {
-      for (const t of TREES) sell(t.name, s.fruit[t.id] || 0, t.pays, () => { s.fruit[t.id] = 0; });
-      for (const t of TREES) buy(`เมล็ด${t.name}`, t.seed, `ออกผลทุก ${t.sec / 60} นาที ครั้งละ ${t.n} ลูก ลูกละ ${fmtMoney(t.pays)} · มีอยู่ ${s.seeds[t.id] || 0}`, () => { s.seeds[t.id] = (s.seeds[t.id] || 0) + 1; });
+      for (const t of TREES) buy(`เมล็ด${t.name}`, t.seed, `ออกผลทุก ${t.sec / 60} นาที ครั้งละ ${t.n} ลูก ขายได้ลูกละ ${fmtMoney(t.pays)} · มีอยู่ ${s.seeds[t.id] || 0}`, () => { s.seeds[t.id] = (s.seeds[t.id] || 0) + 1; });
       buy('ปุ๋ย 1 ถุง', FERT, `ใส่แล้วออกผลเร็วขึ้นเท่าตัว (ครั้งต่อครั้ง) · มีอยู่ ${s.fert}`, () => { s.fert++; });
+    } else if (kind === 'fruit') { // (user: somebody who buys the fruit, at a modest price)
+      for (const t of TREES) sell(t.name, s.fruit[t.id] || 0, t.pays, () => { s.fruit[t.id] = 0; });
+      if (!items.length) items.push({ label: 'ยังไม่มีผลไม้มาขาย', desc: `รับซื้อ ${TREES.map((t) => `${t.name}ลูกละ ${fmtMoney(t.pays)}`).join(' · ')}`, onSelect: () => {} });
     } else {
       sell('ไข่ไก่', s.eggs, EGG, () => { s.eggs = 0; });
       buy('แม่ไก่ไข่ 1 ตัว', HEN, `คอกละไม่เกิน ${FULL} ตัว มี 4 คอก · ยังไม่ได้ปล่อย ${s.hens}`, () => { s.hens++; });

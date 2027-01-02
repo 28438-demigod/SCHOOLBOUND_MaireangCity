@@ -7,7 +7,7 @@ local N = 18 -- numbers about where somebody is, four bytes each
 function E.pack(l) local b = buffer.create(N * 4) for i = 1, N do local v = l[i] buffer.writef32(b, (i - 1) * 4, if type(v) == "number" and v == v then v else 0) end return b end
 function E.unpack(b) local l = table.create(N) for i = 1, N do l[i] = buffer.readf32(b, (i - 1) * 4) end return l end
 -- the school's people (src/game/folk.js): eleven whole numbers about each, 21 bytes. Where they are is in fiftieths
--- of a metre: three bytes each way, for it is 1.8 km to the market
+-- of a metre: three bytes each way, for it is nearly a kilometre to the market
 local ROW, MID = 21, 2 ^ 23
 function E.packFolk(l)
   local b, o = buffer.create(#l * ROW), 0

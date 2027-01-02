@@ -9,13 +9,14 @@ import { clamp, dampAngle } from '../core/util.js';
 import { Humanoid, OUTFITS, SKIN, HAIR_CHOICES, HAIR_GIRL, HAIR_GOLF } from '../entities/humanoid.js';
 import { playerLookOpts } from '../entities/player.js';
 import { Vehicle, SPECS } from '../entities/vehicle.js';
-import { isGun } from '../entities/arms.js';
+import { isGun, EATS } from '../entities/arms.js';
 import { DESIGNS, ZONES } from '../entities/tattoos.js';
 import { toss } from '../entities/roll.js';
 import { Folk } from './folk.js';
+import { Fleet, Along } from './fleet.js';
 
 const EVERY = 0.1; // seconds between two words of where the player is
-const HANDS = ['', 'stick', 'sling', 'popgun', 'breaker', 'lunch', 'phonelight', 'wrench'];
+const HANDS = ['', 'stick', 'sling', 'popgun', 'breaker', 'lunch', 'phonelight', 'wrench', ...EATS];
 const MODES = ['crouch', 'sit', 'air', 'fall', 'guard', 'aim', 'armed', 'phone', 'squat']; // one bit each
 const GONE = 6; // seconds without a word, and they are not shown
 const KINDS = () => Object.keys(SPECS).sort();
@@ -40,7 +41,7 @@ class Peer {
     this.id = id; this.name = name; this.look = tidy(look); this.peer = true;
     this.def = { id: 'player' + id, look: wears(this.look) }; this.model = new Humanoid(this.def.look);
     this.pos = new THREE.Vector3(); this.to = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.heading = this.toH = 0;
-    this.present = false; this.heard = -99; this.state = 'idle'; this.health = 100; this.stars = 0; this.ramT = -99; this.words = null; this.v = null; this.ride = '';
+    this.present = false; this.heard = -99; this.state = 'idle'; this.health = 100; this.stars = 0; this.ramT = -99; this.words = null; this.v = null; this.beside = null; this.ride = '';
     this.model.mesh.visible = false; G.scene.add(this.model.mesh);
   }
   get speech() { return this.words || TAG; }
@@ -53,7 +54,7 @@ export class Online {
   constructor(net) {
     this.net = net; this.peers = new Map(); this.list = []; this.sendT = 0; this.safe = 0; this.by = null; this.kinds = KINDS();
     this.own = G.vehicles.list.length ? Math.max(...G.vehicles.list.map((v) => +v.id.slice(3))) : 0; // (vehicles up to this number are the same ones for everybody)
-    this.folk = new Folk(this); G.on('newDay', () => { if (G.online === this) G.hud.banner(`วัน${G.clock.dayName}`, 'เช้าวันใหม่ที่ ม.ป. — ทุกคนเริ่มพร้อมกัน', { time: 3 }); });
+    this.folk = new Folk(this); this.fleet = new Fleet(this); this.along = new Along(this); G.on('newDay', () => { if (G.online === this) G.hud.banner(`วัน${G.clock.dayName}`, 'เช้าวันใหม่ที่ ม.ป. — ทุกคนเริ่มพร้อมกัน', { time: 3 }); });
     net.listen((kind, id, a, b, c) => this.hear(kind, id, a, b, c));
   }
   begin() { const s = G.state; this.net.act('join', s.name, this.mine()); if (this.net.owns()) this.given(); }
@@ -66,6 +67,8 @@ export class Online {
     if (kind === 'host') { this.folk.hostIs(id); return; }
     if (kind === 'lead') { this.folk.owned(id, a); return; }
     if (kind === 'rammed') { this.rammed(id, a, b, c); return; }
+    if (kind === 'car') { this.fleet.hear(a, b); return; }
+    if (kind === 'ride') { this.along.hear(id, a, b); return; }
     if (kind === 'owned') { this.given(); return; }
     if (kind === 'killed') { G.hud.banner('ล้มคู่ต่อสู้ได้', b ? 'ป้องกันตัว ไม่ติดดาว' : 'ติด 3 ดาว ตำรวจกำลังมา', { time: 3 }); if (!b) G.conduct.murder(); return; }
     if (kind === 'hurt') { this.hurt(id, a, b, c); return; }
@@ -101,9 +104,10 @@ export class Online {
   }
   update(dt) {
     this.safe -= dt; this.sendT -= dt;
-    if (this.sendT <= 0) { this.sendT = EVERY; this.tell(); this.folk.tell(); const l = JSON.stringify(this.mine()); if (this.worn !== undefined && this.worn !== l) this.net.act('look', this.mine()); this.worn = l; }
-    for (const p of this.list) this.move(p, dt);
-    this.folk.update(dt);
+    if (this.sendT <= 0) { this.sendT = EVERY; this.tell(); this.folk.tell(); this.fleet.tell(); const l = JSON.stringify(this.mine()); if (this.worn !== undefined && this.worn !== l) this.net.act('look', this.mine()); this.worn = l; }
+    for (const p of this.list) if (!p.beside) this.move(p, dt);
+    for (const p of this.list) if (p.beside) this.move(p, dt); // (once the drivers have moved)
+    this.folk.update(dt); this.fleet.update(dt); this.along.update();
   }
   move(p, dt) {
     const m = p.model;
@@ -117,7 +121,7 @@ export class Online {
     p.state = m.target.fall ? 'fall' : m.target.sit ? 'sit' : 'idle'; m.arm = p.hand; m.aimUp = p.aimUp;
     const far = G.camera.position.distanceToSquared(p.pos); m.mesh.visible = far < 150 * 150;
     if (p.veh[0]) { this.drive(p, dt); return; }
-    this.alight(p);
+    this.alight(p); if (this.along.show(p, dt)) return; m.set('ride', false);
     if (m.mesh.visible) { m.setFar(far > 170); m.update(dt, p.speed); }
     m.mesh.position.copy(p.pos); m.mesh.rotation.set(0, p.heading, 0);
   }
@@ -130,7 +134,7 @@ export class Online {
       this.alight(p); p.ride = key;
       const L = G.vehicles, same = this.own1(kind, id); p.own1T = G.time + 0.3;
       const v = p.v = same || new Vehicle(kind, '#' + Math.round(colour).toString(16).padStart(6, '0'), p.pos.x, p.pos.z, p.heading); p.lent = !!same;
-      if (same) L.remove(v); G.scene.add(v.group); v.driver = p; v.parked = false; v.ai = null;
+      if (same) L.remove(v); G.scene.add(v.group); v.driver = p; v.parked = false; v.ai = null; v.goal = null; v.word = null;
       v.keeps = v.riderModel || null; v.riderModel = m; v.group.add(m.mesh); m.mount = null; m.clearModes(); m.blend.ride = m.target.ride = 1;
       if (v.spec.engine) G.audio.engineStart(v.id, v.spec.voice);
     }
@@ -144,7 +148,7 @@ export class Online {
     const v = p.v; p.ride = ''; if (!v) return;
     p.v = null; v.driver = null; v.riderModel = v.keeps; if (v.riderModel && v.riderModel !== p.model) v.riderModel.mesh.visible = false; v.speed = 0; v.steerAng = 0; G.audio.engineStop(v.id);
     v.group.remove(p.model.mesh); G.scene.add(p.model.mesh); p.model.set('ride', false); p.model.blend.ride = 0; G.scene.remove(v.group);
-    if (p.lent) { v.parked = true; G.vehicles.add(v); } // (it stays where they left it)
+    if (p.lent) { v.parked = true; G.vehicles.add(v); if (v.word) this.fleet.toward(v, v.word); } // (it stays where they left it)
   }
 
   // ---- blows and shots
@@ -163,7 +167,7 @@ export class Online {
   ram(v, fx, fz, speed, L, S) {
     const s = speed < 0 ? -1 : 1, x = v.pos.x + fx * L * s, z = v.pos.z + fz * L * s; let hit = false;
     for (const p of this.targets) {
-      if (p.veh && p.veh[0] || G.time - p.ramT < 1.2 || Math.abs(p.pos.y - v.pos.y) > 1.8 || Math.hypot(p.pos.x - x, p.pos.z - z) > S.r + 0.5) continue;
+      if (p.veh && p.veh[0] || p.beside || G.time - p.ramT < 1.2 || Math.abs(p.pos.y - v.pos.y) > 1.8 || Math.hypot(p.pos.x - x, p.pos.z - z) > S.r + 0.5) continue;
       const k = Math.abs(speed) * (S.car ? 1 : v.kind === 'bicycle' ? 0.45 : 0.93); if (k < 4.5) continue; // (a slow bump is no accident)
       p.ramT = G.time; hit = true; if (this.safe > 0) this.safe = 0;
       this.net.act('ram', p.id, k); G.audio.blow('kick', 1, p.pos); G.audio.ouch(p, k > 20); p.model.hitT = 0.3; G.player.shake = Math.min(1, G.player.shake + 0.35);
@@ -172,7 +176,7 @@ export class Online {
   }
   // and the other way round: a light knock only makes one stagger, a hard one costs 30 to 50, at 200 km/h it is the end (user)
   rammed(id, n, d, theirs) {
-    const P = G.player; if (G.conduct.busy || this.safe > 0 || P.vehicle || !d) return;
+    const P = G.player; if (G.conduct.busy || this.safe > 0 || P.vehicle || (P.seat && P.seat.cab) || !d) return;
     if (P.seat) P.stand(); const from = P.pos.clone(); from.y += 0.3;
     if (n > 0) this.hurt(id, n, 'ram', theirs); else { P.vel.x += d[0] * 0.5; P.vel.z += d[1] * 0.5; P.model.hitT = 0.3; P.shake = Math.min(1, P.shake + 0.3); G.audio.blow('kick', 1, P.pos); }
     const k = Math.min(0.6, 11 / (Math.hypot(d[0], d[1]) || 1));

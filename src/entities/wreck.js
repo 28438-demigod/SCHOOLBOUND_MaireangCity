@@ -42,6 +42,7 @@ export class Wrecks {
   harm(v, amount, px, pz, up = 0.6) {
     if (v.broken || !(amount > 0.3) || (v.ghost && v.ai)) return;
     const S = v.spec, was = v.cond, keep = (v.ai && v.rider && v.rider.id === 'nakob') || (v.route && v.route.by) ? 12 : 0; // (somebody with a name rides it: it limps home)
+    v.stir = true;
     v.cond = Math.max(Math.min(was, keep), was - amount / clamp(S.mass / 1150, 0.75, 2.8) / TOUGH);
     v.hurtDay = G.clock.day; v.hurtAt = G.time; this.hurt.add(v); if (v.driver === G.player) v.mineT = G.time;
     if (amount > 2 && G.time > (v.dentT || 0)) { v.dentT = G.time + 0.22; this.crumple(v, px, pz, up, clamp(amount / 45, 0.12, 1)); }
@@ -54,6 +55,7 @@ export class Wrecks {
   crumple(v, px, pz, up, k) {
     const S = v.spec, c = Math.cos(v.heading), s = Math.sin(v.heading), dx = px - v.pos.x, dz = pz - v.pos.z;
     const x = clamp(dx * c - dz * s, -S.half, S.half), z = clamp(dx * s + dz * c, -S.nose, S.nose), side = Math.abs(x / S.half) > Math.abs(z / S.nose); // (from the side, or from an end)
+    v.struck = [x, z, up, k]; // (for the other players: fleet.js)
     const old = v.body.geometry;
     v.body.geometry = dent(old, x, up, z, side ? -Math.sign(x) : 0, side ? 0 : -Math.sign(z), (S.car ? 0.55 : 0.25) + k * (S.car ? 0.6 : 0.2), (S.car ? 0.05 : 0.02) + k * (S.car ? 0.3 : 0.07));
     if (v.dented) old.dispose();
@@ -93,6 +95,8 @@ export class Wrecks {
     // the player: thrown out of it, or thrown back
     if (inside) { this.all.exit(P, true); toss(P, { from: { x: P.pos.x, y: P.pos.y + 0.6, z: P.pos.z }, vx: (Math.random() - 0.5) * 9, vy: 6.5, vz: (Math.random() - 0.5) * 9, v }); P.damage(80, 'รถระเบิด'); }
     else if (d < reach && !P.vehicle) { const k = 1 - d / reach, dx = (P.pos.x - v.pos.x) / (d || 1), dz = (P.pos.z - v.pos.z) / (d || 1); P.vel.set(dx * (3 + 8 * k), 2.5 + 4.5 * k, dz * (3 + 8 * k)); P.onGround = false; if (k > 0.2 && P.control && !P.seat && !P.climb && !P.dismount) toss(P, { from: P.pos, vx: P.vel.x, vy: P.vel.y, vz: P.vel.z }); P.damage(8 + 62 * k, 'รถระเบิด'); }
+    if (v.shown) { v.shown = false; return; } // (another player's device has seen to the rest: fleet.js)
+    v.stir = true;
     G.npcs.blast(v.pos, reach, blame);
     // itself: up in the air, and over; the others near it are shoved away, and take their share
     const b = loosen(v), r = () => Math.random() - 0.5; b.v.y = Math.max(b.v.y, 0) + (S.car ? 5.2 : 4.2); b.v.x += r() * 2; b.v.z += r() * 2; b.w.x += r() * 5; b.w.z += r() * 6; b.w.y += r() * 3;
@@ -199,9 +203,9 @@ export class Wrecks {
     // mended by the next day, or after a good while, where the player does not see it
     if ((this.lookT -= dt) > 0) return;
     this.lookT = 2;
-    const p = G.player.pos;
-    for (const v of [...this.hurt]) if (v.driver !== G.player && !v.tum && (v.hurtDay !== G.clock.day || G.time - v.hurtAt > 480) && Math.hypot(v.pos.x - p.x, v.pos.z - p.z) > 60) this.mend(v);
+    const p = G.player.pos, F = G.online ? G.online.fleet : null; // (several players: one device does it for all)
+    for (const v of [...this.hurt]) if (v.driver !== G.player && !v.tum && !(F && (v.driver || !F.leads(v) || !F.lonely(v.pos.x, v.pos.z, 60))) && (v.hurtDay !== G.clock.day || G.time - v.hurtAt > 480) && Math.hypot(v.pos.x - p.x, v.pos.z - p.z) > 60) { this.mend(v); v.stir = true; }
   }
   // a new day by the clock on the wall: at once
-  dawn() { for (const v of [...this.hurt]) if (v.hurtDay !== G.clock.day && v.driver !== G.player) this.mend(v); }
+  dawn() { for (const v of [...this.hurt]) if (v.hurtDay !== G.clock.day && v.driver !== G.player && !(G.online && (v.driver || !G.online.fleet.leads(v)))) { this.mend(v); v.stir = true; } }
 }

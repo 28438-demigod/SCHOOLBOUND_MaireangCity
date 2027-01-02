@@ -10,7 +10,7 @@ import { WEAPONS } from '../entities/arms.js';
 import { ICONS, pic, paint, art } from './icons.js';
 
 const MAP_SCALE = 2; // px per metre for the pre-rendered map
-const WAY_VIEW = { x0: -150, x1: 1900, z0: -1490, z1: 190 }; // (all the way to ทานพอ)
+const WAY_VIEW = { x0: -150, x1: 960, z0: -960, z1: 190 }; // (all the way to ทานพอ)
 const SCHOOL_VIEW = { x0: -112, x1: 112, z0: -142, z1: 100 };
 const proj = new THREE.Vector3();
 

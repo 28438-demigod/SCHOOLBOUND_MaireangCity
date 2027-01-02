@@ -23,6 +23,8 @@ local random = R.random
   local paintOwn = M["entities/body"].paintOwn
   local WEAPONS = M["entities/arms"].WEAPONS
   local isGun = M["entities/arms"].isGun
+  local eatable = M["entities/arms"].eatable
+  local EATS = M["entities/arms"].EATS
   local place = M["entities/chassis"].place
   local tilt = M["entities/chassis"].tilt
   local rollStep = M["entities/roll"].rollStep
@@ -157,6 +159,10 @@ local random = R.random
       return
     end
     local s = self.seat
+    if T(s.cab) then
+      G.online.along:off()
+      return
+    end
     s.taken = nil
     self.seat = nil
     local P = G.physics
@@ -280,6 +286,20 @@ local random = R.random
       end
     end
     self.model:set("phone", phone and not T(self.seat) and not ((self.down or 0) ~= 0))
+    if T(self.seat) and T(self.seat.cab) then
+      if self.control and (not T(G.ui.modal) or phone) and (T(inp:pressed("jump")) or T(inp:pressed("vehicle"))) then
+        inp:consume("jump")
+        inp:consume("vehicle")
+        self:stand()
+      else
+        self.model:set("sit", false)
+        self.model:set("air", false)
+        self.model:set("crouch", false)
+        self.model:set("ride", true)
+        self:updateModel(dt, 0)
+        return
+      end
+    end
     if T(self.seat) then
       local wantsUp = self.control and (hypot(inp.move.x, inp.move.y) > 0.5 or inp:pressed("jump"))
       if T(wantsUp) and not self.seatLocked then
@@ -873,10 +893,12 @@ local random = R.random
     local _t25 = if T(_t24) then not T(self.seat) else _t24
     local _t26 = if T(_t25) then not T(self.vehicle) else _t25
     local light = if T(_t26) then not (T(G.bout) and T(G.bout.on)) else _t26
-    m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if arm == "fist" then if T(self.carry) then self.carry else nil else arm
+    local f = if T(G.activities) then G.activities.food else G.activities
+    local meal = if T(f) and not T(self.vehicle) and not ((self.down or 0) ~= 0) and not (self.atk and ((self.atk.guardT or nan) > 0 or (self.atk.busy or nan) > 0)) and not ((m.target.phone or nan) > 0.5) and not (T(G.bout) and T(G.bout.on)) then eatable(nil, f.name) else nil
+    m.arm = if T(self.tool) then self.tool else if (light and light ~= "") then "phonelight" else if arm == "fist" then if T(self.carry) then self.carry else meal else arm
     m.inView = self.mode == "fp"
     local _t28 = m
-    local _t27 = not not T(m.arm) and not T(self.tool) and (if T(light) then light else self.mode == "fp")
+    local _t27 = not not T(m.arm) and not R.includes(EATS, m.arm) and not T(self.tool) and (if T(light) then light else self.mode == "fp")
     _t28:set("armed", if T(_t27) then not T(self.sprinting) else _t27)
     if not T(m.arm) then
       m:set("aim", false)
@@ -918,10 +940,11 @@ local random = R.random
     self.shake = math.max(0, self.shake - dt * 2)
     local sh = self.shake * 0.05
     local v = self.vehicle
+    local cab = if T(self.seat) then self.seat.cab else nil
     local mo = self.mount
     local ro = self.roll
     local off = self.dismount
-    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then if ro.toss and not T(ro.v) then 0 else 1 - smooth01(nil, ro.t / (if (ro.blend or 0) ~= 0 then ro.blend else 0.6)) else if T(v) then 1 else 0
+    local ek = if mo then smooth01(nil, mo.t / (mo.walk + mo.dur)) else if off then 1 - smooth01(nil, off.t / off.dur) else if (ro and ro ~= 0) then if ro.toss and not T(ro.v) then 0 else 1 - smooth01(nil, ro.t / (if (ro.blend or 0) ~= 0 then ro.blend else 0.6)) else if T(v) or T(cab) then 1 else 0
     local yaw = self.yaw
     if T(v) then
       if self.recentering then
@@ -944,20 +967,21 @@ local random = R.random
       self.yaw = yaw
     end
     self.hillCam = damp(nil, if (self.hillCam or 0) ~= 0 then self.hillCam else 0, if T(v) then clamp(nil, v.pitch, -0.5, 0.5) * 0.6 else 0, 3, dt)
-    local _t31 = if T(v) then v else off and off.v
-    if not T(_t31) then
-      local _t29 = if (ro or 0) ~= 0 then ek > 0 else ro
-      local _t30 = if (_t29 or 0) ~= 0 then self.mode ~= "fp" else _t29
-      _t31 = if (_t30 or 0) ~= 0 then ro.v else _t30
+    local _t29 = if T(v) then v else cab
+    local _t32 = if T(_t29) then _t29 else off and off.v
+    if not T(_t32) then
+      local _t30 = if (ro or 0) ~= 0 then ek > 0 else ro
+      local _t31 = if (_t30 or 0) ~= 0 then self.mode ~= "fp" else _t30
+      _t32 = if (_t31 or 0) ~= 0 then ro.v else _t31
     end
-    local on = _t31
+    local on = _t32
     cam.rotation.order = "YXZ"
     if self.mode == "fp" then
       local gl = self.glance
       local ex
       local ey
       local ez
-      if T(v) or off then
+      if T(v) or T(cab) or off then
         local m = self.model
         local h = (if T(v) then v.heading else self.heading) + (if gl then gl.yaw * gl.k else 0)
         local k = if T(v) then 0.1 + (if gl then 0.12 * gl.k else 0) else 0.13
@@ -1084,9 +1108,9 @@ local random = R.random
         if ((zi or nan) > z) ~= ((zj or nan) > z) and x < add((R.num(xj) - R.num(xi)) * (z - R.num(zi)) / (R.num(zj) - R.num(zi)), xi) then
           inside = not inside
         end
-        local _t32 = i
-        i = _t32 + 1
-        j = _t32
+        local _t33 = i
+        i = _t33 + 1
+        j = _t33
       end
     end
     return inside

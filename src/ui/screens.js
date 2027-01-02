@@ -55,7 +55,7 @@ export function showTitle(root, { hasSave, onNew, onContinue, onMode, onBack, on
     mk('เล่นออนไลน์ (10 คน)', 'primary', () => { s.remove(); onMode(true); });
     mk('เล่นคนเดียว', '', () => { s.remove(); onMode(false); });
   } else if (hasSave) mk('เล่นต่อ', 'primary', () => { s.remove(); onContinue(); });
-  if (!onMode) mk(hasSave ? 'เริ่มเกมใหม่' : 'เริ่มเกม', hasSave ? '' : 'primary', () => {
+  if (!onMode) mk(hasSave ? (onBack ? 'เริ่มเล่นใหม่' : 'เริ่มเกมใหม่') : onBack ? 'เริ่มเล่น' : 'เริ่มเกม', hasSave ? '' : 'primary', () => {
     const go = () => { s.remove(); onNew(); };
     if (!hasSave) return go();
     // asked inside the game: a page shown in a frame may not open the browser's own confirm()
@@ -64,10 +64,13 @@ export function showTitle(root, { hasSave, onNew, onContinue, onMode, onBack, on
       buttons: [{ label: 'เริ่มใหม่เลย', onClick: go }, { label: 'ยกเลิก' }]
     });
   });
-  if (onBack) mk('◀ เปลี่ยนโหมด', '', () => { s.remove(); onBack(); });
-  mk('ตั้งค่า', '', () => G.ui.openSettings());
-  mk('วิธีเล่น', '', () => G.ui.openHelp());
-  mk('เกี่ยวกับ', '', () => G.ui.openAbout());
+  // (once it is chosen how to play, only what begins the game, and the way back: user)
+  if (onBack) mk('เลือกโหมดใหม่', '', () => { s.remove(); onBack(); });
+  else {
+    mk('ตั้งค่า', '', () => G.ui.openSettings());
+    mk('วิธีเล่น', '', () => G.ui.openHelp());
+    mk('เกี่ยวกับ', '', () => G.ui.openAbout());
+  }
   s.appendChild(btns);
   s.appendChild(el('div', 'title-foot', `<b>รีเฟรชเว็บก่อนเล่น เพื่อไม่พลาดอัปเดตใหม่</b><br>${G.touch ? 'เล่นแนวนอน · แนะนำให้เปิดเต็มจอ' : 'แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม'} · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม`));
   root.appendChild(s);

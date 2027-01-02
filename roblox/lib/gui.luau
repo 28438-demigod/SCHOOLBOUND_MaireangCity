@@ -845,7 +845,8 @@ local function rows(to, parts, map, col, alpha, z, step)
 end
 E.special.svg = function(n, o, w, h, op, I)
   -- (only the inside knows when it changed: a class on one of its parts)
-  if I.svgAt == n.lay and I.svgW == w then return end I.svgAt = n.lay I.svgW = w
+  -- (how clear it is goes into each of its pieces: drawn again when that changes; a large one, the wheel, not at each step of it)
+  if I.svgAt == n.lay and I.svgW == w then local was = I.svgOp if was == op or (abs(was - op) < 0.35 and op < 0.99 and #o:GetChildren() > 150) then return end end I.svgAt = n.lay I.svgW = w I.svgOp = op
   for _, c in o:GetChildren() do if c.ClassName ~= "UIScale" then c:Destroy() end end
   local z = 1
   local function draw(q, map, k)

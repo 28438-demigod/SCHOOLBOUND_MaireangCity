@@ -14,7 +14,7 @@ local random = R.random
   local clamp = M["core/util"].clamp
   local litMat = M["lib/builder"].litMat
   local saveGame = M["game/state"].saveGame
-  local TREES = { { id = "durian", name = "ทุเรียน", seed = 150, sec = 720, n = 4, pays = 35, fruit = "#8f9a3a", r = 0.2, leaf = "#2f6b34", tall = 1.15 }, { id = "mangosteen", name = "มังคุด", seed = 90, sec = 480, n = 6, pays = 13, fruit = "#4a1f3c", r = 0.11, leaf = "#2b5b2f", tall = 0.9 }, { id = "rambutan", name = "เงาะ", seed = 60, sec = 300, n = 6, pays = 9, fruit = "#d23a2c", r = 0.1, leaf = "#4a8a3c", tall = 1 } }
+  local TREES = { { id = "durian", name = "ทุเรียน", seed = 150, sec = 720, n = 4, pays = 30, fruit = "#8f9a3a", r = 0.2, leaf = "#2f6b34", tall = 1.15 }, { id = "mangosteen", name = "มังคุด", seed = 90, sec = 480, n = 6, pays = 12, fruit = "#4a1f3c", r = 0.11, leaf = "#2b5b2f", tall = 0.9 }, { id = "rambutan", name = "เงาะ", seed = 60, sec = 300, n = 6, pays = 8, fruit = "#d23a2c", r = 0.1, leaf = "#4a8a3c", tall = 1 } }
   E.TREES = TREES
   local FISH = { { id = "nil", name = "ปลานิล", pays = 18, heal = 30, odds = 0.45 }, { id = "duk", name = "ปลาดุก", pays = 25, heal = 38, odds = 0.3 }, { id = "chon", name = "ปลาช่อน", pays = 40, heal = 50, odds = 0.18 }, { id = "buk", name = "ปลาสวายยักษ์", pays = 90, heal = 80, odds = 0.07 } }
   E.FISH = FISH
@@ -136,7 +136,7 @@ local random = R.random
       self.riding = false
       G.ui:doSave()
       G.hud:fade(false)
-      G.hud:banner(to.name, if to.id == "home" then "หลังบ้านมีบ่อปลา แปลงปลูกต้นไม้ และคอกไก่" else if to.id == "market" then "ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ และขายของที่ได้จากบ้าน" else "ลุงอูดจอดรออยู่ตรงนี้", { time = 3.5 })
+      G.hud:banner(to.name, if to.id == "home" then "มีบ่อปลา แปลงปลูกต้นไม้ และคอกไก่" else if to.id == "market" then "ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ และขายของที่ได้จากบ้าน" else "ลุงอูดจอดรออยู่ตรงนี้", { time = 3.5 })
     end, 2100)
   end
   Farm.go = function(self, to)
@@ -355,7 +355,7 @@ local random = R.random
       b.crops = (if (b.crops or 0) ~= 0 then b.crops else 0) + 1
       G.audio:pickup()
       G.audio:rustle()
-      G.hud:notify("🧺 เก็บ<b>" .. S(k.name) .. "</b>ได้ " .. S(k.n) .. " ลูก <small>ขายที่ตลาดทานพอ ลูกละ " .. S(fmtMoney(nil, k.pays)) .. "</small>", "good", 3.5)
+      G.hud:notify("🧺 เก็บ<b>" .. S(k.name) .. "</b>ได้ " .. S(k.n) .. " ลูก <small>ขายแม่ค้ารับซื้อผลไม้ที่ตลาดทานพอ ลูกละ " .. S(fmtMoney(nil, k.pays)) .. "</small>", "good", 3.5)
     elseif not ((b.fed or 0) ~= 0) and (s.fert or 0) ~= 0 then
       s.fert -= 1
       b.fed = true
@@ -454,7 +454,7 @@ local random = R.random
       end
     end
     g.position:set(at[1], at[2] + 0.08, at[3])
-    g.rotation.y = i * 1.3
+    g.rotation.y = R.num(i) * 1.3
     self.scene:add(g)
     self.trees[ix(i)].g = g
   end
@@ -621,7 +621,7 @@ local random = R.random
     end), true, if (s.eggs or nan) > 0 then { { label = "ไข่ปิ้ง (มี " .. S(s.eggs) .. ")", heal = 12, name = "ไข่ปิ้ง", take = function(_) s.eggs -= 1 end } } else {})
     if not (#raw ~= 0) then
       G.audio:fail()
-      G.hud:notify("🔥 ยังไม่มีอะไรให้ย่าง <small>ตกปลาที่บ่อหลังบ้าน หรือเก็บไข่ในคอกก่อน</small>", "", 4)
+      G.hud:notify("🔥 ยังไม่มีอะไรให้ย่าง <small>ตกปลาที่บ่อข้างบ้าน หรือเก็บไข่ในคอกก่อน</small>", "", 4)
       return
     end
     G.ui:menu({
@@ -706,32 +706,42 @@ local random = R.random
         local _t33 = s.fish[ix(k.id)]
         sell(nil, _t34, if (_t33 or 0) ~= 0 then _t33 else 0, k.pays, function(_) s.fish[ix(k.id)] = 0 end)
       end
-      buy(nil, "เหยื่อตกปลา " .. S(BAIT.n) .. " ตัว", BAIT.price, "ใช้ตกปลาที่บ่อหลังบ้าน · มีอยู่ " .. S(s.bait), function(_) s.bait = add(s.bait, BAIT.n) end)
+      buy(nil, "เหยื่อตกปลา " .. S(BAIT.n) .. " ตัว", BAIT.price, "ใช้ตกปลาที่บ่อข้างบ้าน · มีอยู่ " .. S(s.bait), function(_) s.bait = add(s.bait, BAIT.n) end)
       buy(nil, "เหยื่อตกปลา " .. S(R.num(BAIT.n) * 5) .. " ตัว", BAIT.price * 4, "ซื้อเยอะถูกกว่า · มีอยู่ " .. S(s.bait), function(_) s.bait = add(s.bait, R.num(BAIT.n) * 5) end)
     elseif kind == "seed" then
       for _, t in TREES do
-        local _t36 = t.name
-        local _t35 = R.index(s.fruit, t.id)
-        sell(nil, _t36, if T(_t35) then _t35 else 0, t.pays, function(_) s.fruit[ix(t.id)] = 0 end)
-      end
-      for _, t in TREES do
-        local _t47 = "เมล็ด" .. S(t.name)
-        local _t48 = t.seed
-        local _t38 = S(t.sec / 60)
-        local _t39 = S(t.n)
-        local _t40 = S(fmtMoney(nil, t.pays))
-        local _t37 = s.seeds[ix(t.id)]
-        buy(nil, _t47, _t48, "ออกผลทุก " .. _t38 .. " นาที ครั้งละ " .. _t39 .. " ลูก ลูกละ " .. _t40 .. " · มีอยู่ " .. S(if (_t37 or 0) ~= 0 then _t37 else 0), function(_)
-          local _t42 = s.seeds
-          local _t43 = ix(t.id)
-          local _t41 = s.seeds[ix(t.id)]
-          local _t45 = s.seeds
-          local _t46 = ix(t.id)
-          local _t44 = s.seeds[ix(t.id)]
-          _t45[_t46] = (if (_t44 or 0) ~= 0 then _t44 else 0) + 1
+        local _t45 = "เมล็ด" .. S(t.name)
+        local _t46 = t.seed
+        local _t36 = S(t.sec / 60)
+        local _t37 = S(t.n)
+        local _t38 = S(fmtMoney(nil, t.pays))
+        local _t35 = s.seeds[ix(t.id)]
+        buy(nil, _t45, _t46, "ออกผลทุก " .. _t36 .. " นาที ครั้งละ " .. _t37 .. " ลูก ขายได้ลูกละ " .. _t38 .. " · มีอยู่ " .. S(if (_t35 or 0) ~= 0 then _t35 else 0), function(_)
+          local _t40 = s.seeds
+          local _t41 = ix(t.id)
+          local _t39 = s.seeds[ix(t.id)]
+          local _t43 = s.seeds
+          local _t44 = ix(t.id)
+          local _t42 = s.seeds[ix(t.id)]
+          _t43[_t44] = (if (_t42 or 0) ~= 0 then _t42 else 0) + 1
         end)
       end
       buy(nil, "ปุ๋ย 1 ถุง", FERT, "ใส่แล้วออกผลเร็วขึ้นเท่าตัว (ครั้งต่อครั้ง) · มีอยู่ " .. S(s.fert), function(_) s.fert += 1 end)
+    elseif kind == "fruit" then
+      for _, t in TREES do
+        local _t48 = t.name
+        local _t47 = R.index(s.fruit, t.id)
+        sell(nil, _t48, if T(_t47) then _t47 else 0, t.pays, function(_) s.fruit[ix(t.id)] = 0 end)
+      end
+      if not (#items ~= 0) then
+        table.insert(items, {
+          label = "ยังไม่มีผลไม้มาขาย",
+          desc = "รับซื้อ " .. S(R.dyn(R.map(TREES, function(_, t) return S(t.name) .. "ลูกละ " .. S(fmtMoney(nil, t.pays)) end), "join", " · ")),
+          onSelect = function(_)
+
+        end
+        })
+      end
     else
       sell(nil, "ไข่ไก่", s.eggs, EGG, function(_) s.eggs = 0 end)
       buy(nil, "แม่ไก่ไข่ 1 ตัว", HEN, "คอกละไม่เกิน " .. S(FULL) .. " ตัว มี 4 คอก · ยังไม่ได้ปล่อย " .. S(s.hens), function(_) s.hens += 1 end)

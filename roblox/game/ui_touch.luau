@@ -347,7 +347,7 @@ local random = R.random
       self.btns.recenter.classList:toggle("hidden", not p:get_lookedAway())
       return
     end
-    self:put("jump", R.unpack(if T(p.seat) then { "up", "ลุก" } else { "jump", "กระโดด" }))
+    self:put("jump", R.unpack(if T(p.seat) and T(p.seat.cab) then { "getoff", "ลงรถ" } else if T(p.seat) then { "up", "ลุก" } else { "jump", "กระโดด" }))
     local arm = G.arms:inHand()
     local load = WEAPONS[ix(arm)].load
     local _t6 = ({ shoot = { "basketball", "ชู้ต" }, kick = { "football", "เตะ" }, bump = { "volleyball", "ตี" }, spike = { "volleyball", "ตบ" } })[ix(if T(G.sports) then G.sports:canUse(p) else G.sports)]

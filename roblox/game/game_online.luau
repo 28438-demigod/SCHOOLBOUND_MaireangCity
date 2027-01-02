@@ -22,12 +22,15 @@ local random = R.random
   local Vehicle = M["entities/vehicle"].Vehicle
   local SPECS = M["entities/vehicle"].SPECS
   local isGun = M["entities/arms"].isGun
+  local EATS = M["entities/arms"].EATS
   local DESIGNS = M["entities/tattoos"].DESIGNS
   local ZONES = M["entities/tattoos"].ZONES
   local toss = M["entities/roll"].toss
   local Folk = M["game/folk"].Folk
+  local Fleet = M["game/fleet"].Fleet
+  local Along = M["game/fleet"].Along
   local EVERY = 0.1
-  local HANDS = { "", "stick", "sling", "popgun", "breaker", "lunch", "phonelight", "wrench" }
+  local HANDS = R.join_(false, "", false, "stick", false, "sling", false, "popgun", false, "breaker", false, "lunch", false, "phonelight", false, "wrench", true, EATS)
   local MODES = { "crouch", "sit", "air", "fall", "guard", "aim", "armed", "phone", "squat" }
   local GONE = 6
   local function KINDS(_) return R.sort(R.O_keys(SPECS)) end
@@ -78,6 +81,7 @@ local random = R.random
     self.ramT = -99
     self.words = nil
     self.v = nil
+    self.beside = nil
     self.ride = ""
     self.model.mesh.visible = false
     G.scene:add(self.model.mesh)
@@ -107,6 +111,8 @@ local random = R.random
     self.kinds = KINDS(nil)
     self.own = if len(G.vehicles.list) ~= 0 then R.max(R.unpack(R.dyn(G.vehicles.list, "map", function(_, v) return R.num(R.slice(v.id, 3)) end))) else 0
     self.folk = Folk.new(self)
+    self.fleet = Fleet.new(self)
+    self.along = Along.new(self)
     G:on("newDay", function(_)
       if G.online == self then
         G.hud:banner("วัน" .. S(G.clock:get_dayName()), "เช้าวันใหม่ที่ ม.ป. — ทุกคนเริ่มพร้อมกัน", { time = 3 })
@@ -151,6 +157,14 @@ local random = R.random
     end
     if kind == "rammed" then
       self:rammed(id, a, b, c)
+      return
+    end
+    if kind == "car" then
+      self.fleet:hear(a, b)
+      return
+    end
+    if kind == "ride" then
+      self.along:hear(id, a, b)
       return
     end
     if kind == "owned" then
@@ -261,6 +275,7 @@ local random = R.random
       self.sendT = EVERY
       self:tell()
       self.folk:tell()
+      self.fleet:tell()
       local l = R.JSON_stringify(self:mine())
       if self.worn ~= nil and self.worn ~= l then
         self.net:act("look", self:mine())
@@ -268,9 +283,18 @@ local random = R.random
       self.worn = l
     end
     for _, p in iter(self.list) do
-      self:move(p, dt)
+      if not p.beside then
+        self:move(p, dt)
+      end
+    end
+    for _, p in iter(self.list) do
+      if p.beside then
+        self:move(p, dt)
+      end
     end
     self.folk:update(dt)
+    self.fleet:update(dt)
+    self.along:update()
   end
   Online.move = function(self, p, dt)
     local m = p.model
@@ -309,6 +333,10 @@ local random = R.random
       return
     end
     self:alight(p)
+    if self.along:show(p, dt) then
+      return
+    end
+    m:set("ride", false)
     if T(m.mesh.visible) then
       m:setFar((far or nan) > 170)
       m:update(dt, p.speed)
@@ -360,6 +388,8 @@ local random = R.random
       v_.driver = p
       v_.parked = false
       v_.ai = nil
+      v_.goal = nil
+      v_.word = nil
       v_.keeps = if T(v_.riderModel) then v_.riderModel else nil
       v_.riderModel = m
       v_.group:add(m.mesh)
@@ -416,6 +446,9 @@ local random = R.random
     if p.lent then
       v.parked = true
       G.vehicles:add(v)
+      if T(v.word) then
+        self.fleet:toward(v, v.word)
+      end
     end
   end
   Online.get_targets = function(self) return R.filter(self.list, function(_, p) return p.present and (p.health or nan) > 0 and not G.farm:here(p.to) end) end
@@ -456,7 +489,7 @@ local random = R.random
     local z = v.pos.z + fz * L * s
     local hit = false
     for _, p in self:get_targets() do
-      if (T(p.veh) and T(p.veh[1])) or G.time - p.ramT < 1.2 or math.abs(p.pos.y - v.pos.y) > 1.8 or hypot(p.pos.x - x, p.pos.z - z) > S_.r + 0.5 then
+      if (T(p.veh) and T(p.veh[1])) or p.beside or G.time - p.ramT < 1.2 or math.abs(p.pos.y - v.pos.y) > 1.8 or hypot(p.pos.x - x, p.pos.z - z) > S_.r + 0.5 then
         continue
       end
       local k = math.abs(speed) * (if T(S_.car) then 1 else if v.kind == "bicycle" then 0.45 else 0.93)
@@ -478,7 +511,7 @@ local random = R.random
   end
   Online.rammed = function(self, id, n, d, theirs)
     local P = G.player
-    if (G.conduct.busy or 0) ~= 0 or (self.safe or nan) > 0 or T(P.vehicle) or not T(d) then
+    if (G.conduct.busy or 0) ~= 0 or (self.safe or nan) > 0 or T(P.vehicle) or (T(P.seat) and T(P.seat.cab)) or not T(d) then
       return
     end
     if T(P.seat) then

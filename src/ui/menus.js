@@ -5,6 +5,8 @@ import { G } from '../core/game.js';
 import { el, fmtMoney, fmtTime } from '../core/util.js';
 import { DAYS, SCHEDULE, myClass, roomOf, subjectOf } from '../game/clock.js';
 import { saveGame, saveSettings } from '../game/state.js';
+import { TREES, FISH } from '../game/farm.js';
+import { WEAPONS } from '../entities/arms.js';
 import CREDITS from '../core/credits.json';
 import { pic, art } from './icons.js';
 
@@ -186,17 +188,17 @@ export class UI {
 
   // ---------------------------------------------------------- settings --
   openSettings(back) {
-    const s = G.settings;
+    const s = G.settings, net = !!(G.clock && G.clock.net); // (several players: the world is the same for all of them, nobody sets it: user)
     const html = `
       <div class="slider-row">ความไวเมาส์/การหมุน <input type="range" min="0.3" max="2.5" step="0.05" id="st-sens" value="${s.sensitivity}"></div>
       <div class="slider-row">ระยะมองเห็น (FOV) <input type="range" min="60" max="95" step="1" id="st-fov" value="${s.fov}"></div>
       <div class="slider-row">เสียงรวม <input type="range" min="0" max="1" step="0.05" id="st-vol" value="${s.volume}"></div>
       <div class="slider-row">เพลง <input type="range" min="0" max="1" step="0.05" id="st-mus" value="${s.music}"></div>
-      <div class="slider-row">ความเร็วเวลา <input type="range" min="0.25" max="2" step="0.25" id="st-time" value="${s.timeScale}"> <span id="st-time-l"></span></div>
+      ${net ? '<div class="field"><label>🌐 ออนไลน์ทุกคนใช้เวลาและอากาศเดียวกัน ปรับความเร็วเวลาหรือกลางวันตลอดไม่ได้</label></div>' : `<div class="slider-row">ความเร็วเวลา <input type="range" min="0.25" max="2" step="0.25" id="st-time" value="${s.timeScale}"> <span id="st-time-l"></span></div>`}
       <div class="field"><label>คุณภาพกราฟิก</label><div class="choices" id="st-q">
         ${(G.tiers || ['auto', 'low', 'medium', 'high']).map((q) => `<button class="choice${s.quality === q ? ' on' : ''}" data-q="${q}">${{ auto: 'อัตโนมัติ', lowest: 'ต่ำมาก (ลื่นสุด)', low: 'ต่ำ (ลื่น)', medium: 'กลาง', high: 'สูง' }[q]}</button>`).join('')}
       </div></div>
-      <div class="row"><label><input type="checkbox" id="st-day" ${s.alwaysDay ? 'checked' : ''}> กลางวันตลอด (Always Day)</label>
+      <div class="row">${net ? '' : `<label><input type="checkbox" id="st-day" ${s.alwaysDay ? 'checked' : ''}> กลางวันตลอด (Always Day)</label>`}
       <label><input type="checkbox" id="st-inv" ${s.invertY ? 'checked' : ''}> กลับแกน Y</label>
       <label><input type="checkbox" id="st-bob" ${s.headBob ? 'checked' : ''}> กล้องโยกตอนเดิน</label>
       ${G.touch ? `<label><input type="checkbox" id="st-fs" ${s.fullscreen !== false ? 'checked' : ''}> เต็มจอเสมอ</label>` : ''}</div>`;
@@ -204,14 +206,17 @@ export class UI {
     const $ = (id) => p.querySelector('#' + id);
     const tl = $('st-time-l');
     const upd = () => { tl.textContent = `1 นาทีในเกม = ${(1 / parseFloat($('st-time').value)).toFixed(1)} วินาที`; };
-    $('st-time').oninput = upd; upd();
+    if (!net) { $('st-time').oninput = upd; upd(); }
     p.querySelectorAll('#st-q .choice').forEach((b) => { b.onclick = () => { p.querySelectorAll('#st-q .choice').forEach((x) => x.classList.remove('on')); b.classList.add('on'); }; });
     const apply = () => {
       s.sensitivity = parseFloat($('st-sens').value); s.fov = parseFloat($('st-fov').value);
       s.volume = parseFloat($('st-vol').value); s.music = parseFloat($('st-mus').value);
-      s.timeScale = parseFloat($('st-time').value);
-      if ($('st-day').checked && !s.alwaysDay && G.running) G.hud.notify('☀️ กลางวันตลอด: มีเพื่อน ๆ อยู่เต็มโรงเรียนทั้งวันทุกวัน');
-      s.alwaysDay = $('st-day').checked; s.invertY = $('st-inv').checked; s.headBob = $('st-bob').checked;
+      if (!net) {
+        s.timeScale = parseFloat($('st-time').value);
+        if ($('st-day').checked && !s.alwaysDay && G.running) G.hud.notify('☀️ กลางวันตลอด: มีเพื่อน ๆ อยู่เต็มโรงเรียนทั้งวันทุกวัน');
+        s.alwaysDay = $('st-day').checked;
+      }
+      s.invertY = $('st-inv').checked; s.headBob = $('st-bob').checked;
       if ($('st-fs')) s.fullscreen = $('st-fs').checked;
       const q = p.querySelector('#st-q .choice.on'); if (q) s.quality = q.dataset.q;
       G.applySettings();
@@ -244,7 +249,7 @@ export class UI {
       <p>😏 <b>แซว</b>: บางคนใจเย็น บางคนทนได้ไม่กี่ครั้ง ถ้าเขาเตือนแล้วยังแซวต่อ ระวังโดนวิ่งไล่</p>
       <p>🔧 <b>ซ่อมรถ</b>: ขับไปหาอิฐ การช่าง 6/3 ที่แปลงเกษตร 50 บาท หรือจ่าย 400 บาทให้อิฐสอน แล้วซ่อมเองที่ไหนก็ได้ ครั้งละ 75 บาท (ลงมายืนข้างรถ)</p>
       <p>🏠 <b>บ้านของเรา</b>: อยู่นอกโรงเรียน เดินไปไม่ได้ ให้คุยกับ<b>ลุงอูด</b>ข้างรถสองแถวหน้าโรงเรียน ลุงไปส่งฟรี ตอนกลางคืนนอนบนเตียงถึงเช้าได้ เซฟเกมให้ด้วย ดูรูปบ้านในแผนที่ ในบ้านเปลี่ยนได้เฉพาะชุดที่มีแล้ว ชุดใหม่ซื้อที่ห้องน้ำอาคารเขียว ถ้าไม่นอน ตีสองก็หลับเอง<br>🔦 กลางคืนมืดตรงไหน เปิด <b>ไฟฉาย</b> ในโทรศัพท์</p>
-      <p>🎣 <b>ที่บ้าน</b>: หลังบ้านตกปลาได้ ปลูกทุเรียน มังคุด เงาะได้ 9 แปลง เลี้ยงไก่ไข่ได้ 4 คอก ข้างบ้านมีเตาย่าง ต้นไม้กับไก่โตต่อแม้ไม่ได้เล่น<br>🛒 <b>ตลาดทานพอ</b>: ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ อาหารไก่ และขายปลา ผลไม้ ไข่ ไปกับลุงอูดก็ได้ หรือขับรถไปเองตามถนน 2.4 กม. (ดูแผนที่ กดซูมออก)</p>
+      <p>🎣 <b>ที่บ้าน</b>: มีบ่อตกปลาใหญ่ข้างแปลงปลูก ปลูกทุเรียน มังคุด เงาะได้ 9 แปลง เลี้ยงไก่ไข่ได้ 4 คอกหลังบ้าน ข้างบ้านมีเตาย่าง ต้นไม้กับไก่โตต่อแม้ไม่ได้เล่น<br>🛒 <b>ตลาดทานพอ</b>: ซื้อเหยื่อ เมล็ด ปุ๋ย ไก่ไข่ อาหารไก่ และขายปลา ไข่ ทุเรียน เงาะ มังคุด ไปกับลุงอูดก็ได้ หรือขับรถไปเองตามถนน 1 กม. (ดูแผนที่ กดซูมออก)<br>🎒 ของที่มีทั้งหมดดูได้ในโทรศัพท์ → <b>กระเป๋า</b></p>
       <p>🕐 เวลาในเกมเดินตลอด: 07:45 เข้าแถว · 08:20 เริ่มคาบ 1 · 11:50 พักเที่ยง · 15:20 เลิกเรียน</p>`,
     { title: 'วิธีเล่น', name: 'help', buttons: [{ label: 'เข้าใจแล้ว', onClick: () => { if (back) { back(); return true; } } }] });
   }
@@ -299,6 +304,22 @@ export class UI {
   drawMap() { if (this.mapCv) G.hud.drawBigMap(this.mapCv); }
 
   // ------------------------------------------------------------- phone --
+  // everything carried, one line for each kind: what it is, how many, what it is for
+  bagRows(again) {
+    const s = G.state, a = G.farm.acre, A = G.activities, rows = [], row = (ico, name, n, unit, use) => { if (n > 0) rows.push({ html: `${ico} <b>${name}</b> × ${n} ${unit}<br><small>${use}</small>` }); };
+    for (const f of [A.food, ...A.more]) if (f) rows.push({ html: `🍱 <b>${f.name}</b><br><small>${f === A.food ? 'อยู่ในมือ · กดตรงนี้เพื่อกิน' : 'กินได้เมื่อหมดอันที่ถือ'} · เลือด +${f.heal}</small>`, onClick: f === A.food ? () => { A.eat(false); again(); } : null });
+    row('🪱', 'เหยื่อตกปลา', a.bait, 'ตัว', 'ใช้ตกปลาที่บ่อข้างบ้าน'); row('🧪', 'ปุ๋ย', a.fert, 'ถุง', 'ใส่ต้นไม้ที่บ้าน ออกผลเร็วขึ้นเท่าตัว');
+    row('🐔', 'แม่ไก่ไข่', a.hens, 'ตัว', 'ยังไม่ได้ปล่อย เอาไปใส่คอกที่บ้าน'); row('🌾', 'อาหารไก่', a.feed, 'ถุง', 'ให้ไก่ในคอก แล้วไก่จะออกไข่');
+    for (const t of TREES) row('🌱', `เมล็ด${t.name}`, a.seeds[t.id] || 0, 'เมล็ด', 'ปลูกที่แปลงข้างบ้าน');
+    for (const t of TREES) row('🧺', t.name, a.fruit[t.id] || 0, 'ลูก', `ขายร้านรับซื้อผลไม้ที่ตลาดทานพอ ลูกละ ${fmtMoney(t.pays)}`);
+    for (const f of FISH) row('🐟', f.name, a.fish[f.id] || 0, 'ตัว', `ย่างกินที่บ้าน หรือขายที่ตลาดทานพอ ตัวละ ${fmtMoney(f.pays)}`);
+    row('🥚', 'ไข่ไก่', a.eggs, 'ฟอง', 'ปิ้งกินที่บ้าน หรือขายที่ตลาดทานพอ');
+    for (const k of s.weapons) { const w = WEAPONS[k]; if (w) rows.push({ html: `${pic(w.icon, 'in')} <b>${w.name}</b>${w.load ? ` · ลูก ${s[w.load]} นัด` : ''}<br><small>อาวุธ เลือกใช้จากวงล้ออาวุธ</small>` }); }
+    for (const k of Object.keys(s.inventory)) { if (k === 'litter') row('♻️', 'ขยะรีไซเคิล', s.inventory[k], 'ชิ้น', 'ขายที่ธนาคารขยะ 3R'); else row('✏️', k, s.inventory[k], 'ชิ้น', 'ของใช้'); }
+    if (!rows.length) rows.push({ html: 'กระเป๋ายังว่าง<br><small>ซื้อเหยื่อ เมล็ด ปุ๋ย และไก่ได้ที่ตลาดทานพอ ให้ลุงอูดไปส่ง</small>' });
+    rows.unshift({ html: `💰 เงิน <b>${fmtMoney(s.money)}</b>` });
+    return rows;
+  }
   openPhone(app = null) {
     const node = el('div', 'phone');
     const screen = el('div', 'phone-screen');
@@ -312,6 +333,7 @@ export class UI {
     let sel = 0, cur = null, items = [];
     const APPS = [
       { id: 'missions', ico: 'tasks', name: 'ภารกิจ', bg: '#ffd21f' },
+      { id: 'bag', ico: 'bag', name: 'กระเป๋า', bg: '#b0622b' },
       { id: 'map', ico: 'map', name: 'แผนที่', bg: '#3cba54' },
       { id: 'timetable', ico: 'calendar', name: 'ตารางเรียน', bg: '#4aa3ff' },
       { id: 'stats', ico: 'chart', name: 'สถิติ', bg: '#e85d75' },
@@ -375,6 +397,8 @@ export class UI {
         });
         rows.unshift({ html: `<b>วัน${DAYS[d]}</b> · ห้อง ม.${myClass()}${myClass() === '4/1' ? ' (อาคารขาว ชั้น 3)' : ''}<br>07:45 เข้าแถว · 11:50 พักเที่ยง · 15:20 เลิกเรียน` });
         list('ตารางเรียน', rows);
+      } else if (id === 'bag') { // what the player has with them (user)
+        list('กระเป๋า', this.bagRows(() => openApp('bag')));
       } else if (id === 'stats') {
         const s = G.state, st = s.stats, gr = s.grades;
         list('สถิติ', [

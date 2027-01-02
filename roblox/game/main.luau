@@ -95,6 +95,7 @@ local random = R.random
     G.clock.frozen = false
     if T(G.net) and T(G.net.mode) then
       G.clock:follow(function(_) return G.net:time() end)
+      G:applySettings()
     end
     G.clock.last = G.clock:phase()
     G.clock.scale = G.settings.timeScale

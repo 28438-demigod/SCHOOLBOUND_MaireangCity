@@ -13,7 +13,7 @@ local random = R.random
   local roadNearest = M["world/campus"].roadNearest
   local M_ = R.ord({ x0 = -125, z0 = -98, s = 1.5, w = 286, h = 166 }, "x0|z0|s|w|h")
   E.M = M_
-  local function cell(_, x, z) return clamp(nil, round(((z or nan) - M_.z0) / M_.s), 0, M_.h - 1) * M_.w + clamp(nil, round(((x or nan) - M_.x0) / M_.s), 0, M_.w - 1) end
+  local function cell(_, x, z) return clamp(nil, round((z - M_.z0) / M_.s), 0, M_.h - 1) * M_.w + clamp(nil, round((x - M_.x0) / M_.s), 0, M_.w - 1) end
   E.cell = cell
   local function centre(_, k) return { M_.x0 + math.fmod(k, M_.w) * M_.s, M_.z0 + math.floor(R.num(k) / M_.w) * M_.s } end
   E.centre = centre
@@ -271,12 +271,12 @@ local random = R.random
         do
           for i = -most, most do
             local k = c + j * M_.w + i
-            if not ((R.index(g.ok, k) or 0) ~= 0) or math.abs(math.fmod(k, M_.w) - math.fmod(c, M_.w)) > most then
+            if not ((R.index(g.ok, k) or 0) ~= 0) or math.abs(math.fmod(k, M_.w) - math.fmod(c, M_.w)) > (most or nan) then
               continue
             end
             local _t5 = centre(nil, k)
             local a, b = _t5[1], _t5[2]
-            local d = hypot(a - (x or nan), b - (z or nan))
+            local d = hypot(a - x, b - z)
             if d < bd then
               bd = d
               best = k

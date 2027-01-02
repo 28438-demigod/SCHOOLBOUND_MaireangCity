@@ -82,7 +82,7 @@ local random = R.random
       end)
     end
     if not T(onMode) then
-      mk(nil, if T(hasSave) then "เริ่มเกมใหม่" else "เริ่มเกม", if T(hasSave) then "" else "primary", function(_)
+      mk(nil, if T(hasSave) then if T(onBack) then "เริ่มเล่นใหม่" else "เริ่มเกมใหม่" else if T(onBack) then "เริ่มเล่น" else "เริ่มเกม", if T(hasSave) then "" else "primary", function(_)
         local function go(_)
           s:remove()
           onNew(nil)
@@ -94,14 +94,15 @@ local random = R.random
       end)
     end
     if T(onBack) then
-      mk(nil, "◀ เปลี่ยนโหมด", "", function(_)
+      mk(nil, "เลือกโหมดใหม่", "", function(_)
         s:remove()
         onBack(nil)
       end)
+    else
+      mk(nil, "ตั้งค่า", "", function(_) return G.ui:openSettings() end)
+      mk(nil, "วิธีเล่น", "", function(_) return G.ui:openHelp() end)
+      mk(nil, "เกี่ยวกับ", "", function(_) return G.ui:openAbout() end)
     end
-    mk(nil, "ตั้งค่า", "", function(_) return G.ui:openSettings() end)
-    mk(nil, "วิธีเล่น", "", function(_) return G.ui:openHelp() end)
-    mk(nil, "เกี่ยวกับ", "", function(_) return G.ui:openAbout() end)
     s:appendChild(btns)
     s:appendChild(el(nil, "div", "title-foot", "<b>รีเฟรชเว็บก่อนเล่น เพื่อไม่พลาดอัปเดตใหม่</b><br>" .. (if G.touch then "เล่นแนวนอน" else "แนะนำ: เมาส์ + คีย์บอร์ด หรือจอยเกม") .. " · ตัวละครทั้งหมดเป็นตัวละครสมมติ · ผังโรงเรียนจำลองจากภาพดาวเทียม"))
     root:appendChild(s)

@@ -151,7 +151,18 @@ function E.buildBody(_, o, full)
   -- a straight sheet over the forehead, and one combed to a side
   local function sheet(y, w) if full and not hat then for _, s in { 0, 1, -1 } do local a = s * 0.52 add("head", "box", 0.06, w, 0.02, at(sin(a) * (RH + 0.002), y + 0.008, cos(a) * (RH + 0.002)) * turn(-0.08, a, 0), hair) end end end
   local function comb(s) if full and not hat then add("head", "box", 0.12, 0.034, 0.03, at(s * 0.016, 1.003, RH - 0.008) * turn(-0.1, s * 0.12, -s * 0.2), hair) add("head", "box", 0.05, 0.034, 0.05, at(-s * 0.069, 0.998, RH - 0.045) * turn(0, -s * 0.5, s * 0.3), hair) end end
-  local function part(k) if full and not hat then for _, s in { 1, -1 } do add("head", "box", 0.074, 0.036, 0.026, at(s * 0.042, 0.998, RH - 0.016) * turn(-0.08, s * 0.42, -s * (k or 0.45)), hair) end end end
+  -- a lock of hair along a line of points, lying on the head: `w` broad, `t` thick, thinner towards its tip
+  local function lock(w, t, c, ...) if hat then return end local l = { ... }
+    for i = 1, #l - 1 do local a, b = V3.new(l[i][1], l[i][2], l[i][3]), V3.new(l[i + 1][1], l[i + 1][2], l[i + 1][3]) local y, m = (b - a).Unit, (a + b) / 2 local out = m - V3.new(0, 0.93, 0) out = (out - y * out:Dot(y)).Unit
+      local k = 1 - (i - 1) * 0.16 add("head", "box", w * k, (b - a).Magnitude * 1.16, t * k, CF.fromMatrix(m, y:Cross(out), y, out), c or hair).stuff = "hair" end end
+  local light = mix(hair, "#8a7464", 0.14)
+  -- parted in the middle: from the parting over the forehead and down past the temples, like a curtain (two short pads looked like thick brows)
+  local function part(low) if full and not hat then low = low or 0.945 for _, s in { 1, -1 } do lock(0.05, 0.022, hair, { s * 0.006, TOP + 0.008, RH * 0.72 }, { s * 0.046, TOP - 0.006, RH * 0.92 }, { s * 0.09, 0.996, RH * 0.66 }, { s * 0.112, low, RH * 0.3 }) end end end
+  -- hair combed from the front over the top to the back, in `n` rows, `up` high in front
+  local function back(n, up, w, x0) if not hat then for i = 1, n do local u = (i - (n + 1) / 2) / max(1, (n - 1) / 2) local x, d = u * 0.074 + (x0 or 0), 1 - u * u * 0.35
+    lock(w, 0.03, if i % 2 == 0 then light else hair, { x, TOP - 0.03, RH * (0.98 - u * u * 0.3) }, { x * 1.02, TOP + up * d, RH * (0.86 - u * u * 0.25) }, { x, TOP + up * 0.55 * d + 0.008, 0 }, { x * 0.9, TOP - 0.01, -RH * 0.86 }) end end end
+  -- cut down to the skin at the sides: two shades, darker as it goes up
+  local function faded() local h = hair hair = mix(h, skin, 0.72) nape(0.915, 0.002, 0.008) hair = mix(h, skin, 0.5) nape(0.948, 0.0035, 0.009) hair = mix(h, skin, 0.25) nape(0.975, 0.005, 0.007) hair = h end
   -- long hair behind, as low as `low`, and the locks in front of the ears
   local function hang(low, w, z)
     w = w or D * 0.98 z = z or -RH + 0.012
@@ -161,28 +172,42 @@ function E.buildBody(_, o, full)
   if covered then if f and not has(o.hood) then hang(0.87) end
   elseif st == "bald" then if full then for _, s in { 1, -1 } do box("head", s * RH, 0.945, -0.024, 0.01, 0.034, 0.07, hair) end end
   elseif st == "shaved" then local h = hair hair = mix(hair, skin, 0.4) crown(0.986, 0.001, 0.003) nape(0.945, 0.002, 0.01) hair = h
-  elseif st == "crew" then crown(0.986, 0.007, 0.006) nape(0.938, 0.004, 0.012)
+  elseif st == "crew" then local h = hair hair = mix(h, skin, 0.16) crown(0.986, 0.005, 0.004) hair = mix(h, skin, 0.34) nape(0.938, 0.003, 0.012) hair = h
   elseif st == "thin" then local h = hair hair = mix(hair, skin, 0.35) crown(0.996, 0.001, 0.002) hair = h nape(0.935, 0.006, 0.02)
-  elseif st == "spiky" or st == "up" then
-    crown(0.984, 0.01) nape(0.932) burns(0.952)
-    if full and not hat then
-      if st == "up" then for i = -1, 1 do tuft(i * 0.05, TOP + 0.022, 0.05 - abs(i) * 0.014, 0.05, 0.058, 0.04, 0.35, i * 0.35, -i * 0.12) tuft(i * 0.05, TOP + 0.012, -0.005, 0.052, 0.04, 0.05, 0.2, 0, -i * 0.12) end
-      else for i, q in { { 0, 0.055 }, { 0.05, 0.036 }, { -0.05, 0.036 }, { 0.026, -0.008 }, { -0.026, -0.008 }, { 0.058, -0.03 }, { -0.058, -0.03 }, { 0, -0.058 } } do tuft(q[1], TOP + 0.012, q[2], 0.036, 0.036, 0.036, 0.6 + q[2] * 4, i * 0.7, pi / 4 - q[1] * 4) end end
-    end
+  elseif st == "up" then -- gelled: the front stands like a wall, the rest lies short, the sides are clipped
+    local h = hair hair = mix(h, skin, 0.3) nape(0.935, 0.004, 0.012) hair = h crown(0.998, 0.012, 0.004)
+    if full and not hat then for i = -3, 3 do local k = (i * 5 + 21) % 3 lock(0.034, 0.03, if k == 1 then light else hair, { i * 0.027, TOP - 0.03, 0.098 - i * i * 0.0042 }, { i * 0.029, TOP + 0.03, 0.108 - i * i * 0.0044 }, { i * 0.032, TOP + 0.072 - i * i * 0.0035 + k * 0.005, 0.09 - i * i * 0.0042 }) end back(3, 0.016, 0.05) end
+  elseif st == "spiky" then -- long points in every direction
+    crown(0.984, 0.012) nape(0.925) burns(0.946)
+    if full and not hat then for i, q in { { 0, 0.07 }, { 0.055, 0.052 }, { -0.055, 0.052 }, { 0.028, 0.012 }, { -0.028, 0.012 }, { 0.08, 0.002 }, { -0.08, 0.002 }, { 0, -0.03 }, { 0.055, -0.055 }, { -0.055, -0.055 }, { 0, -0.085 } } do
+      local x, z, c = q[1], q[2], if i % 3 == 0 then light else hair local p = { x * 1.14, TOP + 0.022 - abs(x) * 0.15, z * 1.1 } local m = { x * 1.3, TOP + 0.042 - abs(x) * 0.2, z * 1.22 }
+      lock(0.06, 0.06, c, { x * 0.9, TOP - 0.006, z * 0.9 }, p) lock(0.038, 0.038, c, p, m) lock(0.018, 0.018, c, m, { x * 1.5, TOP + 0.062 - abs(x) * 0.28, z * 1.36 })
+    end end
   elseif st == "curly" or st == "perm" or st == "afro" then
-    local big = if st == "afro" then 1.35 else 1 crown(0.986, 0.012 * big, 0.014 * big) nape(0.925, 0.016 * big)
+    local big = if st == "afro" then 1.35 elseif f then 1 else 1.16 crown(0.986, 0.012 * big, 0.014 * big) nape(0.925, 0.016 * big)
     if not hat then for i = 0, if full then 13 else 4 do
       local a, q = i * 2.39996, sqrt((i + 0.5) / 14) add("head", "box", 0.05 * big, 0.044 * big, 0.05 * big, at(sin(a) * q * 0.088 * big, TOP + 0.02 - q * q * 0.032, cos(a) * q * 0.088 * big - 0.002) * turn(a, a * 1.7, 0.6), hair)
+    end
+      if full and not f then for i = 0, 10 do local a = 0.62 + i * 0.505 local k = i % 3 add("head", "box", 0.048, 0.046, 0.048, at(sin(a) * (RH + 0.008), 0.985 - k * 0.008, cos(a) * (RH + 0.008)) * turn(a, a * 1.3, 0.7), if k == 1 then light else hair).stuff = "hair" end -- (and a ring of curls round the head)
+        for i = -2, 2 do add("head", "box", 0.038, 0.036, 0.03, at(i * 0.038, 1.0 + abs(i) * 0.002 - (i % 2) * 0.008, RH * 0.98 - i * i * 0.006) * turn(0.3, i * 0.4, 0.7 + i * 0.3), if i % 2 == 0 then light else hair).stuff = "hair" end end
+    end
+  elseif st == "bowl" then crown(0.99, 0.02, 0.024) nape(0.936, 0.022, 0.014) -- a pot over the head: one even edge just above the brows, all the way round
+    if full and not hat then for i = -4, 4 do local a = i * 0.3 add("head", "box", 0.036, 0.062, 0.022, at(sin(a) * (RH + 0.007), 1.011 - (if abs(i) < 3 then 0.01 else 0) - (if i % 2 == 0 then 0.002 else 0), cos(a) * (RH + 0.007)) * turn(-0.06, a, 0), if i % 2 == 0 then hair else light).stuff = "hair" end end
+  elseif st == "middle" or st == "curtain" then crown(0.992, 0.014) nape(0.915, 0.014) burns(0.925)
+    if full and not hat then for _, s in { 1, -1 } do -- (three locks a side: the front one falls to the cheekbone, the next lie behind it)
+      lock(0.056, 0.026, hair, { s * 0.004, TOP + 0.016, 0.062 }, { s * 0.044, TOP + 0.022, 0.096 }, { s * 0.088, 1.004, 0.084 }, { s * 0.112, 0.962, 0.056 }, { s * 0.113, 0.918, 0.036 })
+      lock(0.062, 0.028, light, { s * 0.004, TOP + 0.018, 0.022 }, { s * 0.056, TOP + 0.022, 0.034 }, { s * 0.108, 1.0, 0.026 }, { s * 0.117, 0.95, 0.008 })
+      lock(0.07, 0.026, hair, { s * 0.004, TOP + 0.016, -0.036 }, { s * 0.056, TOP + 0.016, -0.036 }, { s * 0.106, 0.996, -0.034 }, { s * 0.113, 0.94, -0.04 })
     end end
-  elseif st == "bowl" then crown(0.968, 0.02, 0.02) nape(0.922, 0.02, 0.012)
-  elseif st == "middle" or st == "curtain" then crown(0.99, 0.018) nape(0.925) burns(0.94) part()
   elseif st == "mohawk" or st == "moha" then
     local h = hair hair = mix(hair, skin, 0.4) crown(0.986, 0.001, 0.003) nape(0.945, 0.002, 0.01) hair = h
-    if not hat then for i = 0, if full then 5 else 2 do local a = if full then -0.95 + i * 0.4 else -0.8 + i * 0.8 add("head", "box", 0.03, 0.05, if full then 0.044 else 0.08, at(0, 0.945 + (TOP - 0.945 + 0.016) * cos(a) ^ 0.5, -RH * sin(a)) * turn(-a * 0.7), hair) end end
+    if not hat then for i = 0, if full then 5 else 2 do local a = if full then -0.95 + i * 0.4 else -0.8 + i * 0.8 add("head", "box", if i % 2 == 0 then 0.03 else 0.024, 0.104 - abs(a) * 0.03, if full then 0.046 else 0.08, at(0, 0.945 + (TOP - 0.945 + 0.03) * cos(a) ^ 0.5, -RH * sin(a)) * turn(-a * 0.7), if i % 2 == 0 then hair else light) end end
   elseif st == "samurai" then
-    local h = hair hair = mix(hair, skin, 0.4) nape(0.94, 0.003, 0.012) hair = h crown(0.99, 0.012, 0.006)
-    if not hat then box("head", 0, TOP + 0.02, -0.05, 0.03, 0.014, 0.03, "#8c1d2f") box("head", 0, TOP + 0.042, -0.056, 0.046, 0.04, 0.046, hair, turn(0.3, 0.6, 0.2)) end
-  elseif st == "mullet" then crown(0.984, 0.018) nape(0.92) burns(0.93) sheet(0.99, 0.026) block("head", 0, 0.852, 0.95, 0.13, 0.036, -RH - 0.004, hair) block("spine", 0, 0.79, 0.862, 0.105, 0.028, min(-RH - 0.002, -F - 0.012), hair)
+    local h = hair hair = mix(hair, skin, 0.4) nape(0.94, 0.003, 0.012) hair = h crown(1.0, 0.006, 0.004) if full then back(5, 0.014, 0.036) end
+    if not hat then box("head", 0, TOP + 0.014, -0.052, 0.046, 0.03, 0.046, hair) box("head", 0, TOP + 0.034, -0.056, 0.04, 0.014, 0.04, "#c0262f") box("head", 0, TOP + 0.062, -0.06, 0.062, 0.046, 0.058, hair, turn(0.25, 0.5, 0.15))
+      if full then for i = -2, 2 do lock(0.02, 0.016, if i % 2 == 0 then hair else light, { i * 0.008, TOP + 0.075, -0.07 }, { i * 0.022, TOP + 0.098, -0.098 }, { i * 0.03, TOP + 0.07, -0.128 }) end end end
+  elseif st == "mullet" then crown(0.984, 0.018) nape(0.92) burns(0.93) sheet(0.99, 0.026) block("head", 0, 0.852, 0.95, 0.15, 0.036, -RH - 0.004, hair) block("spine", 0, 0.775, 0.862, 0.13, 0.028, min(-RH - 0.002, -F - 0.012), hair)
+    if full and not hat then back(5, 0.03, 0.036) for i = -2, 2 do box("spine", i * 0.03, 0.768 - (i % 2) * 0.014, min(-RH - 0.006, -F - 0.016), 0.022, 0.05, 0.02, if i % 2 == 0 then light else hair) end end
   elseif st == "fade" or st == "twoblock" or st == "lines" or st == "vintage" or st == "crop" then
     local h = hair hair = mix(hair, skin, 0.42) nape(0.94, 0.004, 0.013) burns(0.956) hair = h
     if st == "crop" then -- short locks side by side, no two of a height, and a broken edge over the forehead (one flat drum looked like a cap)
@@ -196,16 +221,38 @@ function E.buildBody(_, o, full)
         end end hair = h
         for i = -3, 3 do local a, k = i * 0.235, (i * 5 + 21) % 3 tuft(sin(a) * (RH - 0.002), 1.013 - k * 0.0025, cos(a) * (RH - 0.002), 0.031, 0.034 + k * 0.004, 0.016, 0, a, 0) end -- (the hairline: joined to the hair above, well clear of the brows)
       end
-    else crown(0.992, 0.022, 0.004) end
-    if st == "vintage" then tuft(0, TOP + 0.022, 0.03, 0.14, 0.036, 0.11, -0.22) elseif st == "crop" then elseif st == "twoblock" then part(0.25) else tuft(0.004, TOP + 0.012, 0.05, 0.15, 0.036, 0.07, -0.12, 0, 0.06) end
-    if st == "lines" and full then for i = 0, 2 do box("head", RH + 0.004, 0.978 - i * 0.012, -0.012 - i * 0.014, 0.006, 0.005, 0.026, skin, turn(if i % 2 == 0 then 0.5 else -0.5)) end end
+    elseif st == "twoblock" then -- bare sides, and a heavy top that falls over the forehead in locks
+      crown(1.0, 0.016, 0.012) if full and not hat then
+        for i = -3, 3 do local a, k = i * 0.34, (i * 5 + 21) % 3 lock(0.044, 0.024, if k == 1 then light else hair, { sin(a) * 0.03 + i * 0.004, TOP + 0.024, 0.01 }, { sin(a) * 0.082, TOP + 0.016, cos(a) * 0.082 }, { sin(a + 0.1) * 0.116, 1.006, cos(a + 0.1) * 0.116 }, { sin(a + 0.16) * 0.117, 0.975 + k * 0.006 - (if i > 1 then 0.02 else 0), cos(a + 0.16) * 0.117 }) end
+        for _, s in { 1, -1 } do lock(0.07, 0.024, hair, { s * 0.02, TOP + 0.02, -0.03 }, { s * 0.082, TOP + 0.006, -0.03 }, { s * 0.114, 0.99, -0.026 }) end
+      end
+    elseif st == "fade" then -- down to the skin, short on top and brushed up in front, edges as sharp as a ruler's
+      faded() crown(1.008, 0.006, 0) if not hat then
+        for j = 0, if full then 2 else 0 do for i = -2, 2 do local k = (i * 3 + j * 5 + 20) % 3 lock(0.036, 0.034, if k == 0 then light else hair, { i * 0.035, TOP - 0.022 + j * 0.008, 0.088 - j * 0.052 - i * i * 0.005 }, { i * 0.036, TOP + 0.036 - j * 0.009 + k * 0.006 - i * i * 0.002, 0.096 - j * 0.056 - i * i * 0.005 }) end end
+      end
+    elseif st == "vintage" then -- a pompadour: high in front, combed back, a hard parting shaved at one side
+      crown(1.002, 0.01, 0.004) back(if full then 5 else 3, 0.056, if full then 0.038 else 0.06, 0.01)
+      if full and not hat then lock(0.008, 0.02, mix(skin, "#ffffff", 0.1), { -0.083, TOP - 0.034, 0.074 }, { -0.088, TOP - 0.004, 0.03 }, { -0.086, TOP - 0.006, -0.04 }) burns(0.93) end
+    else -- "lines": cropped short all over, and a flash of lightning shaved into either side and the back
+      hair = mix(h, skin, 0.18) nape(0.932, 0.006, 0.01) hair = h crown(0.996, 0.01, 0.006) local cut = mix(skin, "#ffffff", 0.22)
+      if full and not hat then
+        for i = -3, 3 do local a = i * 0.26 tuft(sin(a) * (RH - 0.002), 1.014, cos(a) * (RH - 0.002), 0.03, 0.03, 0.014, 0, a, 0) end
+        for _, s in { 1, -1 } do local x = s * (RH + 0.0035) for _, q in { { 1.006, 0.05, 0.972, 0.004 }, { 0.972, 0.004, 0.988, -0.012 }, { 0.988, -0.012, 0.946, -0.066 } } do
+          local dy, dz = q[3] - q[1], q[4] - q[2] local m = (q[2] + q[4]) / 2 local r = sqrt(max(0.0001, (RH + 0.007) ^ 2 - (m + 0.008) ^ 2)) add("head", "box", 0.014, sqrt(dy * dy + dz * dz) + 0.006, 0.011, at(s * r, (q[1] + q[3]) / 2, m) * turn(0, 0, 0) * turn(math.atan2(dz, dy), 0, 0), cut) end end
+      end
+    end
   elseif not f then
     crown(0.984, 0.017) nape(0.926) burns(0.944)
-    if st == "side" or st == "sweep" or st == "comma" then comb(if st == "comma" then -1 else 1) else sheet(0.992, 0.028) tuft(0.03, TOP + 0.014, 0.01, 0.1, 0.02, 0.1, 0.05, 0.4, 0.05) end
+    if (st == "side" or st == "sweep") and full and not hat then -- parted at one side, all of it swept over to the other with a wave in front
+      for i = 0, 3 do local z = 0.088 - i * 0.05 local r = sqrt(max(0.001, 0.0118 - z * z)) lock(0.056, 0.03, if i % 2 == 0 then hair else light, { -r * 0.62, TOP + 0.002, z }, { -r * 0.1, TOP + 0.034 - i * 0.005, z + 0.008 }, { r * 0.66, TOP + 0.016 - i * 0.003, z }, { r * 1.03, 0.994 - (if i == 0 then 0.012 else 0), z * 0.72 }) end
+    elseif st == "comma" and full and not hat then -- one long lock curls in over the forehead like a comma
+      for i = 0, 2 do local z = 0.03 - i * 0.05 local r = sqrt(max(0.001, 0.0118 - z * z)) for _, s in { 1, -1 } do lock(0.056, 0.026, if (i + s) % 2 == 0 then light else hair, { -0.03, TOP + 0.018, z }, { -0.02 + s * r * 0.55, TOP + 0.02, z }, { s * r, 1.0, z }) end end
+      lock(0.05, 0.026, hair, { -0.034, TOP + 0.01, 0.07 }, { 0.01, TOP + 0.018, 0.1 }, { 0.058, 1.006, 0.098 }, { 0.07, 0.976, 0.09 }, { 0.046, 0.962, 0.106 }) lock(0.04, 0.022, light, { -0.036, TOP + 0.008, 0.07 }, { -0.07, 1.012, 0.086 }, { -0.1, 0.985, 0.056 })
+    else sheet(0.992, 0.028) tuft(0.03, TOP + 0.014, 0.01, 0.1, 0.02, 0.1, 0.05, 0.4, 0.05) end
   else -- girls and women: what hangs, what is tied, and what lies over the forehead
     crown(0.986, 0.015, 0.014) nape(0.915, 0.012)
     local fr = o.fringe
-    if fr == "full" then sheet(0.976, 0.042) elseif fr == "see" then for i = -2, 2 do local a = i * 0.27 tuft(sin(a) * (RH + 0.002), 0.987, cos(a) * (RH + 0.002), 0.018, 0.036, 0.014, -0.06, a, -i * 0.06) end elseif fr == "side" then comb(1) elseif fr ~= "back" then part() end
+    if fr == "full" then sheet(0.976, 0.042) elseif fr == "see" then for i = -2, 2 do local a = i * 0.27 tuft(sin(a) * (RH + 0.002), 0.987, cos(a) * (RH + 0.002), 0.018, 0.036, 0.014, -0.06, a, -i * 0.06) end elseif fr == "side" then comb(1) elseif fr ~= "back" then part(0.93) end
     if st == "bob" then hang(0.852, D * 1.08) elseif st == "ear" then hang(0.88, D * 1.06)
     elseif st == "long" or st == "wavy" or st == "half" then
       hang(0.68)

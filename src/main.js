@@ -75,7 +75,7 @@ G.applySettings = () => {
   G.camera.fov = s.fov; G.camera.updateProjectionMatrix();
   G.audio.setVolumes({ master: s.volume, music: s.music, sfx: s.sfx });
   if (G.clock) { G.clock.scale = s.timeScale; G.clock.always = !!s.alwaysDay || !!G.clock.net; }
-  if (G.sky) G.sky.setAlwaysDay(s.alwaysDay);
+  if (G.sky) { G.sky.net = G.clock ? G.clock.net : null; G.sky.setAlwaysDay(!!s.alwaysDay || !!G.sky.net); }
   if (G.quality !== (s.quality === 'auto' ? detectQuality() : s.quality)) applyQuality();
 };
 
@@ -266,7 +266,7 @@ function startGame(state, isNew) {
   G.state = state;
   G.delivery.begin(); G.joyride.begin();
   G.clock.minute = state.minute; G.clock.day = state.day; G.clock.frozen = false;
-  if (G.net && G.net.mode) G.clock.follow(() => G.net.time()); // (the same hour for everybody)
+  if (G.net && G.net.mode) { G.clock.follow(() => G.net.time()); G.applySettings(); } // (the same hour for everybody, and the same weather)
   G.clock.last = G.clock.phase();
   G.clock.scale = G.settings.timeScale;
   const p = G.player;

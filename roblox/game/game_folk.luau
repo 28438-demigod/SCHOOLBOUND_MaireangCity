@@ -286,7 +286,7 @@ local random = R.random
     if (M_ and M_ ~= "") and T(M_.mesh.visible) then
       f += 8
     end
-    if v.bag and T(v.bag.visible) then
+    if T(v.bag) and T(v.bag.visible) then
       f += 16
     end
     return { CARS + v.num, round(v.pos.x * 50), round(v.pos.y * 50), round(v.pos.z * 50), turn(nil, v.heading), byte(nil, math.abs(v.speed) * 4), 0, f, byte(nil, v.pitch * 80 + 128), byte(nil, v.roll * 80 + 128), (byte(nil, R.num(v.steerAng) * 120 + 128)) }
@@ -299,10 +299,10 @@ local random = R.random
       return { 1000, row }
     end
     local r = s.row
-    local news = R.index(r, 6) ~= row[7] or R.index(r, 7) ~= row[8] or R.index(r, 8) ~= row[9] or R.index(r, 10) ~= row[11] or ((R.index(r, 5) or nan) < 1) ~= ((row[6] or nan) < 1) or (math.abs(R.index(r, 9) - row[10]) > 1 and (row[1] or nan) < CARS)
-    local moved = math.abs(R.index(r, 1) - row[2]) + math.abs(R.index(r, 2) - row[3]) + math.abs(R.index(r, 3) - row[4]) > 4 or math.abs(R.index(r, 4) - row[5]) > 6
+    local news = R.index(r, 6) ~= R.index(row, 6) or R.index(r, 7) ~= R.index(row, 7) or R.index(r, 8) ~= R.index(row, 8) or R.index(r, 10) ~= R.index(row, 10) or ((R.index(r, 5) or nan) < 1) ~= ((R.index(row, 5) or nan) < 1) or (math.abs(R.index(r, 9) - R.num(R.index(row, 9))) > 1 and (R.index(row, 0) or nan) < CARS)
+    local moved = math.abs(R.index(r, 1) - R.num(R.index(row, 1))) + math.abs(R.index(r, 2) - R.num(R.index(row, 2))) + math.abs(R.index(r, 3) - R.num(R.index(row, 3))) > 4 or math.abs(R.index(r, 4) - R.num(R.index(row, 4))) > 6
     if not news and not moved then
-      return if age > KEEP + math.fmod(row[1], 10) * 0.2 then { 0.5, row } else nil
+      return if age > KEEP + math.fmod(R.index(row, 0), 10) * 0.2 then { 0.5, row } else nil
     end
     local d = near(nil)
     local gap = if hot then 0.1 else if (d or nan) < 60 then 0.2 else if (d or nan) < 150 then 0.5 else 1.5
@@ -611,7 +611,7 @@ local random = R.random
     if T(v.riderModel) then
       v.riderModel.mesh.visible = false
     end
-    if v.bag then
+    if T(v.bag) then
       v.bag.visible = false
     end
     v.parked = true
@@ -648,6 +648,14 @@ local random = R.random
     local g = v.g
     local f = r[8]
     local ride = bit(nil, f, 0)
+    if ride and (v.broken or 0) ~= 0 then
+      G.vehicles.wrecks:mend(v)
+    end
+    if not ride and ((v.broken or 0) ~= 0 or T(v.goal) or v.tip) then
+      g.ride = false
+      g.heard = true
+      return
+    end
     if not ride and not T(v.holder) and not T(g.ride) and (g.heard or 0) ~= 0 then
       return
     end
@@ -680,7 +688,7 @@ local random = R.random
       end
       v.riderModel.mesh.visible = on
     end
-    if v.bag then
+    if T(v.bag) then
       v.bag.visible = bit(nil, f, 4)
     end
     v.fallen = if bit(nil, f, 1) then 1 else 0
@@ -694,6 +702,9 @@ local random = R.random
   end
   Folk.drive = function(self, v, dt)
     local g = v.g
+    if T(v.goal) or ((v.broken or 0) ~= 0 and not v.ai) or (v.tip and not v.ai) then
+      return false
+    end
     if not v.ghost or not T(g) or (not (T(g.ride) and v.ai) and not T(v.holder)) then
       return false
     end

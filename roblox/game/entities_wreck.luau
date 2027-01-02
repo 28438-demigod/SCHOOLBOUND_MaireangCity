@@ -87,6 +87,7 @@ local random = R.random
     local S_ = v.spec
     local was = v.cond
     local keep = if (v.ai and T(v.rider) and v.rider.id == "nakob") or (T(v.route) and T(v.route.by)) then 12 else 0
+    v.stir = true
     v.cond = math.max(math.min(was, keep), was - amount / clamp(nil, S_.mass / 1150, 0.75, 2.8) / TOUGH)
     v.hurtDay = G.clock.day
     v.hurtAt = G.time
@@ -118,6 +119,7 @@ local random = R.random
     local x = clamp(nil, dx * c - dz * s, -S_.half, S_.half)
     local z = clamp(nil, dx * s + dz * c, -S_.nose, S_.nose)
     local side = math.abs(x / S_.half) > math.abs(z / S_.nose)
+    v.struck = { x, z, up, k }
     local old = v.body.geometry
     v.body.geometry = dent(nil, old, x, up, z, if side then -math.sign(x) else 0, if side then 0 else -math.sign(z), (if T(S_.car) then 0.55 else 0.25) + k * (if T(S_.car) then 0.6 else 0.2), (if T(S_.car) then 0.05 else 0.02) + k * (if T(S_.car) then 0.3 else 0.07))
     if v.dented then
@@ -238,6 +240,11 @@ local random = R.random
       end
       P:damage(8 + 62 * k, "รถระเบิด")
     end
+    if v.shown then
+      v.shown = false
+      return
+    end
+    v.stir = true
     G.npcs:blast(v.pos, reach, blame)
     local b = loosen(nil, v)
     local function r(_) return random() - 0.5 end
@@ -525,16 +532,19 @@ local random = R.random
     end
     self.lookT = 2
     local p = G.player.pos
+    local F = if G.online then G.online.fleet else nil
     for _, v in R.arr(self.hurt, true) do
-      if v.driver ~= G.player and not v.tum and (v.hurtDay ~= G.clock.day or G.time - v.hurtAt > 480) and hypot(v.pos.x - p.x, v.pos.z - p.z) > 60 then
+      if v.driver ~= G.player and not v.tum and not (T(F) and (T(v.driver) or not T(F:leads(v)) or not F:lonely(v.pos.x, v.pos.z, 60))) and (v.hurtDay ~= G.clock.day or G.time - v.hurtAt > 480) and hypot(v.pos.x - p.x, v.pos.z - p.z) > 60 then
         self:mend(v)
+        v.stir = true
       end
     end
   end
   Wrecks.dawn = function(self)
     for _, v in R.arr(self.hurt, true) do
-      if v.hurtDay ~= G.clock.day and v.driver ~= G.player then
+      if v.hurtDay ~= G.clock.day and v.driver ~= G.player and not (G.online and (T(v.driver) or not T(G.online.fleet:leads(v)))) then
         self:mend(v)
+        v.stir = true
       end
     end
   end

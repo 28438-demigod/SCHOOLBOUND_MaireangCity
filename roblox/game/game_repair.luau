@@ -140,6 +140,7 @@ local random = R.random
     self:give()
     G.vehicles.wrecks:mend(v)
     v.cond = 100
+    v.stir = true
     G.audio:success()
     G.hud:notify("🔧 ซ่อม<b>" .. S(v.name) .. "</b>เสร็จแล้ว <small>−฿" .. S(OWN) .. "</small>", "good", 3)
     saveGame(nil, G.state)
@@ -298,6 +299,7 @@ local random = R.random
     v.hold = false
     G.vehicles.wrecks:mend(v)
     v.cond = 100
+    v.stir = true
     if v.driver == G.player and T(v.spec.engine) then
       G.audio:engineStop(v.id)
       G.audio:engineStart(v.id, v.spec.voice, true)

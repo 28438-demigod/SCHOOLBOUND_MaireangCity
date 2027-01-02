@@ -41,7 +41,7 @@ local random = R.random
       self:use(self.current)
       return
     end
-    if not p or T(p.vehicle) or (p.roll or 0) ~= 0 or not p.control or T(G.ui.modal) or (T(G.bout) and T(G.bout.on)) then
+    if not p or T(p.vehicle) or (T(p.seat) and T(p.seat.cab)) or (p.roll or 0) ~= 0 or not p.control or T(G.ui.modal) or (T(G.bout) and T(G.bout.on)) then
       self.current = nil
       return
     end

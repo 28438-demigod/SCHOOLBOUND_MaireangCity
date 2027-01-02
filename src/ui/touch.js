@@ -193,7 +193,7 @@ export class Touch {
     } else ib.classList.add('hidden');
     this.btns.weapon.classList.toggle('off', this.driving);
     if (this.driving) { this.btns.recenter.classList.toggle('hidden', !p.lookedAway); return; }
-    this.put('jump', ...(p.seat ? ['up', 'ลุก'] : ['jump', 'กระโดด']));
+    this.put('jump', ...(p.seat && p.seat.cab ? ['getoff', 'ลงรถ'] : p.seat ? ['up', 'ลุก'] : ['jump', 'กระโดด']));
     const arm = G.arms.inHand(), load = WEAPONS[arm].load;
     this.put('action', ...({ shoot: ['basketball', 'ชู้ต'], kick: ['football', 'เตะ'], bump: ['volleyball', 'ตี'], spike: ['volleyball', 'ตบ'] }[G.sports && G.sports.canUse(p)] || { stick: ['stick', 'ฟาด'], sling: ['aim', 'ยิง'], popgun: ['aim', 'ยิง'], breaker: ['aim', 'ยิง'] }[arm] || ['fist', 'ต่อย']));
     this.put('weapon', WEAPONS[arm].icon, load ? `<b${G.state[load] ? '' : ' class="no"'}>${G.state[load]}</b>` : '');

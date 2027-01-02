@@ -96,6 +96,7 @@ export const dayLight = (m) => (m >= DAY[0] && m <= DAY[1] ? m : DAY[1] - (DAY[1
 
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _grey = new THREE.Color(0x8a939c);
 
+const SPELL = 420; // seconds
 export class Sky {
   constructor(scene, renderer, quality = 'high') {
     this.scene = scene;
@@ -131,7 +132,7 @@ export class Sky {
     scene.fog = this.fog;
     this.rain = 0;
     this.rainTarget = 0;
-    this.weatherTimer = 600;
+    this.weatherTimer = 600; this.net = this.spell = null;
     this.cover = 0.45;
     this.r = rng(5);
     this.time = 0;
@@ -331,8 +332,10 @@ export class Sky {
     }
 
     // weather: occasional southern-Thai showers, clouds come and go
-    this.weatherTimer -= dt;
-    if (this.weatherTimer <= 0) {
+    if (this.net) { // (several players: everybody has the same rain. It goes by the clock they share, a new weather every seven minutes)
+      const t = this.net(), k = Math.floor(t / SPELL);
+      if (k !== this.spell) { const r = rng(k % 100000 * 7 + 5), first = this.spell === null; r(); this.spell = k; this.rainTarget = r() < 0.28 ? 0.6 + r() * 0.4 : 0; if (this.forceWeather != null) this.rainTarget = this.forceWeather; this.coverTarget = 0.3 + r() * 0.35; if (first) { this.rain = this.rainTarget; this.cover = this.coverTarget; } }
+    } else if ((this.weatherTimer -= dt) <= 0) {
       this.weatherTimer = 240 + this.r() * 420;
       this.rainTarget = this.r() < 0.28 ? 0.6 + this.r() * 0.4 : 0;
       if (this.forceWeather != null) this.rainTarget = this.forceWeather;

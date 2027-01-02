@@ -35,7 +35,15 @@ function Sky:update(dt, minute)
   n.fogFar = 620 + (230 - 620) * rain n.minute = minute n.rain = rain
   n.night = 1 - clamp((n.sunI - 0.05) / 0.6, 0, 1) self.dayFactor = 1 - n.night
   -- occasional southern-Thai showers
-  self.weatherTimer -= dt
+  if R.T(self.net) then -- (several players: a new weather every seven minutes by the clock they share, the same for all of them)
+    local k = self.net(nil) // 420
+    if k ~= self.spell then
+      local r, first = rng(nil, k % 100000 * 7 + 5), self.spell == nil r() self.spell = k
+      self.rainTarget = if r() < 0.28 then 0.6 + r() * 0.4 else 0 if self.forceWeather then self.rainTarget = self.forceWeather end self.coverTarget = 0.3 + r() * 0.35
+      if first then self.rain = self.rainTarget self.cover = self.coverTarget end
+    end
+    self.weatherTimer = 240
+  else self.weatherTimer -= dt end
   if self.weatherTimer <= 0 then
     self.weatherTimer = 240 + self.r() * 420
     self.rainTarget = if self.r() < 0.28 then 0.6 + self.r() * 0.4 else 0

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G } from '../../src/core/game.js';
 import { Physics } from '../../src/core/physics.js';
 import { Batcher, setMaterialTier } from '../../src/world/builder.js';
-import { buildCampus } from '../../src/world/campus.js';
+import { buildCampus, roadAt, roadLength } from '../../src/world/campus.js';
 import { Sky } from '../../src/world/sky.js';
 import { setAniso } from '../../src/world/textures.js';
 
@@ -182,7 +182,12 @@ window.__export = async () => {
   const far = []; for (let z = -810; z <= 810; z += 20) for (let x = -710; x <= 890; x += 20) far.push(Math.round(TR.base(x, z) * 100) / 100);
   // the land round the road to ทานพอ (way.js): large squares, smaller ones near the road; [x, z, side, four heights]
   const wide = [], low = (x, z) => Math.round((TR.base(x, z) - 0.6 - TR.way.sink(x, z)) * 100) / 100, near = (x, z, s) => { let b = 1e9; for (const p of TR.way.pts) b = Math.min(b, Math.hypot(Math.max(Math.abs(p[0] - x - s / 2) - s / 2, 0), Math.max(Math.abs(p[1] - z - s / 2) - s / 2, 0))); return b; };
-  const split = (x, z, s) => { const q = near(x, z, s); if ((s > 100 && q < 200) || (s > 50 && q < 90)) { const t = s / 2; for (const [a, b] of [[0, 0], [t, 0], [0, t], [t, t]]) split(x + a, z + b, t); return; } wide.push([x, z, s, low(x, z), low(x + s, z), low(x, z + s), low(x + s, z + s)]); };
+  const split = (x, z, s) => { const q = near(x, z, s); if ((s > 100 && q < 200) || (s > 50 && q < 90) || (s > 30 && q < 62)) { const t = s / 2; for (const [a, b] of [[0, 0], [t, 0], [0, t], [t, t]]) split(x + a, z + b, t); return; } wide.push([x, z, s, low(x, z), low(x + s, z), low(x, z + s), low(x + s, z + s)]); };
   for (let x = 190; x < 2190; x += 200) for (let z = -2210; z < 190; z += 200) if (x >= 890 ? true : z < -210) split(x, z, 200);
-  return JSON.stringify({ way: TR.way.data(), wide, parts: parts.map((p) => [p[0], p[1], r3(p[2]), r3(p[3]), r3(p[4]), r3(p[5]), p[6].map((q) => Math.round(q * 1e4) / 1e4), p[7]]), decals, mats: M, cols, loose, veg: veg.map((v) => ({ ...v })), terrain: { x0: C.x0, z0: C.z0, step: C.step, nx: C.nx, nz: C.nz, h: Array.from(C.data, (v) => Math.round(v * 1000)), bare: bare.join(''), earth }, far, road: { prof: Array.from(TR.road.prof) }, cover: { w: G.sky.coverW, h: G.sky.coverH, top: Array.from(G.sky.cover2d, (v) => Math.round(v * 20)) }, world, funcs, odd });
+  // none of it may come through the strip: where it would, its corners go down
+  { const H = new Map(), key = (x, z) => x + ',' + z, at = new Map(); wide.forEach((q) => { const [x, z, t] = q; if (near(x, z, t) < 62) for (let a = Math.floor(x / 25); a < (x + t) / 25; a++) for (let b = Math.floor(z / 25); b < (z + t) / 25; b++) at.set(a * 1000 + b, q); [[x, z], [x + t, z], [x, z + t], [x + t, z + t]].forEach(([X, Z], i) => { const k = key(X, Z); H.set(k, Math.min(H.get(k) ?? 1e9, q[3 + i])); }); });
+    for (let round = 0; round < 3; round++) for (let s = 4; s < TR.way.len - 2; s += 2) for (let o = -56; o <= 56; o += 4) { const p = TR.way.point(s, o), y = TR.way.h(p.x, p.z), q = at.get(Math.floor(p.x / 25) * 1000 + Math.floor(p.z / 25)); if (!q || y === null) continue; const [x, z, t] = q, f = (p.x - x) / t, g = (p.z - z) / t, B = key(x + t, z), C = key(x, z + t), A = key(f + g < 1 ? x : x + t, f + g < 1 ? z : z + t), F = f + g < 1 ? [1 - f - g, f, g] : [f + g - 1, 1 - g, 1 - f], over = H.get(A) * F[0] + H.get(B) * F[1] + H.get(C) * F[2] - (y - 0.4); if (over > 0) { const n = F[0] * F[0] + F[1] * F[1] + F[2] * F[2]; [A, B, C].forEach((k, i) => H.set(k, H.get(k) - over * F[i] / n)); } }
+    for (const q of wide) { const [x, z, t] = q; [[x, z], [x + t, z], [x, z + t], [x + t, z + t]].forEach(([X, Z], i) => { q[3 + i] = Math.round(H.get(key(X, Z)) * 100) / 100; }); } }
+  const under = []; const ROAD_LEN = roadLength(); for (let s = 0; s < ROAD_LEN; s += 3) { const q = roadAt(s), w = roadAt(Math.min(ROAD_LEN, s + 1)), L = Math.hypot(w.x - q.x, w.z - q.z) || 1; for (const o of [-7, 0, 7]) under.push([q.x - (w.z - q.z) / L * o, q.z + (w.x - q.x) / L * o, TR.h(q.x, q.z)].map((v) => Math.round(v * 100) / 100)); } // (the road by the school, for the far ground under it)
+  return JSON.stringify({ way: TR.way.data(), wide, under, parts: parts.map((p) => [p[0], p[1], r3(p[2]), r3(p[3]), r3(p[4]), r3(p[5]), p[6].map((q) => Math.round(q * 1e4) / 1e4), p[7]]), decals, mats: M, cols, loose, veg: veg.map((v) => ({ ...v })), terrain: { x0: C.x0, z0: C.z0, step: C.step, nx: C.nx, nz: C.nz, h: Array.from(C.data, (v) => Math.round(v * 1000)), bare: bare.join(''), earth }, far, road: { prof: Array.from(TR.road.prof) }, cover: { w: G.sky.coverW, h: G.sky.coverH, top: Array.from(G.sky.cover2d, (v) => Math.round(v * 20)) }, world, funcs, odd });
 };

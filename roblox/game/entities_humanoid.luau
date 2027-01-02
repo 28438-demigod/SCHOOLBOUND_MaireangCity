@@ -14,6 +14,7 @@ local random = R.random
   local damp = M["core/util"].damp
   local armMesh = M["entities/arms"].armMesh
   local GUNS = M["entities/arms"].GUNS
+  local EATS = M["entities/arms"].EATS
   local PRINT_SHIRT = M["entities/prints"].PRINT_SHIRT
   local BONES = M["entities/body"].BONES
   local JOINT = M["entities/body"].JOINT
@@ -783,7 +784,7 @@ local random = R.random
       zR = lerp(nil, zR, -0.19, k)
       inR = lerp(nil, inR, 0.1, k)
     end
-    if self.arm == "tea" and (self.blend.sit or nan) < 0.5 then
+    if (self.arm == "tea" or R.includes(EATS, self.arm)) and (self.blend.sit or nan) < 0.5 then
       local k = 1 - self.blend.guard
       local sip = math.max(0, math.sin(self.t * 0.55) - 0.86) / 0.14 * (1 - moving)
       aR = lerp(nil, aR, -0.34 - sip * 0.55, k)

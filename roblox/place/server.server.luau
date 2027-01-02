@@ -73,6 +73,7 @@ local function began(a, v) local t = a.began[v] return t ~= nil and os.clock() -
 -- The school's people are led by one of the devices (`host`: who has been here longest and is heard of) and, one by one, by those
 -- who have to do with them (`lead`: which number, which player): src/game/folk.js.
 local host, lead, turns = nil, {}, 0
+local cars = {} -- [number of a vehicle] = the last word about it (DO.car)
 local function choose()
   local now, best = os.clock(), nil for q, o in here do if now - o.heard < 3 and (not best or o.turn < here[best].turn) then best = q end end
   if best and best ~= host and not (host and here[host] and now - here[host].heard < 3) then host = best everybody(nil, "host", best.UserId) end
@@ -86,6 +87,8 @@ function DO.join(p, name, look)
   turns += 1 local h = { turn = turns, heard = os.clock(), top = 0, name = said, look = clothes(look), t = {}, began = {}, last = {}, dead = false, safe = os.clock() + SAFE }
   for q, o in here do act:FireClient(p, "join", q.UserId, o.name, o.look, false) end
   here[p] = h everybody(p, "join", p.UserId, h.name, h.look, true)
+  for q, o in here do if o.ride then act:FireClient(p, "ride", q.UserId, o.ride.id, o.ride.n) end end
+  for id, l in cars do act:FireClient(p, "car", 0, id, l) end
   if host and here[host] then act:FireClient(p, "host", host.UserId) end choose()
   local by = {} for i, q in lead do by[q] = by[q] or {} table.insert(by[q], i) end for q, l in by do act:FireClient(p, "lead", q.UserId, l) end
 end
@@ -106,7 +109,7 @@ function DO.free(p, l) if not here[p] or not numbers(l) then return end local o 
 local FAST = 192 / 3.6 -- (200 on the clock, less what is lost on the way here)
 function DO.ram(p, id, speed)
   local h = here[p] if not h or h.dead or not number(speed) or not h.pos or not h.car then return end
-  local v, o = nil, nil for q, w in here do if q.UserId == id then v, o = q, w end end if not v or v == p or o.dead or not o.pos or o.car then return end
+  local v, o = nil, nil for q, w in here do if q.UserId == id then v, o = q, w end end if not v or v == p or o.dead or not o.pos or o.car or o.ride then return end
   local now = os.clock() if now < o.safe then return end
   speed = math.min(math.abs(speed), h.top + 0.5, h.went * 1.5 + 2)
   local d, way = o.pos - h.pos, if h.speed < 0 then -1 else 1 local fx, fz = math.sin(h.head) * way, math.cos(h.head) * way
@@ -116,13 +119,34 @@ function DO.ram(p, id, speed)
   h.safe = 0 if hurt > 0 then if not began(o, p) then h.began[v] = now end o.last[p] = now end
   act:FireClient(v, "rammed", p.UserId, hurt, { fx * speed, fz * speed }, began(h, v))
 end
+-- What has no driver: where it was last left, how it lies, how whole it is (src/game/fleet.js). The last word about each is kept for those who come later
+function DO.car(p, id, l)
+  local h = here[p] if not h or not number(id) or id % 1 ~= 0 or id < 1 or id > 400 or type(l) ~= "table" or #l ~= 20 then return end
+  for i = 1, 20 do if not number(l[i]) then return end end
+  local now = os.clock() h.purse = math.min(60, (h.purse or 60) + (now - (h.purseT or now)) * 40) h.purseT = now if h.purse < 1 then return end h.purse -= 1
+  local k = table.clone(l) k[15] = -1 k[16] = 0 k[17] = 0 k[18] = 0 k[20] = 0
+  local was = cars[id] if l[12] < 0 and was then for i = 1, 12 do k[i] = was[i] end end cars[id] = k
+  everybody(if l[16] > 0 or l[12] < 0 then p else nil, "car", p.UserId, id, l)
+end
+-- A seat beside somebody who drives
+function DO.ride(p, id, most)
+  local h = here[p] if not h or h.dead or h.car or h.ride or not number(most) or often(h, "ride", 0.3) then return end
+  local v, o = nil, nil for q, w in here do if q.UserId == id then v, o = q, w end end
+  local seat = nil if v and v ~= p and o.car and not o.dead and h.pos and o.pos and (h.pos - o.pos).Magnitude < 9 and math.abs(o.speed or 0) < 6 then
+    local full = {} for _, w in here do if w.ride and w.ride.id == id then full[w.ride.n] = true end end
+    for n = 1, math.clamp(math.floor(most), 0, 3) do if not full[n] then seat = n break end end
+  end
+  if not seat then act:FireClient(p, "ride", p.UserId, 0, 0) return end
+  h.ride = { id = id, n = seat } everybody(nil, "ride", p.UserId, id, seat)
+end
+function DO.off(p) local h = here[p] if h and h.ride then h.ride = nil everybody(p, "ride", p.UserId, 0, 0) end end
 function DO.did(p, kind, l)
   local h = here[p] if not h or h.dead or type(kind) ~= "string" or not HURT[kind] or type(l) ~= "table" or (#l ~= 1 and #l ~= 7) or often(h, "did", 0.12) then return end
   for i = 1, #l do if not number(l[i]) then return end end
   for q, o in here do if q ~= p and h.pos and o.pos and (h.pos - o.pos).Magnitude < 120 then act:FireClient(q, "did", p.UserId, kind, l) end end
 end
 function DO.dead(p, by)
-  local h = here[p] if not h or h.dead then return end h.dead = true everybody(p, "died", p.UserId)
+  local h = here[p] if not h or h.dead then return end h.dead = true DO.off(p) everybody(p, "died", p.UserId)
   for q, o in here do if q.UserId == by and q ~= p and h.last[q] and os.clock() - h.last[q] < LAST then act:FireClient(q, "killed", p.UserId, h.name, began(h, q)) end end
   for q, o in here do o.began[p] = nil o.last[p] = nil end h.began = {} h.last = {}
 end

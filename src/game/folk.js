@@ -200,7 +200,8 @@ export class Folk {
     if (v.driver) return; v.ai = v.route = v.getOn = null; v.parked = true; if (v.riderModel) v.riderModel.mesh.visible = false;
   }
   seeCar(v, r) {
-    const g = v.g, f = r[7], ride = bit(f, 0); if (!ride && !v.holder && !g.ride && g.heard) return; // (it stands here as it does there)
+    const g = v.g, f = r[7], ride = bit(f, 0); if (ride && v.broken) G.vehicles.wrecks.mend(v); if (!ride && (v.broken || v.goal || v.tip)) { g.ride = false; g.heard = true; return; } // (fleet.js)
+    if (!ride && !v.holder && !g.ride && g.heard) return; // (it stands here as it does there)
     g.ride = ride; g.heard = true; g.x = r[1] / 50; g.y = r[2] / 50; g.z = r[3] / 50; g.h = r[4] / 256 * Math.PI * 2; g.speed = r[5] / 4 * (bit(f, 2) ? -1 : 1); g.pitch = (r[8] - 128) / 80; g.roll = (r[9] - 128) / 80; g.steer = (r[10] - 128) / 120; g.at = G.time;
     if (ride && !v.ai) { v.ai = { s: 0, dir: 1, cruise: 8, lane: 1.9 }; v.parked = false; calm(v); } else if (!ride) { v.ai = null; v.parked = true; }
     if (v.riderModel) { const on = bit(f, 3); if (on && !v.riderModel.mesh.visible) { if (v.rider.type === 'student') v.riderModel.wear(v.rider.model.o); G.vehicles.seat(v); } v.riderModel.mesh.visible = on; }
@@ -209,7 +210,8 @@ export class Folk {
   }
   // (vehicle.js update) true: nothing else moves it
   drive(v, dt) {
-    const g = v.g; if (!v.ghost || !g || !(g.ride && v.ai) && !v.holder) return false;
+    const g = v.g; if (v.goal || (v.broken && !v.ai) || (v.tip && !v.ai)) return false; // (fleet.js)
+    if (!v.ghost || !g || !(g.ride && v.ai) && !v.holder) return false;
     v.knock = v.tum = v.tip = null; v.hitT = 0; if (!g.ride) { v.speed = 0; return true; }
     this.glide(v, g, dt); const P = G.player, was = P.health;
     if (G.time - (v.grazeT ?? -9) > 1.5) { const [fx, fz] = v.forward(); G.vehicles.graze(v, fx, fz); if (P.health < was) v.grazeT = G.time; }

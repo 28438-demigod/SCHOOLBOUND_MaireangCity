@@ -432,7 +432,7 @@ function View:render(dt)
       local every, live, q = 1, t.isSkinned or #t.children > 0, if t.isSkinned then d else d / 4
       if d > 100 and live then if dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z < -3 then every = back elseif q > far2 * 2.5 then every = 16 elseif q > far2 then every = 8 elseif q > mid2 then every = 4 elseif q > near2 then every = 2 end end
       t._every = every
-      if live and d > (if t.isSkinned then gone2 else gone2 * 3) then if t._on or t._under then hide(t) t._under = nil end
+      if live and d > (if t.isSkinned then gone2 elseif gone2 > 1e6 then 350 * 350 else gone2 * 3) then if t._on or t._under then hide(t) t._under = nil end
       elseif every == 1 or (frame + t.id) % every == 0 or not t._under then draw(t) end
       if ground and live and t._under and (d < 30 or dx * look.X + (p.y - eye.Y) * look.Y + dz * look.Z > 0) then under(t, d) end
     elseif t._on or t._under then hide(t) t._under = nil end

@@ -34,7 +34,7 @@ local STAIN = { 85, 60, 38, 0, 0 }
 -- Metres from which things are there, at the five levels of detail (0 the best, 4: blocks only, for the slowest phones): the small, the
 -- tiny, what is up to 3.5 m large, and trees. The ground and all that is large are always there.
 local FAR = { { 125, 105, 80, 60, 30 }, { 42, 36, 28, 22, 0 }, { 330, 230, 150, 100, 70 }, { 800, 520, 290, 180, 110 }, [7] = { 800, 700, 600, 500, 42 }, [8] = { 800, 740, 680, 600, 480 } } -- (7: what is long but thin: rails, frames, wires)
-local SIZE, level = { 32, 20, 48, 64, [7] = 64, [8] = 128 }, 0 -- (8: all that is large; it is 2.4 km to the market)
+local SIZE, level = { 32, 20, 48, 64, [7] = 64, [8] = 128 }, 0 -- (8: all that is large; it is a kilometre to the market)
 -- The ground is there twice, in squares: closely made where the player is, in large pieces further away than this.
 local LAND, land, plots, soil = { 175, 145, 115, 95, 60 }, {}, {}, nil
 local function plot(layer, x, z)

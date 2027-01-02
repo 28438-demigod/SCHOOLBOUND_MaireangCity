@@ -9,9 +9,11 @@ local function trunc(x) return x < 0 and math.ceil(x) or math.floor(x) end
 local function hypot(a, b) return math.sqrt(a * a + b * b) end
 local random = R.random
   local THREE = M["lib/three"]
-  local RAW = { { 405, -159 }, { 416, -219 }, { 431, -303 }, { 421, -400 }, { 386, -492 }, { 376, -570 }, { 398, -650 }, { 452, -708 }, { 530, -698 }, { 620, -634 }, { 740, -562 }, { 856, -502 }, { 960, -446 }, { 1069, -414 }, { 1160, -423 }, { 1244, -466 }, { 1310, -548 }, { 1376, -634 }, { 1500, -752 }, { 1612, -870 }, { 1690, -950 }, { 1738, -1030 }, { 1742, -1100 }, { 1738, -1178 }, { 1752, -1260 }, { 1776, -1340 }, { 1792, -1440 } }
-  local CROSS = { 1776, -1340 }
+  local RAW = { { 405, -159 }, { 416, -219 }, { 429, -290 }, { 418, -360 }, { 412, -425 }, { 448, -478 }, { 515, -492 }, { 585, -470 }, { 655, -452 }, { 725, -470 }, { 775, -520 }, { 805, -585 }, { 815, -650 }, { 822, -720 }, { 832, -790 }, { 842, -870 }, { 850, -940 } }
+  local CROSS = { 836, -822 }
   E.CROSS = CROSS
+  local GOOD = 320
+  E.GOOD = GOOD
   local STEP = 8
   local OFF = { -62, -46, -28, -16, -9, -5.5, 5.5, 9, 16, 28, 46, 62 }
   local HALF = 62
@@ -146,7 +148,7 @@ local random = R.random
       end)
     end)
   end
-  Way.town = function(self, s) return sstep(nil, -120, -70, s - self.cross) end
+  Way.town = function(self, s) return sstep(nil, -120, -70, R.num(s) - self.cross) end
   Way.at = function(self, x, z)
     local l = self.cells:get(math.floor(R.num(x) / B) * 1000 + math.floor(R.num(z) / B))
     if not T(l) then

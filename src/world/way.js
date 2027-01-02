@@ -1,13 +1,15 @@
 // The road from the school to the market of ทานพอ (user: after Google Street View): on from the end of the road
-// past the school, by the real line of it and over the real heights, 2.4 km. The ground there is a strip along the
+// past the school, a kilometre of it (user: the real 2.4 km were too long, so the empty stretches are left out), over
+// the real heights of the land. The ground there is a strip along the
 // road: every 8 m a cross-section with heights at fixed distances from the middle. Feet, wheels and the picture
 // all go by the same numbers. Beyond the strip there is land to look at only.
 import * as THREE from 'three';
 import { WAY } from './dem_way.js';
 
 // (the first two are the end of the road by the school)
-const RAW = [[405, -159], [416, -219], [431, -303], [421, -400], [386, -492], [376, -570], [398, -650], [452, -708], [530, -698], [620, -634], [740, -562], [856, -502], [960, -446], [1069, -414], [1160, -423], [1244, -466], [1310, -548], [1376, -634], [1500, -752], [1612, -870], [1690, -950], [1738, -1030], [1742, -1100], [1738, -1178], [1752, -1260], [1776, -1340], [1792, -1440]];
-export const CROSS = [1776, -1340]; // the crossroads in the middle of the market
+const RAW = [[405, -159], [416, -219], [429, -290], [418, -360], [412, -425], [448, -478], [515, -492], [585, -470], [655, -452], [725, -470], [775, -520], [805, -585], [815, -650], [822, -720], [832, -790], [842, -870], [850, -940]];
+export const CROSS = [836, -822]; // the crossroads in the middle of the market
+export const GOOD = 320; // (as far the newer asphalt with its lines)
 const STEP = 8, OFF = [-62, -46, -28, -16, -9, -5.5, 5.5, 9, 16, 28, 46, 62], HALF = 62, B = 64;
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -105,7 +107,7 @@ export class Way {
         ri.push(r - 2, r - 1, r, r, r - 1, r + 1);
       }
       const mesh = (p, u, x, m, splat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); if (splat) g.setAttribute('splat', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3), 1)); g.setIndex(x); g.computeVertexNormals(); const q = new THREE.Mesh(g, m); q.receiveShadow = true; scene.add(q); };
-      mesh(pos, uv, idx, ground, true); mesh(rp, ru, ri, roads[a * STEP < 560 ? 0 : 1]);
+      mesh(pos, uv, idx, ground, true); mesh(rp, ru, ri, roads[a * STEP < GOOD ? 0 : 1]);
     }
   }
   // a corner of a cross-section, drawn in where the inside of a bend would fold over itself
